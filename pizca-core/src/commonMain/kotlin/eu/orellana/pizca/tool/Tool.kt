@@ -16,6 +16,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 
+@Serializable
 public enum class ToolKind { READ, WRITE }
 
 public sealed interface ValidationResult {
