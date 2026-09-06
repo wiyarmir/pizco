@@ -54,8 +54,8 @@ when (val result = session.send("Please greet Ada")) {
 ```
 
 `ScriptedModelAdapter` is a real dependency-free model adapter shipped in `pizca-testing`, useful
-for tests and prototyping before a live model adapter is available. This exact snippet is compiled
-and run as part of the test suite; see
+for tests and prototyping before a live model adapter is available. An equivalent snippet is
+compiled and run in
 [`ReadmeExampleTest`](pizca-testing/src/commonTest/kotlin/eu/orellana/pizca/testing/ReadmeExampleTest.kt).
 
 See [`docs/decisions/0002-core-execution-contract.md`](docs/decisions/0002-core-execution-contract.md)
@@ -76,25 +76,34 @@ codes on their `ToolResult.Failure`/`ToolOutcome.Failure`).
 | `SCHEMA_INVALID` | `schema_invalid` | Arguments failed wire/schema validation (`SchemaValidator`). |
 | `DECODE_FAILED` | `decode_failed` | Arguments passed schema validation but failed typed deserialization. |
 | `INVALID_ARGUMENTS` | `invalid_arguments` | Arguments decoded but failed `Tool.validate`. |
-| `DENIED` | `denied` | `ExecutionPolicy.decide` returned `Deny`. |
+| `DENIED` | `denied` | `ExecutionPolicy.decide` returned `Deny`, or a confirmation's TTL expired before it was resolved. |
 | `DENIED_BY_USER` | `denied_by_user` | A pending confirmation was rejected by the host/user. |
 | `ARGUMENTS_TOO_LARGE` | `arguments_too_large` | Encoded arguments exceeded `Budgets.maxArgumentBytes`. |
 | `RESULT_TOO_LARGE` | `result_too_large` | Encoded tool result exceeded `Budgets.maxToolResultBytes`. |
-| `TOOL_ERROR` | `tool_error` | A READ tool threw during execution. |
-| `BATCH_REJECTED` | `batch_rejected` | The model proposed more than one action in a turn (batch mode is not yet supported). |
+| `TOOL_ERROR` | `tool_error` | A READ tool threw during execution, or the host resolved a `RecoveryRequired` run with `recover(DidNotHappen(...))`. |
+| `BATCH_REJECTED` | `batch_rejected` | Reserved — not emitted in milestone 1. A model response with more than one action is a protocol *repair* (regenerated with a `repairHint`, nothing persisted), not a rejected `ToolResult`. |
 
-### `eu.orellana.pizca.runtime.FailureCodes` — run-level `RunResult.Failed`/error codes
+### `eu.orellana.pizca.runtime.FailureCodes` — run-level `RunResult.Failed` codes
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
 | `MODEL_ERROR` | `model_error` | The model adapter threw a non-retryable `ModelException`. |
-| `MODEL_PROTOCOL` | `model_protocol` | The model produced protocol-invalid output beyond `maxRepairs`. |
+| `MODEL_PROTOCOL` | `model_protocol` | Reserved — not emitted in milestone 1. Exhausting `maxRepairs` (protocol-invalid output that keeps recurring) ends the run as `RunResult.Exhausted(BudgetLimit.REPAIRS)`, not `Failed`. |
 | `ADAPTER_UNSUPPORTED` | `adapter_unsupported` | The adapter's declared capabilities don't meet what the run requires. |
 | `STORE_CONFLICT` | `store_conflict` | A concurrent writer won a compare-and-set race against the session store. |
 | `STORE_ERROR` | `store_error` | The session store failed unexpectedly (not a version/format issue). |
-| `INVALID_RESUME` | `invalid_resume` | A `resume()`/`recover()` call did not match the recorded pending action; the session stays paused. |
-| `CONFIRMATION_EXPIRED` | `confirmation_expired` | A pending confirmation's TTL elapsed before it was resolved. |
+| `INVALID_RESUME` | `invalid_resume` | `send()` was called on a paused session; or `resume()`/`recover()` found no matching pending action; or the Approve path's revalidation (tool version, schema, decode) failed. A tampered/stale `resume()`/`recover()` call (no pending action found, or it doesn't match the recorded one) fails closed and leaves the session paused; the Approve-path revalidation failures instead end the run and clear `activeRun`, same as any other `Failed`. |
 | `RECOVERY_ABORTED` | `recovery_aborted` | The host resolved a `RecoveryRequired` run with `RecoveryResolution.Abort`. |
+
+### Action record status codes
+
+`FailureCodes.CONFIRMATION_EXPIRED` is not a `RunResult.Failed` code: it is used as the `code` on
+an `ActionStatus.Rejected` action record when a pending confirmation's TTL elapses before it is
+resolved. That rejection feeds the model a `Message.ToolResult` `Failure(ErrorCodes.DENIED,
+"confirmation expired", RetryHint.LATER)`, and the loop continues — the run does not stop.
+Rejecting a resumed confirmation via policy re-check (`policy.decide` returning `Deny` on
+`Approve`) similarly records `ActionStatus.Rejected(ErrorCodes.DENIED, ...)` and feeds back
+`Failure(ErrorCodes.DENIED, ..., RetryHint.NEVER)` without stopping the run.
 
 ## Target support
 
@@ -108,7 +117,7 @@ codes on their `ToolResult.Failure`/`ToolOutcome.Failure`).
 
 ## CI
 
-CI runs on `macos-latest` (self-hosted) and verifies every target with these exact Gradle tasks:
+CI runs on a `self-hosted` macOS runner and verifies every target with these exact Gradle tasks:
 
 - `./gradlew jvmTest`
 - `./gradlew testAndroidHostTest`

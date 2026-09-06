@@ -102,10 +102,13 @@ queuing or racing.
 
 Coroutine cancellation is never converted into model-facing tool feedback and continued past — it
 propagates. A cancelled run is cleared from the session's `activeRun` (folded into
-`completedActions`/`cumulativeUsage` by the same normalisation logic used on reopen); the durable
-evidence of what happened is the resulting `Cancelled`/`Uncertain` action records and the
-cumulative usage counters, not a special terminal state. `RunPhase.STOPPED` and `RunPhase.COMPLETED`
-are transient/reported values that are never themselves persisted as an `activeRun` phase.
+`completedActions`/`cumulativeUsage`), except a WRITE tool cancelled mid-execution: that run stays
+active, moved to `RECOVERY_REQUIRED` with the action recorded `Uncertain("cancelled during
+execution")`, so the host must still resolve it via `recover()` — cancellation does not bypass the
+`Uncertain` rule for WRITE tools. The durable evidence of what happened is the resulting
+`Cancelled`/`Uncertain` action records and the cumulative usage counters, not a special terminal
+state. `RunPhase.STOPPED` and `RunPhase.COMPLETED` are transient/reported values that are never
+themselves persisted as an `activeRun` phase.
 
 ### Reopen normalisation
 
@@ -117,8 +120,10 @@ else:
 |---|---|---|
 | `GENERATING` | — | No in-flight action; fold the run into session history unchanged. |
 | `VALIDATING` | `Validated` action record | Record `Rejected("interrupted", ...)` for that action, then fold the run. |
+| `VALIDATING` | no `Validated` record | Fold the run into session history unchanged; transcript untouched. |
 | `EXECUTING` | `Started` record, READ tool | Record `Rejected("interrupted", ...)` for that action, then fold the run. |
 | `EXECUTING` | `Started` record, WRITE tool | Record `Uncertain(...)`; move the run to `RECOVERY_REQUIRED` — the host must call `recover()`. |
+| `EXECUTING` | no `Started` record | Fold the run into session history unchanged; transcript untouched. |
 | `AWAITING_CONFIRMATION` | — | Left untouched; the host resolves it via `resume()`. |
 | `RECOVERY_REQUIRED` | — | Left untouched; the host resolves it via `recover()`. |
 | `COMPLETED` / `STOPPED` | — | Never persisted as a phase; not applicable. |

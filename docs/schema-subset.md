@@ -35,7 +35,8 @@ to a model:
 - `Nullable` → `{"anyOf": [<inner>, {"type": "null"}]}`
 
 `required` is always emitted explicitly (even when it equals every key) so a model-facing consumer
-never has to infer the default.
+never has to infer the default. Every kind also renders its optional `"description"` key, when set,
+alongside the fields above.
 
 ## Validation rules (`SchemaValidator`)
 
