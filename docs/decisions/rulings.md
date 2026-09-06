@@ -41,3 +41,17 @@ Status values: `active`, `superseded by R-nn`, `implemented` (a one-off ruling w
 | R-26 | `Session.open()` returns `Either<StoreFailure, SessionSnapshot>`; `send/resume/recover` keep returning `RunResult` (store failures already surface as `Failed(store_*)`) | Host-facing surface stays exception-free without `Either` on the hot path | Hosts unwrap one `Either` on open | implemented |
 | R-27 | Code style enforced by ktfmt (Google style: 2-space indent, 100 columns) via the `com.ncorti.ktfmt.gradle` plugin (`0.27.0`, bundling ktfmt `0.64`), plus `.editorconfig` with `indent_size = 2` and `insert_final_newline = true`; `ktfmtCheck` gates CI | Maintainer directive; ktfmt is the maintainer's official formatter | Reformat churn once | implemented |
 | R-28 | `stopOnCancellation` preserves a persisted pause (`AWAITING_CONFIRMATION`/`RECOVERY_REQUIRED`) exactly like `hostFailure` does; a cancellation landing between the pause persist and the `RunFinished` emit no longer folds the pause away | Final review of milestone 1.1 found the window; folding an `Uncertain` record defeats dedupe and permits a replay | A cancelled-while-paused run stays paused instead of being folded (recoverable via `resume`/`recover`) | implemented |
+
+## Milestone 1.2 — PR #1 review (2026-09-06, plan `docs/superpowers/plans/2026-09-06-m1-2-pr-review.md`)
+
+| Id | Ruling | Why | Cost if wrong | Status |
+|---|---|---|---|---|
+| R-29 | Operation identity = `tool@version:` + (`Tool.operationKey(input)` or canonical arguments); model call ids never participate; `ActionRecord.committed` marks a WRITE whose tool returned normally | PR #1 F6/F7: call-id reuse and memoised failures broke dedupe | Hosts must supply `operationKey` for legitimately repeated writes | active |
+| R-30 | Unresolved WRITEs (`Started`/`Uncertain`) are replay barriers until reconciled; `recover(Abort)` keeps the barrier; new `Session.reconcile(actionId, resolution)`; blocked requests get `unresolved_write` feedback | PR #1 F1/F2 | Extra host API; a blocked model turn | active |
+| R-31 | `Approve`/`Reject`/`recover` carry the target `ActionId` and are rejected on mismatch | PR #1 F3 | Small API break pre-1.0 | active |
+| R-32 | Wall deadline enforced with `withTimeoutOrNull(remaining)` around every suspending host boundary; WRITE timeout → recovery required; `canCallTool` + `ensureActive` rechecked at dispatch on every path; resume/recover use persisted budgets; cleanup persistence bounded by `Budgets.cleanupDeadline` | PR #1 F4/F5 | Deadline now interrupts slow tools (documented) | active |
+| R-33 | Engine control flow uses an explicit `Step { Continue, Stop(result) }`; `Raise` stays only for typed failures; `RaiseCancellationException` guards and `DelicateRaiseApi` removed | PR #1 design recommendation; the guards were a smell | One more engine refactor | active |
+| R-34 | `SessionState.lastRun: RunSummary?` retains the last terminal outcome after `activeRun` is cleared | Guide §7; PR #1 follow-up | Slightly larger state | active |
+| R-35 | `SessionConfig.epochClock` defaults to real wall-clock time, never `0L` | PR #1 follow-up: silent expiry disable | None | active |
+| R-36 | All exit paths (terminal, cancellation, host failure, deadline, reopen) go through one pure transition module; interrupted tool calls get a matching `interrupted` `ToolResult` in the transcript | PR #1: bugs arose from divergent exit paths; orphan tool-call gap | None | active |
+
