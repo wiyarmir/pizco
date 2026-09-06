@@ -1,5 +1,7 @@
 package eu.orellana.pizca.testing
 
+import eu.orellana.pizca.ActionId
+import eu.orellana.pizca.ActionRequest
 import eu.orellana.pizca.ErrorCodes
 import eu.orellana.pizca.Message
 import eu.orellana.pizca.SessionId
@@ -19,7 +21,6 @@ import eu.orellana.pizca.runtime.Session
 import eu.orellana.pizca.runtime.SessionConfig
 import eu.orellana.pizca.schema.Schema
 import eu.orellana.pizca.session.InMemorySessionStore
-import eu.orellana.pizca.tool.ToolContext
 import eu.orellana.pizca.tool.ToolKind
 import eu.orellana.pizca.tool.ToolRegistry
 import eu.orellana.pizca.tool.ToolResult
@@ -54,18 +55,28 @@ class EnforcementTest {
     private fun rejectionEvent(recorder: EventRecorder): RunEvent.ActionRejected =
         recorder.ofType<RunEvent.ActionRejected>().single()
 
+    private fun toolResultFailureCode(sess: Session): String {
+        val outcome = sess.snapshots.value!!.state.transcript.filterIsInstance<Message.ToolResult>().single().outcome
+        return assertIs<ToolOutcome.Failure>(outcome).code
+    }
+
     // ---- unknown tool ---------------------------------------------------------------------
 
     @Test
     fun unknownToolNameRejectsWithToolNotAvailable() = runTest {
+        val tool = echoTool()
+        val registry = ToolRegistry.build { add(tool) }
         val adapter =
             ScriptedModelAdapter(
                 listOf(ScriptedModelAdapter.call("ghost", echoArgs("x"), id = "a1"), ScriptedModelAdapter.text("done")),
             )
         val recorder = EventRecorder()
-        val result = session(adapter).send("hi", recorder)
+        val sess = session(adapter, registry)
+        val result = sess.send("hi", recorder)
 
         assertEquals(ErrorCodes.TOOL_NOT_AVAILABLE, rejectionEvent(recorder).code)
+        assertEquals(ErrorCodes.TOOL_NOT_AVAILABLE, toolResultFailureCode(sess))
+        assertEquals(0, tool.invocationCount)
         assertIs<RunResult.Completed>(result)
     }
 
@@ -84,9 +95,11 @@ class EnforcementTest {
                 listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"), ScriptedModelAdapter.text("done")),
             )
         val recorder = EventRecorder()
-        val result = session(adapter, registry, policy).send("hi", recorder)
+        val sess = session(adapter, registry, policy)
+        val result = sess.send("hi", recorder)
 
         assertEquals(ErrorCodes.TOOL_NOT_AVAILABLE, rejectionEvent(recorder).code)
+        assertEquals(ErrorCodes.TOOL_NOT_AVAILABLE, toolResultFailureCode(sess))
         assertEquals(0, tool.invocationCount)
         assertTrue(adapter.requests.first().tools.isEmpty())
         assertIs<RunResult.Completed>(result)
@@ -102,9 +115,11 @@ class EnforcementTest {
         val adapter =
             ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", badArgs, id = "a1"), ScriptedModelAdapter.text("done")))
         val recorder = EventRecorder()
-        val result = session(adapter, registry).send("hi", recorder)
+        val sess = session(adapter, registry)
+        val result = sess.send("hi", recorder)
 
         assertEquals(ErrorCodes.SCHEMA_INVALID, rejectionEvent(recorder).code)
+        assertEquals(ErrorCodes.SCHEMA_INVALID, toolResultFailureCode(sess))
         assertEquals(0, tool.invocationCount)
         assertIs<RunResult.Completed>(result)
     }
@@ -117,9 +132,11 @@ class EnforcementTest {
         val adapter =
             ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", badArgs, id = "a1"), ScriptedModelAdapter.text("done")))
         val recorder = EventRecorder()
-        val result = session(adapter, registry).send("hi", recorder)
+        val sess = session(adapter, registry)
+        val result = sess.send("hi", recorder)
 
         assertEquals(ErrorCodes.SCHEMA_INVALID, rejectionEvent(recorder).code)
+        assertEquals(ErrorCodes.SCHEMA_INVALID, toolResultFailureCode(sess))
         assertEquals(0, tool.invocationCount)
         assertIs<RunResult.Completed>(result)
     }
@@ -143,9 +160,11 @@ class EnforcementTest {
                 listOf(ScriptedModelAdapter.call("echo", echoArgs("bad"), id = "a1"), ScriptedModelAdapter.text("done")),
             )
         val recorder = EventRecorder()
-        val result = session(adapter, registry).send("hi", recorder)
+        val sess = session(adapter, registry)
+        val result = sess.send("hi", recorder)
 
         assertEquals(ErrorCodes.INVALID_ARGUMENTS, rejectionEvent(recorder).code)
+        assertEquals(ErrorCodes.INVALID_ARGUMENTS, toolResultFailureCode(sess))
         assertEquals(0, tool.invocationCount)
         assertIs<RunResult.Completed>(result)
     }
@@ -171,9 +190,11 @@ class EnforcementTest {
                 listOf(ScriptedModelAdapter.call("mismatch", echoArgs("abc"), id = "a1"), ScriptedModelAdapter.text("done")),
             )
         val recorder = EventRecorder()
-        val result = session(adapter, registry).send("hi", recorder)
+        val sess = session(adapter, registry)
+        val result = sess.send("hi", recorder)
 
         assertEquals(ErrorCodes.DECODE_FAILED, rejectionEvent(recorder).code)
+        assertEquals(ErrorCodes.DECODE_FAILED, toolResultFailureCode(sess))
         assertEquals(0, tool.invocationCount)
         assertIs<RunResult.Completed>(result)
     }
@@ -197,9 +218,11 @@ class EnforcementTest {
                 listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"), ScriptedModelAdapter.text("done")),
             )
         val recorder = EventRecorder()
-        val result = session(adapter, registry, policy).send("hi", recorder)
+        val sess = session(adapter, registry, policy)
+        val result = sess.send("hi", recorder)
 
         assertEquals(ErrorCodes.DENIED, rejectionEvent(recorder).code)
+        assertEquals(ErrorCodes.DENIED, toolResultFailureCode(sess))
         assertEquals(1, decideCalls)
         assertEquals(0, tool.invocationCount)
         assertIs<RunResult.Completed>(result)
@@ -215,6 +238,9 @@ class EnforcementTest {
             object : ExecutionPolicy {
                 var allowed: Boolean = true
 
+                override suspend fun allowedTools(context: PolicyContext, registered: Set<String>): Set<String> =
+                    if (allowed) registered else emptySet()
+
                 override suspend fun decide(action: ValidatedAction, context: PolicyContext): PolicyDecision =
                     if (allowed) PolicyDecision.Allow else PolicyDecision.Deny("state changed since generation")
             }
@@ -229,9 +255,12 @@ class EnforcementTest {
                 ),
             )
         val recorder = EventRecorder()
-        val result = session(adapter, registry, policy).send("hi", recorder)
+        val sess = session(adapter, registry, policy)
+        val result = sess.send("hi", recorder)
 
         assertEquals(ErrorCodes.DENIED, rejectionEvent(recorder).code)
+        assertEquals(ErrorCodes.DENIED, toolResultFailureCode(sess))
+        assertTrue(adapter.requests.first().tools.isNotEmpty())
         assertEquals(0, tool.invocationCount)
         assertIs<RunResult.Completed>(result)
     }
@@ -246,9 +275,11 @@ class EnforcementTest {
         val adapter =
             ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", bigArgs, id = "a1"), ScriptedModelAdapter.text("done")))
         val recorder = EventRecorder()
-        val result = session(adapter, registry).send("hi", recorder)
+        val sess = session(adapter, registry)
+        val result = sess.send("hi", recorder)
 
         assertEquals(ErrorCodes.ARGUMENTS_TOO_LARGE, rejectionEvent(recorder).code)
+        assertEquals(ErrorCodes.ARGUMENTS_TOO_LARGE, toolResultFailureCode(sess))
         assertEquals(0, tool.invocationCount)
         assertIs<RunResult.Completed>(result)
     }
@@ -263,8 +294,8 @@ class EnforcementTest {
             ScriptedModelAdapter(
                 listOf(
                     ScriptedModelAdapter.calls(
-                        eu.orellana.pizca.ActionRequest(eu.orellana.pizca.ActionId("a1"), "echo", echoArgs("x")),
-                        eu.orellana.pizca.ActionRequest(eu.orellana.pizca.ActionId("a2"), "echo", echoArgs("y")),
+                        ActionRequest(ActionId("a1"), "echo", echoArgs("x")),
+                        ActionRequest(ActionId("a2"), "echo", echoArgs("y")),
                     ),
                     ScriptedModelAdapter.text("done"),
                 ),
@@ -284,14 +315,15 @@ class EnforcementTest {
         val registry = ToolRegistry.build { add(tool) }
         fun batch() =
             ScriptedModelAdapter.calls(
-                eu.orellana.pizca.ActionRequest(eu.orellana.pizca.ActionId("a1"), "echo", echoArgs("x")),
-                eu.orellana.pizca.ActionRequest(eu.orellana.pizca.ActionId("a2"), "echo", echoArgs("y")),
+                ActionRequest(ActionId("a1"), "echo", echoArgs("x")),
+                ActionRequest(ActionId("a2"), "echo", echoArgs("y")),
             )
         val adapter = ScriptedModelAdapter(listOf(batch(), batch()))
         val result = session(adapter, registry).send("hi")
 
         val exhausted = assertIs<RunResult.Exhausted>(result)
         assertEquals(BudgetLimit.REPAIRS, exhausted.limit)
+        assertEquals(2, adapter.requests.size)
         assertEquals(0, tool.invocationCount)
     }
 
@@ -310,12 +342,16 @@ class EnforcementTest {
 
     @Test
     fun truncatedTwiceExhaustsRepairs() = runTest {
+        val tool = echoTool()
+        val registry = ToolRegistry.build { add(tool) }
         val adapter =
             ScriptedModelAdapter(listOf(ScriptedModelAdapter.truncated("cut off"), ScriptedModelAdapter.truncated("cut off again")))
-        val result = session(adapter).send("hi")
+        val result = session(adapter, registry).send("hi")
 
         val exhausted = assertIs<RunResult.Exhausted>(result)
         assertEquals(BudgetLimit.REPAIRS, exhausted.limit)
+        assertEquals(2, adapter.requests.size)
+        assertEquals(0, tool.invocationCount)
     }
 
     // ---- malformed stream -------------------------------------------------------------------
@@ -333,11 +369,15 @@ class EnforcementTest {
 
     @Test
     fun malformedTwiceExhaustsRepairs() = runTest {
+        val tool = echoTool()
+        val registry = ToolRegistry.build { add(tool) }
         val adapter = ScriptedModelAdapter(listOf(ScriptedStep.Malformed(), ScriptedStep.Malformed()))
-        val result = session(adapter).send("hi")
+        val result = session(adapter, registry).send("hi")
 
         val exhausted = assertIs<RunResult.Exhausted>(result)
         assertEquals(BudgetLimit.REPAIRS, exhausted.limit)
+        assertEquals(2, adapter.requests.size)
+        assertEquals(0, tool.invocationCount)
     }
 
     // ---- duplicate action id across turns ----------------------------------------------------
