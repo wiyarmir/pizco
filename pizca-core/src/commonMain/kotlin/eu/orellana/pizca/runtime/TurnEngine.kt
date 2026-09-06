@@ -733,7 +733,11 @@ internal class TurnEngine(
         }
     }
 
-    /** Best-effort persist used only while handling a [CancellationException] under NonCancellable; never throws. */
+    /**
+     * Best-effort persist; never throws. Two callers, both under `withContext(NonCancellable)`:
+     * [stopOnCancellation] (handling a [CancellationException]) and [hostFailure] (handling a
+     * host-callback [Exception]).
+     */
     private suspend fun persistBestEffort(transform: (SessionState) -> SessionState) {
         try {
             val newState = transform(tracked.value)
@@ -795,20 +799,35 @@ internal class TurnEngine(
     /**
      * Handles an [Exception] (never [CancellationException] or [IncompatibleSessionFormatException]
      * - both are rethrown by the caller before reaching here) thrown by a host-supplied callback
-     * (`ExecutionPolicy`, `ContextSelector`, `EventSink`, ...) that escaped [runLoop]: folds the run
-     * best-effort into session history, emits [RunEvent.RunFinished] (guarding the sink call itself
-     * so a throwing sink cannot recurse), and returns a terminal [RunResult.Failed].
+     * (`ExecutionPolicy`, `ContextSelector`, `EventSink`, ...) that escaped [runLoop].
+     *
+     * If the run had already reached a paused, durable phase - [RunPhase.AWAITING_CONFIRMATION] or
+     * [RunPhase.RECOVERY_REQUIRED] - the exception can only have come from [finish]'s own
+     * `RunFinished` emission for that already-persisted pause (e.g. a sink that throws on
+     * `RunFinished`). The pause must not be destroyed: the store is left untouched and
+     * `resume()`/`recover()` remain usable. Likewise, if `activeRun` is already `null` (a terminal
+     * result was already persisted by [finish]), no persist is needed. Only when the run is still
+     * genuinely active does this fold it best-effort into session history, under
+     * `withContext(NonCancellable)` like [stopOnCancellation]. Either way, this emits
+     * [RunEvent.RunFinished] (guarding the sink call itself so a throwing sink cannot recurse) and
+     * returns a terminal [RunResult.Failed].
      */
     private suspend fun hostFailure(e: Exception): RunResult {
-        persistBestEffort { s ->
-            val run = s.activeRun ?: return@persistBestEffort s
-            s.copy(
-                activeRun = null,
-                completedActions = s.completedActions + run.actions,
-                cumulativeUsage = sumUsage(s.cumulativeUsage, tracker.usage),
-            )
+        val run = tracked.value.activeRun
+        if (run != null && run.phase != RunPhase.AWAITING_CONFIRMATION && run.phase != RunPhase.RECOVERY_REQUIRED) {
+            withContext(NonCancellable) {
+                persistBestEffort { s ->
+                    val active = s.activeRun ?: return@persistBestEffort s
+                    s.copy(
+                        activeRun = null,
+                        completedActions = s.completedActions + active.actions,
+                        cumulativeUsage = sumUsage(s.cumulativeUsage, tracker.usage),
+                    )
+                }
+            }
         }
-        val result = RunResult.Failed(runId, RunFailure(FailureCodes.HOST_ERROR, "host callback threw: ${e::class.simpleName}", e), tracker.usage)
+        val result =
+            RunResult.Failed(runId, RunFailure(FailureCodes.HOST_ERROR, "host callback threw: ${e::class.simpleName}: ${e.message}", e), tracker.usage)
         try {
             events?.emit(RunEvent.RunFinished(runId, result))
         } catch (_: Exception) {

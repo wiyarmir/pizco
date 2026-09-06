@@ -75,9 +75,12 @@ public class Session(public val id: SessionId, private val config: SessionConfig
      *
      * An unexpected `Exception` thrown by a host-supplied callback (`ExecutionPolicy`,
      * `ContextSelector`, `EventSink`, ...) is caught and reported as
-     * `RunResult.Failed(FailureCodes.HOST_ERROR, ...)` rather than propagating. `CancellationException`
-     * always propagates. A JVM `Error` (as opposed to an `Exception`) is not caught here and
-     * propagates unchanged - it is not expected to be handled by hosts.
+     * `RunResult.Failed(FailureCodes.HOST_ERROR, ...)` rather than propagating. If the run had
+     * already reached `AwaitingConfirmation`/`RecoveryRequired` (durably persisted) before the
+     * callback threw, that pause is preserved untouched - `resume()`/`recover()` still work - only
+     * a still-active run is folded out of `activeRun`. `CancellationException` always propagates. A
+     * JVM `Error` (as opposed to an `Exception`) is not caught here and propagates unchanged - it is
+     * not expected to be handled by hosts.
      */
     public suspend fun send(text: String, events: EventSink? = null): RunResult =
         withRunLock { onAssigned -> TurnEngine(id, config, _snapshots, onAssigned).send(text, events) }

@@ -97,7 +97,7 @@ ends as `RunResult.Exhausted(BudgetLimit.REPAIRS)`, not a `Failure`/`Failed` cod
 | `STORE_ERROR` | `store_error` | The session store failed unexpectedly (not a version/format issue). |
 | `INVALID_RESUME` | `invalid_resume` | `send()` was called on a paused session; or `resume()`/`recover()` found no matching pending action; or the Approve path's revalidation (tool version, schema, decode) failed. A tampered/stale `resume()`/`recover()` call (no pending action found, or it doesn't match the recorded one) fails closed and leaves the session paused; the Approve-path revalidation failures instead end the run and clear `activeRun`, same as any other `Failed`. |
 | `RECOVERY_ABORTED` | `recovery_aborted` | The host resolved a `RecoveryRequired` run with `RecoveryResolution.Abort`. |
-| `HOST_ERROR` | `host_error` | A host-supplied callback (`ExecutionPolicy`, `ContextSelector`, `EventSink`, ...) threw an unexpected exception. The run is folded best-effort into session history the same as any other terminal `Failed`. `Error`s (as opposed to `Exception`s) are not caught here and propagate unchanged. |
+| `HOST_ERROR` | `host_error` | A host-supplied callback (`ExecutionPolicy`, `ContextSelector`, `EventSink`, ...) threw an unexpected exception. If the run was still active, it is folded best-effort into session history the same as any other terminal `Failed`; if the run had already paused (`AwaitingConfirmation`/`RecoveryRequired`), the pause is preserved and `resume()`/`recover()` still work. `Error`s (as opposed to `Exception`s) are not caught here and propagate unchanged. |
 
 ### Action record status codes
 

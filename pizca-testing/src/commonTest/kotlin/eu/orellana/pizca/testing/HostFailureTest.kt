@@ -6,20 +6,26 @@ import eu.orellana.pizca.policy.ExecutionPolicy
 import eu.orellana.pizca.policy.PolicyContext
 import eu.orellana.pizca.policy.PolicyDecision
 import eu.orellana.pizca.policy.ValidatedAction
+import eu.orellana.pizca.runtime.ConfirmationDecision
 import eu.orellana.pizca.runtime.EventSink
 import eu.orellana.pizca.runtime.FailureCodes
+import eu.orellana.pizca.runtime.RecoveryResolution
 import eu.orellana.pizca.runtime.RunEvent
 import eu.orellana.pizca.runtime.RunResult
 import eu.orellana.pizca.runtime.Session
 import eu.orellana.pizca.runtime.SessionConfig
 import eu.orellana.pizca.session.ContextSelector
 import eu.orellana.pizca.session.InMemorySessionStore
+import eu.orellana.pizca.session.RunPhase
+import eu.orellana.pizca.tool.ToolKind
 import eu.orellana.pizca.tool.ToolRegistry
+import eu.orellana.pizca.tool.ToolResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
 
 /**
  * An unexpected exception from a host-supplied callback (`ExecutionPolicy`, `EventSink`,
@@ -127,5 +133,91 @@ class HostFailureTest {
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
         assertNull(store.load(sessionId)!!.value.activeRun)
+    }
+
+    // ---- a sink that only throws on RunFinished must not destroy an already-persisted pause ---
+
+    @Test
+    fun sinkThrowingOnRunFinishedPreservesAnAwaitingConfirmationPauseAndResumeStillWorks() = runTest {
+        val tool = echoTool()
+        val registry = ToolRegistry.build { add(tool) }
+        val confirmingPolicy =
+            object : ExecutionPolicy {
+                override suspend fun decide(action: ValidatedAction, context: PolicyContext): PolicyDecision =
+                    PolicyDecision.RequireConfirmation("confirm?")
+            }
+        val throwingOnFinishedSink =
+            object : EventSink {
+                override suspend fun emit(event: RunEvent) {
+                    if (event is RunEvent.RunFinished) throw IllegalStateException("sink exploded on finish")
+                }
+            }
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"), ScriptedModelAdapter.text("done")))
+        val sessionId = SessionId("host-error-preserves-confirmation")
+        val store = InMemorySessionStore()
+        val session =
+            Session(
+                sessionId,
+                SessionConfig(
+                    adapter = adapter,
+                    tools = registry,
+                    instructions = "be nice",
+                    policy = confirmingPolicy,
+                    store = store,
+                ),
+            )
+
+        val result = session.send("hi", throwingOnFinishedSink)
+
+        val failed = assertIs<RunResult.Failed>(result)
+        assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
+
+        val persisted = store.load(sessionId)!!.value
+        val run = persisted.activeRun
+        assertEquals(RunPhase.AWAITING_CONFIRMATION, run?.phase)
+        assertEquals("a1", run?.pendingConfirmation?.actionId?.value)
+
+        val resumed = session.resume(ConfirmationDecision.Approve)
+        assertIs<RunResult.Completed>(resumed)
+        assertEquals(1, tool.invocationCount)
+    }
+
+    @Test
+    fun sinkThrowingOnRunFinishedPreservesRecoveryRequiredAndRecoverStillWorks() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("network timeout") }
+        val registry = ToolRegistry.build { add(tool) }
+        val throwingOnFinishedSink =
+            object : EventSink {
+                override suspend fun emit(event: RunEvent) {
+                    if (event is RunEvent.RunFinished) throw IllegalStateException("sink exploded on finish")
+                }
+            }
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
+        val sessionId = SessionId("host-error-preserves-recovery")
+        val store = InMemorySessionStore()
+        val session =
+            Session(
+                sessionId,
+                SessionConfig(
+                    adapter = adapter,
+                    tools = registry,
+                    instructions = "be nice",
+                    policy = AllowAllPolicy,
+                    store = store,
+                ),
+            )
+
+        val result = session.send("hi", throwingOnFinishedSink)
+
+        val failed = assertIs<RunResult.Failed>(result)
+        assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
+
+        val persisted = store.load(sessionId)!!.value
+        val run = persisted.activeRun
+        assertEquals(RunPhase.RECOVERY_REQUIRED, run?.phase)
+        assertEquals("w1", run?.recoveryActionId?.value)
+
+        val recovered = session.recover(RecoveryResolution.Succeeded(buildJsonObject {}))
+        assertIs<RunResult.Completed>(recovered)
     }
 }
