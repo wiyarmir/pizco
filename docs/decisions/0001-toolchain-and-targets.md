@@ -74,3 +74,16 @@ Bumping AGP from `9.3.2` to `9.4.0` required no changes: the `android { }` block
 
 The llama.cpp feasibility spike is deferred: no Android NDK is installed on the feasibility
 machine, so native llama.cpp integration cannot currently be evaluated.
+
+### Code style
+
+Code style is enforced by the `com.ncorti.ktfmt.gradle` plugin, version `0.27.0` (latest stable
+on the Gradle plugin portal at the time of adoption), which bundles ktfmt `0.64`. Both modules
+apply `ktfmt { googleStyle() }` (Google style: 2-space indentation, 100-column lines) — Kotlin's
+default `kotlinlangStyle()` was explicitly not used, per R-27. A root `.editorconfig` mirrors the
+same indent size and column limit and enforces `insert_final_newline` for all tracked text files.
+`ktfmtCheck` runs as the first Gradle step in CI, before any test target; `ktfmtFormat` is the
+local reformat command. The plugin picked up all Kotlin Multiplatform source sets
+(`src/*/kotlin`) without additional `srcSetPathExclusionPattern` configuration — `ktfmtCheck`
+was verified to fail on a deliberately introduced formatting error and to pass again once
+reverted.

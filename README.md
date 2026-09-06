@@ -162,6 +162,10 @@ CI runs on a `self-hosted` macOS runner and verifies every target with these exa
 ./gradlew check
 ```
 
+Code style is enforced with [ktfmt](https://github.com/facebook/ktfmt) (Google style, 2-space
+indent). Run `./gradlew ktfmtFormat` to reformat, or `./gradlew ktfmtCheck` to verify formatting
+without changing files (this runs in CI).
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
