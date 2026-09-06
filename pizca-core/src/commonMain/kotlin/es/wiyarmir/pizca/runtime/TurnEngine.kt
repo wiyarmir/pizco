@@ -1136,16 +1136,21 @@ internal class TurnEngine(
   }
 
   /**
-   * Best-effort persist; never raises. Two callers, both under `withContext(NonCancellable)`:
-   * [stopOnCancellation] (handling a [CancellationException]) and [hostFailure] (handling a
-   * host-callback [Throwable]).
+   * Best-effort persist; never raises and never throws (a throwing store is ignored). Two callers,
+   * both under `withContext(NonCancellable)`: [stopOnCancellation] (handling a
+   * [CancellationException]) and [hostFailure] (handling a host-callback [Throwable]).
    */
   private suspend fun persistBestEffort(transform: (SessionState) -> SessionState) {
     val newState = transform(tracked.value)
-    val revision =
-      recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) { _ ->
-        return
+    val revision: Long? =
+      catch({
+        recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) { _ ->
+          null
+        }
+      }) { _ ->
+        null
       }
+    if (revision == null) return
     tracked = Versioned(revision, newState)
     publish()
     // best effort on failure: the failure is dropped (the early `return` above skips the
