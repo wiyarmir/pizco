@@ -17,7 +17,9 @@ internal engine used exceptions as the primary error-signalling mechanism:
   persisted session's `formatVersion` did not match what the running build understands.
 - `FaultInjectedException` — thrown by the testing module's `FaultInjectingSessionStore` to
   simulate store failures.
-- Roughly 45 `throw`/`try`/`catch` sites across `TurnEngine.kt` alone, mixing genuine control flow
+- 55 `throw`/`try`/`catch` sites across `pizca-core`/`pizca-testing` commonMain at commit
+  `494eb35` (the pre-refactor baseline), the large majority in `TurnEngine.kt`, mixing genuine
+  control flow
   (the signal exception), typed-error propagation (`ModelException`,
   `IncompatibleSessionFormatException`), and ad hoc `catch (e: Exception)` boundaries.
 
@@ -93,11 +95,16 @@ type.
   `Either` (`Session.open()`), or the engine's own top-level loop (`recover({ loop() }) { ... }`).
   Internal engine functions consume `Raise<StoreFailure>`/`Raise<ToolFailure>`/etc. directly
   through the ambient `Raise<RunResult>` context (via `recover`/`withError`), never by wrapping
-  each call in its own `either { }`.
+  each call in its own `either { }`. The one exception is `loadOrCreateSessionState` (shared by
+  `Session.open()` and `TurnEngine`), which still uses `either { }.fold` internally to branch on a
+  `StoreFailure.Conflict` from its own create-if-absent write — a TODO for a later cleanup pass
+  rather than a deliberate second pattern.
 - Exception wrapping at a boundary is always `catch({ block() }) { e -> raise(mapped(e)) }` from
   `arrow.core.raise.catch`, never a manual `try`/`catch` that re-raises.
-- Every error type is a `sealed interface` of `data class`/`data object` variants — no error type
-  is a `class` extending `Throwable`/`Exception`.
+- Every error *channel* (`ToolFailure`, `DecodeFailure`, `StoreFailure`) is a `sealed interface` of
+  `data class`/`data object` variants, except `ModelFailure` and `RunFailure`, which are plain
+  `data class`es (a single-shape payload, not a closed set of variants to `when` over). No error
+  type is a `class` extending `Throwable`/`Exception`.
 
 ### What stays an exception
 
@@ -135,8 +142,9 @@ therefore guard with:
 annotated `@OptIn(DelicateRaiseApi::class)` at the containing class, because inspecting
 `RaiseCancellationException` directly is a delicate/internal Arrow API. Every cancellation handler
 in `TurnEngine.kt` that sits inside a `Raise` scope carries this guard; the guard is unnecessary
-(and absent) at the two outermost `catch (e: CancellationException)` blocks in `send`/`resume`/
-`recover` that wrap the already-`recover`-bounded loop, because no `raise` can be in flight there.
+(and absent) at the three outermost `catch (e: CancellationException)` blocks — one each in
+`send`, `resume`, and `recover` — that wrap the already-`recover`-bounded loop, because no `raise`
+can be in flight there.
 
 **(b) Broad exception handling inside host-supplied code can swallow a raise.** The same hazard
 applies to any `Tool.execute` implementation or `EventSink` that the engine calls while a `Raise`

@@ -71,7 +71,8 @@ kinds, idempotency and dedupe, confirmation, cancellation, and reopen normalisat
 ## Error codes
 
 Stable, model-facing codes produced by the runtime itself (tools may define their own additional
-codes on their `ToolResult.Failure`/`ToolOutcome.Failure`).
+codes on their `ToolFailure.Failure` (raised by tools) / `ToolOutcome.Failure` (persisted in the
+transcript)).
 
 ### `es.wiyarmir.pizca.ErrorCodes` — action rejections (`Message.ToolResult` failures)
 
@@ -85,10 +86,10 @@ codes on their `ToolResult.Failure`/`ToolOutcome.Failure`).
 | `DENIED_BY_USER` | `denied_by_user` | A pending confirmation was rejected by the host/user. |
 | `ARGUMENTS_TOO_LARGE` | `arguments_too_large` | Encoded arguments exceeded `Budgets.maxArgumentBytes`. |
 | `RESULT_TOO_LARGE` | `result_too_large` | Encoded tool result exceeded `Budgets.maxToolResultBytes`. |
-| `TOOL_ERROR` | `tool_error` | A READ tool threw during execution, or the host resolved a `RecoveryRequired` run with `recover(DidNotHappen(...))`. |
+| `TOOL_ERROR` | `tool_error` | A READ tool raised `ToolFailure.Failure(tool_error)` or threw during execution, or the host resolved a `RecoveryRequired` run with `recover(DidNotHappen(...))`. |
 
 A model response with more than one action, or any other protocol-invalid output, is not a
-rejected `ToolResult` at all — it is a *repair* (the model is regenerated with a `repairHint`, and
+rejected action / `Message.ToolResult` at all — it is a *repair* (the model is regenerated with a `repairHint`, and
 nothing is persisted). If repairs keep recurring, `Budgets.maxRepairs` is exhausted and the run
 ends as `RunResult.Exhausted(BudgetLimit.REPAIRS)`, not a `Failure`/`Failed` code.
 
@@ -103,7 +104,7 @@ ends as `RunResult.Exhausted(BudgetLimit.REPAIRS)`, not a `Failure`/`Failed` cod
 | `STORE_INCOMPATIBLE_FORMAT` | `store_incompatible_format` | The store holds a session encoded with a `formatVersion` this build doesn't understand (`StoreFailure.IncompatibleFormat`). `Session.open()` returns `Left(StoreFailure.IncompatibleFormat)` for the same condition. |
 | `INVALID_RESUME` | `invalid_resume` | `send()` was called on a paused session; or `resume()`/`recover()` found no matching pending action; or the Approve path's revalidation (tool version, schema, decode) failed. A tampered/stale `resume()`/`recover()` call (no pending action found, or it doesn't match the recorded one) fails closed and leaves the session paused; the Approve-path revalidation failures instead end the run and clear `activeRun`, same as any other `Failed`. |
 | `RECOVERY_ABORTED` | `recovery_aborted` | The host resolved a `RecoveryRequired` run with `RecoveryResolution.Abort`. |
-| `HOST_ERROR` | `host_error` | A host-supplied callback (`ExecutionPolicy`, `ContextSelector`, `EventSink`, ...) threw an unexpected exception. If the run was still active, it is folded best-effort into session history the same as any other terminal `Failed`; if the run had already paused (`AwaitingConfirmation`/`RecoveryRequired`), the pause is preserved and `resume()`/`recover()` still work. `Error`s (as opposed to `Exception`s) are not caught here and propagate unchanged. |
+| `HOST_ERROR` | `host_error` | A host-supplied callback (`ExecutionPolicy`, `ContextSelector`, `EventSink`, ...) threw an unexpected non-fatal `Throwable`. If the run was still active, it is folded best-effort into session history the same as any other terminal `Failed`; if the run had already paused (`AwaitingConfirmation`/`RecoveryRequired`), the pause is preserved and `resume()`/`recover()` still work. Per Arrow's non-fatal semantics, only `CancellationException`, `InterruptedException`, `LinkageError`, and JVM `VirtualMachineError`s (`OutOfMemoryError`, `StackOverflowError`, ...) — and, on the JVM, `ThreadDeath` — propagate unchanged instead of becoming `host_error`; every other throwable is caught here. |
 
 ### Action record status codes
 
