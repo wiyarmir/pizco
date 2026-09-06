@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
 import es.wiyarmir.pizco.ToolOutcome
@@ -51,7 +52,7 @@ internal object RunStateTransitions {
     Message.ToolResult(
       actionId,
       toolName,
-      ToolOutcome.Failure("interrupted", reason, RetryHint.LATER),
+      ToolOutcome.Failure(ErrorCodes.INTERRUPTED, reason, RetryHint.LATER),
     )
 
   /**
@@ -62,8 +63,8 @@ internal object RunStateTransitions {
    * - No active run, or a paused phase ([RunPhase.AWAITING_CONFIRMATION],
    *   [RunPhase.RECOVERY_REQUIRED]): returned unchanged - those describe a durable pause a host
    *   resolves explicitly via `resume()`/`recover()`.
-   * - [RunPhase.GENERATING]: no in-flight action to account for - discarded as-is (the caller
-   *   archives it).
+   * - [RunPhase.GENERATING]: no `ActionRecord` to account for - unchanged by this rule (the caller
+   *   archives it), but see the orphan pairing below.
    * - [RunPhase.VALIDATING] with a `Validated` action record: rejected as interrupted (with a
    *   model-facing tool result), run kept for the caller to archive.
    * - [RunPhase.EXECUTING] with a `Started` record on a READ tool: rejected as interrupted (with a
@@ -71,38 +72,72 @@ internal object RunStateTransitions {
    * - [RunPhase.EXECUTING] with a `Started` record on a WRITE tool: the tool may or may not have
    *   committed - marked `Uncertain`, run moved to [RunPhase.RECOVERY_REQUIRED] and kept (not
    *   archived) so a host resolves it via `recover()`.
+   *
+   * For every phase above except the already-paused ones, this also runs
+   * [pairOrphanedAssistantToolCalls] once the phase-specific rule has been applied - this is what
+   * covers a tool call whose assistant message was persisted and then the run was interrupted
+   * before any `ActionRecord` for it existed at all (still [RunPhase.GENERATING]), so the model
+   * context stays valid after reopening even for that window.
    */
   fun normaliseInterrupted(state: SessionState, reason: String): SessionState {
     val run = state.activeRun ?: return state
-    return when (run.phase) {
-      RunPhase.GENERATING -> state
-      RunPhase.VALIDATING -> {
-        val validated = run.actions.lastOrNull { it.status is ActionStatus.Validated }
-        if (validated == null) state else rejectInterrupted(state, run, validated, reason)
-      }
-      RunPhase.EXECUTING -> {
-        val started = run.actions.lastOrNull { it.status is ActionStatus.Started }
-        when {
-          started == null -> state
-          started.kind == ToolKind.READ -> rejectInterrupted(state, run, started, reason)
-          else -> {
-            val uncertain = started.copy(status = ActionStatus.Uncertain(reason))
-            state.copy(
-              activeRun =
-                run.copy(
-                  actions = replaceAction(run.actions, uncertain),
-                  phase = RunPhase.RECOVERY_REQUIRED,
-                  recoveryActionId = uncertain.actionId,
-                )
-            )
+    val result =
+      when (run.phase) {
+        RunPhase.GENERATING -> state
+        RunPhase.VALIDATING -> {
+          val validated = run.actions.lastOrNull { it.status is ActionStatus.Validated }
+          if (validated == null) state else rejectInterrupted(state, run, validated, reason)
+        }
+        RunPhase.EXECUTING -> {
+          val started = run.actions.lastOrNull { it.status is ActionStatus.Started }
+          when {
+            started == null -> state
+            started.kind == ToolKind.READ -> rejectInterrupted(state, run, started, reason)
+            else -> {
+              val uncertain = started.copy(status = ActionStatus.Uncertain(reason))
+              state.copy(
+                activeRun =
+                  run.copy(
+                    actions = replaceAction(run.actions, uncertain),
+                    phase = RunPhase.RECOVERY_REQUIRED,
+                    recoveryActionId = uncertain.actionId,
+                  )
+              )
+            }
           }
         }
+        RunPhase.AWAITING_CONFIRMATION,
+        RunPhase.RECOVERY_REQUIRED,
+        RunPhase.COMPLETED,
+        RunPhase.STOPPED -> return state
       }
-      RunPhase.AWAITING_CONFIRMATION,
-      RunPhase.RECOVERY_REQUIRED,
-      RunPhase.COMPLETED,
-      RunPhase.STOPPED -> state
-    }
+    return pairOrphanedAssistantToolCalls(result, reason)
+  }
+
+  /**
+   * Appends [interruptedToolResult] for every [Message.Assistant] action id in [state]'s transcript
+   * that has no matching [Message.ToolResult] yet - e.g. a tool call whose assistant message was
+   * persisted and then the run was interrupted before [Session]/[TurnEngine] ever created an
+   * [ActionRecord] for it at all (still [RunPhase.GENERATING]). Idempotent: an action id that
+   * already has a paired result (including one just appended by the phase-specific rule above) is
+   * never paired twice. Not run for [RunPhase.AWAITING_CONFIRMATION]/[RunPhase.RECOVERY_REQUIRED]
+   * (the caller returns before reaching here) - those phases' own pending action is legitimately
+   * unpaired until a host resolves it.
+   */
+  private fun pairOrphanedAssistantToolCalls(state: SessionState, reason: String): SessionState {
+    val pairedIds =
+      state.transcript.filterIsInstance<Message.ToolResult>().map { it.actionId }.toSet()
+    val orphans =
+      state.transcript
+        .filterIsInstance<Message.Assistant>()
+        .flatMap { it.actions }
+        .distinctBy { it.id }
+        .filter { it.id !in pairedIds }
+    if (orphans.isEmpty()) return state
+    return state.copy(
+      transcript =
+        state.transcript + orphans.map { interruptedToolResult(it.id, it.toolName, reason) }
+    )
   }
 
   /**
@@ -182,7 +217,7 @@ private fun rejectInterrupted(
   )
 
 private fun rejectedInterrupted(record: ActionRecord, reason: String): ActionRecord =
-  record.copy(status = ActionStatus.Rejected("interrupted", reason))
+  record.copy(status = ActionStatus.Rejected(ErrorCodes.INTERRUPTED, reason))
 
 private fun replaceAction(actions: List<ActionRecord>, record: ActionRecord): List<ActionRecord> {
   val index = actions.indexOfFirst { it.actionId == record.actionId }

@@ -64,6 +64,12 @@ public object ErrorCodes {
    * A previous attempt at this WRITE operation has an unknown outcome; the host must reconcile it.
    */
   public const val UNRESOLVED_WRITE: String = "unresolved_write"
+
+  /**
+   * The runtime interrupted this action (cancellation, deadline, host failure, or reopen) before it
+   * produced a result; the model may retry (`RetryHint.LATER`).
+   */
+  public const val INTERRUPTED: String = "interrupted"
 }
 
 /**

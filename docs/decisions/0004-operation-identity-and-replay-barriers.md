@@ -183,11 +183,14 @@ cleanup persist (`persistBestEffort`, the two terminal `RunFinished` emissions).
 that measures and enforces the *active run's* turn/tool-call/wall-deadline consumption is rebuilt
 from `run.budgets` on resume.
 
-`Budgets.cleanupDeadline: Duration = 5.seconds` bounds a best-effort cleanup persist (on
-cancellation, host failure, or a terminal `RunFinished` emission) so a store or sink that hangs on
-that specific write cannot block the caller's own cancellation from completing;
-`persistBestEffort` runs it under `withContext(NonCancellable) { withTimeoutOrNull(cleanupDeadline)
-{ ... } }`.
+`Budgets.cleanupDeadline: Duration = 5.seconds` bounds every terminal or best-effort boundary that
+runs after the run has already decided its outcome, so a hanging store or sink cannot block the
+caller's own cancellation (or a terminal result) from completing, all under
+`withContext(NonCancellable) { withTimeoutOrNull(cleanupDeadline) { ... } }`:
+
+- `persistBestEffort` (the cancellation-path and `hostFailure` cleanup persist)
+- the terminal archive CAS in `persistFinalOrFail`
+- the two terminal `RunEvent.RunFinished` emissions (in `finish()` and `hostFailure()`)
 
 ### `RunSummary` and `lastRun`
 
@@ -242,27 +245,52 @@ suspend, store, or clock dependency, used by every run-exit path — not just re
 
   | Phase | In-flight record | Result |
   |---|---|---|
-  | `GENERATING` | — | Discarded as-is (caller archives) |
+  | `GENERATING` | — | Unchanged by the phase rule itself (see orphan pairing below) |
   | `VALIDATING` | `Validated` | Rejected as interrupted + paired `Message.ToolResult`; run kept for archival |
   | `VALIDATING` | none | Unchanged |
   | `EXECUTING` | `Started`, READ tool | Rejected as interrupted + paired `Message.ToolResult`; run kept for archival |
   | `EXECUTING` | `Started`, WRITE tool | `Uncertain(reason)`; phase → `RECOVERY_REQUIRED`, `recoveryActionId` set, run kept (not archived) |
   | `EXECUTING` | none | Unchanged |
-  | `AWAITING_CONFIRMATION` / `RECOVERY_REQUIRED` | — | Unchanged — a host resolves these explicitly |
+  | `AWAITING_CONFIRMATION` / `RECOVERY_REQUIRED` | — | Unchanged — a host resolves these explicitly; the orphan pairing below does not run for these phases either, since their own pending/checkpointed action is legitimately unpaired until then |
   | `COMPLETED` / `STOPPED` | — | Unchanged (never persisted as a phase in practice) |
 
   Every "rejected as interrupted" case appends the same shape via
   `RunStateTransitions.interruptedToolResult(actionId, toolName, reason)`:
-  `Message.ToolResult(actionId, toolName, ToolOutcome.Failure("interrupted", reason,
-  RetryHint.LATER))`. This includes an in-flight *cancelled* READ tool call (R-41): the record's
-  status stays `ActionStatus.Cancelled` (not rewritten to `Rejected` — R-41 keeps that distinction),
-  but the same paired tool result is appended, so every `Message.Assistant` action in the transcript
-  has a matching `Message.ToolResult` and a reopened session's next `ModelRequest.messages` is always
-  a valid model context. `stopOnCancellation`, `hostFailure`, `persistFinalOrFail` (including the
-  `recover(Abort)` finishing path), and reopen normalisation (`normaliseReopenedState`) all call
-  `normaliseInterrupted` first, and only `archive` when no unresolved WRITE remains — otherwise the
-  run stays `RECOVERY_REQUIRED` and the caller returns `RunResult.RecoveryRequired` instead of a
-  terminal result.
+  `Message.ToolResult(actionId, toolName, ToolOutcome.Failure(ErrorCodes.INTERRUPTED, reason,
+  RetryHint.LATER))`.
+
+  For every phase except `AWAITING_CONFIRMATION`/`RECOVERY_REQUIRED`/`COMPLETED`/`STOPPED`,
+  `normaliseInterrupted` finishes with an orphan-pairing pass over the whole transcript: any
+  `Message.Assistant` action id with no matching `Message.ToolResult` yet gets the same
+  `interruptedToolResult` appended. This is what covers `GENERATING` (a tool call whose assistant
+  message was persisted and then the run was interrupted before any `ActionRecord` for it was ever
+  created - e.g. cancellation landing on the `RunEvent.AssistantMessage` emission itself) and is
+  idempotent: an id already paired by the phase-specific rule above (or by a caller that paired it
+  itself before calling `normaliseInterrupted` - see the cancelled-READ case next) is never paired
+  twice. Together, the phase rule and the orphan pass guarantee that after `normaliseInterrupted`
+  runs, every `Message.Assistant` action in the transcript has a matching `Message.ToolResult`, so a
+  reopened session's next `ModelRequest.messages` is always a valid model context.
+
+  An in-flight *cancelled* READ tool call (R-41) is a special case handled by `executeAction`
+  itself, not by the rule table above: the record's status is already rewritten to
+  `ActionStatus.Cancelled` (not `Rejected` - R-41 keeps that distinction) and its paired
+  `Message.ToolResult` is already appended to the transcript by `executeAction`, both *before*
+  `normaliseInterrupted` is called - so by the time `normaliseInterrupted` runs, `EXECUTING`'s
+  `Started` search finds nothing (the record is `Cancelled`) and the orphan pass finds nothing
+  either (the result is already paired).
+
+  `stopOnCancellation`, `hostFailure`, `persistFinalOrFail` (including the `recover(Abort)`
+  finishing path), `startRun` (folding a stale run superseded by a new `send()`), and reopen
+  normalisation (`normaliseReopenedState`) all call `normaliseInterrupted` first. Only
+  `persistFinalOrFail` additionally distinguishes the outcome: it calls `archive` when no unresolved
+  WRITE remains, otherwise leaves the run `RECOVERY_REQUIRED` and returns
+  `RunResult.RecoveryRequired` instead of the terminal result it was about to persist.
+  `stopOnCancellation` and `hostFailure` archive-or-keep the same way but have no result to
+  substitute: `stopOnCancellation` unconditionally rethrows the `CancellationException` regardless
+  of which way normalisation went, and `hostFailure` always returns
+  `RunResult.Failed(FailureCodes.HOST_ERROR, ...)` either way - a `RECOVERY_REQUIRED` pause from
+  either path is still discoverable via the session's own state (`resume()`/`recover()`), just not
+  reflected in that call's own return value.
 - `archive(state, summary): SessionState` — moves `activeRun.actions` into
   `SessionState.completedActions`, adds `summary.usage` into `cumulativeUsage`, and records
   `summary` as `lastRun`. Precondition (`require`): no `Started` action remains in the run — callers

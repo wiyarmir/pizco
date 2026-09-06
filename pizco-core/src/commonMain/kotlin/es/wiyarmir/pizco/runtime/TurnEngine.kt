@@ -317,20 +317,50 @@ internal class TurnEngine(
   }
 
   private suspend fun startRun(text: String, newRun: RunState): Step {
-    // Fold a dangling run left behind by a prior crash/store failure (never a paused run -
-    // those were rejected in send()) so its actions and usage are not silently lost.
-    val step = persist { s ->
-      val stale = s.activeRun
-      s.copy(
-        transcript = s.transcript + Message.User(text),
-        activeRun = newRun,
-        completedActions =
-          if (stale != null) s.completedActions + stale.actions else s.completedActions,
-        cumulativeUsage =
-          if (stale != null) sumUsage(s.cumulativeUsage, stale.usage) else s.cumulativeUsage,
-      )
+    // Fold a dangling run left behind by a prior crash/store failure (never a paused run - those
+    // were rejected in send()) through the same normaliseInterrupted + archive pair every other
+    // exit path uses, so its in-flight action is never silently lost or replayed, and it gets a
+    // proper lastRun summary.
+    val stale = tracked.value.activeRun
+    if (stale != null) {
+      val normalised =
+        RunStateTransitions.normaliseInterrupted(tracked.value, "superseded by a new run")
+      val normalisedRun = normalised.activeRun
+      if (normalisedRun != null && normalisedRun.phase == RunPhase.RECOVERY_REQUIRED) {
+        // The stale run's own unresolved WRITE barrier takes priority over starting a new run:
+        // persist the checkpoint and fail closed, exactly like send()'s own pre-existing-paused-
+        // run guard.
+        val step = persist { normalised }
+        if (step is Step.Stop) return step
+        return Step.Stop(
+          RunResult.Failed(
+            normalisedRun.runId,
+            RunFailure(FailureCodes.INVALID_RESUME, "use resume()/recover()"),
+            normalisedRun.usage,
+          )
+        )
+      }
+      val archived =
+        RunStateTransitions.archive(
+          normalised,
+          RunSummary(
+            runId = stale.runId,
+            outcome = RunOutcome.CANCELLED,
+            message = "superseded by a new run",
+            usage = stale.usage,
+            finishedAtMillis = config.epochClock.nowMillis(),
+          ),
+        )
+      val step = persist { _ ->
+        archived.copy(transcript = archived.transcript + Message.User(text), activeRun = newRun)
+      }
+      if (step is Step.Stop) return step
+    } else {
+      val step = persist { s ->
+        s.copy(transcript = s.transcript + Message.User(text), activeRun = newRun)
+      }
+      if (step is Step.Stop) return step
     }
-    if (step is Step.Stop) return step
     emit(RunEvent.RunStarted(runId))?.let {
       return it
     }
@@ -1323,14 +1353,6 @@ internal class TurnEngine(
     val index = actions.indexOfFirst { it.actionId == record.actionId }
     return if (index >= 0) actions.toMutableList().also { it[index] = record } else actions + record
   }
-
-  private fun sumUsage(a: BudgetUsage, b: BudgetUsage): BudgetUsage =
-    BudgetUsage(
-      a.turns + b.turns,
-      a.toolCalls + b.toolCalls,
-      a.repairs + b.repairs,
-      a.elapsedMillis + b.elapsedMillis,
-    )
 
   private fun publish() {
     snapshotsFlow.value = SessionSnapshot(sessionId, tracked.revision, tracked.value)

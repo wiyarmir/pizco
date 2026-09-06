@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
 import es.wiyarmir.pizco.RunId
@@ -101,14 +102,14 @@ class RunStateTransitionsTest {
     assertNull(run.recoveryActionId)
     assertEquals(RunPhase.EXECUTING, run.phase) // phase itself only changes for WRITE
     val status = assertIs<ActionStatus.Rejected>(run.actions.single().status)
-    assertEquals("interrupted", status.code)
+    assertEquals(ErrorCodes.INTERRUPTED, status.code)
     assertEquals("interrupted", status.message)
 
     val toolResult = assertIs<Message.ToolResult>(result.transcript.single())
     assertEquals(ActionId("a1"), toolResult.actionId)
     assertEquals("reader", toolResult.toolName)
     val outcome = assertIs<ToolOutcome.Failure>(toolResult.outcome)
-    assertEquals("interrupted", outcome.code)
+    assertEquals(ErrorCodes.INTERRUPTED, outcome.code)
     assertEquals("interrupted", outcome.message)
     assertEquals(RetryHint.LATER, outcome.retry)
   }
@@ -122,7 +123,7 @@ class RunStateTransitionsTest {
 
     val run = result.activeRun!!
     val status = assertIs<ActionStatus.Rejected>(run.actions.single().status)
-    assertEquals("interrupted", status.code)
+    assertEquals(ErrorCodes.INTERRUPTED, status.code)
     val toolResult = assertIs<Message.ToolResult>(result.transcript.single())
     assertEquals(ActionId("a1"), toolResult.actionId)
     assertIs<ToolOutcome.Failure>(toolResult.outcome)

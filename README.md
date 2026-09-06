@@ -90,6 +90,7 @@ transcript)).
 | `RESULT_TOO_LARGE` | `result_too_large` | Encoded tool result exceeded `Budgets.maxToolResultBytes` — the WRITE tool's side effect still committed (see [Operation identity and replay safety](#operation-identity-and-replay-safety) below). |
 | `TOOL_ERROR` | `tool_error` | A READ tool raised `ToolFailure.Failure(tool_error)` or threw during execution, or the host resolved a `RecoveryRequired` run with `recover(DidNotHappen(...))`. |
 | `UNRESOLVED_WRITE` | `unresolved_write` | A WRITE action was rejected because a previous attempt at the same operation has an unresolved outcome (`Started`/`Uncertain`) that a host has not yet reconciled; zero tool invocations. See [Reconciling unresolved writes](#reconciling-unresolved-writes). |
+| `INTERRUPTED` | `interrupted` | The runtime interrupted this action (cancellation, deadline, host failure or reopen) before it produced a result; the model may retry (`RetryHint.LATER`). |
 
 A model response with more than one action, or any other protocol-invalid output, is not a
 rejected action / `Message.ToolResult` at all — it is a *repair* (the model is regenerated with a `repairHint`, and
@@ -163,8 +164,11 @@ deadline. A timeout during generation, policy, a sink, or a READ tool ends the r
 does not: because the mutation may or may not have committed, it is treated exactly like an
 uncertain tool failure — the action is recorded `Uncertain`, and the run becomes
 `RunResult.RecoveryRequired`, requiring an explicit `recover()`/`reconcile()` before the barrier
-lifts. `Budgets.cleanupDeadline` separately bounds how long a best-effort persist on cancellation
-or host failure may take, so a hung store cannot block your own cancellation from completing.
+lifts. `Budgets.cleanupDeadline` separately bounds every terminal or best-effort boundary that runs
+after the run has already decided its outcome, so a hung store or sink cannot block your own
+cancellation (or a terminal result) from completing: the best-effort cleanup persist
+(`persistBestEffort`, used on cancellation and host failure), the terminal archive CAS in
+`persistFinalOrFail`, and the two terminal `RunFinished` event emissions.
 
 ## Reconciling unresolved writes
 
