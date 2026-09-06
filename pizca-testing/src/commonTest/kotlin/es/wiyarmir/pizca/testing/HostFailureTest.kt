@@ -10,6 +10,8 @@ import es.wiyarmir.pizca.runtime.ConfirmationDecision
 import es.wiyarmir.pizca.runtime.EventSink
 import es.wiyarmir.pizca.runtime.FailureCodes
 import es.wiyarmir.pizca.runtime.RecoveryResolution
+import es.wiyarmir.pizca.model.FinishReason
+import es.wiyarmir.pizca.model.ModelResponse
 import es.wiyarmir.pizca.runtime.RunEvent
 import es.wiyarmir.pizca.runtime.RunResult
 import es.wiyarmir.pizca.runtime.Session
@@ -131,6 +133,41 @@ class HostFailureTest {
             )
 
         val result = session.send("hi")
+
+        val failed = assertIs<RunResult.Failed>(result)
+        assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
+        assertNull(either { store.load(sessionId) }.getOrNull()!!.value.activeRun)
+    }
+
+    // ---- a sink that throws on a text delta must not be mislabelled as a model failure --------
+
+    @Test
+    fun sinkThrowingOnTextDeltaYieldsHostError() = runTest {
+        val adapter =
+            ScriptedModelAdapter(
+                listOf(ScriptedStep.Respond(ModelResponse("hi", finishReason = FinishReason.STOP), deltas = listOf("h", "i"))),
+            )
+        val throwingSink =
+            object : EventSink {
+                override suspend fun emit(event: RunEvent) {
+                    if (event is RunEvent.TextDelta) throw IllegalStateException("sink exploded on delta")
+                }
+            }
+        val sessionId = SessionId("host-error-text-delta")
+        val store = InMemorySessionStore()
+        val session =
+            Session(
+                sessionId,
+                SessionConfig(
+                    adapter = adapter,
+                    tools = ToolRegistry.build {},
+                    instructions = "be nice",
+                    policy = AllowAllPolicy,
+                    store = store,
+                ),
+            )
+
+        val result = session.send("hi", throwingSink)
 
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)

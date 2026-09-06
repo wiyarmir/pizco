@@ -13,7 +13,7 @@ import es.wiyarmir.pizca.session.Versioned
 import es.wiyarmir.pizca.tool.ToolKind
 import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
-import arrow.core.raise.either
+import arrow.core.raise.recover
 
 /**
  * Loads (or creates) a session's state and applies the reopen-normalisation table below to any
@@ -29,15 +29,14 @@ internal suspend fun loadNormalisedSessionState(store: SessionStore, sessionId: 
     val loaded = loadOrCreateSessionState(store, sessionId, modelId)
     val normalised = normaliseReopenedState(loaded.value)
     if (normalised == loaded.value) return loaded
-    return either { store.compareAndSet(sessionId, loaded.revision, normalised) }.fold(
-        ifLeft = { failure ->
+    val revision =
+        recover({ store.compareAndSet(sessionId, loaded.revision, normalised) }) { failure ->
             when (failure) {
-                is StoreFailure.Conflict -> loaded
+                is StoreFailure.Conflict -> return loaded
                 else -> raise(failure)
             }
-        },
-        ifRight = { revision -> Versioned(revision, normalised) },
-    )
+        }
+    return Versioned(revision, normalised)
 }
 
 /**

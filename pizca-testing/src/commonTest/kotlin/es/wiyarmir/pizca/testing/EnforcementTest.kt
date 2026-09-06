@@ -8,7 +8,10 @@ import es.wiyarmir.pizca.SessionId
 import es.wiyarmir.pizca.ToolOutcome
 import es.wiyarmir.pizca.model.ModelAdapter
 import es.wiyarmir.pizca.model.ModelCapabilities
+import es.wiyarmir.pizca.model.ModelEvent
 import es.wiyarmir.pizca.model.ModelFailure
+import es.wiyarmir.pizca.model.ModelIdentity
+import es.wiyarmir.pizca.model.ModelRequest
 import es.wiyarmir.pizca.policy.AllowAllPolicy
 import es.wiyarmir.pizca.policy.ExecutionPolicy
 import es.wiyarmir.pizca.policy.PolicyContext
@@ -34,6 +37,8 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.test.runTest
 
 class EnforcementTest {
@@ -416,6 +421,25 @@ class EnforcementTest {
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.MODEL_ERROR, failed.failure.code)
         assertTrue(failed.failure.cause === cause)
+    }
+
+    // ---- model adapter flow throws (not a ModelEvent.Failed) -------------------------------
+
+    @Test
+    fun modelAdapterFlowThrowingYieldsFailedWithModelErrorAndOriginalCause() = runTest {
+        val thrown = IllegalStateException("kaboom")
+        val throwingAdapter =
+            object : ModelAdapter {
+                override val identity = ModelIdentity("throwing")
+                override val capabilities = ModelCapabilities(structuredActions = true, streaming = true)
+
+                override fun generate(request: ModelRequest): Flow<ModelEvent> = flow { throw thrown }
+            }
+        val result = session(throwingAdapter).send("hi")
+
+        val failed = assertIs<RunResult.Failed>(result)
+        assertEquals(FailureCodes.MODEL_ERROR, failed.failure.code)
+        assertTrue(failed.failure.cause === thrown)
     }
 
     // ---- adapter unsupported ----------------------------------------------------------------
