@@ -964,7 +964,7 @@ internal class TurnEngine(
     // already-completed WRITE as Uncertain/RECOVERY_REQUIRED - a duplicate-write hazard on a
     // later recover()). executeAction() is invoked outside runTurn's/resumeTurn's own try
     // blocks, so such a cancellation instead propagates up to send's/resume's/recover's own
-    // catch (e: CancellationException), which calls stopOnCancellation().
+    // CancellationException handler (see below), which calls stopOnCancellation().
     when (val failure = toolFailure) {
       is ToolFailure.Uncertain -> {
         val record =
