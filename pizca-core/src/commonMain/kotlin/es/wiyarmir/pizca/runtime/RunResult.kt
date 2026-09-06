@@ -1,0 +1,60 @@
+package es.wiyarmir.pizca.runtime
+
+import es.wiyarmir.pizca.ActionId
+import es.wiyarmir.pizca.RunId
+import es.wiyarmir.pizca.budget.BudgetLimit
+import es.wiyarmir.pizca.budget.BudgetUsage
+import es.wiyarmir.pizca.session.ActionRecord
+import es.wiyarmir.pizca.session.PendingConfirmation
+import kotlinx.serialization.json.JsonElement
+
+public data class RunFailure(val code: String, val message: String, val cause: Throwable? = null)
+
+public object FailureCodes {
+    public const val MODEL_ERROR: String = "model_error"
+    public const val ADAPTER_UNSUPPORTED: String = "adapter_unsupported"
+    public const val STORE_CONFLICT: String = "store_conflict"
+    public const val STORE_ERROR: String = "store_error"
+    public const val INVALID_RESUME: String = "invalid_resume"
+    public const val CONFIRMATION_EXPIRED: String = "confirmation_expired"
+    public const val RECOVERY_ABORTED: String = "recovery_aborted"
+
+    /** A host-supplied callback (policy, context selector, event sink, ...) threw an unexpected exception. */
+    public const val HOST_ERROR: String = "host_error"
+}
+
+public sealed interface RunResult {
+    public val runId: RunId
+
+    public data class Completed(override val runId: RunId, val text: String, val usage: BudgetUsage) : RunResult
+
+    public data class AwaitingInput(override val runId: RunId, val question: String, val usage: BudgetUsage) : RunResult
+
+    public data class AwaitingConfirmation(override val runId: RunId, val pending: PendingConfirmation, val usage: BudgetUsage) :
+        RunResult
+
+    public data class Exhausted(override val runId: RunId, val limit: BudgetLimit, val usage: BudgetUsage) : RunResult
+
+    public data class Failed(override val runId: RunId, val failure: RunFailure, val usage: BudgetUsage) : RunResult
+
+    public data class RecoveryRequired(override val runId: RunId, val action: ActionRecord, val usage: BudgetUsage) : RunResult
+
+    /** Another run owns the session. */
+    public data class Busy(override val runId: RunId) : RunResult
+}
+
+public sealed interface ConfirmationDecision {
+    public data object Approve : ConfirmationDecision
+
+    public data class Reject(val reason: String = "rejected by user") : ConfirmationDecision
+}
+
+public sealed interface RecoveryResolution {
+    /** Host verified the write committed; supply the output to record. */
+    public data class Succeeded(val output: JsonElement) : RecoveryResolution
+
+    /** Host verified nothing committed; the runtime records a Failure and lets the model continue. */
+    public data class DidNotHappen(val message: String) : RecoveryResolution
+
+    public data object Abort : RecoveryResolution
+}

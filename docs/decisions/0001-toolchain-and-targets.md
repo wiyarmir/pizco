@@ -5,7 +5,7 @@
 
 ## Context
 
-Pizca is a new Kotlin Multiplatform library (group id `eu.orellana.pizca`) starting from an
+Pizca is a new Kotlin Multiplatform library (group id `es.wiyarmir.pizca`) starting from an
 empty repository scaffold. This record fixes the toolchain versions and target set for the
 initial `pizca-core` and `pizca-testing` modules so later tasks build on a stable, verified
 foundation.
@@ -14,11 +14,12 @@ foundation.
 
 Pinned toolchain versions:
 
-- Kotlin: `2.4.0`
+- Kotlin: `2.4.10`
 - kotlinx-coroutines: `1.11.0`
 - kotlinx-serialization: `1.11.0`
-- Android Gradle Plugin (AGP): `9.3.2`
+- Android Gradle Plugin (AGP): `9.4.0`
 - Turbine: `1.2.1`
+- Arrow: `2.2.3`
 - Gradle wrapper: `9.7.1`
 - JDK: 21 (Temurin), `jvmTarget` 17
 - Android `compileSdk`: 36, `minSdk`: 26
@@ -46,9 +47,26 @@ block name directly inside `kotlin { }` as specified by the brief — the deprec
 JS tests run under Node.js (`js(IR) { nodejs() }`, task `jsNodeTest`). Browser-based JS testing
 is deferred to milestone M4.
 
+### Arrow dependency and context parameters
+
+Arrow `2.2.3` is added to `pizca-core` commonMain as
+`api(project.dependencies.platform(libs.arrow.stack))` followed by `api(libs.arrow.core)` — the
+BOM/platform form worked directly in KMP commonMain, no catalog fallback to an explicit
+`arrow-core` version was needed. `pizca-testing` receives Arrow transitively through
+`api(project(":pizca-core"))`.
+
+Kotlin 2.4.10's context parameters (`context(_: Raise<E>)`, `arrow.core.raise.context.ensure`)
+compiled and ran across all five targets with **no** `-Xcontext-parameters` compiler flag. No
+change was needed to either module's `compilerOptions.freeCompilerArgs`.
+
+### AGP 9.4.0
+
+Bumping AGP from `9.3.2` to `9.4.0` required no changes: the `android { }` block name, the
+`withHostTestBuilder {}` API, and the `testAndroidHostTest` task name are unchanged.
+
 ### Group id and license
 
-- Group id / root package: `eu.orellana.pizca`
+- Group id / root package: `es.wiyarmir.pizca`
 - License: Apache-2.0
 
 ### llama.cpp spike

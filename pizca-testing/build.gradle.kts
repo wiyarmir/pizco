@@ -10,7 +10,7 @@ kotlin {
     explicitApi()
     jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
     android {
-        namespace = "eu.orellana.pizca.testing"
+        namespace = "es.wiyarmir.pizca.testing"
         compileSdk = 36
         minSdk = 26
         withHostTestBuilder {}

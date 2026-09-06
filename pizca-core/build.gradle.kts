@@ -10,7 +10,7 @@ kotlin {
     explicitApi()
     jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
     android {
-        namespace = "eu.orellana.pizca.core"
+        namespace = "es.wiyarmir.pizca.core"
         compileSdk = 36
         minSdk = 26
         withHostTestBuilder {}
@@ -24,6 +24,8 @@ kotlin {
         commonMain.dependencies {
             api(libs.kotlinx.coroutines.core)
             api(libs.kotlinx.serialization.json)
+            api(project.dependencies.platform(libs.arrow.stack))
+            api(libs.arrow.core)
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

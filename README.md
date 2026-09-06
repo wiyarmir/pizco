@@ -56,7 +56,7 @@ when (val result = session.send("Please greet Ada")) {
 `ScriptedModelAdapter` is a real dependency-free model adapter shipped in `pizca-testing`, useful
 for tests and prototyping before a live model adapter is available. An equivalent snippet is
 compiled and run in
-[`ReadmeExampleTest`](pizca-testing/src/commonTest/kotlin/eu/orellana/pizca/testing/ReadmeExampleTest.kt).
+[`ReadmeExampleTest`](pizca-testing/src/commonTest/kotlin/es/wiyarmir/pizca/testing/ReadmeExampleTest.kt).
 
 See [`docs/decisions/0002-core-execution-contract.md`](docs/decisions/0002-core-execution-contract.md)
 for the execution contract (one action per turn, the three validation checks, READ/WRITE tool
@@ -68,7 +68,7 @@ kinds, idempotency and dedupe, confirmation, cancellation, and reopen normalisat
 Stable, model-facing codes produced by the runtime itself (tools may define their own additional
 codes on their `ToolResult.Failure`/`ToolOutcome.Failure`).
 
-### `eu.orellana.pizca.ErrorCodes` — action rejections (`Message.ToolResult` failures)
+### `es.wiyarmir.pizca.ErrorCodes` — action rejections (`Message.ToolResult` failures)
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ rejected `ToolResult` at all — it is a *repair* (the model is regenerated with
 nothing is persisted). If repairs keep recurring, `Budgets.maxRepairs` is exhausted and the run
 ends as `RunResult.Exhausted(BudgetLimit.REPAIRS)`, not a `Failure`/`Failed` code.
 
-### `eu.orellana.pizca.runtime.FailureCodes` — run-level `RunResult.Failed` codes
+### `es.wiyarmir.pizca.runtime.FailureCodes` — run-level `RunResult.Failed` codes
 
 | Constant | Value | Meaning |
 | --- | --- | --- |

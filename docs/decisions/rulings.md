@@ -34,8 +34,8 @@ Status values: `active`, `superseded by R-nn`, `implemented` (a one-off ruling w
 
 | Id | Ruling | Why | Cost if wrong | Status |
 |---|---|---|---|---|
-| R-22 | Package and group renamed to `es.wiyarmir.pizca` | Maintainer directive | — | active |
-| R-23 | Latest compatible stable versions: Kotlin 2.4.10, coroutines 1.11.0, serialization 1.11.0, AGP 9.4.0, Gradle 9.7.1, Turbine 1.2.1, Arrow 2.2.3 (via `arrow-stack` BOM), JDK 21 | Maintainer directive "latest compatible versions of everything"; pre-release versions excluded | Re-pin if a combination proves incompatible | active |
+| R-22 | Package and group renamed to `es.wiyarmir.pizca` | Maintainer directive | — | implemented |
+| R-23 | Latest compatible stable versions: Kotlin 2.4.10, coroutines 1.11.0, serialization 1.11.0, AGP 9.4.0, Gradle 9.7.1, Turbine 1.2.1, Arrow 2.2.3 (via `arrow-stack` BOM), JDK 21 | Maintainer directive "latest compatible versions of everything"; pre-release versions excluded | Re-pin if a combination proves incompatible | implemented |
 | R-24 | Adopt Arrow typed errors with Kotlin context parameters: `Raise<ToolFailure>` on `Tool.execute`, `Either<StoreFailure, …>` on `SessionStore`, `ModelEvent.Failed(ModelFailure)` instead of `ModelException`, engine termination via `Raise` instead of a signal exception | Maintainer directive "too much throwing; arrow-kt with context parameters" | Public API break before any release (acceptable pre-1.0) | active |
 | R-25 | Exceptions remain only for: coroutine cancellation (must propagate), programmer-error preconditions at construction time (duplicate tool name), and unexpected host/tool throwables, which are caught once at the boundary with Arrow `catch` and turned into typed failures (`host_error`, `tool_error`/`Uncertain`) | Everything else is a typed value | Same as R-19 | active |
 | R-26 | `Session.open()` returns `Either<StoreFailure, SessionSnapshot>`; `send/resume/recover` keep returning `RunResult` (store failures already surface as `Failed(store_*)`) | Host-facing surface stays exception-free without `Either` on the hot path | Hosts unwrap one `Either` on open | active |
