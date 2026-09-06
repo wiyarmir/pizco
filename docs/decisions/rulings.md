@@ -1,0 +1,41 @@
+# Rulings log
+
+Every decision the build orchestrator took on the maintainer's behalf, in the order made. Each entry records the context, the decision, what it costs if wrong, and its status. Maintainer directives that override a ruling are recorded as `superseded` with a pointer to the new entry. Review this file when auditing why the code looks the way it does.
+
+Status values: `active`, `superseded by R-nn`, `implemented` (a one-off ruling whose effect is now in git).
+
+## Milestone 1 (2026-09-06, plan `docs/superpowers/plans/2026-09-06-m1-core.md`)
+
+| Id | Ruling | Why | Cost if wrong | Status |
+|---|---|---|---|---|
+| R-01 | Session scope = M0 skeleton (minus llama.cpp spike) + M1 core | No NDK/CMake on the feasibility machine | M3 starts later | active |
+| R-02 | Kotlin 2.4.0, coroutines/serialization 1.11.0, Gradle 9.7.1, AGP 9.3.2, JDK 21 | Cached Kotlin/Native prebuilt matched 2.4.0 | Version bump later | superseded by R-23 |
+| R-03 | Group/package `eu.orellana.pizca`; license Apache-2.0 | Maintainer owns orellana.eu | Rename before first publish | superseded by R-22 (package); license active |
+| R-04 | Android via AGP KMP library plugin with host tests; JS tests on Node, browser Karma deferred to M4 | Smallest working matrix | Browser-only bugs surface in M4 | active |
+| R-05 | Loop/contract suite lives in `pizca-testing` commonTest | Avoids a core↔testing module cycle | Tests move later | active |
+| R-06 | Protocol-invalid output → transient `repairHint` regeneration (nothing persisted); argument/policy rejections → `ToolResult` feedback bounded by `maxTurns` | Guide §4 steps 5 and 7 distinguish repair from rejection | Model sees fewer repair cues | active |
+| R-07 | `Tool.kind` READ/WRITE; WRITE exception, `Uncertain`, or cancellation mid-execution → recovery required | Guide §7/§8: uncertain mutation must not be replayed | Extra recovery prompts for hosts | active |
+| R-08 | Idempotency key = `tool@version:canonicalJson`; in-session WRITE dedupe on by default (`SessionConfig.deduplicateWrites`) | Guide §8 stable key across retries and later turns | An intended repeat write is skipped unless disabled | active |
+| R-09 | Injected `EpochClock` instead of `kotlin.time.Clock`; `EventSink` inline with backpressure, coalescing deferred | Avoid experimental stdlib API; keep core small | Small API churn | active |
+| R-10 | Plan gave full contracts for Tasks 2–6 and algorithm + test list for 7–11 | Loop code is design work, not transcription | More review rounds (happened) | implemented |
+| R-11 | Work on branch `m1-core` in place, no worktree | Fresh repo, nothing to isolate from | — | implemented |
+| R-12 | `RunEvent.kt` and `RunResult.kt` created in Task 6, not Task 7 | Plan ordering conflict (fakes needed the types) | — | implemented |
+| R-13 | CI installs the Android SDK in the workflow; runs on the self-hosted macOS runner | GitHub macOS images lack the SDK; maintainer directed the self-hosted runner | Slower CI | active |
+| R-14 | Ids are 128-bit (32 hex chars) | Plan prose contradicted its code sample; prose wins | Longer ids | active |
+| R-15 | `RunPhase.STOPPED`/`COMPLETED` never persisted; terminal runs (incl. cancelled) are cleared; evidence is `Cancelled`/`Uncertain` records + cumulative usage | Plan text "persist STOPPED and clear activeRun" was self-contradictory | Hosts cannot tell cancelled from completed via store alone | active |
+| R-16 | Tampered pending confirmation fails closed; session stays paused | Guide §5: an edited action needs a new decision | Out-of-band store surgery to unwedge | active |
+| R-17 | `Session.open()` takes the run lock; if busy, returns the live snapshot without normalising | `open()` must not convert a live run to recovery | — | active |
+| R-18 | Deleted never-emitted `ErrorCodes.BATCH_REJECTED` and `FailureCodes.MODEL_PROTOCOL` | Dead public API contradicted ADR 0002 | Re-add later | implemented |
+| R-19 | Entry points catch non-cancellation `Exception` (not `Error`) → `Failed(host_error)`; `IncompatibleSessionFormatException` rethrown | Every run must yield a `RunResult`; JVM convention for `Error` | `StackOverflowError` from pathological input escapes `send()` | superseded by R-25 |
+| R-20 | Transcript growth bounding deferred to M2; departures from guide §3 (`cancelled` result) and §8 (revalidate on reopen) recorded in ADR 0002 | Cheapest honest resolution | Long sessions are O(n²) in store writes until M2 | active |
+| R-21 | One targeted repair round after the final fix wave introduced a regression | "No second wave" applies to residual findings, not regressions we introduced | One extra review round | implemented |
+
+## Milestone 1.1 — maintainer directives (2026-09-06)
+
+| Id | Ruling | Why | Cost if wrong | Status |
+|---|---|---|---|---|
+| R-22 | Package and group renamed to `es.wiyarmir.pizca` | Maintainer directive | — | active |
+| R-23 | Latest compatible stable versions: Kotlin 2.4.10, coroutines 1.11.0, serialization 1.11.0, AGP 9.4.0, Gradle 9.7.1, Turbine 1.2.1, Arrow 2.2.3 (via `arrow-stack` BOM), JDK 21 | Maintainer directive "latest compatible versions of everything"; pre-release versions excluded | Re-pin if a combination proves incompatible | active |
+| R-24 | Adopt Arrow typed errors with Kotlin context parameters: `Raise<ToolFailure>` on `Tool.execute`, `Either<StoreFailure, …>` on `SessionStore`, `ModelEvent.Failed(ModelFailure)` instead of `ModelException`, engine termination via `Raise` instead of a signal exception | Maintainer directive "too much throwing; arrow-kt with context parameters" | Public API break before any release (acceptable pre-1.0) | active |
+| R-25 | Exceptions remain only for: coroutine cancellation (must propagate), programmer-error preconditions at construction time (duplicate tool name), and unexpected host/tool throwables, which are caught once at the boundary with Arrow `catch` and turned into typed failures (`host_error`, `tool_error`/`Uncertain`) | Everything else is a typed value | Same as R-19 | active |
+| R-26 | `Session.open()` returns `Either<StoreFailure, SessionSnapshot>`; `send/resume/recover` keep returning `RunResult` (store failures already surface as `Failed(store_*)`) | Host-facing surface stays exception-free without `Either` on the hot path | Hosts unwrap one `Either` on open | active |
