@@ -85,5 +85,4 @@ same indent size and column limit and enforces `insert_final_newline` for all tr
 `ktfmtCheck` runs as the first Gradle step in CI, before any test target; `ktfmtFormat` is the
 local reformat command. The plugin picked up all Kotlin Multiplatform source sets
 (`src/*/kotlin`) without additional `srcSetPathExclusionPattern` configuration — `ktfmtCheck`
-was verified to fail on a deliberately introduced formatting error and to pass again once
-reverted.
+failed on the pre-ktfmt tree (43 files reported) and passes after `ktfmtFormat`.
