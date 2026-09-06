@@ -195,6 +195,18 @@ class SequenceTest {
     val failure = assertIs<ToolOutcome.Failure>(rejected)
     assertEquals(ErrorCodes.UNRESOLVED_WRITE, failure.code)
 
+    // w1's own barrier is still unresolved (Uncertain in completedActions): finishing this whole
+    // second run - a plain Completed run, unrelated to w1 - must not fabricate a ToolResult for
+    // w1's still-orphaned assistant call. Only recover()/reconcile() may ever pair it.
+    assertTrue(
+      blockedSession.snapshots.value!!
+        .state
+        .transcript
+        .filterIsInstance<Message.ToolResult>()
+        .none { it.actionId.value == "w1" },
+      "w1 must never gain a ToolResult while its barrier remains unresolved",
+    )
+
     // Reconcile the barrier away: the same request can now execute.
     val reconciled =
       blockedSession.reconcile(

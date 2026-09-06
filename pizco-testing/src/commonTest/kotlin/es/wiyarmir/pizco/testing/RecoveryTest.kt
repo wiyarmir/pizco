@@ -322,6 +322,13 @@ class RecoveryTest {
         if (run != null && run.phase == RunPhase.RECOVERY_REQUIRED) {
           recoveryHits++
           assertIs<ActionStatus.Uncertain>(writeRecord!!.status, label)
+          assertTrue(
+            snapshot.state.transcript.filterIsInstance<Message.ToolResult>().none {
+              it.actionId.value == "w1"
+            },
+            "$label: a RECOVERY_REQUIRED reopen must not fabricate a ToolResult for the " +
+              "still-unresolved WRITE",
+          )
           val sendResult = reopened.send("again")
           val sendFailed = assertIs<RunResult.Failed>(sendResult, label)
           assertEquals(FailureCodes.INVALID_RESUME, sendFailed.failure.code, label)

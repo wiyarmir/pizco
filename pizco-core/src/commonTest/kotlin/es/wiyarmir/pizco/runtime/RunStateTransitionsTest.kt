@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
@@ -73,6 +74,9 @@ class RunStateTransitionsTest {
   private fun state(activeRun: RunState?): SessionState =
     SessionState(sessionId = sessionId, modelId = "model", activeRun = activeRun)
 
+  private fun assistantCall(id: String, toolName: String = "tool"): Message.Assistant =
+    Message.Assistant("calling", listOf(ActionRequest(ActionId(id), toolName, args)))
+
   // ---- normaliseInterrupted --------------------------------------------------------------
 
   @Test
@@ -136,6 +140,78 @@ class RunStateTransitionsTest {
     val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
 
     assertSame(original, result)
+  }
+
+  // ---- orphan tool-call pairing -----------------------------------------------------------
+
+  @Test
+  fun checkpointedWriteGetsNoFabricatedToolResultForItsOwnAssistantCall() {
+    val started = action("a1", ToolKind.WRITE, ActionStatus.Started)
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("a1")),
+        activeRun = run(RunPhase.EXECUTING, actions = listOf(started)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val run = result.activeRun!!
+    assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
+    assertIs<ActionStatus.Uncertain>(run.actions.single().status)
+    assertEquals(
+      emptyList(),
+      result.transcript.filterIsInstance<Message.ToolResult>(),
+      "the checkpointed WRITE's barrier is the record itself - recover()/reconcile() writes the " +
+        "paired result, never normaliseInterrupted",
+    )
+  }
+
+  @Test
+  fun historicalUnresolvedWriteInCompletedActionsGetsNoFabricatedToolResult() {
+    // A barrier left behind by an earlier recover(Abort): archived in completedActions, still
+    // Uncertain, with its assistant call still sitting unpaired in the transcript. A later,
+    // unrelated normalisation (here: a plain GENERATING run with no in-flight action of its own)
+    // must not fabricate a result for it - only recover()/reconcile() may resolve it.
+    val historicalUncertain = action("w1", ToolKind.WRITE, ActionStatus.Uncertain("timeout"))
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("w1")),
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(historicalUncertain),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(
+      emptyList(),
+      result.transcript.filterIsInstance<Message.ToolResult>(),
+      "a historical unresolved WRITE must not gain a fabricated ToolResult from an unrelated " +
+        "normalisation",
+    )
+  }
+
+  @Test
+  fun trueOrphanInGeneratingGetsExactlyOnePairedResultEvenAcrossRepeatedNormalisation() {
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("a1", toolName = "reader")),
+        activeRun = run(RunPhase.GENERATING),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+    val toolResults = result.transcript.filterIsInstance<Message.ToolResult>()
+    assertEquals(1, toolResults.size)
+    assertEquals(ActionId("a1"), toolResults.single().actionId)
+
+    // Idempotent: normalising the already-normalised state appends nothing more.
+    val again = RunStateTransitions.normaliseInterrupted(result, "interrupted")
+    assertEquals(result.transcript, again.transcript)
   }
 
   @Test

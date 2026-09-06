@@ -73,11 +73,14 @@ internal object RunStateTransitions {
    *   committed - marked `Uncertain`, run moved to [RunPhase.RECOVERY_REQUIRED] and kept (not
    *   archived) so a host resolves it via `recover()`.
    *
-   * For every phase above except the already-paused ones, this also runs
-   * [pairOrphanedAssistantToolCalls] once the phase-specific rule has been applied - this is what
-   * covers a tool call whose assistant message was persisted and then the run was interrupted
-   * before any `ActionRecord` for it existed at all (still [RunPhase.GENERATING]), so the model
-   * context stays valid after reopening even for that window.
+   * For every phase above except the already-paused ones - and except a run this very call just
+   * checkpointed as [RunPhase.RECOVERY_REQUIRED] - this also runs [pairOrphanedAssistantToolCalls]
+   * once the phase-specific rule has been applied - this is what covers a tool call whose assistant
+   * message was persisted and then the run was interrupted before any `ActionRecord` for it existed
+   * at all (still [RunPhase.GENERATING]), so the model context stays valid after reopening even for
+   * that window. An action with an unresolved `Started`/`Uncertain` record is never paired here -
+   * its barrier is the record itself, and the paired result is written only by a later
+   * `recover()`/`reconcile()`.
    */
   fun normaliseInterrupted(state: SessionState, reason: String): SessionState {
     val run = state.activeRun ?: return state
@@ -111,28 +114,44 @@ internal object RunStateTransitions {
         RunPhase.COMPLETED,
         RunPhase.STOPPED -> return state
       }
+    // A WRITE this very call just checkpointed as Uncertain (phase -> RECOVERY_REQUIRED above) is
+    // not an orphan to pair - its barrier *is* the record, and the paired result is written by a
+    // later recover()/reconcile(), never fabricated here.
+    if (result.activeRun?.phase == RunPhase.RECOVERY_REQUIRED) return result
     return pairOrphanedAssistantToolCalls(result, reason)
   }
 
   /**
    * Appends [interruptedToolResult] for every [Message.Assistant] action id in [state]'s transcript
-   * that has no matching [Message.ToolResult] yet - e.g. a tool call whose assistant message was
+   * that has no matching [Message.ToolResult] yet and no unresolved (`Started`/`Uncertain`) record
+   * in `activeRun.actions` or `completedActions` - e.g. a tool call whose assistant message was
    * persisted and then the run was interrupted before [Session]/[TurnEngine] ever created an
-   * [ActionRecord] for it at all (still [RunPhase.GENERATING]). Idempotent: an action id that
-   * already has a paired result (including one just appended by the phase-specific rule above) is
-   * never paired twice. Not run for [RunPhase.AWAITING_CONFIRMATION]/[RunPhase.RECOVERY_REQUIRED]
-   * (the caller returns before reaching here) - those phases' own pending action is legitimately
-   * unpaired until a host resolves it.
+   * [ActionRecord] for it at all (still [RunPhase.GENERATING]). The unresolved-record exclusion
+   * covers both the run this very call just checkpointed (belt-and-braces with the
+   * `RECOVERY_REQUIRED` skip in [normaliseInterrupted]) and a *historical* unresolved WRITE left in
+   * `completedActions` by an earlier `recover(Abort)` - such a barrier's real outcome is still
+   * unknown, so a later, unrelated normalisation (e.g. of a plain `Completed` run) must not
+   * fabricate an `interrupted` result for it; only `recover()`/`reconcile()` ever writes its paired
+   * result. Idempotent: an action id that already has a paired result (including one just appended
+   * by the phase-specific rule above) is never paired twice. Not run for
+   * [RunPhase.AWAITING_CONFIRMATION]/[RunPhase.RECOVERY_REQUIRED] (the caller returns before
+   * reaching here) - those phases' own pending action is legitimately unpaired until a host
+   * resolves it.
    */
   private fun pairOrphanedAssistantToolCalls(state: SessionState, reason: String): SessionState {
     val pairedIds =
       state.transcript.filterIsInstance<Message.ToolResult>().map { it.actionId }.toSet()
+    val unresolvedIds =
+      ((state.activeRun?.actions ?: emptyList()) + state.completedActions)
+        .filter { it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain }
+        .map { it.actionId }
+        .toSet()
     val orphans =
       state.transcript
         .filterIsInstance<Message.Assistant>()
         .flatMap { it.actions }
         .distinctBy { it.id }
-        .filter { it.id !in pairedIds }
+        .filter { it.id !in pairedIds && it.id !in unresolvedIds }
     if (orphans.isEmpty()) return state
     return state.copy(
       transcript =

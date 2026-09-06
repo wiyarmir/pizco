@@ -179,18 +179,22 @@ oversight: `config.budgets` still governs everything that is not "the currently 
 tracker" — argument-size and result-size limits (`Budgets.maxArgumentBytes`,
 `maxToolResultBytes`), the `Budgets.wallDeadline` used to bound `loadTracked()`'s own load (no
 `BudgetTracker` exists yet at that point), and `Budgets.cleanupDeadline` for every best-effort
-cleanup persist (`persistBestEffort`, the two terminal `RunFinished` emissions). Only the tracker
-that measures and enforces the *active run's* turn/tool-call/wall-deadline consumption is rebuilt
-from `run.budgets` on resume.
+cleanup persist (`persistBestEffort`, the terminal archive CAS in `persistFinalOrFail`, the two
+terminal `RunFinished` emissions). Only the tracker that measures and enforces the *active run's*
+turn/tool-call/wall-deadline consumption is rebuilt from `run.budgets` on resume.
 
 `Budgets.cleanupDeadline: Duration = 5.seconds` bounds every terminal or best-effort boundary that
 runs after the run has already decided its outcome, so a hanging store or sink cannot block the
-caller's own cancellation (or a terminal result) from completing, all under
-`withContext(NonCancellable) { withTimeoutOrNull(cleanupDeadline) { ... } }`:
+caller's own cancellation (or a terminal result) from completing:
 
-- `persistBestEffort` (the cancellation-path and `hostFailure` cleanup persist)
-- the terminal archive CAS in `persistFinalOrFail`
-- the two terminal `RunEvent.RunFinished` emissions (in `finish()` and `hostFailure()`)
+- `persistBestEffort` (the cancellation-path and `hostFailure` cleanup persist) - under
+  `withContext(NonCancellable) { withTimeoutOrNull(cleanupDeadline) { ... } }`
+- the two terminal `RunEvent.RunFinished` emissions (in `finish()` and `hostFailure()`) - also under
+  `withContext(NonCancellable) { withTimeoutOrNull(cleanupDeadline) { ... } }`
+- the terminal archive CAS in `persistFinalOrFail` - bounded by `withTimeoutOrNull(cleanupDeadline)`
+  alone, *not* wrapped in `withContext(NonCancellable)` (unlike the other two sites above): an
+  external cancellation racing this specific CAS still propagates as `CancellationException` rather
+  than being held off for up to `cleanupDeadline`
 
 ### `RunSummary` and `lastRun`
 
@@ -259,17 +263,30 @@ suspend, store, or clock dependency, used by every run-exit path — not just re
   `Message.ToolResult(actionId, toolName, ToolOutcome.Failure(ErrorCodes.INTERRUPTED, reason,
   RetryHint.LATER))`.
 
-  For every phase except `AWAITING_CONFIRMATION`/`RECOVERY_REQUIRED`/`COMPLETED`/`STOPPED`,
-  `normaliseInterrupted` finishes with an orphan-pairing pass over the whole transcript: any
-  `Message.Assistant` action id with no matching `Message.ToolResult` yet gets the same
+  For every phase except `AWAITING_CONFIRMATION`/`RECOVERY_REQUIRED`/`COMPLETED`/`STOPPED` - and
+  except a run this very call just checkpointed as `RECOVERY_REQUIRED` (the `EXECUTING`/WRITE row
+  above) - `normaliseInterrupted` finishes with an orphan-pairing pass over the whole transcript:
+  any `Message.Assistant` action id with no matching `Message.ToolResult` yet, and no `Started`/
+  `Uncertain` record in `activeRun.actions` or `completedActions`, gets the same
   `interruptedToolResult` appended. This is what covers `GENERATING` (a tool call whose assistant
   message was persisted and then the run was interrupted before any `ActionRecord` for it was ever
-  created - e.g. cancellation landing on the `RunEvent.AssistantMessage` emission itself) and is
-  idempotent: an id already paired by the phase-specific rule above (or by a caller that paired it
-  itself before calling `normaliseInterrupted` - see the cancelled-READ case next) is never paired
-  twice. Together, the phase rule and the orphan pass guarantee that after `normaliseInterrupted`
-  runs, every `Message.Assistant` action in the transcript has a matching `Message.ToolResult`, so a
-  reopened session's next `ModelRequest.messages` is always a valid model context.
+  created - e.g. cancellation landing on the `RunEvent.AssistantMessage` emission itself). The
+  `Started`/`Uncertain` exclusion matters twice over: it keeps this pass from immediately
+  fabricating a result for the WRITE the phase rule *just* checkpointed (belt-and-braces with the
+  `RECOVERY_REQUIRED` skip above), and it keeps a later, unrelated normalisation (e.g. of a plain
+  `Completed` run) from fabricating one for a *historical* unresolved WRITE still sitting in
+  `completedActions` from an earlier `recover(Abort)`. The pass is idempotent: an id already paired
+  by the phase-specific rule above (or by a caller that paired it itself before calling
+  `normaliseInterrupted` - see the cancelled-READ case next) is never paired twice.
+
+  Together, the phase rule and the orphan pass guarantee that after `normaliseInterrupted` runs,
+  every `Message.Assistant` action in the transcript has a matching `Message.ToolResult` - **except**
+  an action whose record is `Started` or `Uncertain`: its barrier is the record itself, and the
+  paired result is written only by a later `recover()`/`reconcile()` (`reconcile()` in particular
+  never touches the transcript at all - see below - so such an action can stay permanently unpaired
+  until reconciled). So a reopened session's next `ModelRequest.messages` is always a valid model
+  context for every *resolved* action; an unresolved WRITE's assistant call remains legitimately
+  unpaired, exactly like a still-`AwaitingConfirmation`/`RecoveryRequired` action's would be.
 
   An in-flight *cancelled* READ tool call (R-41) is a special case handled by `executeAction`
   itself, not by the rule table above: the record's status is already rewritten to
