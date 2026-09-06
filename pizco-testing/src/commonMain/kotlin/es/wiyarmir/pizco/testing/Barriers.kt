@@ -62,16 +62,12 @@ public class Barrier {
 }
 
 /**
- * Wraps a [RecordingTool] with barriers at the three points a single tool call passes through:
- * [beforeExecute] (write execution starts, before the delegate runs at all), [afterDomainCommit]
- * (domain write commits - the delegate's own behaviour lambda calls [domainCommitted] at the point
- * it considers its effect committed) and [beforeReturn] (tool returns, right before [execute] hands
- * the result back to the runtime).
+ * Wraps a [RecordingTool] with a barrier at the one point every caller currently drives: write
+ * execution starts, before the delegate runs at all. A test arrives here, cancels/interrupts, then
+ * releases to let the delegate run (or not) as the scenario requires.
  */
 public class BarrierTool<I, O>(private val delegate: RecordingTool<I, O>) : Tool<I, O> {
   public val beforeExecute: Barrier = Barrier()
-  public val afterDomainCommit: Barrier = Barrier()
-  public val beforeReturn: Barrier = Barrier()
 
   override val name: String
     get() = delegate.name
@@ -94,27 +90,14 @@ public class BarrierTool<I, O>(private val delegate: RecordingTool<I, O>) : Tool
   override val inputSchema: Schema.Obj
     get() = delegate.inputSchema
 
-  public val invocations: List<Pair<I, ToolContext>>
-    get() = delegate.invocations
-
-  public val invocationCount: Int
-    get() = delegate.invocationCount
-
   override fun validate(input: I): ValidationResult = delegate.validate(input)
 
   override fun operationKey(input: I): String? = delegate.operationKey(input)
 
-  /** Called by the wrapped tool's own behaviour lambda at the point its domain write commits. */
-  public suspend fun domainCommitted() {
-    afterDomainCommit.arrive()
-  }
-
   context(_: Raise<ToolFailure>)
   override suspend fun execute(input: I, context: ToolContext): O {
     beforeExecute.arrive()
-    val result = delegate.execute(input, context)
-    beforeReturn.arrive()
-    return result
+    return delegate.execute(input, context)
   }
 }
 
