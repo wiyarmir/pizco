@@ -86,6 +86,30 @@ public data class RunState(
 )
 
 @Serializable
+public enum class RunOutcome {
+  COMPLETED,
+  AWAITING_INPUT,
+  EXHAUSTED,
+  FAILED,
+  ABORTED,
+  CANCELLED,
+}
+
+/**
+ * Summary of the most recently archived (terminal) run, kept in [SessionState] so a host can read
+ * the outcome of a finished run without subscribing to events.
+ */
+@Serializable
+public data class RunSummary(
+  val runId: RunId,
+  val outcome: RunOutcome,
+  val failureCode: String? = null,
+  val message: String? = null,
+  val usage: BudgetUsage,
+  val finishedAtMillis: Long,
+)
+
+@Serializable
 public data class SessionState(
   val formatVersion: Int = SESSION_FORMAT_VERSION,
   val sessionId: SessionId,
@@ -94,4 +118,5 @@ public data class SessionState(
   val cumulativeUsage: BudgetUsage = BudgetUsage(),
   val activeRun: RunState? = null,
   val completedActions: List<ActionRecord> = emptyList(),
+  val lastRun: RunSummary? = null,
 )

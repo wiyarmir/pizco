@@ -77,7 +77,8 @@ public class Session(public val id: SessionId, private val config: SessionConfig
         }
     }
     try {
-      val loaded = loadNormalisedSessionState(config.store, id, config.adapter.identity.id)
+      val loaded =
+        loadNormalisedSessionState(config.store, id, config.adapter.identity.id, config.epochClock)
       val snapshot = SessionSnapshot(id, loaded.revision, loaded.value)
       _snapshots.value = snapshot
       snapshot

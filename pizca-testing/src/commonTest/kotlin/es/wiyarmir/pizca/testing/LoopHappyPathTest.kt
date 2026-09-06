@@ -12,6 +12,7 @@ import es.wiyarmir.pizca.runtime.Session
 import es.wiyarmir.pizca.runtime.SessionConfig
 import es.wiyarmir.pizca.session.ActionStatus
 import es.wiyarmir.pizca.session.InMemorySessionStore
+import es.wiyarmir.pizca.session.RunOutcome
 import es.wiyarmir.pizca.tool.ToolRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -56,6 +57,11 @@ class LoopHappyPathTest {
     assertIs<Message.User>(transcript[0])
     val assistant = assertIs<Message.Assistant>(transcript[1])
     assertEquals("hi", assistant.text)
+
+    val lastRun = assertNotNull(snapshot.state.lastRun)
+    assertEquals(result.runId, lastRun.runId)
+    assertEquals(RunOutcome.COMPLETED, lastRun.outcome)
+    assertEquals(result.usage, lastRun.usage)
 
     val eventTypes = recorder.events.map { it::class.simpleName }
     assertEquals(listOf("RunStarted", "TurnStarted", "AssistantMessage", "RunFinished"), eventTypes)
