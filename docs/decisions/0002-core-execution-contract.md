@@ -151,10 +151,27 @@ swallowed by normalisation — it propagates unchanged to the caller.
   transcript but no matching `Message.ToolResult` — this is a known follow-up (see below), not
   addressed in milestone 1.
 
+## Departures from the guide
+
+- The guide (§3) lists a `cancelled` `RunResult`. This implementation instead propagates
+  `CancellationException` out of `send`/`resume`/`recover` rather than returning normally, because
+  a cancelled coroutine must not return a value — doing so would hide the cancellation from
+  structured concurrency and the caller's own cancellation handling. The durable evidence that a
+  run was cancelled is the store: the folded `Cancelled`/`Uncertain` action records and the
+  session's `cumulativeUsage`, not a terminal `RunResult` value.
+- The guide (§8) says a persisted `Validated` action not yet started should be revalidated on
+  reopen. This implementation instead rejects it as `interrupted` (see the reopen table below) and
+  lets the model re-request the action in a later turn. This keeps `Session.open()`/reopen
+  side-effect free — it never itself re-runs policy or re-attempts execution — at the cost of one
+  extra model turn to re-propose the action.
+
 ## Deferred
 
 The following are explicitly out of scope for milestone 1 and are not implied by anything above:
 
+- Bounding `SessionState.transcript` growth separately from per-turn context (guide §8) — the
+  transcript currently grows without limit and is re-encoded on every store write; a cap lands in
+  M2.
 - Sequential batch mode (multiple actions per turn).
 - Parallel tool execution.
 - A coalescing/backpressure-managing `EventSink` implementation shipped by the core.
