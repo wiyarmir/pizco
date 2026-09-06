@@ -21,65 +21,66 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Compiles and runs the exact usage example published in the project README. Keep this test and
- * the README snippet in sync: if this test changes shape, update README.md to match.
+ * Compiles and runs the exact usage example published in the project README. Keep this test and the
+ * README snippet in sync: if this test changes shape, update README.md to match.
  */
 class ReadmeExampleTest {
-    @Serializable
-    data class GreetInput(val name: String)
+  @Serializable data class GreetInput(val name: String)
 
-    @Serializable
-    data class GreetOutput(val greeting: String)
+  @Serializable data class GreetOutput(val greeting: String)
 
-    class GreetTool : Tool<GreetInput, GreetOutput> {
-        override val name = "greet"
-        override val version = 1
-        override val description = "Greets a person by name."
-        override val inputSerializer = GreetInput.serializer()
-        override val outputSerializer = GreetOutput.serializer()
-        override val inputSchema = Schema.Obj(properties = mapOf("name" to Schema.Str(maxLength = 100)))
+  class GreetTool : Tool<GreetInput, GreetOutput> {
+    override val name = "greet"
+    override val version = 1
+    override val description = "Greets a person by name."
+    override val inputSerializer = GreetInput.serializer()
+    override val outputSerializer = GreetOutput.serializer()
+    override val inputSchema = Schema.Obj(properties = mapOf("name" to Schema.Str(maxLength = 100)))
 
-        context(_: Raise<ToolFailure>)
-        override suspend fun execute(input: GreetInput, context: ToolContext): GreetOutput {
-            ensure(input.name.isNotBlank()) { ToolFailure.Failure("empty_name", "name must not be blank") }
-            return GreetOutput("Hello, ${input.name}!")
-        }
+    context(_: Raise<ToolFailure>)
+    override suspend fun execute(input: GreetInput, context: ToolContext): GreetOutput {
+      ensure(input.name.isNotBlank()) {
+        ToolFailure.Failure("empty_name", "name must not be blank")
+      }
+      return GreetOutput("Hello, ${input.name}!")
+    }
+  }
+
+  @Test
+  fun readmeExampleCompletes() = runTest {
+    val tools = ToolRegistry.build { add(GreetTool()) }
+
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("greet", buildJsonObject { put("name", "Ada") }),
+          ScriptedModelAdapter.text("Done!"),
+        )
+      )
+
+    val config =
+      SessionConfig(
+        adapter = adapter,
+        tools = tools,
+        instructions = "You can greet people by name.",
+      )
+    val session = Session(SessionId("demo"), config)
+
+    session.open().getOrElse { failure -> error("could not open session: $failure") }
+
+    val result = session.send("Please greet Ada")
+
+    when (result) {
+      is RunResult.Completed -> assertEquals("Done!", result.text)
+      is RunResult.AwaitingInput -> error("model asked a question: ${result.question}")
+      is RunResult.AwaitingConfirmation -> error("run paused for confirmation")
+      is RunResult.Exhausted -> error("budget exhausted: ${result.limit}")
+      is RunResult.Failed -> error("run failed: ${result.failure}")
+      is RunResult.RecoveryRequired ->
+        error("recovery required for action ${result.action.actionId}")
+      is RunResult.Busy -> error("session was busy")
     }
 
-    @Test
-    fun readmeExampleCompletes() = runTest {
-        val tools = ToolRegistry.build { add(GreetTool()) }
-
-        val adapter =
-            ScriptedModelAdapter(
-                listOf(
-                    ScriptedModelAdapter.call("greet", buildJsonObject { put("name", "Ada") }),
-                    ScriptedModelAdapter.text("Done!"),
-                ),
-            )
-
-        val config =
-            SessionConfig(
-                adapter = adapter,
-                tools = tools,
-                instructions = "You can greet people by name.",
-            )
-        val session = Session(SessionId("demo"), config)
-
-        session.open().getOrElse { failure -> error("could not open session: $failure") }
-
-        val result = session.send("Please greet Ada")
-
-        when (result) {
-            is RunResult.Completed -> assertEquals("Done!", result.text)
-            is RunResult.AwaitingInput -> error("model asked a question: ${result.question}")
-            is RunResult.AwaitingConfirmation -> error("run paused for confirmation")
-            is RunResult.Exhausted -> error("budget exhausted: ${result.limit}")
-            is RunResult.Failed -> error("run failed: ${result.failure}")
-            is RunResult.RecoveryRequired -> error("recovery required for action ${result.action.actionId}")
-            is RunResult.Busy -> error("session was busy")
-        }
-
-        assertIs<RunResult.Completed>(result)
-    }
+    assertIs<RunResult.Completed>(result)
+  }
 }

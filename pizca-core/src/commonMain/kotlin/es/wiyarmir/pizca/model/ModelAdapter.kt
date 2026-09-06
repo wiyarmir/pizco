@@ -13,46 +13,56 @@ public data class ModelCapabilities(val structuredActions: Boolean, val streamin
 public data class GenerationLimits(val maxOutputTokens: Int? = null)
 
 public data class ModelRequest(
-    val instructions: String,
-    val messages: List<Message>,
-    val tools: List<ToolSpec>,
-    val limits: GenerationLimits,
-    /** set on a repair turn; not persisted */
-    val repairHint: String? = null,
+  val instructions: String,
+  val messages: List<Message>,
+  val tools: List<ToolSpec>,
+  val limits: GenerationLimits,
+  /** set on a repair turn; not persisted */
+  val repairHint: String? = null,
 )
 
 @Serializable
-public enum class FinishReason { STOP, TOOL_CALLS, LENGTH, ASK_USER, ERROR }
+public enum class FinishReason {
+  STOP,
+  TOOL_CALLS,
+  LENGTH,
+  ASK_USER,
+  ERROR,
+}
 
-@Serializable
-public data class Usage(val inputTokens: Int?, val outputTokens: Int?)
+@Serializable public data class Usage(val inputTokens: Int?, val outputTokens: Int?)
 
 @Serializable
 public data class ModelResponse(
-    val text: String,
-    val actions: List<ActionRequest> = emptyList(),
-    val finishReason: FinishReason,
-    val usage: Usage? = null,
+  val text: String,
+  val actions: List<ActionRequest> = emptyList(),
+  val finishReason: FinishReason,
+  val usage: Usage? = null,
 )
 
-public data class ModelFailure(val code: String, val message: String, val retryable: Boolean = false, val cause: Throwable? = null)
+public data class ModelFailure(
+  val code: String,
+  val message: String,
+  val retryable: Boolean = false,
+  val cause: Throwable? = null,
+)
 
 public sealed interface ModelEvent {
-    public data class TextDelta(val text: String) : ModelEvent
+  public data class TextDelta(val text: String) : ModelEvent
 
-    public data class Complete(val response: ModelResponse) : ModelEvent
+  public data class Complete(val response: ModelResponse) : ModelEvent
 
-    public data class Failed(val failure: ModelFailure) : ModelEvent
+  public data class Failed(val failure: ModelFailure) : ModelEvent
 }
 
 public interface ModelAdapter {
-    public val identity: ModelIdentity
-    public val capabilities: ModelCapabilities
+  public val identity: ModelIdentity
+  public val capabilities: ModelCapabilities
 
-    /**
-     * Emits zero or more TextDelta then exactly one terminal event (Complete or Failed), then completes normally.
-     * A flow that throws a non-fatal exception is treated by the runtime as Failed(MODEL_ERROR, cause). Must
-     * honour coroutine cancellation.
-     */
-    public fun generate(request: ModelRequest): Flow<ModelEvent>
+  /**
+   * Emits zero or more TextDelta then exactly one terminal event (Complete or Failed), then
+   * completes normally. A flow that throws a non-fatal exception is treated by the runtime as
+   * Failed(MODEL_ERROR, cause). Must honour coroutine cancellation.
+   */
+  public fun generate(request: ModelRequest): Flow<ModelEvent>
 }

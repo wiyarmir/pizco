@@ -17,51 +17,54 @@ import kotlinx.serialization.json.put
 
 /** Records every execute() call; behaviour is set per instance. */
 public class RecordingTool<I, O>(
-    override val name: String,
-    override val inputSerializer: KSerializer<I>,
-    override val outputSerializer: KSerializer<O>,
-    override val inputSchema: Schema.Obj,
-    override val kind: ToolKind = ToolKind.READ,
-    override val version: Int = 1,
-    override val description: String = name,
-    private val validator: (I) -> ValidationResult = { ValidationResult.Valid },
-    private val behaviour: suspend Raise<ToolFailure>.(I, ToolContext) -> O,
+  override val name: String,
+  override val inputSerializer: KSerializer<I>,
+  override val outputSerializer: KSerializer<O>,
+  override val inputSchema: Schema.Obj,
+  override val kind: ToolKind = ToolKind.READ,
+  override val version: Int = 1,
+  override val description: String = name,
+  private val validator: (I) -> ValidationResult = { ValidationResult.Valid },
+  private val behaviour: suspend Raise<ToolFailure>.(I, ToolContext) -> O,
 ) : Tool<I, O> {
-    private val mutex = Mutex()
-    private val _invocations = mutableListOf<Pair<I, ToolContext>>()
+  private val mutex = Mutex()
+  private val _invocations = mutableListOf<Pair<I, ToolContext>>()
 
-    public val invocations: List<Pair<I, ToolContext>> get() = _invocations
-    public val invocationCount: Int get() = _invocations.size
+  public val invocations: List<Pair<I, ToolContext>>
+    get() = _invocations
 
-    override fun validate(input: I): ValidationResult = validator(input)
+  public val invocationCount: Int
+    get() = _invocations.size
 
-    context(raise: Raise<ToolFailure>)
-    override suspend fun execute(input: I, context: ToolContext): O {
-        mutex.withLock { _invocations.add(input to context) }
-        return raise.behaviour(input, context)
-    }
+  override fun validate(input: I): ValidationResult = validator(input)
+
+  context(raise: Raise<ToolFailure>)
+  override suspend fun execute(input: I, context: ToolContext): O {
+    mutex.withLock { _invocations.add(input to context) }
+    return raise.behaviour(input, context)
+  }
 }
 
 /** Ready-made tools used throughout the loop suite. */
-@Serializable
-public data class EchoInput(val text: String)
+@Serializable public data class EchoInput(val text: String)
 
-@Serializable
-public data class EchoOutput(val echoed: String)
+@Serializable public data class EchoOutput(val echoed: String)
 
 public val ECHO_SCHEMA: Schema.Obj = Schema.Obj(mapOf("text" to Schema.Str(maxLength = 100)))
 
 public fun echoTool(
-    kind: ToolKind = ToolKind.READ,
-    behaviour: suspend Raise<ToolFailure>.(EchoInput, ToolContext) -> EchoOutput = { i, _ -> EchoOutput(i.text) },
+  kind: ToolKind = ToolKind.READ,
+  behaviour: suspend Raise<ToolFailure>.(EchoInput, ToolContext) -> EchoOutput = { i, _ ->
+    EchoOutput(i.text)
+  },
 ): RecordingTool<EchoInput, EchoOutput> =
-    RecordingTool(
-        name = "echo",
-        inputSerializer = EchoInput.serializer(),
-        outputSerializer = EchoOutput.serializer(),
-        inputSchema = ECHO_SCHEMA,
-        kind = kind,
-        behaviour = behaviour,
-    )
+  RecordingTool(
+    name = "echo",
+    inputSerializer = EchoInput.serializer(),
+    outputSerializer = EchoOutput.serializer(),
+    inputSchema = ECHO_SCHEMA,
+    kind = kind,
+    behaviour = behaviour,
+  )
 
 public fun echoArgs(text: String): JsonObject = buildJsonObject { put("text", text) }

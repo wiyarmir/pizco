@@ -5,5 +5,5 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class TestingSmokeTest {
-    @Test fun coreVersionMatches() = assertEquals(Pizca.VERSION, PizcaTesting.coreVersion)
+  @Test fun coreVersionMatches() = assertEquals(Pizca.VERSION, PizcaTesting.coreVersion)
 }
