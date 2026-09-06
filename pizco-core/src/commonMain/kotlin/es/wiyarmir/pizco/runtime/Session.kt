@@ -26,10 +26,20 @@ import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.TailContextSelector
 import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ToolRegistry
+import kotlin.time.Clock
+import kotlin.time.ExperimentalTime
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
+
+/**
+ * Real wall-clock default for [SessionConfig.epochClock]. `kotlin.time.Clock` is still
+ * `@ExperimentalTime` on Kotlin 2.4.10, so the opt-in is localised to this one default rather than
+ * spread across the module.
+ */
+@OptIn(ExperimentalTime::class)
+private fun systemEpochClock(): EpochClock = EpochClock { Clock.System.now().toEpochMilliseconds() }
 
 public data class SessionConfig(
   val adapter: ModelAdapter,
@@ -42,8 +52,7 @@ public data class SessionConfig(
   val deduplicateWrites: Boolean = true,
   val idGenerator: IdGenerator = RandomIdGenerator(),
   val timeSource: TimeSource = TimeSource.Monotonic,
-  // hosts should inject a real one when confirmation TTLs are used
-  val epochClock: EpochClock = EpochClock { 0L },
+  val epochClock: EpochClock = systemEpochClock(),
 )
 
 public data class SessionSnapshot(
@@ -166,7 +175,7 @@ public class Session(public val id: SessionId, private val config: SessionConfig
               if (state.activeRun?.actions?.any { it.actionId == actionId } == true) {
                 raise(
                   ReconcileFailure.NotUnresolved(
-                    "action $actionId belongs to the currently active run; use recover() instead"
+                    "action $actionId belongs to the currently active run; use resume() or recover()"
                   )
                 )
               }

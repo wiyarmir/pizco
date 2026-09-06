@@ -7,6 +7,8 @@ import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.budget.BudgetLimit
+import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.policy.AllowAllPolicy
 import es.wiyarmir.pizco.policy.ExecutionPolicy
 import es.wiyarmir.pizco.policy.PolicyContext
@@ -14,6 +16,7 @@ import es.wiyarmir.pizco.policy.PolicyDecision
 import es.wiyarmir.pizco.policy.ValidatedAction
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.FailureCodes
+import es.wiyarmir.pizco.runtime.ReconcileFailure
 import es.wiyarmir.pizco.runtime.RecoveryResolution
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
@@ -30,8 +33,18 @@ import es.wiyarmir.pizco.tool.ToolRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.ExperimentalTime
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 
 /**
@@ -386,5 +399,221 @@ class SequenceTest {
     val result = session.resume(ConfirmationDecision.Approve(ActionId("action-b")))
     assertIs<RunResult.Completed>(result)
     assertEquals(2, tool.invocationCount)
+  }
+
+  // ---- Task 4 (F4/F5, R-32/R-35): wall deadline enforced during suspension; boundary rechecks --
+
+  @Test
+  fun deadlineInterruptsCooperativelySuspendingAdapter() = runTest {
+    val adapter = ScriptedModelAdapter(listOf(ScriptedStep.Hang))
+    val session =
+      Session(
+        SessionId("deadline-hang"),
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build {},
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = InMemorySessionStore(),
+          budgets = Budgets(wallDeadline = 10.milliseconds),
+        ),
+      )
+
+    // No outer withTimeout wraps this call: the runtime's own deadline enforcement must interrupt
+    // the cooperatively-suspending (never-completing) adapter on its own, driven by runTest's
+    // virtual clock.
+    val result = session.send("hi")
+
+    val exhausted = assertIs<RunResult.Exhausted>(result)
+    assertEquals(BudgetLimit.WALL_DEADLINE, exhausted.limit)
+    assertNull(session.snapshots.value!!.state.activeRun)
+
+    // The run lock was released: a subsequent call is not rejected as Busy.
+    assertTrue(session.send("again") !is RunResult.Busy)
+  }
+
+  @OptIn(ExperimentalTime::class)
+  @Test
+  fun exhaustedDeadlinePreventsToolOnResume() = runTest {
+    val timeSource = TestTimeSource()
+    var decideCalls = 0
+    val policy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision {
+          decideCalls++
+          return if (decideCalls == 1) {
+            PolicyDecision.RequireConfirmation("confirm?")
+          } else {
+            // Simulates wall-clock time passing while the host was deciding on resume: the
+            // budget must be rechecked at the dispatch boundary, not trusted from validation time.
+            timeSource += 61.seconds
+            PolicyDecision.Allow
+          }
+        }
+      }
+    val tool = echoTool()
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val session =
+      Session(
+        SessionId("resume-deadline"),
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = policy,
+          store = InMemorySessionStore(),
+          timeSource = timeSource,
+        ),
+      )
+
+    val pending = assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
+    val result = session.resume(ConfirmationDecision.Approve(pending.pending.actionId))
+
+    val exhausted = assertIs<RunResult.Exhausted>(result)
+    assertEquals(BudgetLimit.WALL_DEADLINE, exhausted.limit)
+    assertEquals(
+      0,
+      tool.invocationCount,
+      "the tool must never dispatch once the deadline has passed",
+    )
+  }
+
+  @Test
+  fun deadlineDuringWriteToolLeavesRecoveryRequired() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> awaitCancellation() }
+    val adapter =
+      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
+    val session =
+      Session(
+        SessionId("write-deadline"),
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = InMemorySessionStore(),
+          budgets = Budgets(wallDeadline = 10.milliseconds),
+        ),
+      )
+
+    // The barrier (RECOVERY_REQUIRED) beats exhaustion: a WRITE whose commit status is unknown
+    // when the deadline fires must never be reported as a bare Exhausted.
+    val result = session.send("hi")
+
+    val recovery = assertIs<RunResult.RecoveryRequired>(result)
+    val status = assertIs<ActionStatus.Uncertain>(recovery.action.status)
+    assertEquals("deadline exceeded during execution", status.message)
+    val run = session.snapshots.value!!.state.activeRun!!
+    assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
+    assertEquals("w1", run.recoveryActionId?.value)
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun cleanupPersistIsBounded() = runTest {
+    val delegate = InMemorySessionStore()
+    var hangNextWrite = false
+    val store =
+      object : SessionStore {
+        context(_: Raise<StoreFailure>)
+        override suspend fun load(id: SessionId) = delegate.load(id)
+
+        context(_: Raise<StoreFailure>)
+        override suspend fun compareAndSet(
+          id: SessionId,
+          expectedRevision: Long?,
+          state: SessionState,
+        ): Long {
+          if (hangNextWrite) awaitCancellation()
+          return delegate.compareAndSet(id, expectedRevision, state)
+        }
+      }
+    val adapter = ScriptedModelAdapter(listOf(ScriptedStep.Hang))
+    val session =
+      Session(
+        SessionId("cleanup-bounded"),
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build {},
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = store,
+          budgets = Budgets(cleanupDeadline = 50.milliseconds),
+        ),
+      )
+
+    val job = launch { session.send("hi") }
+    // Let the run reach the (indefinitely) suspending adapter before the store starts hanging on
+    // its next write - that next write is exactly the cancellation-path cleanup CAS.
+    runCurrent()
+    hangNextWrite = true
+
+    // If persistBestEffort were not itself bounded by cleanupDeadline, this would hang forever
+    // (the store's cancellation-path CAS never returns and NonCancellable would otherwise block
+    // cancellation from ever completing).
+    job.cancelAndJoin()
+
+    assertTrue(job.isCancelled)
+  }
+
+  // ---- Session.reconcile guard rows ---------------------------------------------------------
+
+  @Test
+  fun reconcileOnAnActionInsideAPausedActiveRunIsNotUnresolved() = runTest {
+    val policy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision = PolicyDecision.RequireConfirmation("confirm?")
+      }
+    val tool = echoTool()
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val session =
+      Session(SessionId("reconcile-active-run"), config(adapter, tool).copy(policy = policy))
+
+    assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
+
+    val result =
+      session.reconcile(ActionId("a1"), RecoveryResolution.DidNotHappen("verified: nothing"))
+
+    val failure = assertIs<arrow.core.Either.Left<ReconcileFailure>>(result)
+    assertIs<ReconcileFailure.NotUnresolved>(failure.value)
+  }
+
+  @Test
+  fun reconcileOnACompletedReadRecordIsNotUnresolved() = runTest {
+    val tool = echoTool(kind = ToolKind.READ)
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val session = Session(SessionId("reconcile-read"), config(adapter, tool))
+
+    assertIs<RunResult.Completed>(session.send("hi"))
+
+    val result =
+      session.reconcile(ActionId("a1"), RecoveryResolution.DidNotHappen("verified: nothing"))
+
+    val failure = assertIs<arrow.core.Either.Left<ReconcileFailure>>(result)
+    assertIs<ReconcileFailure.NotUnresolved>(failure.value)
   }
 }

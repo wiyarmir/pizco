@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.model
 import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.tool.ToolSpec
+import kotlin.time.Duration
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
 
@@ -10,7 +11,11 @@ public data class ModelIdentity(val id: String)
 
 public data class ModelCapabilities(val structuredActions: Boolean, val streaming: Boolean)
 
-public data class GenerationLimits(val maxOutputTokens: Int? = null)
+public data class GenerationLimits(
+  val maxOutputTokens: Int? = null,
+  /** Wall time remaining for the run; adapters may use it as their own request timeout. */
+  val deadline: Duration? = null,
+)
 
 public data class ModelRequest(
   val instructions: String,

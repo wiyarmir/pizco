@@ -104,6 +104,37 @@ class RecoveryTest {
     assertEquals(1, tool.invocationCount)
   }
 
+  // ---- recover() targeting the wrong action id is rejected, not silently misapplied ---------
+
+  @Test
+  fun recoverWithWrongActionIdFailsInvalidResumeAndLeavesTheCheckpointUntouched() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("timeout")) }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val sess = sessionFor(adapter, tool)
+    assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
+
+    val output = buildJsonObject { put("echoed", "w") }
+    val wrongTarget = sess.recover(ActionId("nope"), RecoveryResolution.Succeeded(output))
+
+    val failed = assertIs<RunResult.Failed>(wrongTarget)
+    assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
+    assertEquals(1, tool.invocationCount)
+    val run = sess.snapshots.value!!.state.activeRun!!
+    assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
+    assertEquals("w1", run.recoveryActionId?.value)
+
+    val result = sess.recover(ActionId("w1"), RecoveryResolution.Succeeded(output))
+
+    assertIs<RunResult.Completed>(result)
+    assertEquals(1, tool.invocationCount)
+  }
+
   // ---- recover(Succeeded) ------------------------------------------------------------------
 
   @Test

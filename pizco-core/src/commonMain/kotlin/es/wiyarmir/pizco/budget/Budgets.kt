@@ -16,6 +16,10 @@ public data class Budgets(
   val maxArgumentBytes: Int = 16_384,
   val maxToolResultBytes: Int = 16_384,
   val maxOutputTokens: Int? = null,
+  /**
+   * Upper bound on how long a best-effort cleanup persist (on cancellation/host failure) may run.
+   */
+  val cleanupDeadline: Duration = 5.seconds,
 )
 
 @Serializable
@@ -88,6 +92,10 @@ public class BudgetTracker(
       else -> null
     }
 
+  /** Wall time left before [Budgets.wallDeadline], clamped at zero. */
+  public fun remainingWall(): Duration =
+    (budgets.wallDeadline.inWholeMilliseconds - usage.elapsedMillis).coerceAtLeast(0).milliseconds
+
   public fun canRepair(): BudgetLimit? =
     when {
       wallExceeded() -> BudgetLimit.WALL_DEADLINE
@@ -110,8 +118,6 @@ public class BudgetTracker(
   public fun snapshot(): BudgetSnapshot {
     val remainingTurns = (budgets.maxTurns - turns).coerceAtLeast(0)
     val remainingToolCalls = (budgets.maxToolCalls - toolCalls).coerceAtLeast(0)
-    val remainingWallMillis =
-      (budgets.wallDeadline.inWholeMilliseconds - usage.elapsedMillis).coerceAtLeast(0)
-    return BudgetSnapshot(remainingTurns, remainingToolCalls, remainingWallMillis.milliseconds)
+    return BudgetSnapshot(remainingTurns, remainingToolCalls, remainingWall())
   }
 }

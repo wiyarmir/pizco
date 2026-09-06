@@ -71,7 +71,7 @@ public sealed interface RunResult {
 public sealed interface ConfirmationDecision {
   /**
    * The id of the action this decision targets - the host's copy of
-   * [AwaitingConfirmation.pending.actionId].
+   * [RunResult.AwaitingConfirmation]'s `pending.actionId`.
    */
   public val actionId: ActionId
 

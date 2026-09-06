@@ -42,7 +42,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.buildJsonObject
@@ -173,7 +173,7 @@ class BudgetAndCancellationTest {
       )
 
     val job = launch { session.send("hi") }
-    advanceUntilIdle()
+    runCurrent()
 
     val firstRunId = session.snapshots.value?.state?.activeRun?.runId
     assertNotNull(firstRunId)
@@ -224,7 +224,7 @@ class BudgetAndCancellationTest {
         throw e
       }
     }
-    advanceUntilIdle()
+    runCurrent()
     job.cancelAndJoin()
 
     assertIs<CancellationException>(caught)
@@ -259,7 +259,7 @@ class BudgetAndCancellationTest {
       )
 
     val job = launch { session.send("hi") }
-    advanceUntilIdle()
+    runCurrent()
     job.cancelAndJoin()
 
     val snapshot = session.snapshots.value!!.state
@@ -298,7 +298,7 @@ class BudgetAndCancellationTest {
       )
 
     val job = launch { session.send("hi") }
-    advanceUntilIdle()
+    runCurrent()
     job.cancelAndJoin()
 
     val snapshot = session.snapshots.value!!.state
@@ -356,7 +356,7 @@ class BudgetAndCancellationTest {
 
     val job = launch { session.send("hi", sink) }
     sink.job = job
-    advanceUntilIdle()
+    runCurrent()
     job.join()
 
     assertTrue(job.isCancelled)
@@ -421,7 +421,7 @@ class BudgetAndCancellationTest {
 
     val job = launch { session.send("hi", sink) }
     sink.job = job
-    advanceUntilIdle()
+    runCurrent()
     job.cancelAndJoin()
 
     assertTrue(job.isCancelled)
@@ -464,7 +464,7 @@ class BudgetAndCancellationTest {
 
     val job = launch { session.send("hi", sink) }
     sink.job = job
-    advanceUntilIdle()
+    runCurrent()
     job.cancelAndJoin()
 
     assertTrue(job.isCancelled)
