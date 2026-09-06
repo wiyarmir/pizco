@@ -111,23 +111,21 @@ internal class RegisteredToolImpl<I, O>(private val tool: Tool<I, O>) : Register
     override suspend fun execute(decoded: Any?, context: ToolContext): ToolResult<JsonElement> {
         @Suppress("UNCHECKED_CAST")
         val input = decoded as I
-        val result =
-            try {
-                tool.execute(input, context)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                val message = e.message ?: e.toString()
-                return if (tool.kind == ToolKind.WRITE) {
-                    ToolResult.Uncertain(message)
-                } else {
-                    ToolResult.Failure(code = ErrorCodes.TOOL_ERROR, message = message)
-                }
+        return try {
+            when (val result = tool.execute(input, context)) {
+                is ToolResult.Success -> ToolResult.Success(PizcaJson.encodeToJsonElement(tool.outputSerializer, result.value))
+                is ToolResult.Failure -> result
+                is ToolResult.Uncertain -> result
             }
-        return when (result) {
-            is ToolResult.Success -> ToolResult.Success(PizcaJson.encodeToJsonElement(tool.outputSerializer, result.value))
-            is ToolResult.Failure -> result
-            is ToolResult.Uncertain -> result
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            val message = e.message ?: e.toString()
+            if (tool.kind == ToolKind.WRITE) {
+                ToolResult.Uncertain(message)
+            } else {
+                ToolResult.Failure(code = ErrorCodes.TOOL_ERROR, message = message)
+            }
         }
     }
 }

@@ -8,7 +8,10 @@ import eu.orellana.pizca.SessionId
 import eu.orellana.pizca.schema.Schema
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -30,15 +33,24 @@ data class AddedItem(val id: String, val total: Int)
 
 private val addItemSchema = Schema.Obj(mapOf("id" to Schema.Str(), "qty" to Schema.Int(minimum = 1)))
 
+/** Output serializer whose [serialize] always throws, to exercise encode-failure handling in [RegisteredToolImpl.execute]. */
+private object ThrowingAddedItemSerializer : KSerializer<AddedItem> {
+    override val descriptor = AddedItem.serializer().descriptor
+
+    override fun serialize(encoder: Encoder, value: AddedItem): Unit = throw SerializationException("encode boom")
+
+    override fun deserialize(decoder: Decoder): AddedItem = AddedItem.serializer().deserialize(decoder)
+}
+
 private class FakeAddItemTool(
     override val kind: ToolKind = ToolKind.READ,
+    override val outputSerializer: KSerializer<AddedItem> = AddedItem.serializer(),
     private val onExecute: (AddItem) -> ToolResult<AddedItem> = { ToolResult.Success(AddedItem(it.id, it.qty)) },
 ) : Tool<AddItem, AddedItem> {
     override val name: String = "add_item"
     override val version: Int = 1
     override val description: String = "Adds an item"
     override val inputSerializer: KSerializer<AddItem> = AddItem.serializer()
-    override val outputSerializer: KSerializer<AddedItem> = AddedItem.serializer()
     override val inputSchema: Schema.Obj = addItemSchema
     val calls = mutableListOf<AddItem>()
 
@@ -152,6 +164,33 @@ class ToolRegistryTest {
     @Test
     fun writeToolExceptionBecomesUncertain() = runTest {
         val tool = FakeAddItemTool(kind = ToolKind.WRITE, onExecute = { throw IllegalStateException("boom") })
+        val registered = registryOf(tool)["add_item"]!!
+        val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
+        val decoded = registered.decode(args) as DecodeResult.Decoded
+
+        val result = registered.execute(decoded.input, context())
+
+        assertEquals(1, tool.calls.size)
+        assertIs<ToolResult.Uncertain>(result)
+    }
+
+    @Test
+    fun readToolOutputEncodingExceptionBecomesFailureWithToolErrorCode() = runTest {
+        val tool = FakeAddItemTool(kind = ToolKind.READ, outputSerializer = ThrowingAddedItemSerializer)
+        val registered = registryOf(tool)["add_item"]!!
+        val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
+        val decoded = registered.decode(args) as DecodeResult.Decoded
+
+        val result = registered.execute(decoded.input, context())
+
+        assertEquals(1, tool.calls.size)
+        assertIs<ToolResult.Failure>(result)
+        assertEquals(ErrorCodes.TOOL_ERROR, result.code)
+    }
+
+    @Test
+    fun writeToolOutputEncodingExceptionBecomesUncertain() = runTest {
+        val tool = FakeAddItemTool(kind = ToolKind.WRITE, outputSerializer = ThrowingAddedItemSerializer)
         val registered = registryOf(tool)["add_item"]!!
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
         val decoded = registered.decode(args) as DecodeResult.Decoded
