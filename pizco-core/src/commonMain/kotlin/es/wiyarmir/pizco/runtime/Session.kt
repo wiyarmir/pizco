@@ -24,6 +24,7 @@ import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.TailContextSelector
+import es.wiyarmir.pizco.session.Versioned
 import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ToolRegistry
 import kotlin.time.Clock
@@ -32,6 +33,7 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Real wall-clock default for [SessionConfig.epochClock]. `kotlin.time.Clock` is still
@@ -95,7 +97,14 @@ public class Session(public val id: SessionId, private val config: SessionConfig
     }
     try {
       val loaded =
-        loadNormalisedSessionState(config.store, id, config.adapter.identity.id, config.epochClock)
+        withTimeoutOrNull(config.budgets.wallDeadline) {
+          loadNormalisedSessionState(
+            config.store,
+            id,
+            config.adapter.identity.id,
+            config.epochClock,
+          )
+        } ?: raise(StoreFailure.Io("store did not respond within the wall deadline"))
       val snapshot = SessionSnapshot(id, loaded.revision, loaded.value)
       _snapshots.value = snapshot
       snapshot
@@ -158,16 +167,23 @@ public class Session(public val id: SessionId, private val config: SessionConfig
     try {
       return either {
         val loaded =
-          recoverError({
-            loadNormalisedSessionState(
-              config.store,
-              id,
-              config.adapter.identity.id,
-              config.epochClock,
-            )
-          }) { failure ->
-            raise(ReconcileFailure.Store(failure))
+          withTimeoutOrNull<Versioned<SessionState>>(config.budgets.wallDeadline) {
+            recoverError({
+              loadNormalisedSessionState(
+                config.store,
+                id,
+                config.adapter.identity.id,
+                config.epochClock,
+              )
+            }) { failure ->
+              raise(ReconcileFailure.Store(failure))
+            }
           }
+            ?: raise(
+              ReconcileFailure.Store(
+                StoreFailure.Io("store did not respond within the wall deadline")
+              )
+            )
         val state = loaded.value
         val record =
           state.completedActions.firstOrNull { it.actionId == actionId }
@@ -205,9 +221,16 @@ public class Session(public val id: SessionId, private val config: SessionConfig
               state.completedActions.map { if (it.actionId == actionId) updated else it }
           )
         val revision =
-          recoverError({ config.store.compareAndSet(id, loaded.revision, newState) }) { failure ->
-            raise(ReconcileFailure.Store(failure))
+          withTimeoutOrNull<Long>(config.budgets.wallDeadline) {
+            recoverError({ config.store.compareAndSet(id, loaded.revision, newState) }) { failure ->
+              raise(ReconcileFailure.Store(failure))
+            }
           }
+            ?: raise(
+              ReconcileFailure.Store(
+                StoreFailure.Io("store did not respond within the wall deadline")
+              )
+            )
         val snapshot = SessionSnapshot(id, revision, newState)
         _snapshots.value = snapshot
         snapshot

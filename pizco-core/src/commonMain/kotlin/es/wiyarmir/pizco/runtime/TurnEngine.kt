@@ -1506,18 +1506,24 @@ internal class TurnEngine(
   private suspend fun persistBestEffort(transform: (SessionState) -> SessionState) {
     withContext(NonCancellable) {
       withTimeoutOrNull(config.budgets.cleanupDeadline) {
-        val newState = transform(tracked.value)
-        // Best effort: a StoreFailure, a throwing store, or the cleanup deadline itself simply
-        // drops the update (revision stays null) rather than raising or throwing.
-        val revision: Long? =
-          catch<Long?>({
-            recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) {
-              null
-            }
+        // Best effort: a throwing transform (e.g. a throwing epochClock), a StoreFailure, a
+        // throwing store, or the cleanup deadline itself simply drops the update (result stays
+        // null) rather than raising or throwing - a throwing transform must not escape this
+        // guard and replace an in-flight CancellationException already being handled by the
+        // caller (executeAction's cancellation handler, stopOnCancellation, hostFailure).
+        val result: Pair<Long, SessionState>? =
+          catch<Pair<Long, SessionState>?>({
+            val newState = transform(tracked.value)
+            val revision: Long? =
+              recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) {
+                null
+              }
+            revision?.let { it to newState }
           }) {
             null
           }
-        if (revision != null) {
+        if (result != null) {
+          val (revision, newState) = result
           tracked = Versioned(revision, newState)
           publish()
         }
