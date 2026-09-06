@@ -20,9 +20,9 @@ public fun interface IdGenerator {
     public fun next(): String
 }
 
-/** Generates 16 lowercase hex characters (64 random bits) per id. */
+/** Generates 32 lowercase hex characters (128 random bits) per id. */
 public class RandomIdGenerator(private val random: Random = Random.Default) : IdGenerator {
-    override fun next(): String = buildString { repeat(16) { append(HEX[random.nextInt(16)]) } }
+    override fun next(): String = buildString { repeat(32) { append(HEX[random.nextInt(16)]) } }
 
     private companion object {
         const val HEX = "0123456789abcdef"

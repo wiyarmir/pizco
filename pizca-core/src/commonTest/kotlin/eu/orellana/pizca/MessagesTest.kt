@@ -52,12 +52,12 @@ class MessagesTest {
     }
 
     @Test
-    fun randomIdGeneratorProducesSixteenLowercaseHexCharsAndDiffers() {
+    fun randomIdGeneratorProducesThirtyTwoLowercaseHexCharsAndDiffers() {
         val generator = RandomIdGenerator(Random(42))
         val first = generator.next()
         val second = generator.next()
 
-        assertEquals(16, first.length)
+        assertEquals(32, first.length)
         assertTrue(first.all { it in "0123456789abcdef" })
         assertNotEquals(first, second)
     }
