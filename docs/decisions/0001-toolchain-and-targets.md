@@ -1,6 +1,7 @@
 # 0001: Toolchain and Targets
 
 - Status: Accepted
+  - Revised 2026-09-06 for milestone 1.1
 - Date: 2026-09-06
 
 ## Context

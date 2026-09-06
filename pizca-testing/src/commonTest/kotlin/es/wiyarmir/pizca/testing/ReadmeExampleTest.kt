@@ -1,6 +1,8 @@
 package es.wiyarmir.pizca.testing
 
+import arrow.core.getOrElse
 import arrow.core.raise.Raise
+import arrow.core.raise.context.ensure
 import es.wiyarmir.pizca.SessionId
 import es.wiyarmir.pizca.runtime.RunResult
 import es.wiyarmir.pizca.runtime.Session
@@ -38,8 +40,10 @@ class ReadmeExampleTest {
         override val inputSchema = Schema.Obj(properties = mapOf("name" to Schema.Str(maxLength = 100)))
 
         context(_: Raise<ToolFailure>)
-        override suspend fun execute(input: GreetInput, context: ToolContext): GreetOutput =
-            GreetOutput("Hello, ${input.name}!")
+        override suspend fun execute(input: GreetInput, context: ToolContext): GreetOutput {
+            ensure(input.name.isNotBlank()) { ToolFailure.Failure("empty_name", "name must not be blank") }
+            return GreetOutput("Hello, ${input.name}!")
+        }
     }
 
     @Test
@@ -61,6 +65,8 @@ class ReadmeExampleTest {
                 instructions = "You can greet people by name.",
             )
         val session = Session(SessionId("demo"), config)
+
+        session.open().getOrElse { failure -> error("could not open session: $failure") }
 
         val result = session.send("Please greet Ada")
 

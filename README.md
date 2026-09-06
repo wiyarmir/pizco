@@ -26,8 +26,11 @@ class GreetTool : Tool<GreetInput, GreetOutput> {
     override val outputSerializer = GreetOutput.serializer()
     override val inputSchema = Schema.Obj(properties = mapOf("name" to Schema.Str(maxLength = 100)))
 
-    override suspend fun execute(input: GreetInput, context: ToolContext): ToolResult<GreetOutput> =
-        ToolResult.Success(GreetOutput("Hello, ${input.name}!"))
+    context(_: Raise<ToolFailure>)
+    override suspend fun execute(input: GreetInput, context: ToolContext): GreetOutput {
+        ensure(input.name.isNotBlank()) { ToolFailure.Failure("empty_name", "name must not be blank") }
+        return GreetOutput("Hello, ${input.name}!")
+    }
 }
 
 val tools = ToolRegistry.build { add(GreetTool()) }
@@ -41,6 +44,8 @@ val adapter = ScriptedModelAdapter(
 
 val config = SessionConfig(adapter = adapter, tools = tools, instructions = "You can greet people by name.")
 val session = Session(SessionId("demo"), config)
+
+val snapshot = session.open().getOrElse { failure -> error("could not open session: $failure") }
 
 when (val result = session.send("Please greet Ada")) {
     is RunResult.Completed -> println(result.text)
@@ -91,7 +96,7 @@ ends as `RunResult.Exhausted(BudgetLimit.REPAIRS)`, not a `Failure`/`Failed` cod
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
-| `MODEL_ERROR` | `model_error` | The model adapter threw a non-retryable `ModelException`. |
+| `MODEL_ERROR` | `model_error` | The adapter emitted `ModelEvent.Failed` or its flow threw. |
 | `ADAPTER_UNSUPPORTED` | `adapter_unsupported` | The adapter's declared capabilities don't meet what the run requires. |
 | `STORE_CONFLICT` | `store_conflict` | A concurrent writer won a compare-and-set race against the session store. |
 | `STORE_ERROR` | `store_error` | The session store failed unexpectedly (not a version/format issue). |
@@ -109,6 +114,28 @@ resolved. That rejection feeds the model a `Message.ToolResult` `Failure(ErrorCo
 Rejecting a resumed confirmation via policy re-check (`policy.decide` returning `Deny` on
 `Approve`) similarly records `ActionStatus.Rejected(ErrorCodes.DENIED, ...)` and feeds back
 `Failure(ErrorCodes.DENIED, ..., RetryHint.NEVER)` without stopping the run.
+
+## Error model
+
+`pizca-core` reports errors as typed values, not exceptions: tools raise `ToolFailure` under a
+`context(_: Raise<ToolFailure>)`, the tool registry raises `DecodeFailure`, session stores raise
+`StoreFailure`, and a model adapter's terminal `ModelEvent.Failed` carries a `ModelFailure`. The
+engine itself terminates a run through a `Raise<RunResult>` early-exit channel rather than a
+signal exception. See
+[`docs/decisions/0003-typed-errors-with-arrow.md`](docs/decisions/0003-typed-errors-with-arrow.md)
+for the full decision record, including which exceptions still exist (coroutine cancellation,
+`require`/`check` for programmer errors, and Arrow `catch` boundaries) and the hazards of mixing
+`Raise` with broad exception handling.
+
+### Tool authoring
+
+Never catch `CancellationException` or `Throwable` broadly inside `Tool.execute` or an
+`EventSink`: Arrow's `raise` unwinds through a `RaiseCancellationException` (a
+`CancellationException` subclass), so a broad `catch (e: CancellationException)` or
+`catch (e: Exception)` inside your tool or sink can silently swallow a raise meant for the engine.
+Use Arrow's `catch` (which rethrows non-fatal-but-cancellation-flavoured exceptions correctly) or
+simply let exceptions propagate — the registry already converts an unexpected non-fatal throwable
+from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.
 
 ## Target support
 

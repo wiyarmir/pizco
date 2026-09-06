@@ -50,9 +50,12 @@ counted against `Budgets.maxRepairs` (default 1), independently of `maxTurns`.
 Every `Tool` declares `ToolKind.READ` or `ToolKind.WRITE`. This governs how execution failures are
 surfaced:
 
-- A **READ** tool that throws becomes `ToolResult.Failure(ErrorCodes.TOOL_ERROR, ...)` fed back to
-  the model; a READ tool whose execution is cancelled mid-flight is recorded as `Cancelled`.
-- A **WRITE** tool that throws, returns `ToolResult.Uncertain`, or is cancelled mid-execution
+- A **READ** tool that raises `ToolFailure.Failure` (or throws, which the registry converts to
+  `ToolFailure.Failure(ErrorCodes.TOOL_ERROR, ...)`) is fed back to the model as
+  `ToolOutcome.Failure`; a READ tool whose execution is cancelled mid-flight is recorded as
+  `Cancelled`.
+- A **WRITE** tool that raises `ToolFailure.Uncertain` (or throws, which the registry converts to
+  `ToolFailure.Uncertain`), or is cancelled mid-execution,
   transitions the run to `RunResult.RecoveryRequired` / `RunPhase.RECOVERY_REQUIRED`. The runtime
   never guesses whether the mutation committed. The host must resolve it explicitly via
   `Session.recover(resolution)` with `Succeeded(output)` (supplying the verified output to record),
@@ -130,8 +133,10 @@ else:
 
 `open()` takes the session's run lock to normalise; if a run is already live when it is called, it
 returns the live snapshot unchanged rather than racing normalisation against the live run.
-`IncompatibleSessionFormatException` from the store (a `formatVersion` mismatch) is never
-swallowed by normalisation — it propagates unchanged to the caller.
+`StoreFailure.IncompatibleFormat` from the store (a `formatVersion` mismatch) is never swallowed by
+normalisation — it surfaces unchanged as `Either.Left(StoreFailure.IncompatibleFormat)` from
+`Session.open()`, and as `RunResult.Failed(FailureCodes.STORE_INCOMPATIBLE_FORMAT)` from
+`send`/`resume`/`recover`.
 
 ## Consequences
 
