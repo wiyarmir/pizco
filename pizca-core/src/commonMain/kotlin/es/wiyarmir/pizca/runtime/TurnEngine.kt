@@ -94,30 +94,37 @@ internal class TurnEngine(
 
     suspend fun send(text: String, events: EventSink?): RunResult {
         this.events = events
+
+        // Deliberately outside the Arrow `catch` below: a throwing host `IdGenerator` (or a store
+        // fault surfaced by loadTracked()) must propagate as-is here, exactly as at base, rather
+        // than reach hostFailure() before `_runId`/`tracker` are initialised - which would raise a
+        // misleading lateinit/NPE instead of the original exception.
+        recoverError({
+            loadTracked()
+
+            val existingRun = tracked.value.activeRun
+            if (existingRun != null &&
+                (existingRun.phase == RunPhase.AWAITING_CONFIRMATION || existingRun.phase == RunPhase.RECOVERY_REQUIRED)
+            ) {
+                raise(
+                    RunResult.Failed(
+                        existingRun.runId,
+                        RunFailure(FailureCodes.INVALID_RESUME, "use resume()/recover()"),
+                        existingRun.usage,
+                    ),
+                )
+            }
+        }) { terminal: RunResult -> return terminal }
+
+        _runId = RunId(config.idGenerator.next())
+        onRunIdAssigned(runId)
+        turnCounter = 0
+        tracker = BudgetTracker(config.budgets, BudgetUsage(), config.timeSource)
+        val newRun = RunState(runId = runId, phase = RunPhase.GENERATING, budgets = config.budgets, usage = tracker.usage, turn = 0)
+
         return try {
             catch({
                 recoverError({
-                    loadTracked()
-
-                    val existingRun = tracked.value.activeRun
-                    if (existingRun != null &&
-                        (existingRun.phase == RunPhase.AWAITING_CONFIRMATION || existingRun.phase == RunPhase.RECOVERY_REQUIRED)
-                    ) {
-                        raise(
-                            RunResult.Failed(
-                                existingRun.runId,
-                                RunFailure(FailureCodes.INVALID_RESUME, "use resume()/recover()"),
-                                existingRun.usage,
-                            ),
-                        )
-                    }
-
-                    _runId = RunId(config.idGenerator.next())
-                    onRunIdAssigned(runId)
-                    turnCounter = 0
-                    tracker = BudgetTracker(config.budgets, BudgetUsage(), config.timeSource)
-                    val newRun = RunState(runId = runId, phase = RunPhase.GENERATING, budgets = config.budgets, usage = tracker.usage, turn = 0)
-
                     loop {
                         // Fold a dangling run left behind by a prior crash/store failure (never a paused
                         // run - those were rejected above) so its actions and usage are not silently lost.
@@ -144,42 +151,49 @@ internal class TurnEngine(
 
     suspend fun resume(decision: ConfirmationDecision, events: EventSink?): RunResult {
         this.events = events
+
+        // See send(): deliberately outside the Arrow `catch` below.
+        val (pending, actionRecord) =
+            recoverError({
+                loadTracked()
+
+                val run = tracked.value.activeRun
+                run?.let { onRunIdAssigned(it.runId) }
+                val pending = run?.pendingConfirmation
+                if (run == null || run.phase != RunPhase.AWAITING_CONFIRMATION || pending == null) {
+                    raise(
+                        RunResult.Failed(
+                            run?.runId ?: RunId("none"),
+                            RunFailure(FailureCodes.INVALID_RESUME, "no confirmation is pending"),
+                            run?.usage ?: BudgetUsage(),
+                        ),
+                    )
+                }
+                val actionRecord = run.actions.firstOrNull { it.actionId == pending.actionId }
+                if (actionRecord == null ||
+                    actionRecord.toolName != pending.toolName ||
+                    actionRecord.toolVersion != pending.toolVersion ||
+                    actionRecord.arguments != pending.arguments
+                ) {
+                    raise(
+                        RunResult.Failed(
+                            run.runId,
+                            RunFailure(FailureCodes.INVALID_RESUME, "pending confirmation does not match recorded action"),
+                            run.usage,
+                        ),
+                    )
+                }
+
+                _runId = run.runId
+                turnCounter = run.turn
+                tracker = BudgetTracker(config.budgets, run.usage, config.timeSource)
+
+                pending to actionRecord
+            }) { terminal: RunResult -> return terminal }
+
         return try {
             catch({
                 recoverError({
-                    loadTracked()
-
-                    val run = tracked.value.activeRun
-                    run?.let { onRunIdAssigned(it.runId) }
-                    val pending = run?.pendingConfirmation
-                    if (run == null || run.phase != RunPhase.AWAITING_CONFIRMATION || pending == null) {
-                        raise(
-                            RunResult.Failed(
-                                run?.runId ?: RunId("none"),
-                                RunFailure(FailureCodes.INVALID_RESUME, "no confirmation is pending"),
-                                run?.usage ?: BudgetUsage(),
-                            ),
-                        )
-                    }
-                    val actionRecord = run.actions.firstOrNull { it.actionId == pending.actionId }
-                    if (actionRecord == null ||
-                        actionRecord.toolName != pending.toolName ||
-                        actionRecord.toolVersion != pending.toolVersion ||
-                        actionRecord.arguments != pending.arguments
-                    ) {
-                        raise(
-                            RunResult.Failed(
-                                run.runId,
-                                RunFailure(FailureCodes.INVALID_RESUME, "pending confirmation does not match recorded action"),
-                                run.usage,
-                            ),
-                        )
-                    }
-
-                    _runId = run.runId
-                    turnCounter = run.turn
-                    tracker = BudgetTracker(config.budgets, run.usage, config.timeSource)
-
                     loop { resumeTurn(decision, pending, actionRecord) }
                 }) { terminal: RunResult -> terminal }
             }) { e -> hostFailure(e) }
@@ -193,29 +207,36 @@ internal class TurnEngine(
 
     suspend fun recover(resolution: RecoveryResolution, events: EventSink?): RunResult {
         this.events = events
+
+        // See send(): deliberately outside the Arrow `catch` below.
+        val actionRecord =
+            recoverError({
+                loadTracked()
+
+                val run = tracked.value.activeRun
+                run?.let { onRunIdAssigned(it.runId) }
+                val recoveryActionId = run?.recoveryActionId
+                val actionRecord = recoveryActionId?.let { id -> run.actions.firstOrNull { it.actionId == id } }
+                if (run == null || run.phase != RunPhase.RECOVERY_REQUIRED || recoveryActionId == null || actionRecord == null) {
+                    raise(
+                        RunResult.Failed(
+                            run?.runId ?: RunId("none"),
+                            RunFailure(FailureCodes.INVALID_RESUME, "no recovery is pending"),
+                            run?.usage ?: BudgetUsage(),
+                        ),
+                    )
+                }
+
+                _runId = run.runId
+                turnCounter = run.turn
+                tracker = BudgetTracker(config.budgets, run.usage, config.timeSource)
+
+                actionRecord
+            }) { terminal: RunResult -> return terminal }
+
         return try {
             catch({
                 recoverError({
-                    loadTracked()
-
-                    val run = tracked.value.activeRun
-                    run?.let { onRunIdAssigned(it.runId) }
-                    val recoveryActionId = run?.recoveryActionId
-                    val actionRecord = recoveryActionId?.let { id -> run.actions.firstOrNull { it.actionId == id } }
-                    if (run == null || run.phase != RunPhase.RECOVERY_REQUIRED || recoveryActionId == null || actionRecord == null) {
-                        raise(
-                            RunResult.Failed(
-                                run?.runId ?: RunId("none"),
-                                RunFailure(FailureCodes.INVALID_RESUME, "no recovery is pending"),
-                                run?.usage ?: BudgetUsage(),
-                            ),
-                        )
-                    }
-
-                    _runId = run.runId
-                    turnCounter = run.turn
-                    tracker = BudgetTracker(config.budgets, run.usage, config.timeSource)
-
                     loop { recoverTurn(resolution, actionRecord) }
                 }) { terminal: RunResult -> terminal }
             }) { e -> hostFailure(e) }
@@ -448,18 +469,22 @@ internal class TurnEngine(
         var complete: ModelResponse? = null
         var sawSecondComplete = false
         var failure: ModelFailure? = null
+        var sinkFailure: Throwable? = null
         catch({
             config.adapter.generate(request)
-                .transformWhile { event -> emit(event); event !is ModelEvent.Failed }
+                .transformWhile { event -> emit(event); event !is ModelEvent.Failed && sinkFailure == null }
                 .collect { event ->
+                    if (sinkFailure != null) return@collect
                     when (event) {
-                        // The sink call is wrapped in its own Arrow `catch` so a throwing host
-                        // sink raises HOST_ERROR here (via hostFailure) rather than being caught
-                        // by the outer `catch` below and mislabelled MODEL_ERROR: a raise's
-                        // RaiseCancellationException is a CancellationException, which Arrow's
-                        // `catch` always treats as fatal and lets pass through untouched.
+                        // The sink call is wrapped in its own Arrow `catch`, but its exception is
+                        // only stashed here - not raised yet. Raising immediately would unwind a
+                        // RaiseCancellationException through the adapter's own flow/collect
+                        // frames (host code we don't control), where a generic host exception
+                        // handler could mistake it for an ordinary exception and swallow or
+                        // mishandle it. Instead we let this `catch({...})` block return normally
+                        // and raise once we are back in this function's own frame, below.
                         is ModelEvent.TextDelta ->
-                            catch({ events?.emit(RunEvent.TextDelta(runId, event.text)) }) { e -> raise(hostFailure(e)) }
+                            catch({ events?.emit(RunEvent.TextDelta(runId, event.text)) }) { e -> sinkFailure = e }
                         is ModelEvent.Complete -> if (complete != null) sawSecondComplete = true else complete = event.response
                         // Asymmetric with the multi-Complete check above: a Failed event received
                         // after an earlier Complete simply wins (no "multiple terminal events"
@@ -470,6 +495,7 @@ internal class TurnEngine(
         }) { e ->
             finish(RunResult.Failed(runId, RunFailure(FailureCodes.MODEL_ERROR, e.message ?: "model error", e), tracker.usage))
         }
+        sinkFailure?.let { raise(hostFailure(it)) }
         failure?.let { f -> finish(RunResult.Failed(runId, RunFailure(FailureCodes.MODEL_ERROR, f.message, f.cause), tracker.usage)) }
         return when {
             sawSecondComplete -> GenOutcome.Violation("multiple completions in one response")
@@ -628,73 +654,83 @@ internal class TurnEngine(
         events?.emit(RunEvent.ActionStarted(runId, action.id, action.toolName))
 
         val context = ToolContext(sessionId, runId, action.id, idempotencyKey, tracker.snapshot())
-        try {
-            recoverError({
-                val value = registered.execute(decodedInput, context)
-                val outputBytes = value.canonicalString().encodeToByteArray().size
+        var toolFailure: ToolFailure? = null
+        val value: JsonElement? =
+            try {
+                recoverError({ registered.execute(decodedInput, context) }) { f -> toolFailure = f; null }
+            } catch (e: CancellationException) {
+                // A finish()/raise() cannot unwind through this try (only the tool call itself is
+                // inside it - see below), but recoverError's own ToolFailure raise could in
+                // principle surface as a RaiseCancellationException too if a Tool implementation
+                // misused a foreign Raise scope; guard defensively, same as runTurn/resumeTurn.
+                if (e is RaiseCancellationException) throw e
+                cancellationHandledInExecution = true
+                withContext(NonCancellable) {
+                    if (registered.kind == ToolKind.READ) {
+                        persistBestEffort { s ->
+                            val run = s.activeRun ?: return@persistBestEffort s
+                            s.copy(
+                                activeRun = null,
+                                completedActions = s.completedActions +
+                                    replaceOrAppendAction(run.actions, buildActionRecord(action, registered, idempotencyKey, ActionStatus.Cancelled)),
+                                cumulativeUsage = sumUsage(s.cumulativeUsage, tracker.usage),
+                            )
+                        }
+                    } else {
+                        persistBestEffort { s ->
+                            val run = s.activeRun ?: return@persistBestEffort s
+                            s.copy(
+                                activeRun = run.copy(
+                                    phase = RunPhase.RECOVERY_REQUIRED,
+                                    actions = replaceOrAppendAction(
+                                        run.actions,
+                                        buildActionRecord(action, registered, idempotencyKey, ActionStatus.Uncertain("cancelled during execution")),
+                                    ),
+                                    recoveryActionId = action.id,
+                                    usage = tracker.usage,
+                                ),
+                            )
+                        }
+                    }
+                }
+                throw e
+            }
+
+        // The tool call itself has already returned (successfully or with a ToolFailure) by this
+        // point: a cancellation arriving during the persist/emit below is NOT a cancellation of
+        // the tool call and must not be reinterpreted as one (that would risk mislabeling an
+        // already-completed WRITE as Uncertain/RECOVERY_REQUIRED - a duplicate-write hazard on a
+        // later recover()). It is handled like any other mid-run cancellation, by runTurn's/
+        // resumeTurn's own try/catch(CancellationException).
+        when (val failure = toolFailure) {
+            is ToolFailure.Uncertain -> {
+                val record = buildActionRecord(action, registered, idempotencyKey, ActionStatus.Uncertain(failure.message))
+                persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionId = action.id)
+                finish(RunResult.RecoveryRequired(runId, record, tracker.usage))
+            }
+            is ToolFailure.Failure -> {
+                val outcome = ToolOutcome.Failure(failure.code, failure.message, failure.retry)
+                persistAction(
+                    buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
+                    transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
+                )
+                events?.emit(RunEvent.ActionCompleted(runId, action.id, outcome))
+            }
+            null -> {
+                val result = value!!
+                val outputBytes = result.canonicalString().encodeToByteArray().size
                 val outcome: ToolOutcome =
                     if (outputBytes > config.budgets.maxToolResultBytes) {
                         ToolOutcome.Failure(ErrorCodes.RESULT_TOO_LARGE, "tool result of $outputBytes bytes exceeds the ${config.budgets.maxToolResultBytes} byte limit", RetryHint.NEVER)
                     } else {
-                        ToolOutcome.Success(value)
+                        ToolOutcome.Success(result)
                     }
                 persistAction(
                     buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
                     transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
                 )
                 events?.emit(RunEvent.ActionCompleted(runId, action.id, outcome))
-            }) { failure: ToolFailure ->
-                when (failure) {
-                    is ToolFailure.Uncertain -> {
-                        val record = buildActionRecord(action, registered, idempotencyKey, ActionStatus.Uncertain(failure.message))
-                        persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionId = action.id)
-                        finish(RunResult.RecoveryRequired(runId, record, tracker.usage))
-                    }
-                    is ToolFailure.Failure -> {
-                        val outcome = ToolOutcome.Failure(failure.code, failure.message, failure.retry)
-                        persistAction(
-                            buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
-                            transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
-                        )
-                        events?.emit(RunEvent.ActionCompleted(runId, action.id, outcome))
-                    }
-                }
             }
-        } catch (e: CancellationException) {
-            // See runTurn: a finish()/raise() unwinding through this try (from the `recover`
-            // handler above, e.g. RecoveryRequired) is a RaiseCancellationException and must pass
-            // through untouched; only a genuine cancellation of the tool call itself is handled below.
-            if (e is RaiseCancellationException) throw e
-            cancellationHandledInExecution = true
-            withContext(NonCancellable) {
-                if (registered.kind == ToolKind.READ) {
-                    persistBestEffort { s ->
-                        val run = s.activeRun ?: return@persistBestEffort s
-                        s.copy(
-                            activeRun = null,
-                            completedActions = s.completedActions +
-                                replaceOrAppendAction(run.actions, buildActionRecord(action, registered, idempotencyKey, ActionStatus.Cancelled)),
-                            cumulativeUsage = sumUsage(s.cumulativeUsage, tracker.usage),
-                        )
-                    }
-                } else {
-                    persistBestEffort { s ->
-                        val run = s.activeRun ?: return@persistBestEffort s
-                        s.copy(
-                            activeRun = run.copy(
-                                phase = RunPhase.RECOVERY_REQUIRED,
-                                actions = replaceOrAppendAction(
-                                    run.actions,
-                                    buildActionRecord(action, registered, idempotencyKey, ActionStatus.Uncertain("cancelled during execution")),
-                                ),
-                                recoveryActionId = action.id,
-                                usage = tracker.usage,
-                            ),
-                        )
-                    }
-                }
-            }
-            throw e
         }
     }
 
@@ -741,13 +777,18 @@ internal class TurnEngine(
         publish()
     }
 
-    /** Persists a transform of the whole session state via CAS against the tracked revision. */
+    /**
+     * Persists a transform of the whole session state via CAS against the tracked revision. A
+     * store failure here goes through [finish] (not a bare [withError] raise) so `RunFinished` is
+     * emitted and the STORE_* skip-persist branch in [finish] applies, exactly as before this run
+     * was rewritten onto `Raise`.
+     */
     context(_: Raise<RunResult>)
     private suspend fun persist(transform: (SessionState) -> SessionState): SessionState {
         val newState = transform(tracked.value)
         val revision =
-            withError({ failure: StoreFailure -> storeFailureResult(runId, failure, tracker.usage) }) {
-                config.store.compareAndSet(sessionId, tracked.revision, newState)
+            recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) { failure ->
+                finish(storeFailureResult(runId, failure, tracker.usage))
             }
         tracked = Versioned(revision, newState)
         publish()

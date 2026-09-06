@@ -5,7 +5,9 @@ import es.wiyarmir.pizca.SessionId
 import es.wiyarmir.pizca.budget.BudgetLimit
 import es.wiyarmir.pizca.budget.Budgets
 import es.wiyarmir.pizca.policy.AllowAllPolicy
+import es.wiyarmir.pizca.runtime.EventSink
 import es.wiyarmir.pizca.runtime.FailureCodes
+import es.wiyarmir.pizca.runtime.RunEvent
 import es.wiyarmir.pizca.runtime.RunResult
 import es.wiyarmir.pizca.runtime.Session
 import es.wiyarmir.pizca.runtime.SessionConfig
@@ -27,9 +29,11 @@ import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 
@@ -287,5 +291,57 @@ class BudgetAndCancellationTest {
         val result = session.send("again")
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
+    }
+
+    // ---- cancellation arriving right after a WRITE tool returns must not rewrite the record ----
+
+    /**
+     * Requests cancellation of [job] and then [yield]s - a cooperative-cancellation checkpoint
+     * that is guaranteed to throw [CancellationException] once the request lands - the moment the
+     * `ActionCompleted` event fires for the given action. `ActionCompleted` is emitted right after
+     * `executeAction` persists a WRITE tool's successful result, i.e. after the tool call itself
+     * has already returned: this reproduces a cancellation landing there, not during the tool call.
+     */
+    private class CancelOnActionCompleted(private val actionId: String) : EventSink {
+        lateinit var job: Job
+
+        override suspend fun emit(event: RunEvent) {
+            if (event is RunEvent.ActionCompleted && event.actionId.value == actionId) {
+                job.cancel()
+                yield()
+            }
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun cancellationAfterWriteToolReturnsDoesNotRewriteTheCompletedRecord() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE)
+        val registry = ToolRegistry.build { add(tool) }
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "w1")))
+        val sessionId = SessionId("write-completes-then-cancelled")
+        val store = InMemorySessionStore()
+        val sink = CancelOnActionCompleted("w1")
+        val session =
+            Session(
+                sessionId,
+                SessionConfig(
+                    adapter = adapter,
+                    tools = registry,
+                    instructions = "be nice",
+                    policy = AllowAllPolicy,
+                    store = store,
+                ),
+            )
+
+        val job = launch { session.send("hi", sink) }
+        sink.job = job
+        advanceUntilIdle()
+        job.join()
+
+        assertTrue(job.isCancelled)
+        val persisted = either { store.load(sessionId) }.getOrNull()!!.value
+        val record = (persisted.activeRun?.actions ?: persisted.completedActions).single { it.actionId.value == "w1" }
+        assertIs<ActionStatus.Completed>(record.status)
     }
 }

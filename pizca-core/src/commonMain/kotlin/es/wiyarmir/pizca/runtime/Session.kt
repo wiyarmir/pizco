@@ -76,14 +76,15 @@ public class Session(public val id: SessionId, private val config: SessionConfig
     /**
      * Appends a user message and runs the loop until a terminal or paused outcome.
      *
-     * An unexpected `Exception` thrown by a host-supplied callback (`ExecutionPolicy`,
-     * `ContextSelector`, `EventSink`, ...) is caught and reported as
+     * An unexpected non-fatal `Throwable` thrown by a host-supplied callback (`ExecutionPolicy`,
+     * `ContextSelector`, `EventSink`, ...) is caught (via Arrow's `catch`) and reported as
      * `RunResult.Failed(FailureCodes.HOST_ERROR, ...)` rather than propagating. If the run had
      * already reached `AwaitingConfirmation`/`RecoveryRequired` (durably persisted) before the
      * callback threw, that pause is preserved untouched - `resume()`/`recover()` still work - only
-     * a still-active run is folded out of `activeRun`. `CancellationException` always propagates. A
-     * JVM `Error` (as opposed to an `Exception`) is not caught here and propagates unchanged - it is
-     * not expected to be handled by hosts.
+     * a still-active run is folded out of `activeRun`. Per Arrow's non-fatal semantics (R-25),
+     * `CancellationException`, `InterruptedException`, `LinkageError`, and JVM `VirtualMachineError`s
+     * (`OutOfMemoryError`, `StackOverflowError`, ...) - and, on the JVM, `ThreadDeath` - are never
+     * caught here and propagate unchanged; they are not expected to be handled by hosts.
      */
     public suspend fun send(text: String, events: EventSink? = null): RunResult =
         withRunLock { onAssigned -> TurnEngine(id, config, _snapshots, onAssigned).send(text, events) }

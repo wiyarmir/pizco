@@ -27,6 +27,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.buildJsonObject
@@ -409,5 +410,34 @@ class RecoveryTest {
 
         assertIs<RunResult.Completed>(result)
         assertTrue(reopened.snapshots.value!!.state.cumulativeUsage.turns >= 4, "expected cumulativeUsage.turns >= 4, got ${reopened.snapshots.value!!.state.cumulativeUsage.turns}")
+    }
+
+    // ---- a mid-run store failure still emits exactly one RunFinished ------------------------
+
+    @Test
+    fun midRunStoreFailureEmitsExactlyOneRunFinishedWithTheFailedResult() = runTest {
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("done")))
+        val faultStore = FaultInjectingSessionStore().apply { failAfterWrite = 2 }
+        val recorder = EventRecorder()
+        val session =
+            Session(
+                SessionId("mid-run-store-failure"),
+                SessionConfig(
+                    adapter = adapter,
+                    tools = ToolRegistry.build {},
+                    instructions = "be nice",
+                    policy = AllowAllPolicy,
+                    store = faultStore,
+                ),
+            )
+
+        val result = session.send("hi", recorder)
+
+        val failed = assertIs<RunResult.Failed>(result)
+        assertEquals(FailureCodes.STORE_ERROR, failed.failure.code)
+
+        val finished = recorder.ofType<RunEvent.RunFinished>()
+        assertEquals(1, finished.size)
+        assertSame(result, finished.single().result)
     }
 }
