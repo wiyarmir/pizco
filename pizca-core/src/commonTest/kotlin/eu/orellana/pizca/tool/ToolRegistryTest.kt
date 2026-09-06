@@ -9,6 +9,7 @@ import eu.orellana.pizca.schema.Schema
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -211,5 +212,30 @@ class ToolRegistryTest {
         val canonical = element.canonicalString()
 
         assertEquals("""{"a":[3,2,1],"b":{"a":2,"z":1}}""", canonical)
+    }
+
+    @Test
+    fun canonicalStringEscapesKeysContainingQuotesAndBackslashes() {
+        val element =
+            buildJsonObject {
+                put("a\"b\\c", JsonPrimitive(1))
+            }
+
+        val canonical = element.canonicalString()
+
+        assertEquals("""{"a\"b\\c":1}""", canonical)
+    }
+
+    @Test
+    fun canonicalStringEscapesStringValuesAndRendersNull() {
+        val element =
+            buildJsonObject {
+                put("s", JsonPrimitive("a\"b\\c"))
+                put("n", JsonNull)
+            }
+
+        val canonical = element.canonicalString()
+
+        assertEquals("""{"n":null,"s":"a\"b\\c"}""", canonical)
     }
 }

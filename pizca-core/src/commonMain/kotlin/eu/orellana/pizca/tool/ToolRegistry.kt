@@ -31,7 +31,12 @@ public class ToolRegistry private constructor(private val tools: Map<String, Reg
     }
 }
 
-/** Canonical JSON: object keys sorted recursively, no whitespace. */
+/**
+ * Canonical JSON: object keys sorted recursively, arrays in order, no whitespace.
+ *
+ * Note: numbers are not normalized - `1e3` and `1000` canonicalize to different strings even
+ * though they are numerically equal.
+ */
 public fun JsonElement.canonicalString(): String =
     when (this) {
         is JsonNull -> "null"
@@ -41,6 +46,6 @@ public fun JsonElement.canonicalString(): String =
             entries
                 .sortedBy { it.key }
                 .joinToString(prefix = "{", postfix = "}", separator = ",") { (key, value) ->
-                    "\"$key\":${value.canonicalString()}"
+                    "${JsonPrimitive(key)}:${value.canonicalString()}"
                 }
     }
