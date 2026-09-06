@@ -13,8 +13,11 @@ import es.wiyarmir.pizca.session.ContextSelector
 import es.wiyarmir.pizca.session.InMemorySessionStore
 import es.wiyarmir.pizca.session.SessionState
 import es.wiyarmir.pizca.session.SessionStore
+import es.wiyarmir.pizca.session.StoreFailure
 import es.wiyarmir.pizca.session.TailContextSelector
 import es.wiyarmir.pizca.tool.ToolRegistry
+import arrow.core.Either
+import arrow.core.raise.either
 import kotlin.time.TimeSource
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -53,9 +56,9 @@ public class Session(public val id: SessionId, private val config: SessionConfig
      * Loads existing state (or creates) and normalises an interrupted run; never starts
      * execution; if a run is active it returns the live snapshot without modifying state.
      */
-    public suspend fun open(): SessionSnapshot {
+    public suspend fun open(): Either<StoreFailure, SessionSnapshot> = either {
         if (!runLock.tryLock()) {
-            return _snapshots.value ?: run {
+            return@either _snapshots.value ?: run {
                 val loaded = config.store.load(id) ?: loadOrCreateSessionState(config.store, id, config.adapter.identity.id)
                 SessionSnapshot(id, loaded.revision, loaded.value)
             }
@@ -64,7 +67,7 @@ public class Session(public val id: SessionId, private val config: SessionConfig
             val loaded = loadNormalisedSessionState(config.store, id, config.adapter.identity.id)
             val snapshot = SessionSnapshot(id, loaded.revision, loaded.value)
             _snapshots.value = snapshot
-            return snapshot
+            snapshot
         } finally {
             runLock.unlock()
         }

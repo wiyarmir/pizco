@@ -17,11 +17,11 @@ import es.wiyarmir.pizca.runtime.RunResult
 import es.wiyarmir.pizca.runtime.Session
 import es.wiyarmir.pizca.runtime.SessionConfig
 import es.wiyarmir.pizca.session.ActionStatus
-import es.wiyarmir.pizca.session.CasResult
 import es.wiyarmir.pizca.session.InMemorySessionStore
 import es.wiyarmir.pizca.session.RunPhase
 import es.wiyarmir.pizca.session.SessionStore
 import es.wiyarmir.pizca.tool.ToolRegistry
+import arrow.core.raise.either
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -186,12 +186,12 @@ class ConfirmationTest {
 
         sess.send("hi")
 
-        val loaded = store.load(SessionId("session-1"))!!
+        val loaded = either { store.load(SessionId("session-1")) }.getOrNull()!!
         val run = loaded.value.activeRun!!
         val tamperedPending = run.pendingConfirmation!!.copy(arguments = echoArgs("tampered"))
         val tamperedState = loaded.value.copy(activeRun = run.copy(pendingConfirmation = tamperedPending))
-        val casResult = store.compareAndSet(SessionId("session-1"), loaded.revision, tamperedState)
-        assertIs<CasResult.Ok>(casResult)
+        val casResult = either { store.compareAndSet(SessionId("session-1"), loaded.revision, tamperedState) }
+        assertTrue(casResult.isRight())
 
         val freshSession =
             Session(

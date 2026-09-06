@@ -20,6 +20,7 @@ import es.wiyarmir.pizca.session.RunPhase
 import es.wiyarmir.pizca.tool.ToolKind
 import es.wiyarmir.pizca.tool.ToolRegistry
 import arrow.core.raise.context.raise
+import arrow.core.raise.either
 import es.wiyarmir.pizca.tool.ToolFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -71,7 +72,7 @@ class HostFailureTest {
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
         assertEquals(0, tool.invocationCount)
-        assertNull(store.load(sessionId)!!.value.activeRun)
+        assertNull(either { store.load(sessionId) }.getOrNull()!!.value.activeRun)
 
         // The session remains usable: a second send that never reaches the throwing policy path completes.
         val second = session.send("again")
@@ -106,7 +107,7 @@ class HostFailureTest {
 
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
-        assertNull(store.load(sessionId)!!.value.activeRun)
+        assertNull(either { store.load(sessionId) }.getOrNull()!!.value.activeRun)
     }
 
     @Test
@@ -133,7 +134,7 @@ class HostFailureTest {
 
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
-        assertNull(store.load(sessionId)!!.value.activeRun)
+        assertNull(either { store.load(sessionId) }.getOrNull()!!.value.activeRun)
     }
 
     // ---- a sink that only throws on RunFinished must not destroy an already-persisted pause ---
@@ -173,7 +174,7 @@ class HostFailureTest {
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
 
-        val persisted = store.load(sessionId)!!.value
+        val persisted = either { store.load(sessionId) }.getOrNull()!!.value
         val run = persisted.activeRun
         assertEquals(RunPhase.AWAITING_CONFIRMATION, run?.phase)
         assertEquals("a1", run?.pendingConfirmation?.actionId?.value)
@@ -213,7 +214,7 @@ class HostFailureTest {
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
 
-        val persisted = store.load(sessionId)!!.value
+        val persisted = either { store.load(sessionId) }.getOrNull()!!.value
         val run = persisted.activeRun
         assertEquals(RunPhase.RECOVERY_REQUIRED, run?.phase)
         assertEquals("w1", run?.recoveryActionId?.value)

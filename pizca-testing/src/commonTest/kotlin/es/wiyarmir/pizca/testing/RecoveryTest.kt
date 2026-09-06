@@ -12,19 +12,19 @@ import es.wiyarmir.pizca.runtime.RunResult
 import es.wiyarmir.pizca.runtime.Session
 import es.wiyarmir.pizca.runtime.SessionConfig
 import es.wiyarmir.pizca.session.ActionStatus
-import es.wiyarmir.pizca.session.CasResult
-import es.wiyarmir.pizca.session.IncompatibleSessionFormatException
 import es.wiyarmir.pizca.session.InMemorySessionStore
 import es.wiyarmir.pizca.session.RunPhase
 import es.wiyarmir.pizca.session.SessionState
 import es.wiyarmir.pizca.session.SessionStore
+import es.wiyarmir.pizca.session.StoreFailure
 import es.wiyarmir.pizca.tool.ToolKind
 import es.wiyarmir.pizca.tool.ToolRegistry
+import arrow.core.left
 import arrow.core.raise.context.raise
+import arrow.core.raise.either
 import es.wiyarmir.pizca.tool.ToolFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFails
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -206,7 +206,7 @@ class RecoveryTest {
 
                 // Ground truth: did the delegate ever durably persist a w1 record before we
                 // reopen (and possibly normalise) on top of it?
-                val preNormalise = delegate.load(sessionId)
+                val preNormalise = either { delegate.load(sessionId) }.getOrNull()
                 val hadW1Before =
                     preNormalise?.value?.let { s ->
                         (s.activeRun?.actions?.any { it.actionId.value == "w1" } == true) ||
@@ -215,7 +215,7 @@ class RecoveryTest {
 
                 // Reopen over the same delegate store (no faults) with the same config/tool.
                 val reopened = Session(sessionId, config.copy(store = delegate))
-                val snapshot = reopened.open()
+                val snapshot = reopened.open().getOrNull()!!
                 val run = snapshot.state.activeRun
                 val writeRecord =
                     run?.actions?.firstOrNull { it.actionId.value == "w1" }
@@ -354,19 +354,20 @@ class RecoveryTest {
     // ---- format version --------------------------------------------------------------------
 
     @Test
-    fun openThrowsOnIncompatibleSessionFormat() = runTest {
+    fun openReturnsIncompatibleFormatAndSendFailsWithStoreIncompatibleFormat() = runTest {
         val store = InMemorySessionStore()
         val sessionId = SessionId("bad-format")
         val incompatible =
             SessionState(formatVersion = 2, sessionId = sessionId, modelId = "scripted")
-        val casResult = store.compareAndSet(sessionId, null, incompatible)
-        assertIs<CasResult.Ok>(casResult)
+        val casResult = either { store.compareAndSet(sessionId, null, incompatible) }
+        assertTrue(casResult.isRight())
 
         val session = sessionFor(ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("unused"))), echoTool(), store = store, sessionId = sessionId)
 
-        assertFails { session.open() }.let { e ->
-            assertIs<IncompatibleSessionFormatException>(e)
-        }
+        assertEquals(StoreFailure.IncompatibleFormat(2, 1).left(), session.open())
+
+        val sendResult = assertIs<RunResult.Failed>(session.send("hi"))
+        assertEquals(FailureCodes.STORE_INCOMPATIBLE_FORMAT, sendResult.failure.code)
     }
 
     // ---- budgets survive resume across a reopened session --------------------------------------

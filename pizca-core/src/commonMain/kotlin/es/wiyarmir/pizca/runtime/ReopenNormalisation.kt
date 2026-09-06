@@ -4,13 +4,16 @@ import es.wiyarmir.pizca.SessionId
 import es.wiyarmir.pizca.budget.BudgetUsage
 import es.wiyarmir.pizca.session.ActionRecord
 import es.wiyarmir.pizca.session.ActionStatus
-import es.wiyarmir.pizca.session.CasResult
 import es.wiyarmir.pizca.session.RunPhase
 import es.wiyarmir.pizca.session.RunState
 import es.wiyarmir.pizca.session.SessionState
 import es.wiyarmir.pizca.session.SessionStore
+import es.wiyarmir.pizca.session.StoreFailure
 import es.wiyarmir.pizca.session.Versioned
 import es.wiyarmir.pizca.tool.ToolKind
+import arrow.core.raise.Raise
+import arrow.core.raise.context.raise
+import arrow.core.raise.either
 
 /**
  * Loads (or creates) a session's state and applies the reopen-normalisation table below to any
@@ -21,14 +24,20 @@ import es.wiyarmir.pizca.tool.ToolKind
  * unchanged rather than retried - the caller's own next write against that stale revision will
  * then fail with a store conflict, which is a simple and sufficient way to surface the race.
  */
+context(_: Raise<StoreFailure>)
 internal suspend fun loadNormalisedSessionState(store: SessionStore, sessionId: SessionId, modelId: String): Versioned<SessionState> {
     val loaded = loadOrCreateSessionState(store, sessionId, modelId)
     val normalised = normaliseReopenedState(loaded.value)
     if (normalised == loaded.value) return loaded
-    return when (val result = store.compareAndSet(sessionId, loaded.revision, normalised)) {
-        is CasResult.Ok -> Versioned(result.revision, normalised)
-        is CasResult.Conflict -> loaded
-    }
+    return either { store.compareAndSet(sessionId, loaded.revision, normalised) }.fold(
+        ifLeft = { failure ->
+            when (failure) {
+                is StoreFailure.Conflict -> loaded
+                else -> raise(failure)
+            }
+        },
+        ifRight = { revision -> Versioned(revision, normalised) },
+    )
 }
 
 /**

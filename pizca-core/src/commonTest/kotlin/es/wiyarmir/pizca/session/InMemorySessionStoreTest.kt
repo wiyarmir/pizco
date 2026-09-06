@@ -1,6 +1,7 @@
 package es.wiyarmir.pizca.session
 
 import es.wiyarmir.pizca.SessionId
+import arrow.core.raise.either
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -16,21 +17,21 @@ class InMemorySessionStoreTest {
     fun creatingWithNullExpectedRevisionSucceeds() = runTest {
         val store = InMemorySessionStore()
 
-        val result = store.compareAndSet(SessionId("s1"), null, state())
+        val result = either { store.compareAndSet(SessionId("s1"), null, state()) }
 
-        assertEquals(CasResult.Ok(1L), result)
+        assertEquals(1L, result.getOrNull())
     }
 
     @Test
     fun creatingAgainWithNullExpectedRevisionConflicts() = runTest {
         val store = InMemorySessionStore()
         val id = SessionId("s1")
-        store.compareAndSet(id, null, state())
+        either { store.compareAndSet(id, null, state()) }
 
-        val result = store.compareAndSet(id, null, state())
+        val result = either { store.compareAndSet(id, null, state()) }
 
-        assertIs<CasResult.Conflict>(result)
-        val current = assertNotNull(result.current)
+        val failure = assertIs<StoreFailure.Conflict>(result.leftOrNull())
+        val current = assertNotNull(failure.current)
         assertEquals(1L, current.revision)
     }
 
@@ -38,12 +39,12 @@ class InMemorySessionStoreTest {
     fun casWithStaleRevisionConflictsCarryingCurrent() = runTest {
         val store = InMemorySessionStore()
         val id = SessionId("s1")
-        store.compareAndSet(id, null, state())
+        either { store.compareAndSet(id, null, state()) }
 
-        val result = store.compareAndSet(id, 0L, state(modelId = "m2"))
+        val result = either { store.compareAndSet(id, 0L, state(modelId = "m2")) }
 
-        assertIs<CasResult.Conflict>(result)
-        val current = assertNotNull(result.current)
+        val failure = assertIs<StoreFailure.Conflict>(result.leftOrNull())
+        val current = assertNotNull(failure.current)
         assertEquals(1L, current.revision)
         assertEquals("m1", current.value.modelId)
     }
@@ -52,11 +53,11 @@ class InMemorySessionStoreTest {
     fun casWithCorrectRevisionSucceeds() = runTest {
         val store = InMemorySessionStore()
         val id = SessionId("s1")
-        store.compareAndSet(id, null, state())
+        either { store.compareAndSet(id, null, state()) }
 
-        val result = store.compareAndSet(id, 1L, state(modelId = "m2"))
+        val result = either { store.compareAndSet(id, 1L, state(modelId = "m2")) }
 
-        assertEquals(CasResult.Ok(2L), result)
+        assertEquals(2L, result.getOrNull())
     }
 
     @Test
@@ -64,9 +65,9 @@ class InMemorySessionStoreTest {
         val store = InMemorySessionStore()
         val id = SessionId("s1")
         val original = state()
-        store.compareAndSet(id, null, original)
+        either { store.compareAndSet(id, null, original) }
 
-        val loaded = store.load(id)
+        val loaded = either { store.load(id) }.getOrNull()
 
         assertNotNull(loaded)
         assertEquals(original, loaded.value)
@@ -77,23 +78,21 @@ class InMemorySessionStoreTest {
     fun loadingUnknownSessionReturnsNull() = runTest {
         val store = InMemorySessionStore()
 
-        val loaded = store.load(SessionId("missing"))
+        val loaded = either { store.load(SessionId("missing")) }
 
-        assertNull(loaded)
+        assertNull(loaded.getOrNull())
     }
 
     @Test
-    fun loadingAnIncompatibleFormatVersionThrows() = runTest {
+    fun loadingAnIncompatibleFormatVersionRaisesIncompatibleFormat() = runTest {
         val store = InMemorySessionStore()
         val id = SessionId("s1")
-        store.compareAndSet(id, null, state().copy(formatVersion = 99))
+        either { store.compareAndSet(id, null, state().copy(formatVersion = 99)) }
 
-        try {
-            store.load(id)
-            error("expected IncompatibleSessionFormatException")
-        } catch (e: IncompatibleSessionFormatException) {
-            assertEquals(99, e.found)
-            assertEquals(SESSION_FORMAT_VERSION, e.expected)
-        }
+        val loaded = either { store.load(id) }
+
+        val failure = assertIs<StoreFailure.IncompatibleFormat>(loaded.leftOrNull())
+        assertEquals(99, failure.found)
+        assertEquals(SESSION_FORMAT_VERSION, failure.expected)
     }
 }

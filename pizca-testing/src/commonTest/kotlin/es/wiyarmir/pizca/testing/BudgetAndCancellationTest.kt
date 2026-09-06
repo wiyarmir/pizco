@@ -14,6 +14,7 @@ import es.wiyarmir.pizca.session.InMemorySessionStore
 import es.wiyarmir.pizca.session.RunPhase
 import es.wiyarmir.pizca.tool.ToolKind
 import es.wiyarmir.pizca.tool.ToolRegistry
+import arrow.core.raise.either
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -71,7 +72,7 @@ class BudgetAndCancellationTest {
         assertEquals(8, adapter.requests.size)
         assertEquals(8, tool.invocationCount)
 
-        val persisted = store.load(sessionId)!!.value
+        val persisted = either { store.load(sessionId) }.getOrNull()!!.value
         assertEquals(8, persisted.cumulativeUsage.turns)
     }
 
@@ -216,7 +217,7 @@ class BudgetAndCancellationTest {
         assertIs<CancellationException>(caught)
         assertTrue(cancelled.isCompleted)
 
-        val persisted = store.load(sessionId)!!.value
+        val persisted = either { store.load(sessionId) }.getOrNull()!!.value
         assertNull(persisted.activeRun)
         assertNull(store.history.last().activeRun)
     }

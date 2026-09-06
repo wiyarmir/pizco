@@ -15,6 +15,7 @@ public object FailureCodes {
     public const val ADAPTER_UNSUPPORTED: String = "adapter_unsupported"
     public const val STORE_CONFLICT: String = "store_conflict"
     public const val STORE_ERROR: String = "store_error"
+    public const val STORE_INCOMPATIBLE_FORMAT: String = "store_incompatible_format"
     public const val INVALID_RESUME: String = "invalid_resume"
     public const val CONFIRMATION_EXPIRED: String = "confirmation_expired"
     public const val RECOVERY_ABORTED: String = "recovery_aborted"

@@ -21,15 +21,16 @@ import es.wiyarmir.pizca.policy.PolicyDecision
 import es.wiyarmir.pizca.policy.ValidatedAction
 import es.wiyarmir.pizca.session.ActionRecord
 import es.wiyarmir.pizca.session.ActionStatus
-import es.wiyarmir.pizca.session.CasResult
-import es.wiyarmir.pizca.session.IncompatibleSessionFormatException
 import es.wiyarmir.pizca.session.PendingConfirmation
 import es.wiyarmir.pizca.session.RunPhase
 import es.wiyarmir.pizca.session.RunState
 import es.wiyarmir.pizca.session.SessionState
 import es.wiyarmir.pizca.session.SessionStore
+import es.wiyarmir.pizca.session.StoreFailure
 import es.wiyarmir.pizca.session.Versioned
 import arrow.core.Either
+import arrow.core.raise.Raise
+import arrow.core.raise.context.raise
 import arrow.core.raise.either
 import es.wiyarmir.pizca.tool.DecodeFailure
 import es.wiyarmir.pizca.tool.RegisteredTool
@@ -44,13 +45,19 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 
 /** Loads a session's state, creating it if absent. Shared by [Session.open] and [TurnEngine]. */
+context(_: Raise<StoreFailure>)
 internal suspend fun loadOrCreateSessionState(store: SessionStore, sessionId: SessionId, modelId: String): Versioned<SessionState> {
     store.load(sessionId)?.let { return it }
     val initial = SessionState(sessionId = sessionId, modelId = modelId)
-    return when (val result = store.compareAndSet(sessionId, null, initial)) {
-        is CasResult.Ok -> Versioned(result.revision, initial)
-        is CasResult.Conflict -> result.current ?: store.load(sessionId) ?: Versioned(1L, initial)
-    }
+    return either { store.compareAndSet(sessionId, null, initial) }.fold(
+        ifLeft = { failure ->
+            when (failure) {
+                is StoreFailure.Conflict -> failure.current ?: store.load(sessionId) ?: Versioned(1L, initial)
+                else -> raise(failure)
+            }
+        },
+        ifRight = { revision -> Versioned(revision, initial) },
+    )
 }
 
 /** Signals that a run has reached its outcome; carries the already-finalized [RunResult]. */
@@ -124,8 +131,6 @@ internal class TurnEngine(
                 stopOnCancellation()
             }
             throw e
-        } catch (e: IncompatibleSessionFormatException) {
-            throw e
         } catch (e: Exception) {
             hostFailure(e)
         }
@@ -168,8 +173,6 @@ internal class TurnEngine(
                 stopOnCancellation()
             }
             throw e
-        } catch (e: IncompatibleSessionFormatException) {
-            throw e
         } catch (e: Exception) {
             hostFailure(e)
         }
@@ -200,8 +203,6 @@ internal class TurnEngine(
             if (!cancellationHandledInExecution) {
                 stopOnCancellation()
             }
-            throw e
-        } catch (e: IncompatibleSessionFormatException) {
             throw e
         } catch (e: Exception) {
             hostFailure(e)
@@ -675,23 +676,31 @@ internal class TurnEngine(
         snapshotsFlow.value = SessionSnapshot(sessionId, tracked.revision, tracked.value)
     }
 
+    /** Maps a raised [StoreFailure] to its [RunResult.Failed] per the Global Constraints' engine mapping. */
+    private fun storeFailureResult(runId: RunId, failure: StoreFailure, usage: BudgetUsage): RunResult.Failed =
+        when (failure) {
+            is StoreFailure.Conflict -> RunResult.Failed(runId, RunFailure(FailureCodes.STORE_CONFLICT, "concurrent modification"), usage)
+            is StoreFailure.Io -> RunResult.Failed(runId, RunFailure(FailureCodes.STORE_ERROR, failure.message, failure.cause), usage)
+            is StoreFailure.IncompatibleFormat ->
+                RunResult.Failed(
+                    runId,
+                    RunFailure(FailureCodes.STORE_INCOMPATIBLE_FORMAT, "session format ${failure.found}, expected ${failure.expected}"),
+                    usage,
+                )
+        }
+
     /**
      * Loads (and reopen-normalises) the tracked state for an entry point. Returns null on
-     * success (`tracked` is set and published); returns a [RunResult.Failed] with
-     * [FailureCodes.STORE_ERROR] if the store itself fails - a crash/fault here must surface as a
-     * result, never an uncaught exception. [IncompatibleSessionFormatException] is rethrown as-is.
+     * success (`tracked` is set and published); returns a [RunResult.Failed] mapped via
+     * [storeFailureResult] if the store itself fails - a crash/fault here must surface as a
+     * result, never an uncaught exception.
      */
     private suspend fun loadTracked(): RunResult? {
         tracked =
-            try {
-                loadNormalisedSessionState(config.store, sessionId, config.adapter.identity.id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IncompatibleSessionFormatException) {
-                throw e
-            } catch (e: Exception) {
-                return RunResult.Failed(RunId("none"), RunFailure(FailureCodes.STORE_ERROR, e.message ?: "store error", e), BudgetUsage())
-            }
+            either { loadNormalisedSessionState(config.store, sessionId, config.adapter.identity.id) }.fold(
+                ifLeft = { failure -> return storeFailureResult(RunId("none"), failure, BudgetUsage()) },
+                ifRight = { it },
+            )
         publish()
         return null
     }
@@ -699,25 +708,14 @@ internal class TurnEngine(
     /** Persists a transform of the whole session state via CAS against the tracked revision. */
     private suspend fun persist(transform: (SessionState) -> SessionState): SessionState {
         val newState = transform(tracked.value)
-        val result =
-            try {
-                config.store.compareAndSet(sessionId, tracked.revision, newState)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: IncompatibleSessionFormatException) {
-                throw e
-            } catch (e: Exception) {
-                finish(RunResult.Failed(runId, RunFailure(FailureCodes.STORE_ERROR, e.message ?: "store error", e), tracker.usage))
-            }
-        return when (result) {
-            is CasResult.Ok -> {
-                tracked = Versioned(result.revision, newState)
+        return either { config.store.compareAndSet(sessionId, tracked.revision, newState) }.fold(
+            ifLeft = { failure -> finish(storeFailureResult(runId, failure, tracker.usage)) },
+            ifRight = { revision ->
+                tracked = Versioned(revision, newState)
                 publish()
                 newState
-            }
-            is CasResult.Conflict ->
-                finish(RunResult.Failed(runId, RunFailure(FailureCodes.STORE_CONFLICT, "concurrent modification"), tracker.usage))
-        }
+            },
+        )
     }
 
     /** Convenience: persist a transform of just the active run's fields, keeping usage in sync. */
@@ -747,16 +745,13 @@ internal class TurnEngine(
      * host-callback [Exception]).
      */
     private suspend fun persistBestEffort(transform: (SessionState) -> SessionState) {
-        try {
-            val newState = transform(tracked.value)
-            val result = config.store.compareAndSet(sessionId, tracked.revision, newState)
-            if (result is CasResult.Ok) {
-                tracked = Versioned(result.revision, newState)
-                publish()
-            }
-        } catch (_: Exception) {
-            // best effort: the CancellationException that led here must still propagate untouched
+        val newState = transform(tracked.value)
+        val result = either { config.store.compareAndSet(sessionId, tracked.revision, newState) }
+        if (result is Either.Right) {
+            tracked = Versioned(result.value, newState)
+            publish()
         }
+        // best effort on Left: the failure is dropped; a CancellationException that led here still propagates untouched
     }
 
     /** Persists the final state transition (if any) for [result], emits RunFinished, then unwinds via [RunFinishedSignal]. */
@@ -765,7 +760,10 @@ internal class TurnEngine(
             when (result) {
                 is RunResult.Completed, is RunResult.AwaitingInput, is RunResult.Exhausted -> persistFinalOrFail(result)
                 is RunResult.Failed ->
-                    if (result.failure.code == FailureCodes.STORE_CONFLICT || result.failure.code == FailureCodes.STORE_ERROR) {
+                    if (result.failure.code == FailureCodes.STORE_CONFLICT ||
+                        result.failure.code == FailureCodes.STORE_ERROR ||
+                        result.failure.code == FailureCodes.STORE_INCOMPATIBLE_FORMAT
+                    ) {
                         result
                     } else {
                         persistFinalOrFail(result)
@@ -785,28 +783,20 @@ internal class TurnEngine(
                 completedActions = current.completedActions + run.actions,
                 cumulativeUsage = sumUsage(current.cumulativeUsage, tracker.usage),
             )
-        return try {
-            when (val casResult = config.store.compareAndSet(sessionId, tracked.revision, newState)) {
-                is CasResult.Ok -> {
-                    tracked = Versioned(casResult.revision, newState)
-                    publish()
-                    result
-                }
-                is CasResult.Conflict ->
-                    RunResult.Failed(runId, RunFailure(FailureCodes.STORE_CONFLICT, "concurrent modification"), tracker.usage)
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: IncompatibleSessionFormatException) {
-            throw e
-        } catch (e: Exception) {
-            RunResult.Failed(runId, RunFailure(FailureCodes.STORE_ERROR, e.message ?: "store error", e), tracker.usage)
-        }
+        return either { config.store.compareAndSet(sessionId, tracked.revision, newState) }.fold(
+            ifLeft = { failure -> storeFailureResult(runId, failure, tracker.usage) },
+            ifRight = { revision ->
+                tracked = Versioned(revision, newState)
+                publish()
+                result
+            },
+        )
     }
 
     /**
-     * Handles an [Exception] (never [CancellationException] or [IncompatibleSessionFormatException]
-     * - both are rethrown by the caller before reaching here) thrown by a host-supplied callback
+     * Handles an [Exception] (never [CancellationException], which is rethrown by the caller
+     * before reaching here; a store failure never reaches here either - it surfaces as a
+     * [RunResult.Failed] via [storeFailureResult]) thrown by a host-supplied callback
      * (`ExecutionPolicy`, `ContextSelector`, `EventSink`, ...) that escaped [runLoop].
      *
      * If the run had already reached a paused, durable phase - [RunPhase.AWAITING_CONFIRMATION] or
