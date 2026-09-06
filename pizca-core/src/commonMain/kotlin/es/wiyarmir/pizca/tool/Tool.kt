@@ -10,7 +10,9 @@ import es.wiyarmir.pizca.schema.Schema
 import es.wiyarmir.pizca.schema.SchemaValidator
 import es.wiyarmir.pizca.schema.SchemaViolation
 import kotlin.time.Duration
-import kotlinx.coroutines.CancellationException
+import arrow.core.raise.Raise
+import arrow.core.raise.catch
+import arrow.core.raise.context.raise
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonElement
@@ -24,12 +26,16 @@ public sealed interface ValidationResult {
     public data class Invalid(val message: String) : ValidationResult
 }
 
-public sealed interface ToolResult<out O> {
-    public data class Success<O>(val value: O) : ToolResult<O>
-    public data class Failure(val code: String, val message: String, val retry: RetryHint = RetryHint.NEVER) : ToolResult<Nothing>
+public sealed interface ToolFailure {
+    public data class Failure(val code: String, val message: String, val retry: RetryHint = RetryHint.NEVER) : ToolFailure
 
     /** The tool cannot tell whether its side effect committed. Only meaningful for WRITE tools. */
-    public data class Uncertain(val message: String) : ToolResult<Nothing>
+    public data class Uncertain(val message: String) : ToolFailure
+}
+
+public sealed interface DecodeFailure {
+    public data class Malformed(val message: String) : DecodeFailure // serializer threw
+    public data class Invalid(val message: String) : DecodeFailure // Tool.validate said Invalid
 }
 
 public class BudgetSnapshot(public val remainingTurns: Int, public val remainingToolCalls: Int, public val remainingWall: Duration)
@@ -54,7 +60,9 @@ public interface Tool<I, O> {
 
     /** Typed business validation after decoding. Default Valid. */
     public fun validate(input: I): ValidationResult = ValidationResult.Valid
-    public suspend fun execute(input: I, context: ToolContext): ToolResult<O>
+
+    context(_: Raise<ToolFailure>)
+    public suspend fun execute(input: I, context: ToolContext): O
 }
 
 @Serializable
@@ -69,20 +77,16 @@ public interface RegisteredTool {
     public fun validateSchema(arguments: JsonObject): List<SchemaViolation>
 
     /** Step 2: decode + typed validation. */
-    public fun decode(arguments: JsonObject): DecodeResult
+    context(_: Raise<DecodeFailure>)
+    public fun decode(arguments: JsonObject): Any?
 
     /**
      * Step 3: execute an already-decoded input and encode the output. Exceptions other than
      * CancellationException are caught and become Failure(TOOL_ERROR) for READ tools and Uncertain
-     * for WRITE tools. CancellationException is rethrown.
+     * for WRITE tools (Arrow catch); output encoding happens inside the same catch.
      */
-    public suspend fun execute(decoded: Any?, context: ToolContext): ToolResult<JsonElement>
-}
-
-public sealed interface DecodeResult {
-    public data class Decoded(val input: Any?) : DecodeResult
-    public data class DecodeFailed(val message: String) : DecodeResult // serializer threw
-    public data class Invalid(val message: String) : DecodeResult // Tool.validate said Invalid
+    context(_: Raise<ToolFailure>)
+    public suspend fun execute(decoded: Any?, context: ToolContext): JsonElement
 }
 
 internal class RegisteredToolImpl<I, O>(private val tool: Tool<I, O>) : RegisteredTool {
@@ -93,39 +97,30 @@ internal class RegisteredToolImpl<I, O>(private val tool: Tool<I, O>) : Register
     override fun validateSchema(arguments: JsonObject): List<SchemaViolation> =
         SchemaValidator.validate(tool.inputSchema, arguments)
 
-    override fun decode(arguments: JsonObject): DecodeResult {
+    context(_: Raise<DecodeFailure>)
+    override fun decode(arguments: JsonObject): Any? {
         val input =
-            try {
-                PizcaJson.decodeFromJsonElement(tool.inputSerializer, arguments)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                return DecodeResult.DecodeFailed(e.message ?: "decode failed")
+            catch({ PizcaJson.decodeFromJsonElement(tool.inputSerializer, arguments) }) { e ->
+                raise(DecodeFailure.Malformed(e.message ?: "decode failed"))
             }
         return when (val validation = tool.validate(input)) {
-            is ValidationResult.Valid -> DecodeResult.Decoded(input)
-            is ValidationResult.Invalid -> DecodeResult.Invalid(validation.message)
+            is ValidationResult.Valid -> input
+            is ValidationResult.Invalid -> raise(DecodeFailure.Invalid(validation.message))
         }
     }
 
-    override suspend fun execute(decoded: Any?, context: ToolContext): ToolResult<JsonElement> {
+    context(_: Raise<ToolFailure>)
+    override suspend fun execute(decoded: Any?, context: ToolContext): JsonElement {
         @Suppress("UNCHECKED_CAST")
         val input = decoded as I
-        return try {
-            when (val result = tool.execute(input, context)) {
-                is ToolResult.Success -> ToolResult.Success(PizcaJson.encodeToJsonElement(tool.outputSerializer, result.value))
-                is ToolResult.Failure -> result
-                is ToolResult.Uncertain -> result
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            val message = e.message ?: e.toString()
-            if (tool.kind == ToolKind.WRITE) {
-                ToolResult.Uncertain(message)
-            } else {
-                ToolResult.Failure(code = ErrorCodes.TOOL_ERROR, message = message)
-            }
+        return catch({ PizcaJson.encodeToJsonElement(tool.outputSerializer, tool.execute(input, context)) }) { e ->
+            raise(
+                if (tool.kind == ToolKind.WRITE) {
+                    ToolFailure.Uncertain("tool threw ${e::class.simpleName}: ${e.message}")
+                } else {
+                    ToolFailure.Failure(code = ErrorCodes.TOOL_ERROR, message = e.message ?: "tool threw", retry = RetryHint.NEVER)
+                },
+            )
         }
     }
 }

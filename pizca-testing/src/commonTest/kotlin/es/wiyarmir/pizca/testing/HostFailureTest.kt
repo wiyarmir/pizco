@@ -19,7 +19,8 @@ import es.wiyarmir.pizca.session.InMemorySessionStore
 import es.wiyarmir.pizca.session.RunPhase
 import es.wiyarmir.pizca.tool.ToolKind
 import es.wiyarmir.pizca.tool.ToolRegistry
-import es.wiyarmir.pizca.tool.ToolResult
+import arrow.core.raise.context.raise
+import es.wiyarmir.pizca.tool.ToolFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -184,7 +185,7 @@ class HostFailureTest {
 
     @Test
     fun sinkThrowingOnRunFinishedPreservesRecoveryRequiredAndRecoverStillWorks() = runTest {
-        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("network timeout") }
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("network timeout")) }
         val registry = ToolRegistry.build { add(tool) }
         val throwingOnFinishedSink =
             object : EventSink {

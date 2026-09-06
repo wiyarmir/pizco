@@ -1,10 +1,11 @@
 package es.wiyarmir.pizca.testing
 
+import arrow.core.raise.Raise
 import es.wiyarmir.pizca.schema.Schema
 import es.wiyarmir.pizca.tool.Tool
 import es.wiyarmir.pizca.tool.ToolContext
+import es.wiyarmir.pizca.tool.ToolFailure
 import es.wiyarmir.pizca.tool.ToolKind
-import es.wiyarmir.pizca.tool.ToolResult
 import es.wiyarmir.pizca.tool.ValidationResult
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -24,7 +25,7 @@ public class RecordingTool<I, O>(
     override val version: Int = 1,
     override val description: String = name,
     private val validator: (I) -> ValidationResult = { ValidationResult.Valid },
-    private val behaviour: suspend (I, ToolContext) -> ToolResult<O>,
+    private val behaviour: suspend Raise<ToolFailure>.(I, ToolContext) -> O,
 ) : Tool<I, O> {
     private val mutex = Mutex()
     private val _invocations = mutableListOf<Pair<I, ToolContext>>()
@@ -34,9 +35,10 @@ public class RecordingTool<I, O>(
 
     override fun validate(input: I): ValidationResult = validator(input)
 
-    override suspend fun execute(input: I, context: ToolContext): ToolResult<O> {
+    context(raise: Raise<ToolFailure>)
+    override suspend fun execute(input: I, context: ToolContext): O {
         mutex.withLock { _invocations.add(input to context) }
-        return behaviour(input, context)
+        return raise.behaviour(input, context)
     }
 }
 
@@ -51,7 +53,7 @@ public val ECHO_SCHEMA: Schema.Obj = Schema.Obj(mapOf("text" to Schema.Str(maxLe
 
 public fun echoTool(
     kind: ToolKind = ToolKind.READ,
-    behaviour: suspend (EchoInput, ToolContext) -> ToolResult<EchoOutput> = { i, _ -> ToolResult.Success(EchoOutput(i.text)) },
+    behaviour: suspend Raise<ToolFailure>.(EchoInput, ToolContext) -> EchoOutput = { i, _ -> EchoOutput(i.text) },
 ): RecordingTool<EchoInput, EchoOutput> =
     RecordingTool(
         name = "echo",

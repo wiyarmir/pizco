@@ -20,7 +20,8 @@ import es.wiyarmir.pizca.session.SessionState
 import es.wiyarmir.pizca.session.SessionStore
 import es.wiyarmir.pizca.tool.ToolKind
 import es.wiyarmir.pizca.tool.ToolRegistry
-import es.wiyarmir.pizca.tool.ToolResult
+import arrow.core.raise.context.raise
+import es.wiyarmir.pizca.tool.ToolFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -61,7 +62,7 @@ class RecoveryTest {
 
     @Test
     fun writeToolUncertainProducesRecoveryRequiredWithActionRecord() = runTest {
-        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("network timeout") }
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("network timeout")) }
         val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
         val sess = sessionFor(adapter, tool)
 
@@ -84,7 +85,7 @@ class RecoveryTest {
 
         val recovery = assertIs<RunResult.RecoveryRequired>(result)
         val status = assertIs<ActionStatus.Uncertain>(recovery.action.status)
-        assertEquals("boom", status.message)
+        assertEquals("tool threw RuntimeException: boom", status.message)
         assertEquals(1, tool.invocationCount)
     }
 
@@ -92,7 +93,7 @@ class RecoveryTest {
 
     @Test
     fun recoverSucceededRecordsSuccessAndContinuesToCompleted() = runTest {
-        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("timeout") }
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("timeout")) }
         val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
         val sess = sessionFor(adapter, tool)
         sess.send("hi")
@@ -113,7 +114,7 @@ class RecoveryTest {
 
     @Test
     fun recoverDidNotHappenRecordsFailureFeedbackAndContinues() = runTest {
-        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("timeout") }
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("timeout")) }
         val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
         val sess = sessionFor(adapter, tool)
         sess.send("hi")
@@ -132,7 +133,7 @@ class RecoveryTest {
 
     @Test
     fun recoverAbortFailsWithRecoveryAbortedAndClearsActiveRun() = runTest {
-        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("timeout") }
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("timeout")) }
         val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
         val sess = sessionFor(adapter, tool)
         sess.send("hi")
@@ -151,7 +152,7 @@ class RecoveryTest {
 
     @Test
     fun sendWhileRecoveryRequiredFailsInvalidResume() = runTest {
-        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("timeout") }
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("timeout")) }
         val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
         val sess = sessionFor(adapter, tool)
         sess.send("hi")
@@ -256,7 +257,7 @@ class RecoveryTest {
     fun dedupeMatchesAgainstARecoveryProducedCompletion() = runTest {
         val tool =
             echoTool(kind = ToolKind.WRITE) { input, _ ->
-                if (input.text == "w") ToolResult.Uncertain("timeout") else ToolResult.Success(EchoOutput(input.text))
+                if (input.text == "w") raise(ToolFailure.Uncertain("timeout")) else EchoOutput(input.text)
             }
         val adapter =
             ScriptedModelAdapter(
@@ -374,7 +375,7 @@ class RecoveryTest {
     fun budgetsSurviveRecoveryAcrossAReopenedSession() = runTest {
         val tool =
             echoTool(kind = ToolKind.WRITE) { input, _ ->
-                if (input.text == "w") ToolResult.Uncertain("timeout") else ToolResult.Success(EchoOutput(input.text))
+                if (input.text == "w") raise(ToolFailure.Uncertain("timeout")) else EchoOutput(input.text)
             }
         val adapter =
             ScriptedModelAdapter(

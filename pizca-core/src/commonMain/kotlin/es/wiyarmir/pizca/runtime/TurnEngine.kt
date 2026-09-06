@@ -29,16 +29,19 @@ import es.wiyarmir.pizca.session.RunState
 import es.wiyarmir.pizca.session.SessionState
 import es.wiyarmir.pizca.session.SessionStore
 import es.wiyarmir.pizca.session.Versioned
-import es.wiyarmir.pizca.tool.DecodeResult
+import arrow.core.Either
+import arrow.core.raise.either
+import es.wiyarmir.pizca.tool.DecodeFailure
 import es.wiyarmir.pizca.tool.RegisteredTool
 import es.wiyarmir.pizca.tool.ToolContext
+import es.wiyarmir.pizca.tool.ToolFailure
 import es.wiyarmir.pizca.tool.ToolKind
-import es.wiyarmir.pizca.tool.ToolResult
 import es.wiyarmir.pizca.tool.canonicalString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonElement
 
 /** Loads a session's state, creating it if absent. Shared by [Session.open] and [TurnEngine]. */
 internal suspend fun loadOrCreateSessionState(store: SessionStore, sessionId: SessionId, modelId: String): Versioned<SessionState> {
@@ -253,13 +256,16 @@ internal class TurnEngine(
                         )
                     }
                     val decodedInput: Any? =
-                        when (val decoded = registered.decode(pending.arguments)) {
-                            is DecodeResult.Decoded -> decoded.input
-                            is DecodeResult.DecodeFailed ->
-                                finish(RunResult.Failed(runId, RunFailure(FailureCodes.INVALID_RESUME, decoded.message), tracker.usage))
-                            is DecodeResult.Invalid ->
-                                finish(RunResult.Failed(runId, RunFailure(FailureCodes.INVALID_RESUME, decoded.message), tracker.usage))
-                        }
+                        either { registered.decode(pending.arguments) }.fold(
+                            ifLeft = { failure ->
+                                val message = when (failure) {
+                                    is DecodeFailure.Malformed -> failure.message
+                                    is DecodeFailure.Invalid -> failure.message
+                                }
+                                finish(RunResult.Failed(runId, RunFailure(FailureCodes.INVALID_RESUME, message), tracker.usage))
+                            },
+                            ifRight = { it },
+                        )
 
                     val action = ActionRequest(pending.actionId, pending.toolName, pending.arguments)
                     val validated = ValidatedAction(action.id, action.toolName, registered.spec.version, action.arguments, decodedInput)
@@ -500,17 +506,16 @@ internal class TurnEngine(
             return null
         }
         val decodedInput: Any? =
-            when (val decoded = registered.decode(action.arguments)) {
-                is DecodeResult.Decoded -> decoded.input
-                is DecodeResult.DecodeFailed -> {
-                    reject(ErrorCodes.DECODE_FAILED, decoded.message, RetryHint.ADJUST_ARGUMENTS)
+            either { registered.decode(action.arguments) }.fold(
+                ifLeft = { failure ->
+                    when (failure) {
+                        is DecodeFailure.Malformed -> reject(ErrorCodes.DECODE_FAILED, failure.message, RetryHint.ADJUST_ARGUMENTS)
+                        is DecodeFailure.Invalid -> reject(ErrorCodes.INVALID_ARGUMENTS, failure.message, RetryHint.ADJUST_ARGUMENTS)
+                    }
                     return null
-                }
-                is DecodeResult.Invalid -> {
-                    reject(ErrorCodes.INVALID_ARGUMENTS, decoded.message, RetryHint.ADJUST_ARGUMENTS)
-                    return null
-                }
-            }
+                },
+                ifRight = { it },
+            )
 
         tracker.canCallTool()?.let { limit -> finish(RunResult.Exhausted(runId, limit, tracker.usage)) }
 
@@ -586,9 +591,9 @@ internal class TurnEngine(
         events?.emit(RunEvent.ActionStarted(runId, action.id, action.toolName))
 
         val context = ToolContext(sessionId, runId, action.id, idempotencyKey, tracker.snapshot())
-        val result =
+        val result: Either<ToolFailure, JsonElement> =
             try {
-                registered.execute(decodedInput, context)
+                either { registered.execute(decodedInput, context) }
             } catch (e: CancellationException) {
                 cancellationHandledInExecution = true
                 withContext(NonCancellable) {
@@ -623,27 +628,30 @@ internal class TurnEngine(
             }
 
         when (result) {
-            is ToolResult.Uncertain -> {
-                val record = buildActionRecord(action, registered, idempotencyKey, ActionStatus.Uncertain(result.message))
-                persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionId = action.id)
-                finish(RunResult.RecoveryRequired(runId, record, tracker.usage))
+            is Either.Left -> when (val failure = result.value) {
+                is ToolFailure.Uncertain -> {
+                    val record = buildActionRecord(action, registered, idempotencyKey, ActionStatus.Uncertain(failure.message))
+                    persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionId = action.id)
+                    finish(RunResult.RecoveryRequired(runId, record, tracker.usage))
+                }
+                is ToolFailure.Failure -> {
+                    val outcome = ToolOutcome.Failure(failure.code, failure.message, failure.retry)
+                    persistAction(
+                        buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
+                        transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
+                    )
+                    events?.emit(RunEvent.ActionCompleted(runId, action.id, outcome))
+                }
             }
-            is ToolResult.Success -> {
-                val outputBytes = result.value.canonicalString().encodeToByteArray().size
+            is Either.Right -> {
+                val value = result.value
+                val outputBytes = value.canonicalString().encodeToByteArray().size
                 val outcome: ToolOutcome =
                     if (outputBytes > config.budgets.maxToolResultBytes) {
                         ToolOutcome.Failure(ErrorCodes.RESULT_TOO_LARGE, "tool result of $outputBytes bytes exceeds the ${config.budgets.maxToolResultBytes} byte limit", RetryHint.NEVER)
                     } else {
-                        ToolOutcome.Success(result.value)
+                        ToolOutcome.Success(value)
                     }
-                persistAction(
-                    buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
-                    transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
-                )
-                events?.emit(RunEvent.ActionCompleted(runId, action.id, outcome))
-            }
-            is ToolResult.Failure -> {
-                val outcome = ToolOutcome.Failure(result.code, result.message, result.retry)
                 persistAction(
                     buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
                     transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),

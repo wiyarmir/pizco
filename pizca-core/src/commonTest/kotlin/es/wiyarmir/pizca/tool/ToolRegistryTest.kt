@@ -1,5 +1,8 @@
 package es.wiyarmir.pizca.tool
 
+import arrow.core.raise.Raise
+import arrow.core.raise.context.raise
+import arrow.core.raise.either
 import es.wiyarmir.pizca.ActionId
 import es.wiyarmir.pizca.ErrorCodes
 import es.wiyarmir.pizca.PizcaJson
@@ -45,7 +48,7 @@ private object ThrowingAddedItemSerializer : KSerializer<AddedItem> {
 private class FakeAddItemTool(
     override val kind: ToolKind = ToolKind.READ,
     override val outputSerializer: KSerializer<AddedItem> = AddedItem.serializer(),
-    private val onExecute: (AddItem) -> ToolResult<AddedItem> = { ToolResult.Success(AddedItem(it.id, it.qty)) },
+    private val onExecute: suspend Raise<ToolFailure>.(AddItem) -> AddedItem = { AddedItem(it.id, it.qty) },
 ) : Tool<AddItem, AddedItem> {
     override val name: String = "add_item"
     override val version: Int = 1
@@ -57,9 +60,10 @@ private class FakeAddItemTool(
     override fun validate(input: AddItem): ValidationResult =
         if (input.id == "forbidden") ValidationResult.Invalid("id is forbidden") else ValidationResult.Valid
 
-    override suspend fun execute(input: AddItem, context: ToolContext): ToolResult<AddedItem> {
+    context(raise: Raise<ToolFailure>)
+    override suspend fun execute(input: AddItem, context: ToolContext): AddedItem {
         calls += input
-        return onExecute(input)
+        return raise.onExecute(input)
     }
 }
 
@@ -101,8 +105,8 @@ class ToolRegistryTest {
         assertTrue(violations.isNotEmpty())
 
         // Serializer alone would decode this fine - demonstrating it's not sufficient validation.
-        val decoded = registered.decode(args)
-        assertIs<DecodeResult.Decoded>(decoded)
+        val decoded = either { registered.decode(args) }
+        assertTrue(decoded.isRight())
         assertEquals(0, tool.calls.size)
     }
 
@@ -112,9 +116,9 @@ class ToolRegistryTest {
         val registered = registryOf(tool)["add_item"]!!
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("forbidden")); put("qty", JsonPrimitive(1)) }
 
-        val decoded = registered.decode(args)
+        val decoded = either { registered.decode(args) }
 
-        assertIs<DecodeResult.Invalid>(decoded)
+        assertIs<DecodeFailure.Invalid>(decoded.leftOrNull())
         assertEquals(0, tool.calls.size)
     }
 
@@ -124,9 +128,9 @@ class ToolRegistryTest {
         val registered = registryOf(tool)["add_item"]!!
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive("not-an-int")) }
 
-        val decoded = registered.decode(args)
+        val decoded = either { registered.decode(args) }
 
-        assertIs<DecodeResult.DecodeFailed>(decoded)
+        assertIs<DecodeFailure.Malformed>(decoded.leftOrNull())
         assertEquals(0, tool.calls.size)
     }
 
@@ -136,15 +140,13 @@ class ToolRegistryTest {
         val registered = registryOf(tool)["add_item"]!!
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
 
-        val decoded = registered.decode(args)
-        assertIs<DecodeResult.Decoded>(decoded)
+        val decodedInput = either { registered.decode(args) }.getOrNull()
 
-        val result = registered.execute(decoded.input, context())
+        val result = either { registered.execute(decodedInput, context()) }
 
         assertEquals(1, tool.calls.size)
-        assertIs<ToolResult.Success<*>>(result)
-        val success = result as ToolResult.Success<*>
-        assertEquals(PizcaJson.encodeToJsonElement(AddedItem.serializer(), AddedItem("x", 2)), success.value)
+        val success = result.getOrNull()
+        assertEquals(PizcaJson.encodeToJsonElement(AddedItem.serializer(), AddedItem("x", 2)), success)
     }
 
     @Test
@@ -152,13 +154,13 @@ class ToolRegistryTest {
         val tool = FakeAddItemTool(kind = ToolKind.READ, onExecute = { throw IllegalStateException("boom") })
         val registered = registryOf(tool)["add_item"]!!
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
-        val decoded = registered.decode(args) as DecodeResult.Decoded
+        val decodedInput = either { registered.decode(args) }.getOrNull()
 
-        val result = registered.execute(decoded.input, context())
+        val result = either { registered.execute(decodedInput, context()) }
 
         assertEquals(1, tool.calls.size)
-        assertIs<ToolResult.Failure>(result)
-        assertEquals(ErrorCodes.TOOL_ERROR, result.code)
+        val failure = assertIs<ToolFailure.Failure>(result.leftOrNull())
+        assertEquals(ErrorCodes.TOOL_ERROR, failure.code)
     }
 
     @Test
@@ -166,12 +168,12 @@ class ToolRegistryTest {
         val tool = FakeAddItemTool(kind = ToolKind.WRITE, onExecute = { throw IllegalStateException("boom") })
         val registered = registryOf(tool)["add_item"]!!
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
-        val decoded = registered.decode(args) as DecodeResult.Decoded
+        val decodedInput = either { registered.decode(args) }.getOrNull()
 
-        val result = registered.execute(decoded.input, context())
+        val result = either { registered.execute(decodedInput, context()) }
 
         assertEquals(1, tool.calls.size)
-        assertIs<ToolResult.Uncertain>(result)
+        assertIs<ToolFailure.Uncertain>(result.leftOrNull())
     }
 
     @Test
@@ -179,13 +181,13 @@ class ToolRegistryTest {
         val tool = FakeAddItemTool(kind = ToolKind.READ, outputSerializer = ThrowingAddedItemSerializer)
         val registered = registryOf(tool)["add_item"]!!
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
-        val decoded = registered.decode(args) as DecodeResult.Decoded
+        val decodedInput = either { registered.decode(args) }.getOrNull()
 
-        val result = registered.execute(decoded.input, context())
+        val result = either { registered.execute(decodedInput, context()) }
 
         assertEquals(1, tool.calls.size)
-        assertIs<ToolResult.Failure>(result)
-        assertEquals(ErrorCodes.TOOL_ERROR, result.code)
+        val failure = assertIs<ToolFailure.Failure>(result.leftOrNull())
+        assertEquals(ErrorCodes.TOOL_ERROR, failure.code)
     }
 
     @Test
@@ -193,12 +195,12 @@ class ToolRegistryTest {
         val tool = FakeAddItemTool(kind = ToolKind.WRITE, outputSerializer = ThrowingAddedItemSerializer)
         val registered = registryOf(tool)["add_item"]!!
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
-        val decoded = registered.decode(args) as DecodeResult.Decoded
+        val decodedInput = either { registered.decode(args) }.getOrNull()
 
-        val result = registered.execute(decoded.input, context())
+        val result = either { registered.execute(decodedInput, context()) }
 
         assertEquals(1, tool.calls.size)
-        assertIs<ToolResult.Uncertain>(result)
+        assertIs<ToolFailure.Uncertain>(result.leftOrNull())
     }
 
     @Test
@@ -206,10 +208,10 @@ class ToolRegistryTest {
         val tool = FakeAddItemTool(onExecute = { throw CancellationException("cancelled") })
         val registered = registryOf(tool)["add_item"]!!
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
-        val decoded = registered.decode(args) as DecodeResult.Decoded
+        val decodedInput = either { registered.decode(args) }.getOrNull()
 
         assertFailsWith<CancellationException> {
-            registered.execute(decoded.input, context())
+            either { registered.execute(decodedInput, context()) }
         }
         assertEquals(1, tool.calls.size)
     }

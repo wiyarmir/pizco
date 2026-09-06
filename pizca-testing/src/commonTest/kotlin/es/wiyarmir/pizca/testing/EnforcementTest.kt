@@ -23,7 +23,8 @@ import es.wiyarmir.pizca.schema.Schema
 import es.wiyarmir.pizca.session.InMemorySessionStore
 import es.wiyarmir.pizca.tool.ToolKind
 import es.wiyarmir.pizca.tool.ToolRegistry
-import es.wiyarmir.pizca.tool.ToolResult
+import arrow.core.raise.context.raise
+import es.wiyarmir.pizca.tool.ToolFailure
 import es.wiyarmir.pizca.tool.ValidationResult
 import es.wiyarmir.pizca.budget.BudgetLimit
 import kotlin.test.Test
@@ -152,7 +153,7 @@ class EnforcementTest {
                 outputSerializer = EchoOutput.serializer(),
                 inputSchema = ECHO_SCHEMA,
                 validator = { input -> if (input.text == "bad") ValidationResult.Invalid("bad value") else ValidationResult.Valid },
-                behaviour = { i, _ -> ToolResult.Success(EchoOutput(i.text)) },
+                behaviour = { i, _ -> EchoOutput(i.text) },
             )
         val registry = ToolRegistry.build { add(tool) }
         val adapter =
@@ -182,7 +183,7 @@ class EnforcementTest {
                 inputSerializer = MismatchedInput.serializer(),
                 outputSerializer = EchoOutput.serializer(),
                 inputSchema = Schema.Obj(mapOf("text" to Schema.Str())),
-                behaviour = { i, _ -> ToolResult.Success(EchoOutput(i.text.toString())) },
+                behaviour = { i, _ -> EchoOutput(i.text.toString()) },
             )
         val registry = ToolRegistry.build { add(tool) }
         val adapter =
@@ -439,7 +440,7 @@ class EnforcementTest {
 
     @Test
     fun oversizedToolResultFailsWithResultTooLarge() = runTest {
-        val tool = echoTool { _, _ -> ToolResult.Success(EchoOutput("y".repeat(20_000))) }
+        val tool = echoTool { _, _ -> EchoOutput("y".repeat(20_000)) }
         val registry = ToolRegistry.build { add(tool) }
         val adapter =
             ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"), ScriptedModelAdapter.text("done")))

@@ -1,5 +1,6 @@
 package es.wiyarmir.pizca.testing
 
+import arrow.core.raise.Raise
 import es.wiyarmir.pizca.SessionId
 import es.wiyarmir.pizca.runtime.RunResult
 import es.wiyarmir.pizca.runtime.Session
@@ -7,8 +8,8 @@ import es.wiyarmir.pizca.runtime.SessionConfig
 import es.wiyarmir.pizca.schema.Schema
 import es.wiyarmir.pizca.tool.Tool
 import es.wiyarmir.pizca.tool.ToolContext
+import es.wiyarmir.pizca.tool.ToolFailure
 import es.wiyarmir.pizca.tool.ToolRegistry
-import es.wiyarmir.pizca.tool.ToolResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -36,8 +37,9 @@ class ReadmeExampleTest {
         override val outputSerializer = GreetOutput.serializer()
         override val inputSchema = Schema.Obj(properties = mapOf("name" to Schema.Str(maxLength = 100)))
 
-        override suspend fun execute(input: GreetInput, context: ToolContext): ToolResult<GreetOutput> =
-            ToolResult.Success(GreetOutput("Hello, ${input.name}!"))
+        context(_: Raise<ToolFailure>)
+        override suspend fun execute(input: GreetInput, context: ToolContext): GreetOutput =
+            GreetOutput("Hello, ${input.name}!")
     }
 
     @Test
