@@ -1,0 +1,32 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.android.kmp.library)
+}
+
+kotlin {
+    jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
+    android {
+        namespace = "eu.orellana.pizca.testing"
+        compileSdk = 36
+        minSdk = 26
+        withHostTestBuilder {}
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_17) }
+    }
+    iosArm64()
+    iosSimulatorArm64()
+    js(IR) { nodejs() }
+
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":pizca-core"))
+            api(libs.kotlinx.coroutines.test)
+        }
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.turbine)
+        }
+    }
+}
