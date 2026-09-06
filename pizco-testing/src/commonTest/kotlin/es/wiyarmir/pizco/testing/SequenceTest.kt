@@ -2,11 +2,18 @@ package es.wiyarmir.pizco.testing
 
 import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
+import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.policy.AllowAllPolicy
+import es.wiyarmir.pizco.policy.ExecutionPolicy
+import es.wiyarmir.pizco.policy.PolicyContext
+import es.wiyarmir.pizco.policy.PolicyDecision
+import es.wiyarmir.pizco.policy.ValidatedAction
+import es.wiyarmir.pizco.runtime.ConfirmationDecision
+import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RecoveryResolution
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
@@ -101,8 +108,8 @@ class SequenceTest {
     val job = launch { session.send("hi") }
     job.join()
 
-    // Reopen on the delegate (the durable store) with a fresh adapter emitting a new action id
-    // for the identical WRITE arguments.
+    // Reopen on the delegate (the durable store): the run is still paused for recovery, so a
+    // plain send() must fail closed rather than silently resuming.
     val reopened = Session(sessionId, config(ScriptedModelAdapter(emptyList()), tool, delegate))
     val sendResult = reopened.send("again")
     val failed = assertIs<RunResult.Failed>(sendResult)
@@ -110,6 +117,34 @@ class SequenceTest {
 
     assertEquals(RunPhase.RECOVERY_REQUIRED, reopened.snapshots.value!!.state.activeRun?.phase)
     assertEquals(1, tool.invocationCount, "the tool must not run again after the crash")
+
+    // Abort the recovery: the unresolved-write barrier lands in completedActions.
+    assertIs<RunResult.Failed>(reopened.recover(ActionId("w1"), RecoveryResolution.Abort))
+    assertEquals(null, reopened.snapshots.value!!.state.activeRun)
+
+    // A later run whose adapter makes the identical WRITE request (fresh action id) must be
+    // refused - not silently replayed - by the dedupe barrier: the request is actually made
+    // (the adapter's script is fully consumed), but the tool itself must not run again.
+    val secondAdapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val blockedSession = Session(sessionId, config(secondAdapter, tool, delegate))
+    val blockedResult = blockedSession.send("again")
+    assertIs<RunResult.Completed>(blockedResult)
+    assertEquals(1, tool.invocationCount, "the write must not replay while unresolved")
+    val rejected =
+      blockedSession.snapshots.value!!
+        .state
+        .transcript
+        .filterIsInstance<Message.ToolResult>()
+        .single { it.actionId.value == "w2" }
+        .outcome
+    val blockedFailure = assertIs<ToolOutcome.Failure>(rejected)
+    assertEquals(ErrorCodes.UNRESOLVED_WRITE, blockedFailure.code)
   }
 
   // ---- F2: recover(Abort) keeps the barrier; reconcile lifts it ----------------------------
@@ -130,7 +165,7 @@ class SequenceTest {
     val session = Session(sessionId, config(adapter, tool, store))
 
     val recoveryRequired = assertIs<RunResult.RecoveryRequired>(session.send("hi"))
-    assertIs<RunResult.Failed>(session.recover(RecoveryResolution.Abort))
+    assertIs<RunResult.Failed>(session.recover(ActionId("w1"), RecoveryResolution.Abort))
     assertEquals(null, session.snapshots.value!!.state.activeRun)
 
     // Same WRITE arguments, new run, new action id: must be blocked, not replayed.
@@ -197,7 +232,11 @@ class SequenceTest {
     val session = Session(SessionId("f6"), config(adapter, tool))
 
     assertIs<RunResult.RecoveryRequired>(session.send("hi"))
-    val result = session.recover(RecoveryResolution.DidNotHappen("verified: nothing committed"))
+    val result =
+      session.recover(
+        ActionId("w1"),
+        RecoveryResolution.DidNotHappen("verified: nothing committed"),
+      )
 
     assertIs<RunResult.Completed>(result)
     assertEquals(2, tool.invocationCount, "a non-committed write must be retried, not deduped")
@@ -301,5 +340,51 @@ class SequenceTest {
     val secondResult = secondSession.send("again")
     assertIs<RunResult.Completed>(secondResult)
     assertEquals(1, tool.invocationCount, "a committed oversized-result record must be reused")
+  }
+
+  // ---- F3: a decision must carry the id of the action it targets ---------------------------
+
+  @Test
+  fun duplicateApprovalDoesNotApproveNextAction() = runTest {
+    val tool = echoTool()
+    val policy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision = PolicyDecision.RequireConfirmation("confirm?")
+      }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("a"), id = "action-a"),
+          ScriptedModelAdapter.call("echo", echoArgs("b"), id = "action-b"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val session = Session(SessionId("f3"), config(adapter, tool).copy(policy = policy))
+
+    val firstPending = assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
+    assertEquals("action-a", firstPending.pending.actionId.value)
+
+    val secondPending =
+      assertIs<RunResult.AwaitingConfirmation>(
+        session.resume(ConfirmationDecision.Approve(ActionId("action-a")))
+      )
+    assertEquals("action-b", secondPending.pending.actionId.value)
+    assertEquals(1, tool.invocationCount, "only action A must have executed so far")
+
+    // A stale/duplicate approval of the already-executed action A must not approve the now-pending
+    // action B.
+    val duplicate =
+      assertIs<RunResult.Failed>(session.resume(ConfirmationDecision.Approve(ActionId("action-a"))))
+    assertEquals(FailureCodes.INVALID_RESUME, duplicate.failure.code)
+    assertEquals(1, tool.invocationCount, "B must not execute from a decision targeting A")
+    val stillPending = session.snapshots.value!!.state.activeRun!!.pendingConfirmation
+    assertEquals("action-b", stillPending!!.actionId.value, "B must still be pending")
+
+    val result = session.resume(ConfirmationDecision.Approve(ActionId("action-b")))
+    assertIs<RunResult.Completed>(result)
+    assertEquals(2, tool.invocationCount)
   }
 }

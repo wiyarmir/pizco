@@ -3,7 +3,6 @@ package es.wiyarmir.pizco.runtime
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
-import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.session.ActionRecord
@@ -132,7 +131,6 @@ internal object RunStateTransitions {
     records: List<ActionRecord>,
     key: String,
     currentActionId: ActionId,
-    currentRunId: RunId?,
   ): DedupeDecision {
     val matches = records.filter {
       it.idempotencyKey == key &&

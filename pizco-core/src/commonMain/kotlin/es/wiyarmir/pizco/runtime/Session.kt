@@ -24,6 +24,7 @@ import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.TailContextSelector
+import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ToolRegistry
 import kotlin.time.TimeSource
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -117,10 +118,13 @@ public class Session(public val id: SessionId, private val config: SessionConfig
       TurnEngine(id, config, _snapshots, onAssigned).resume(decision, events)
     }
 
-  public suspend fun recover(resolution: RecoveryResolution, events: EventSink? = null): RunResult =
-    withRunLock { onAssigned ->
-      TurnEngine(id, config, _snapshots, onAssigned).recover(resolution, events)
-    }
+  public suspend fun recover(
+    actionId: ActionId,
+    resolution: RecoveryResolution,
+    events: EventSink? = null,
+  ): RunResult = withRunLock { onAssigned ->
+    TurnEngine(id, config, _snapshots, onAssigned).recover(actionId, resolution, events)
+  }
 
   /**
    * Resolves an unresolved WRITE replay barrier ([ActionStatus.Started]/[ActionStatus.Uncertain])
@@ -158,9 +162,21 @@ public class Session(public val id: SessionId, private val config: SessionConfig
         val state = loaded.value
         val record =
           state.completedActions.firstOrNull { it.actionId == actionId }
-            ?: raise(ReconcileFailure.NotFound)
-        if (record.status !is ActionStatus.Started && record.status !is ActionStatus.Uncertain) {
-          raise(ReconcileFailure.NotUnresolved)
+            ?: run {
+              if (state.activeRun?.actions?.any { it.actionId == actionId } == true) {
+                raise(
+                  ReconcileFailure.NotUnresolved(
+                    "action $actionId belongs to the currently active run; use recover() instead"
+                  )
+                )
+              }
+              raise(ReconcileFailure.NotFound)
+            }
+        if (
+          record.kind != ToolKind.WRITE ||
+            (record.status !is ActionStatus.Started && record.status !is ActionStatus.Uncertain)
+        ) {
+          raise(ReconcileFailure.NotUnresolved())
         }
         val committed = resolution is RecoveryResolution.Succeeded
         val newStatus =

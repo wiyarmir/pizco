@@ -58,8 +58,9 @@ surfaced:
   `ToolFailure.Uncertain`), or is cancelled mid-execution,
   transitions the run to `RunResult.RecoveryRequired` / `RunPhase.RECOVERY_REQUIRED`. The runtime
   never guesses whether the mutation committed. The host must resolve it explicitly via
-  `Session.recover(resolution)` with `Succeeded(output)` (supplying the verified output to record),
-  `DidNotHappen(message)` (recorded as a `Failure`, and the loop continues), or `Abort`.
+  `Session.recover(actionId, resolution)` with `Succeeded(output)` (supplying the verified output
+  to record), `DidNotHappen(message)` (recorded as a `Failure`, and the loop continues), or
+  `Abort`.
 
 ### Idempotency key and in-session write dedupe
 
@@ -80,14 +81,21 @@ requesting the same logical mutation again in a later turn.
 `PolicyDecision.RequireConfirmation(prompt, ttl)` pauses the run: it is persisted as a
 `PendingConfirmation` tied to the exact tool name, tool version, and arguments, and the run returns
 `RunResult.AwaitingConfirmation` — releasing the active-run slot rather than holding a coroutine.
-`Session.resume(Approve)` re-runs checks 1–3 from scratch (schema, decode, `policy.decide`) against
-that recorded tool version and arguments before executing — an edited action is a new decision, not
-a resumed one. `Reject` and TTL expiry both become ordinary `Failure` feedback and the loop
-continues. If the resume call's decision does not match the recorded pending action (a tampered or
-stale resume), the runtime fails closed with `FailureCodes.INVALID_RESUME` and leaves the session
-paused — by design, so a host cannot be tricked into authorising a different action than the one a
-user actually approved. Budgets and elapsed wall time are carried across the pause and resume; they
-are not reset.
+`ConfirmationDecision.Approve(actionId)`/`Reject(actionId, reason)` carry the id of the action they
+target — the host's copy of `RunResult.AwaitingConfirmation.pending.actionId` — and `resume()`
+checks that id against the recorded pending action's before anything else. Once that check passes,
+`Session.resume(Approve(actionId))` re-runs checks 1–3 from scratch (schema, decode,
+`policy.decide`) against that recorded tool version and arguments before executing — an edited
+action is a new decision, not a resumed one. `Reject` and TTL expiry both become ordinary `Failure`
+feedback and the loop continues. If the decision's `actionId` does not match the pending action's
+(a stale or duplicate decision — e.g. re-sending the approval for an already-resolved action after
+the run has paused again on a later one), or the pending action itself has been tampered with, the
+runtime fails closed with `FailureCodes.INVALID_RESUME` and leaves the session paused, with zero
+tool invocations — by design, so a host cannot be tricked into authorising a different action than
+the one a user actually approved. Budgets and elapsed wall time are carried across the pause and
+resume; they are not reset. `Session.recover(actionId, resolution)` applies the same binding: the
+host passes back `RunResult.RecoveryRequired.action.actionId`, and a mismatched `actionId` fails
+closed the same way.
 
 ### Event delivery
 

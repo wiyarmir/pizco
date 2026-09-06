@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.testing
 
 import arrow.core.raise.either
+import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.SessionId
@@ -132,7 +133,7 @@ class ConfirmationTest {
       )
 
     sess.send("hi")
-    val result = sess.resume(ConfirmationDecision.Approve)
+    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(1, tool.invocationCount)
@@ -155,7 +156,7 @@ class ConfirmationTest {
       )
 
     sess.send("hi")
-    val result = sess.resume(ConfirmationDecision.Reject("nope"))
+    val result = sess.resume(ConfirmationDecision.Reject(ActionId("a1"), "nope"))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(0, tool.invocationCount)
@@ -185,7 +186,7 @@ class ConfirmationTest {
 
     sess.send("hi")
     clock.advance(6.minutes)
-    val result = sess.resume(ConfirmationDecision.Approve)
+    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(0, tool.invocationCount)
@@ -234,7 +235,7 @@ class ConfirmationTest {
           store = store,
         ),
       )
-    val result = freshSession.resume(ConfirmationDecision.Approve)
+    val result = freshSession.resume(ConfirmationDecision.Approve(ActionId("a1")))
 
     val failed = assertIs<RunResult.Failed>(result)
     assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
@@ -269,7 +270,7 @@ class ConfirmationTest {
 
     sess.send("hi")
     policy.requireConfirmation = false
-    val result = sess.resume(ConfirmationDecision.Approve)
+    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(0, tool.invocationCount)
@@ -296,7 +297,7 @@ class ConfirmationTest {
       )
 
     sess.send("hi")
-    val result = sess.resume(ConfirmationDecision.Approve)
+    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
 
     val failed = assertIs<RunResult.Failed>(result)
     assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
@@ -319,7 +320,7 @@ class ConfirmationTest {
       )
 
     sess.send("hi")
-    val result = sess.resume(ConfirmationDecision.Approve)
+    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
 
     assertEquals(1, tool.invocationCount)
     val exhausted = assertIs<RunResult.Exhausted>(result)

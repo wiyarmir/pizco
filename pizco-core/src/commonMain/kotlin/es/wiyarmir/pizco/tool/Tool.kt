@@ -59,7 +59,8 @@ public class ToolContext(
   public val actionId: ActionId,
   /**
    * Stable across retries and across later model turns requesting the same logical action:
-   * "$toolName@$version:${canonical arguments JSON}".
+   * "$toolName@$version:${key}", where `key` is the tool's own [Tool.operationKey] for this input
+   * when it supplies one, else the canonical arguments JSON.
    */
   public val idempotencyKey: String,
   public val budget: BudgetSnapshot,

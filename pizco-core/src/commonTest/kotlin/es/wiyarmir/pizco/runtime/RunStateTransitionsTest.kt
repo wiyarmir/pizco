@@ -292,7 +292,6 @@ class RunStateTransitionsTest {
         listOf(existing),
         existing.idempotencyKey,
         ActionId("a2"),
-        runId,
       )
 
     val reuse = assertIs<DedupeDecision.Reuse>(decision)
@@ -302,8 +301,7 @@ class RunStateTransitionsTest {
 
   @Test
   fun dedupeDecisionExecutesWhenNoMatchingRecordExists() {
-    val decision =
-      RunStateTransitions.dedupeDecision(emptyList(), "writer@1:{}", ActionId("a1"), runId)
+    val decision = RunStateTransitions.dedupeDecision(emptyList(), "writer@1:{}", ActionId("a1"))
     assertEquals(DedupeDecision.Execute, decision)
   }
 
@@ -315,7 +313,6 @@ class RunStateTransitionsTest {
         listOf(ownRecord),
         ownRecord.idempotencyKey,
         ActionId("a1"),
-        runId,
       )
     assertEquals(DedupeDecision.Execute, decision)
   }
@@ -338,7 +335,6 @@ class RunStateTransitionsTest {
         listOf(historical),
         historical.idempotencyKey,
         ActionId("call-0"),
-        runId,
       )
     val reuse = assertIs<DedupeDecision.Reuse>(decision)
     assertEquals(outcome, reuse.outcome)
@@ -360,7 +356,6 @@ class RunStateTransitionsTest {
         listOf(notCommitted),
         notCommitted.idempotencyKey,
         ActionId("a2"),
-        runId,
       )
     assertEquals(DedupeDecision.Execute, decision)
   }
@@ -375,7 +370,6 @@ class RunStateTransitionsTest {
         listOf(rejected, cancelled),
         rejected.idempotencyKey,
         ActionId("a3"),
-        runId,
       )
     assertEquals(DedupeDecision.Execute, decision)
   }
@@ -388,7 +382,6 @@ class RunStateTransitionsTest {
         listOf(started),
         started.idempotencyKey,
         ActionId("a2"),
-        runId,
       )
     val blocked = assertIs<DedupeDecision.Blocked>(decision)
     assertSame(started, blocked.record)
@@ -404,7 +397,6 @@ class RunStateTransitionsTest {
         listOf(uncertain), // as if now sitting in completedActions
         uncertain.idempotencyKey,
         ActionId("a2"),
-        null,
       )
     val blocked = assertIs<DedupeDecision.Blocked>(decision)
     assertSame(uncertain, blocked.record)

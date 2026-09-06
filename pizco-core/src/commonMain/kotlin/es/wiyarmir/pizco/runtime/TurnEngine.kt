@@ -201,6 +201,16 @@ internal class TurnEngine(
         run?.usage ?: BudgetUsage(),
       )
     }
+    if (decision.actionId != pending.actionId) {
+      return RunResult.Failed(
+        run.runId,
+        RunFailure(
+          FailureCodes.INVALID_RESUME,
+          "decision targets ${decision.actionId.value}, pending is ${pending.actionId.value}",
+        ),
+        run.usage,
+      )
+    }
     val actionRecord = run.actions.firstOrNull { it.actionId == pending.actionId }
     if (
       actionRecord == null ||
@@ -232,7 +242,11 @@ internal class TurnEngine(
     }
   }
 
-  suspend fun recover(resolution: RecoveryResolution, events: EventSink?): RunResult {
+  suspend fun recover(
+    actionId: ActionId,
+    resolution: RecoveryResolution,
+    events: EventSink?,
+  ): RunResult {
     this.events = events
 
     // See send(): deliberately outside the Arrow `catch` below.
@@ -243,17 +257,29 @@ internal class TurnEngine(
     val run = tracked.value.activeRun
     run?.let { onRunIdAssigned(it.runId) }
     val recoveryActionId = run?.recoveryActionId
-    val actionRecord = recoveryActionId?.let { id -> run.actions.firstOrNull { it.actionId == id } }
-    if (
-      run == null ||
-        run.phase != RunPhase.RECOVERY_REQUIRED ||
-        recoveryActionId == null ||
-        actionRecord == null
-    ) {
+    if (run == null || run.phase != RunPhase.RECOVERY_REQUIRED || recoveryActionId == null) {
       return RunResult.Failed(
         run?.runId ?: RunId("none"),
         RunFailure(FailureCodes.INVALID_RESUME, "no recovery is pending"),
         run?.usage ?: BudgetUsage(),
+      )
+    }
+    if (actionId != recoveryActionId) {
+      return RunResult.Failed(
+        run.runId,
+        RunFailure(
+          FailureCodes.INVALID_RESUME,
+          "decision targets ${actionId.value}, pending is ${recoveryActionId.value}",
+        ),
+        run.usage,
+      )
+    }
+    val actionRecord = run.actions.firstOrNull { it.actionId == recoveryActionId }
+    if (actionRecord == null) {
+      return RunResult.Failed(
+        run.runId,
+        RunFailure(FailureCodes.INVALID_RESUME, "no recovery is pending"),
+        run.usage,
       )
     }
 
@@ -333,7 +359,7 @@ internal class TurnEngine(
             ErrorCodes.DENIED_BY_USER,
             RetryHint.NEVER,
           )
-        ConfirmationDecision.Approve -> {
+        is ConfirmationDecision.Approve -> {
           val registered =
             config.tools[pending.toolName]
               ?: return finish(
@@ -936,9 +962,7 @@ internal class TurnEngine(
   ): PrepareOutcome {
     if (config.deduplicateWrites && registered.kind == ToolKind.WRITE) {
       val records = tracked.value.completedActions + tracked.value.activeRun!!.actions
-      when (
-        val decision = RunStateTransitions.dedupeDecision(records, idempotencyKey, action.id, runId)
-      ) {
+      when (val decision = RunStateTransitions.dedupeDecision(records, idempotencyKey, action.id)) {
         is DedupeDecision.Reuse -> {
           val step =
             persistAction(
@@ -968,6 +992,7 @@ internal class TurnEngine(
                 idempotencyKey,
                 ActionStatus.Rejected(ErrorCodes.UNRESOLVED_WRITE, message),
               ),
+              phase = RunPhase.GENERATING,
               transcriptMessage =
                 Message.ToolResult(
                   action.id,

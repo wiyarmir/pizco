@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.runtime
 
+import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.budget.BudgetLimit
 import es.wiyarmir.pizco.budget.BudgetUsage
@@ -68,9 +69,18 @@ public sealed interface RunResult {
 }
 
 public sealed interface ConfirmationDecision {
-  public data object Approve : ConfirmationDecision
+  /**
+   * The id of the action this decision targets - the host's copy of
+   * [AwaitingConfirmation.pending.actionId].
+   */
+  public val actionId: ActionId
 
-  public data class Reject(val reason: String = "rejected by user") : ConfirmationDecision
+  public data class Approve(override val actionId: ActionId) : ConfirmationDecision
+
+  public data class Reject(
+    override val actionId: ActionId,
+    val reason: String = "rejected by user",
+  ) : ConfirmationDecision
 }
 
 /** Failure modes for [Session.reconcile]. */
@@ -78,8 +88,10 @@ public sealed interface ReconcileFailure {
   /** No record with the given action id exists in `completedActions`. */
   public data object NotFound : ReconcileFailure
 
-  /** The record exists but is not an unresolved (`Started`/`Uncertain`) barrier. */
-  public data object NotUnresolved : ReconcileFailure
+  /** The record exists but is not an unresolved (`Started`/`Uncertain`) WRITE barrier. */
+  public data class NotUnresolved(
+    val message: String = "action is not an unresolved WRITE barrier"
+  ) : ReconcileFailure
 
   /** Another run currently owns the session's run lock. */
   public data object Busy : ReconcileFailure

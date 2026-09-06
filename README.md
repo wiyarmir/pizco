@@ -50,10 +50,12 @@ val snapshot = session.open().getOrElse { failure -> error("could not open sessi
 when (val result = session.send("Please greet Ada")) {
     is RunResult.Completed -> println(result.text)
     is RunResult.AwaitingInput -> TODO("show ${result.question} to the user")
-    is RunResult.AwaitingConfirmation -> TODO("ask the user to approve ${result.pending.prompt}")
+    is RunResult.AwaitingConfirmation ->
+        TODO("ask the user to approve ${result.pending.actionId}: ${result.pending.prompt}")
     is RunResult.Exhausted -> TODO("hit budget limit ${result.limit}")
     is RunResult.Failed -> TODO("handle ${result.failure}")
-    is RunResult.RecoveryRequired -> TODO("resolve action ${result.action.actionId} via session.recover(...)")
+    is RunResult.RecoveryRequired ->
+        TODO("resolve ${result.action.actionId} via session.recover(result.action.actionId, ...)")
     is RunResult.Busy -> TODO("another run is already active")
 }
 ```
@@ -102,7 +104,7 @@ ends as `RunResult.Exhausted(BudgetLimit.REPAIRS)`, not a `Failure`/`Failed` cod
 | `STORE_CONFLICT` | `store_conflict` | A concurrent writer won a compare-and-set race against the session store. |
 | `STORE_ERROR` | `store_error` | The session store failed unexpectedly (not a version/format issue). |
 | `STORE_INCOMPATIBLE_FORMAT` | `store_incompatible_format` | The store holds a session encoded with a `formatVersion` this build doesn't understand (`StoreFailure.IncompatibleFormat`). `Session.open()` returns `Left(StoreFailure.IncompatibleFormat)` for the same condition. |
-| `INVALID_RESUME` | `invalid_resume` | `send()` was called on a paused session; or `resume()`/`recover()` found no matching pending action; or the Approve path's revalidation (tool version, schema, decode) failed. A tampered/stale `resume()`/`recover()` call (no pending action found, or it doesn't match the recorded one) fails closed and leaves the session paused; the Approve-path revalidation failures instead end the run and clear `activeRun`, same as any other `Failed`. |
+| `INVALID_RESUME` | `invalid_resume` | `send()` was called on a paused session; or `resume()`/`recover()` found no matching pending action, or was called with a decision/`actionId` that does not target the pending action; or the Approve path's revalidation (tool version, schema, decode) failed. A tampered/stale `resume()`/`recover()` call (no pending action found, or it doesn't match the recorded one) fails closed and leaves the session paused; the Approve-path revalidation failures instead end the run and clear `activeRun`, same as any other `Failed`. |
 | `RECOVERY_ABORTED` | `recovery_aborted` | The host resolved a `RecoveryRequired` run with `RecoveryResolution.Abort`. |
 | `HOST_ERROR` | `host_error` | A host-supplied callback (`ExecutionPolicy`, `ContextSelector`, `EventSink`, ...) threw an unexpected non-fatal `Throwable`. If the run was still active, it is folded best-effort into session history the same as any other terminal `Failed`; if the run had already paused (`AwaitingConfirmation`/`RecoveryRequired`), the pause is preserved and `resume()`/`recover()` still work. Per Arrow's non-fatal semantics, only `CancellationException`, `InterruptedException`, `LinkageError`, and JVM `VirtualMachineError`s (`OutOfMemoryError`, `StackOverflowError`, ...) — and, on the JVM, `ThreadDeath` — propagate unchanged instead of becoming `host_error`; every other throwable is caught here. |
 

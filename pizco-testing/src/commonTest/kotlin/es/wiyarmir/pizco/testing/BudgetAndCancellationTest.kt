@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.testing
 
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
+import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.budget.BudgetLimit
@@ -430,7 +431,7 @@ class BudgetAndCancellationTest {
     assertEquals("a1", run?.pendingConfirmation?.actionId?.value)
 
     val freshSession = Session(sessionId, config)
-    val resumed = freshSession.resume(ConfirmationDecision.Approve)
+    val resumed = freshSession.resume(ConfirmationDecision.Approve(ActionId("a1")))
     assertIs<RunResult.Completed>(resumed)
     assertEquals(1, tool.invocationCount)
   }
@@ -473,7 +474,8 @@ class BudgetAndCancellationTest {
     assertEquals("w1", run?.recoveryActionId?.value)
 
     val freshSession = Session(sessionId, config)
-    val recovered = freshSession.recover(RecoveryResolution.Succeeded(buildJsonObject {}))
+    val recovered =
+      freshSession.recover(ActionId("w1"), RecoveryResolution.Succeeded(buildJsonObject {}))
     assertIs<RunResult.Completed>(recovered)
   }
 }
