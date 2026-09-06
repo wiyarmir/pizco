@@ -24,30 +24,30 @@ internal engine used exceptions as the primary error-signalling mechanism:
 
 After the refactor (Tasks 1-5 of this plan), the grep gate
 `grep -rn "throw \|catch (\|Exception(" pizco-core/src/commonMain pizco-testing/src/commonMain`
-returns only the cancellation handlers:
+returns only cancellation handlers:
 
 ```
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:171:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:175:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:236:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:240:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:290:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:294:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:437:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:438:      if (e is RaiseCancellationException) throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:441:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:577:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:581:      if (e is RaiseCancellationException) throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:587:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:912:      } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:917:        if (e is RaiseCancellationException) throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:958:        throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:182:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:186:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:241:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:245:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:296:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:300:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:477:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:480:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:649:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:655:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:1137:      } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:1204:        throw e
 ```
 
-No `Exception(` construction sites remain in `commonMain` at all; every remaining hit is a
-`CancellationException` handler, several of which additionally guard against Arrow's own
-cancellation-shaped raise (see Hazards below). `require` calls (duplicate tool registration) do
-not match this grep pattern and are covered separately (see "What stays an exception").
+No `Exception(` construction sites remain in `commonMain` at all; every remaining hit is a plain
+`CancellationException` handler that rethrows. The `RaiseCancellationException`/`DelicateRaiseApi`
+guards that used to sit inside several of these handlers are gone — see "`Raise<RunResult>` replaced
+by `Step`" below; a handler no longer needs to distinguish an in-flight `raise` from a genuine
+cancellation because the engine's own termination no longer unwinds via `raise` at all. `require`
+calls (duplicate tool registration) do not match this grep pattern and are covered separately (see
+"What stays an exception").
 
 ## Decision
 
@@ -76,25 +76,46 @@ already-decoded input and, per house style, converts an unexpected non-fatal thr
 `Tool.execute` into `ToolFailure.Failure(TOOL_ERROR, ...)` for a READ tool or `ToolFailure.Uncertain`
 for a WRITE tool via Arrow's `catch`.
 
-`TurnEngine`'s own termination path is a fifth, engine-internal channel: **`Raise<RunResult>`**.
-Every internal function that can end the run declares `context(_: Raise<RunResult>)`; `finish(result)`
-persists the terminal state and then `raise(result)`. The turn loop itself is
-`recover({ loop() }) { terminal: RunResult -> terminal }`, where `loop(): Nothing` runs until a
-`raise` unwinds it. This replaces the old `RunFinishedSignal` private exception with the same
-raise-based control flow used everywhere else in the codebase, rather than a bespoke exception
-type.
+`TurnEngine`'s own termination path is **not** a `Raise` channel. It was, briefly, in the first cut
+of this refactor (`context(_: Raise<RunResult>)` on every internal function that could end the run,
+with `finish(result)` calling `raise(result)` and the turn loop `recover({ loop() }) { terminal ->
+terminal }`), but milestone 1.2's PR review flagged the resulting hazard: because `raise` itself
+unwinds via `RaiseCancellationException` (a `CancellationException` subclass, see Hazards below),
+every one of the engine's own cancellation handlers had to distinguish "a raise is in flight" from
+"the coroutine was genuinely cancelled" by inspecting `RaiseCancellationException` directly — a
+delicate, Arrow-internal API (`@OptIn(DelicateRaiseApi::class)`) — before deciding whether to
+rethrow. That guard was the smell, not just an inconvenience: getting it wrong in either direction
+either swallows a real cancellation or corrupts an in-flight raise. ADR 0004 replaces
+`Raise<RunResult>` with an explicit `internal sealed interface Step { Continue; Stop(result) }`
+returned directly by every function that can end a run; `finish(result)` now returns
+`Step.Stop(result)` instead of raising, and the loop is a plain `when` over `Step`, not a `recover`
+boundary. `Raise` remains exactly where it always did for genuine typed failures — `Raise<StoreFailure>`
+on the raw persist helper, `Raise<ToolFailure>`/`Raise<DecodeFailure>` on the tool path — it is only
+the engine's own control-flow-shaped "how does this turn end" question that moved off `Raise`. See
+ADR 0004 for the full `Step`/`RunStateTransitions` design.
 
 ### House style (binding, unchanged from the plan's Global Constraints)
 
-- Context parameter form `context(_: Raise<E>)` on functions that can fail; never a `Raise<E>`
-  receiver parameter and never an `Either` return type on a hot-path internal function.
+- Context parameter form `context(_: Raise<E>)` on functions that can fail. `Either` and `Raise`
+  are not banned outright on internal functions — ADR 0004 softens the original blanket rule to
+  **choose the representation that makes each boundary clear**: a function whose only job is "fail
+  with one of these typed errors" takes `context(_: Raise<E>)`; a function whose job is "decide how
+  this unit of work ends" (the engine's own per-turn control flow) is better served by an explicit
+  result type it returns directly (`Step`, see below) than by threading that decision through an
+  ambient `Raise` context that also has to coexist with cancellation. The `Session.reconcile`/
+  `Session.open()` public API and `Session.reconcile`'s own internal `either { }` block are the
+  concrete precedent for the latter: an `Either` return value at a boundary, not a hot-path
+  internal `Raise` scope.
 - `raise`, `ensure`, `ensureNotNull`, and `bind` are imported from `arrow.core.raise.context` (the
   context-parameter overloads), not the plain `arrow.core.raise` receiver overloads.
-- `either { }` / `recover` / `fold` are used only at module boundaries: a public API that returns
-  `Either` (`Session.open()`), or the engine's own top-level loop (`recover({ loop() }) { ... }`).
-  Internal engine functions consume `Raise<StoreFailure>`/`Raise<ToolFailure>`/etc. directly
-  through the ambient `Raise<RunResult>` context (via `recover`/`withError`), never by wrapping
-  each call in its own `either { }`.
+- `either { }` / `recover` / `fold` are used at module boundaries: a public API that returns
+  `Either` (`Session.open()`, `Session.reconcile()`), or wrapping a single typed-failure-raising
+  call site (`recover({ persist(...) }) { f -> ... }`). The engine's own turn-to-turn control flow
+  is no longer a `Raise` boundary at all (see "`Raise<RunResult>` replaced by `Step`" above) —
+  internal engine functions consume `Raise<StoreFailure>`/`Raise<ToolFailure>`/`Raise<DecodeFailure>`
+  by wrapping each fallible call with `recover`/`catch` at its own call site and converting the
+  result to a `Step` directly, never by threading one ambient `Raise` context through the whole
+  turn.
 - Exception wrapping at a boundary is always `catch({ block() }) { e -> raise(mapped(e)) }` from
   `arrow.core.raise.catch`, never a manual `try`/`catch` that re-raises.
 - Every error *channel* (`ToolFailure`, `DecodeFailure`, `StoreFailure`) is a `sealed interface` of
@@ -121,33 +142,27 @@ Per R-25, three things remain exceptions rather than typed values:
 
 ## Hazards
 
-**(a) `Raise` unwinds via `RaiseCancellationException`.** Arrow's `raise` is implemented by
+**(a) `Raise` unwinds via `RaiseCancellationException` (historical, `TurnEngine` itself no longer
+holds a `Raise` scope across its cancellation handlers).** Arrow's `raise` is implemented by
 throwing `RaiseCancellationException`, which is itself a `CancellationException` subclass. Any
 `catch (e: CancellationException)` block sitting between a `raise` call and its `recover`/`either`
-boundary will intercept it unless it explicitly re-throws. `TurnEngine`'s cancellation handlers
-therefore guard with:
+boundary will intercept it unless it explicitly re-throws. Under the original `Raise<RunResult>`
+design (see "`Raise<RunResult>` replaced by `Step`" above), every cancellation handler in
+`TurnEngine.kt` therefore had to guard with `if (e is RaiseCancellationException) throw e` before
+its genuine-cancellation handling, annotated `@OptIn(DelicateRaiseApi::class)` because inspecting
+`RaiseCancellationException` directly is a delicate/internal Arrow API — this guard, and the
+opt-in, are gone from `TurnEngine.kt` as of ADR 0004: with no `Raise<RunResult>` scope ambient
+during the turn loop, every `catch (e: CancellationException)` there now only ever sees a genuine
+cancellation. The underlying mechanism is unchanged, though, and still applies to (b) below and to
+any code that does keep a `Raise` scope open across a suspending call with its own
+`catch (e: CancellationException)`.
 
-```kotlin
-} catch (e: CancellationException) {
-    if (e is RaiseCancellationException) throw e
-    // ... genuine-cancellation handling ...
-    throw e
-}
-```
-
-annotated `@OptIn(DelicateRaiseApi::class)` at the containing class, because inspecting
-`RaiseCancellationException` directly is a delicate/internal Arrow API. Every cancellation handler
-in `TurnEngine.kt` that sits inside a `Raise` scope carries this guard; the guard is unnecessary
-(and absent) at the three outermost `catch (e: CancellationException)` blocks — one each in
-`send`, `resume`, and `recover` — that wrap the already-`recover`-bounded loop, because no `raise`
-can be in flight there.
-
-**(b) Broad exception handling inside host-supplied code can swallow a raise.** The same hazard
-applies to any `Tool.execute` implementation or `EventSink` that the engine calls while a `Raise`
-is ambient: a broad `catch (e: CancellationException)` or `catch (e: Exception)`/`catch (e:
-Throwable)` written inside that host code can intercept an in-flight `RaiseCancellationException`
-meant for the engine's own `Raise<RunResult>`/`Raise<ToolFailure>` scope, silently discarding the
-raise instead of letting it propagate. The rule, restated in the README's "Tool authoring"
+**(b) Broad exception handling inside host-supplied code can swallow a raise.** A `Tool.execute`
+implementation runs under `context(_: Raise<ToolFailure>)`, and a store implementation under
+`context(_: Raise<StoreFailure>)`; a broad `catch (e: CancellationException)` or `catch (e:
+Exception)`/`catch (e: Throwable)` written inside that host code can intercept an in-flight
+`RaiseCancellationException` meant for that ambient `Raise` scope, silently discarding the raise
+instead of letting it propagate. The rule, restated in the README's "Tool authoring"
 section: **never catch `CancellationException` or `Throwable` broadly inside `Tool.execute` or an
 `EventSink`; use `catch` from Arrow (which has correct non-fatal/cancellation semantics) or simply
 let the exception propagate.**
@@ -169,9 +184,10 @@ let the exception propagate.**
   error) into a `raise` call on the Kotlin side.
 - Tool and store authors get a closed, exhaustive `sealed interface` to `when` over instead of
   guessing which exception types a dependency might throw.
-- The engine's turn loop is easier to reason about: `loop(): Nothing` under `Raise<RunResult>`
-  makes "this function only ever ends by producing a `RunResult`" a type-checked invariant instead
-  of a convention enforced by code review.
+- The engine's turn loop is easier to reason about with an explicit `Step` result (ADR 0004) than it
+  was under `Raise<RunResult>`: "this function only ever ends by producing a `RunResult`" is still a
+  type-checked invariant (every path returns `Step`), without needing every cancellation handler in
+  the file to also reason about `RaiseCancellationException`.
 
 ## Alternatives considered
 
@@ -182,9 +198,12 @@ let the exception propagate.**
 - **`kotlin.Result`.** Rejected: `Result` erases the failure type to `Throwable`, so it does not
   give the exhaustive, typed failure surface this refactor is for; it also still boxes failures as
   exceptions internally, which does not remove the underlying throw/catch machinery.
-- **`Either` return types everywhere.** Rejected for hot-path internal functions (Tool execution,
-  store access, per-turn engine steps): threading `Either` through every internal call means
-  manual `.bind()`/`.flatMap()` chains or nested `either { }` blocks at every call site, which is
-  exactly the boilerplate `Raise` with context parameters exists to avoid. `Either` is used only
+- **`Either` return types everywhere.** Rejected as a blanket rule for hot-path internal functions
+  (tool execution, store access, per-turn engine steps): threading `Either` through every internal
+  call means manual `.bind()`/`.flatMap()` chains or nested `either { }` blocks at every call site,
+  which is exactly the boilerplate `Raise` with context parameters exists to avoid. This is now a
+  default, not an absolute ban, per "choose the representation that makes each boundary clear"
+  above — `Session.reconcile()`'s own body is an `either { }` block precisely because that function
+  *is* a module boundary. `Either` is used only
   at the four points called out above where a genuine module boundary or public API return type
   needs a concrete value (not an ambient context) to hand back to the caller.

@@ -2,7 +2,7 @@
 
 Pizco is a small, embeddable Kotlin Multiplatform library for adding AI capabilities to existing applications through a controlled set of domain actions. Android and iOS are the first delivery targets. The same orchestration, tool definitions, and execution policies must also work on JVM backends and the web.
 
-**Status: milestone 1 (core alpha) — no remote or local model adapters yet.**
+**Status: milestone 1.2 — core alpha with replay-safe recovery; no remote or local model adapters yet.**
 
 ## Modules
 
@@ -87,8 +87,9 @@ transcript)).
 | `DENIED` | `denied` | `ExecutionPolicy.decide` returned `Deny`, or a confirmation's TTL expired before it was resolved. |
 | `DENIED_BY_USER` | `denied_by_user` | A pending confirmation was rejected by the host/user. |
 | `ARGUMENTS_TOO_LARGE` | `arguments_too_large` | Encoded arguments exceeded `Budgets.maxArgumentBytes`. |
-| `RESULT_TOO_LARGE` | `result_too_large` | Encoded tool result exceeded `Budgets.maxToolResultBytes`. |
+| `RESULT_TOO_LARGE` | `result_too_large` | Encoded tool result exceeded `Budgets.maxToolResultBytes` — the WRITE tool's side effect still committed (see [Operation identity and replay safety](#operation-identity-and-replay-safety) below). |
 | `TOOL_ERROR` | `tool_error` | A READ tool raised `ToolFailure.Failure(tool_error)` or threw during execution, or the host resolved a `RecoveryRequired` run with `recover(DidNotHappen(...))`. |
+| `UNRESOLVED_WRITE` | `unresolved_write` | A WRITE action was rejected because a previous attempt at the same operation has an unresolved outcome (`Started`/`Uncertain`) that a host has not yet reconciled; zero tool invocations. See [Reconciling unresolved writes](#reconciling-unresolved-writes). |
 
 A model response with more than one action, or any other protocol-invalid output, is not a
 rejected action / `Message.ToolResult` at all — it is a *repair* (the model is regenerated with a `repairHint`, and
@@ -123,8 +124,8 @@ Rejecting a resumed confirmation via policy re-check (`policy.decide` returning 
 `pizco-core` reports errors as typed values, not exceptions: tools raise `ToolFailure` under a
 `context(_: Raise<ToolFailure>)`, the tool registry raises `DecodeFailure`, session stores raise
 `StoreFailure`, and a model adapter's terminal `ModelEvent.Failed` carries a `ModelFailure`. The
-engine itself terminates a run through a `Raise<RunResult>` early-exit channel rather than a
-signal exception. See
+engine's own turn-by-turn control flow is an explicit `Step` result (`Continue`/`Stop(result)`)
+rather than a `Raise` early-exit channel or a signal exception. See
 [`docs/decisions/0003-typed-errors-with-arrow.md`](docs/decisions/0003-typed-errors-with-arrow.md)
 for the full decision record, including which exceptions still exist (coroutine cancellation,
 `require`/`check` for programmer errors, and Arrow `catch` boundaries) and the hazards of mixing
@@ -139,6 +140,51 @@ Never catch `CancellationException` or `Throwable` broadly inside `Tool.execute`
 Use Arrow's `catch` (which rethrows non-fatal-but-cancellation-flavoured exceptions correctly) or
 simply let exceptions propagate — the registry already converts an unexpected non-fatal throwable
 from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.
+
+## Operation identity and replay safety
+
+A WRITE tool's idempotency key is `"$toolName@$toolVersion:" + key`, where `key` is
+`Tool.operationKey(input)` when the tool supplies one, else the canonical arguments JSON. Model
+call ids never participate in identity. A record is only reused for dedupe once it is `committed`
+(the tool returned normally); an unresolved outcome (`Started`/`Uncertain`, e.g. left behind by a
+crash, an abort, or a deadline mid-execution) is a **replay barrier**: a later request for the same
+operation is rejected with `ErrorCodes.UNRESOLVED_WRITE` rather than either replaying the mutation
+or running it again. See
+[`docs/decisions/0004-operation-identity-and-replay-barriers.md`](docs/decisions/0004-operation-identity-and-replay-barriers.md)
+for the full identity rules and the dedupe/barrier decision table.
+
+## Deadlines
+
+`Budgets.wallDeadline` bounds the whole run, not just the gaps between engine steps: every
+suspending host boundary (model generation, `ExecutionPolicy`, `EventSink.emit`, and tool
+execution) is individually wrapped so a single hanging call cannot hold the run lock past the
+deadline. A timeout during generation, policy, a sink, or a READ tool ends the run as
+`RunResult.Exhausted(BudgetLimit.WALL_DEADLINE)`. A timeout **during a WRITE tool's execution**
+does not: because the mutation may or may not have committed, it is treated exactly like an
+uncertain tool failure — the action is recorded `Uncertain`, and the run becomes
+`RunResult.RecoveryRequired`, requiring an explicit `recover()`/`reconcile()` before the barrier
+lifts. `Budgets.cleanupDeadline` separately bounds how long a best-effort persist on cancellation
+or host failure may take, so a hung store cannot block your own cancellation from completing.
+
+## Reconciling unresolved writes
+
+A WRITE left `Started`/`Uncertain` by a run that already finished — one your own `recover()` call
+never got a chance to resolve, for example because the process restarted first — stays a replay
+barrier in `SessionState.completedActions` until a host reconciles it, even with no active run:
+
+```kotlin
+session.reconcile(actionId, RecoveryResolution.Succeeded(verifiedOutput))
+// or: session.reconcile(actionId, RecoveryResolution.DidNotHappen("verified: nothing committed"))
+```
+
+This returns `Either<ReconcileFailure, SessionSnapshot>` (`NotFound`, `NotUnresolved`, `Busy`, or
+`Store`), rewrites the record without touching the transcript, and unblocks any later request for
+the same operation. Use `Session.recover(actionId, resolution)` instead while the owning run is
+still active or paused; `reconcile()` is for a barrier left behind after the run itself is gone.
+
+`SessionState.lastRun: RunSummary?` retains the outcome (`RunOutcome`, usage, failure code/message)
+of the most recently finished run after `activeRun` is cleared, so a host can read what happened
+without subscribing to events.
 
 ## Target support
 
@@ -155,19 +201,15 @@ from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.
 The test strategy (layers, required sequence-coverage rows, and CI scope) lives in
 [`docs/testing-strategy.md`](docs/testing-strategy.md). `pizco-testing` implements Layer 1
 (deterministic runtime scenarios) with a scripted adapter, fake tools/stores/sinks, and a set of
-barrier fixtures (`pizco-testing/.../testing/Barriers.kt`) for pausing at the strategy's six named
-ordering points without sleeps:
-
-- `Barrier` — a single-use suspension point: `arrive()` completes `arrived` then suspends until
-  `release()`; releasing before arrival leaves a permit so the next `arrive()` returns immediately.
-- `BarrierTool` — wraps a `RecordingTool` with `beforeExecute`, `afterDomainCommit` (triggered by
-  the tool's own behaviour lambda calling `domainCommitted()`), and `beforeReturn`.
-- `BarrierStore` — wraps a `SessionStore`; `beforePersist(predicate)`/`afterPersist(predicate)`
-  gate the first `compareAndSet` whose new state matches the predicate.
-- `BarrierSink` — wraps an `EventSink`; `beforeEvent(predicate)` gates the first matching event.
+barrier fixtures (`pizco-testing/.../testing/Barriers.kt`) — a single-use suspension point plus
+tool, store, and sink wrappers that each pause at one of the strategy's six named ordering points
+(a `Barrier`'s `arrive()` completes then suspends until `release()`) so a test can sequence a race
+deterministically without sleeps. Barriers control *ordering* only; virtual-time advancement (for
+deadline/timeout scenarios) comes from an injected `TestTimeSource`, frozen or advanced explicitly
+by the test, not from the barriers themselves.
 
 See `SequenceTest.kt` and `BudgetAndCancellationTest.kt` for examples of driving cancellation,
-faults, and clock advancement through these barriers under `runTest` virtual time.
+faults, and deadline timing through these fixtures under `runTest` virtual time.
 
 ## CI
 

@@ -64,17 +64,25 @@ surfaced:
 
 ### Idempotency key and in-session write dedupe
 
-Every action's idempotency key is `"$toolName@$toolVersion:$canonicalArguments"`, where
-`canonicalArguments` is `JsonElement.canonicalString()`: object keys sorted recursively, no
-whitespace, arrays in element order. Numbers are **not** normalised — `1e3` and `1000` canonicalize
-to different strings despite being numerically equal, so tools should not rely on the key to
-collapse numerically-equivalent-but-differently-formatted arguments.
+Every action's idempotency key is `"$toolName@$toolVersion:" + key`, where `key` is
+`Tool.operationKey(input)` when the tool supplies a non-null value, else the canonical arguments
+JSON (`JsonElement.canonicalString()`: object keys sorted recursively, no whitespace, arrays in
+element order). Numbers are **not** normalised in the canonical-arguments fallback — `1e3` and
+`1000` canonicalize to different strings despite being numerically equal — so a tool whose numeric
+arguments can vary in formatting across calls should either normalise before comparing or supply
+its own `operationKey`. Model call ids never participate in identity, regardless of which form the
+key takes — see ADR 0004 for why (F7) and for the full dedupe/barrier decision table
+(`DedupeDecision`: `Reuse`/`Blocked`/`Execute`), which now distinguishes a *committed* completion
+from one that merely happened to be `Completed` (F6) and treats an unresolved WRITE as a replay
+barrier until reconciled (F1/F2), superseding the simpler "matches a `Completed` record" rule this
+section originally described.
 
 When `SessionConfig.deduplicateWrites` is true (the default), a WRITE action whose idempotency key
-matches a `Completed` action record already in the session — including one recorded via
-`recover(Succeeded)` — returns that recorded outcome without invoking the tool again, and emits
-`RunEvent.ActionDeduplicated`. This covers both a literal retry of the same call and the model
-requesting the same logical mutation again in a later turn.
+matches a prior *committed* completion returns that recorded outcome without invoking the tool
+again, and emits `RunEvent.ActionDeduplicated`. This covers both a literal retry of the same call
+and the model requesting the same logical mutation again in a later turn — see ADR 0004 for the
+full decision table, `Session.reconcile`, and how an unresolved WRITE blocks a matching request
+instead of either replaying it or letting it through unblocked.
 
 ### Confirmation authorises only the recorded action
 
@@ -121,23 +129,16 @@ execution")`, so the host must still resolve it via `recover()` — cancellation
 state. `RunPhase.STOPPED` and `RunPhase.COMPLETED` are transient/reported values that are never
 themselves persisted as an `activeRun` phase.
 
-### Reopen normalisation
+### Reopen and interrupt normalisation
 
 `Session.open()`, and every `TurnEngine` entry point (`send`, `resume`, `recover`) internally,
-normalise a dangling `activeRun` left behind by a crash or store failure before doing anything
-else:
-
-| Persisted phase | Dangling record | Normalisation |
-|---|---|---|
-| `GENERATING` | — | No in-flight action; fold the run into session history unchanged. |
-| `VALIDATING` | `Validated` action record | Record `Rejected("interrupted", ...)` for that action, then fold the run. |
-| `VALIDATING` | no `Validated` record | Fold the run into session history unchanged; transcript untouched. |
-| `EXECUTING` | `Started` record, READ tool | Record `Rejected("interrupted", ...)` for that action, then fold the run. |
-| `EXECUTING` | `Started` record, WRITE tool | Record `Uncertain(...)`; move the run to `RECOVERY_REQUIRED` — the host must call `recover()`. |
-| `EXECUTING` | no `Started` record | Fold the run into session history unchanged; transcript untouched. |
-| `AWAITING_CONFIRMATION` | — | Left untouched; the host resolves it via `resume()`. |
-| `RECOVERY_REQUIRED` | — | Left untouched; the host resolves it via `recover()`. |
-| `COMPLETED` / `STOPPED` | — | Never persisted as a phase; not applicable. |
+normalise a dangling `activeRun` left behind by a crash, store failure, cancellation, host failure,
+or a wall-deadline timeout before doing anything else — one shared rule table, in the pure
+`runtime/RunStateTransitions.kt` module, now governs every one of those exit paths, not reopen
+alone (milestone 1 had a reopen-only table here; ADR 0004 generalised it and is the place to look
+for the current, complete rule set, including the R-41 paired `interrupted` tool-result behaviour
+for a cancelled READ tool). See ADR 0004's "`Step` and the pure `RunStateTransitions` module"
+section for the table.
 
 `open()` takes the session's run lock to normalise; if a run is already live when it is called, it
 returns the live snapshot unchanged rather than racing normalisation against the live run.
@@ -160,9 +161,10 @@ normalisation — it surfaces unchanged as `Either.Left(StoreFailure.Incompatibl
 - Because `EventSink` delivery is inline with backpressure, a host that wants non-blocking UI
   updates must implement its own bounded/coalescing wrapper; the core intentionally does not ship
   one.
-- The interrupted-rejection rows above leave an assistant `Message.Assistant` with an action in the
-  transcript but no matching `Message.ToolResult` — this is a known follow-up (see below), not
-  addressed in milestone 1.
+- Every interrupted-rejection path (including a cancelled READ tool, R-41) appends a paired
+  `Message.ToolResult` for the interrupted action, so a reopened session's next `ModelRequest`
+  never leaves an assistant tool call without a matching result — see ADR 0004; milestone 1's
+  original gap here (an assistant action with no matching result) is closed, not merely deferred.
 
 ## Departures from the guide
 
@@ -173,10 +175,10 @@ normalisation — it surfaces unchanged as `Either.Left(StoreFailure.Incompatibl
   run was cancelled is the store: the folded `Cancelled`/`Uncertain` action records and the
   session's `cumulativeUsage`, not a terminal `RunResult` value.
 - The guide (§8) says a persisted `Validated` action not yet started should be revalidated on
-  reopen. This implementation instead rejects it as `interrupted` (see the reopen table below) and
-  lets the model re-request the action in a later turn. This keeps `Session.open()`/reopen
-  side-effect free — it never itself re-runs policy or re-attempts execution — at the cost of one
-  extra model turn to re-propose the action.
+  reopen. This implementation instead rejects it as `interrupted` (see ADR 0004's
+  `RunStateTransitions.normaliseInterrupted` rule table) and lets the model re-request the action in
+  a later turn. This keeps `Session.open()`/reopen side-effect free — it never itself re-runs policy
+  or re-attempts execution — at the cost of one extra model turn to re-propose the action.
 
 ## Deferred
 
@@ -199,8 +201,7 @@ The following are explicitly out of scope for milestone 1 and are not implied by
 
 ### Known follow-ups (not deferred features, but open loose ends)
 
-- Interrupted-rejection rows in the reopen table (`VALIDATING`/`EXECUTING`-READ) leave an assistant
-  tool call in the transcript with no matching `ToolResult` — revisit once the first live adapter
-  exists and the shape of a real transcript under this condition can be evaluated end-to-end.
-- `canonicalString()` does not normalise numbers (`1e3` != `1000`), which can under-count
-  idempotency-key matches for tools whose callers vary numeric formatting.
+- `canonicalString()`'s fallback (when a tool does not supply `Tool.operationKey`) does not
+  normalise numbers (`1e3` != `1000`), which can under-count idempotency-key matches for tools
+  whose callers vary numeric formatting; a tool that needs this can supply its own `operationKey`
+  (ADR 0004) instead of waiting on a core fix.
