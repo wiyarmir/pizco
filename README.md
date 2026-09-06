@@ -152,6 +152,7 @@ from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.
 
 CI runs on a `self-hosted` macOS runner and verifies every target with these exact Gradle tasks:
 
+- `./gradlew ktfmtCheck`
 - `./gradlew jvmTest`
 - `./gradlew testAndroidHostTest`
 - `./gradlew iosArm64MainKlibrary iosSimulatorArm64Test`
