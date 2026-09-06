@@ -1252,14 +1252,30 @@ internal class TurnEngine(
 
   /**
    * Cancellation during generation or validation (any boundary other than step 8's own handling).
+   *
+   * If the run had already reached a paused, durable phase - [RunPhase.AWAITING_CONFIRMATION] or
+   * [RunPhase.RECOVERY_REQUIRED] - by the time this cancellation is handled (e.g. an [EventSink]
+   * that cancels the caller's job upon observing that pause's [RunEvent.RunFinished]), the pause
+   * must not be destroyed: the store is left untouched and `resume()`/`recover()` remain usable.
+   * Likewise, if `activeRun` is already `null` (a terminal result was already persisted), no
+   * persist is needed. Only when the run is still genuinely active does this fold it best-effort
+   * into session history, under `withContext(NonCancellable)` like [hostFailure].
    */
   private suspend fun stopOnCancellation() {
+    val run = tracked.value.activeRun
+    if (
+      run == null ||
+        run.phase == RunPhase.AWAITING_CONFIRMATION ||
+        run.phase == RunPhase.RECOVERY_REQUIRED
+    ) {
+      return
+    }
     withContext(NonCancellable) {
       persistBestEffort { s ->
-        val run = s.activeRun ?: return@persistBestEffort s
+        val active = s.activeRun ?: return@persistBestEffort s
         s.copy(
           activeRun = null,
-          completedActions = s.completedActions + run.actions,
+          completedActions = s.completedActions + active.actions,
           cumulativeUsage = sumUsage(s.cumulativeUsage, tracker.usage),
         )
       }

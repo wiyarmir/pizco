@@ -1,13 +1,20 @@
 package es.wiyarmir.pizca.testing
 
+import arrow.core.raise.context.raise
 import arrow.core.raise.either
 import es.wiyarmir.pizca.Message
 import es.wiyarmir.pizca.SessionId
 import es.wiyarmir.pizca.budget.BudgetLimit
 import es.wiyarmir.pizca.budget.Budgets
 import es.wiyarmir.pizca.policy.AllowAllPolicy
+import es.wiyarmir.pizca.policy.ExecutionPolicy
+import es.wiyarmir.pizca.policy.PolicyContext
+import es.wiyarmir.pizca.policy.PolicyDecision
+import es.wiyarmir.pizca.policy.ValidatedAction
+import es.wiyarmir.pizca.runtime.ConfirmationDecision
 import es.wiyarmir.pizca.runtime.EventSink
 import es.wiyarmir.pizca.runtime.FailureCodes
+import es.wiyarmir.pizca.runtime.RecoveryResolution
 import es.wiyarmir.pizca.runtime.RunEvent
 import es.wiyarmir.pizca.runtime.RunResult
 import es.wiyarmir.pizca.runtime.Session
@@ -15,6 +22,7 @@ import es.wiyarmir.pizca.runtime.SessionConfig
 import es.wiyarmir.pizca.session.ActionStatus
 import es.wiyarmir.pizca.session.InMemorySessionStore
 import es.wiyarmir.pizca.session.RunPhase
+import es.wiyarmir.pizca.tool.ToolFailure
 import es.wiyarmir.pizca.tool.ToolKind
 import es.wiyarmir.pizca.tool.ToolRegistry
 import kotlin.test.Test
@@ -36,6 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
+import kotlinx.serialization.json.buildJsonObject
 
 /**
  * Budgets, busy conflict and cancellation at every boundary: turn/tool-call/wall-deadline
@@ -356,5 +365,115 @@ class BudgetAndCancellationTest {
         it.actionId.value == "w1"
       }
     assertIs<ActionStatus.Completed>(record.status)
+  }
+
+  // ---- cancellation racing a just-persisted pause must not clobber it (mirrors hostFailure) --
+
+  /**
+   * Requests cancellation of [job] and then [yield]s once [RunEvent.RunFinished] fires with a
+   * [RunResult.AwaitingConfirmation]/[RunResult.RecoveryRequired] payload - reproducing a
+   * cancellation landing right after the pause was already persisted, exactly like an [EventSink]
+   * that reacts to the pause by cancelling its own caller.
+   */
+  private class CancelOnPause(private val matches: (RunResult) -> Boolean) : EventSink {
+    lateinit var job: Job
+
+    override suspend fun emit(event: RunEvent) {
+      if (event is RunEvent.RunFinished && matches(event.result)) {
+        job.cancel()
+        yield()
+      }
+    }
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun cancellationRacingAwaitingConfirmationPreservesThePauseAndResumeStillWorks() = runTest {
+    val tool = echoTool()
+    val registry = ToolRegistry.build { add(tool) }
+    val confirmingPolicy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision = PolicyDecision.RequireConfirmation("confirm?")
+      }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val sessionId = SessionId("cancel-racing-awaiting-confirmation")
+    val store = InMemorySessionStore()
+    val sink = CancelOnPause { it is RunResult.AwaitingConfirmation }
+    val config =
+      SessionConfig(
+        adapter = adapter,
+        tools = registry,
+        instructions = "be nice",
+        policy = confirmingPolicy,
+        store = store,
+      )
+    val session = Session(sessionId, config)
+
+    val job = launch { session.send("hi", sink) }
+    sink.job = job
+    advanceUntilIdle()
+    job.cancelAndJoin()
+
+    assertTrue(job.isCancelled)
+    val persisted = either { store.load(sessionId) }.getOrNull()!!.value
+    val run = persisted.activeRun
+    assertEquals(RunPhase.AWAITING_CONFIRMATION, run?.phase)
+    assertEquals("a1", run?.pendingConfirmation?.actionId?.value)
+
+    val freshSession = Session(sessionId, config)
+    val resumed = freshSession.resume(ConfirmationDecision.Approve)
+    assertIs<RunResult.Completed>(resumed)
+    assertEquals(1, tool.invocationCount)
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun cancellationRacingRecoveryRequiredPreservesTheCheckpointAndRecoverStillWorks() = runTest {
+    val tool =
+      echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("network timeout")) }
+    val registry = ToolRegistry.build { add(tool) }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val sessionId = SessionId("cancel-racing-recovery-required")
+    val store = InMemorySessionStore()
+    val sink = CancelOnPause { it is RunResult.RecoveryRequired }
+    val config =
+      SessionConfig(
+        adapter = adapter,
+        tools = registry,
+        instructions = "be nice",
+        policy = AllowAllPolicy,
+        store = store,
+      )
+    val session = Session(sessionId, config)
+
+    val job = launch { session.send("hi", sink) }
+    sink.job = job
+    advanceUntilIdle()
+    job.cancelAndJoin()
+
+    assertTrue(job.isCancelled)
+    val persisted = either { store.load(sessionId) }.getOrNull()!!.value
+    val run = persisted.activeRun
+    assertEquals(RunPhase.RECOVERY_REQUIRED, run?.phase)
+    assertEquals("w1", run?.recoveryActionId?.value)
+
+    val freshSession = Session(sessionId, config)
+    val recovered = freshSession.recover(RecoveryResolution.Succeeded(buildJsonObject {}))
+    assertIs<RunResult.Completed>(recovered)
   }
 }
