@@ -2,13 +2,18 @@ package es.wiyarmir.pizco.testing
 
 import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
+import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.budget.BudgetLimit
+import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.budget.Budgets
+import es.wiyarmir.pizco.budget.EpochClock
 import es.wiyarmir.pizco.policy.AllowAllPolicy
 import es.wiyarmir.pizco.policy.ExecutionPolicy
 import es.wiyarmir.pizco.policy.PolicyContext
@@ -22,13 +27,16 @@ import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
+import es.wiyarmir.pizco.session.ActionRecord
 import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.InMemorySessionStore
 import es.wiyarmir.pizco.session.RunOutcome
 import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.session.RunState
 import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.session.StoreFailure
+import es.wiyarmir.pizco.session.Versioned
 import es.wiyarmir.pizco.tool.ToolFailure
 import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ToolRegistry
@@ -273,6 +281,86 @@ class SequenceTest {
 
     assertIs<RunResult.Completed>(result)
     assertEquals(1, tool.invocationCount, "reused call-id must not bypass cross-run dedupe")
+  }
+
+  // ---- operationKey coverage: a WRITE tool's own identity, in both directions -------------
+
+  @Test
+  fun operationKeyGroupsDifferentArgumentsIntoOneLogicalOperation() = runTest {
+    // The tool's operationKey ignores `attempt` entirely - two requests with different arguments
+    // (different attempt numbers) are still the same logical operation.
+    val tool = attemptTool(operationKeyFn = { it.text })
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("attempt", attemptArgs("w", attempt = 1), id = "a1"),
+          ScriptedModelAdapter.call("attempt", attemptArgs("w", attempt = 2), id = "a2"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val session =
+      Session(
+        SessionId("operation-key-groups"),
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = InMemorySessionStore(),
+        ),
+      )
+    val recorder = EventRecorder()
+
+    val result = session.send("hi", recorder)
+
+    assertIs<RunResult.Completed>(result)
+    assertEquals(
+      1,
+      tool.invocationCount,
+      "same operationKey despite different arguments must dedupe to one invocation",
+    )
+    assertTrue(
+      recorder.ofType<RunEvent.ActionDeduplicated>().any { it.actionId == ActionId("a2") },
+      "the second call must be reported as deduplicated",
+    )
+  }
+
+  @Test
+  fun operationKeyDistinguishesIdenticalArgumentsAsSeparateOperations() = runTest {
+    // The tool derives its key from a per-call attempt counter it maintains itself (independent
+    // of the decoded input) - even byte-identical arguments across two calls are two distinct
+    // operations, because the tool has opted out of the canonical-arguments default.
+    var attempt = 0
+    val tool = attemptTool(operationKeyFn = { "attempt-${attempt++}" })
+    val args = attemptArgs("w", attempt = 1)
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("attempt", args, id = "a1"),
+          ScriptedModelAdapter.call("attempt", args, id = "a2"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val session =
+      Session(
+        SessionId("operation-key-distinguishes"),
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = InMemorySessionStore(),
+        ),
+      )
+
+    val result = session.send("hi")
+
+    assertIs<RunResult.Completed>(result)
+    assertEquals(
+      2,
+      tool.invocationCount,
+      "distinct operationKeys for identical arguments must not be deduped",
+    )
   }
 
   // ---- oversized WRITE result after a successful call is still committed ------------------
@@ -682,6 +770,45 @@ class SequenceTest {
     assertIs<ReconcileFailure.NotUnresolved>(failure.value)
   }
 
+  private class HangingLoadStore : SessionStore {
+    context(_: Raise<StoreFailure>)
+    override suspend fun load(id: SessionId): Versioned<SessionState>? = awaitCancellation()
+
+    context(_: Raise<StoreFailure>)
+    override suspend fun compareAndSet(
+      id: SessionId,
+      expectedRevision: Long?,
+      state: SessionState,
+    ): Long = awaitCancellation()
+  }
+
+  @Test
+  fun reconcileOnAStoreHangingOnLoadFailsWithinWallDeadlineAndReleasesTheLock() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE)
+    val session =
+      Session(
+        SessionId("reconcile-hanging-load"),
+        SessionConfig(
+          adapter = ScriptedModelAdapter(emptyList()),
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = HangingLoadStore(),
+          budgets = Budgets(wallDeadline = 10.milliseconds),
+        ),
+      )
+
+    val result = session.reconcile(ActionId("w1"), RecoveryResolution.DidNotHappen("verified"))
+
+    val failure = assertIs<arrow.core.Either.Left<ReconcileFailure>>(result)
+    val store = assertIs<ReconcileFailure.Store>(failure.value)
+    assertIs<StoreFailure.Io>(store.failure)
+
+    // The lock was released despite the hanging load: a subsequent call on the same session is
+    // not rejected Busy (it still fails on the same hanging store, but not with Busy).
+    assertTrue(session.send("hi") !is RunResult.Busy)
+  }
+
   // ---- Task 6: remaining Layer-1 rows (testing-strategy.md, R-40/R-41) ---------------------
 
   /**
@@ -960,6 +1087,49 @@ class SequenceTest {
   }
 
   @Test
+  fun throwingEpochClockDuringCancellationCleanupDoesNotMaskCancellation() = runTest {
+    withTimeout(30.seconds) {
+      val tool = echoTool(kind = ToolKind.READ)
+      val barrierTool = BarrierTool(tool)
+      val store = InMemorySessionStore()
+      val sessionId = SessionId("throwing-epoch-clock")
+      val adapter =
+        ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1")))
+      // Succeeds on the initial loadTracked() call (deliberately outside any guard - see
+      // TurnEngine.send's own comment), then throws only from the cancellation-path cleanup
+      // transform inside persistBestEffort, which must swallow it as best-effort.
+      var epochClockCalls = 0
+      val session =
+        Session(
+          sessionId,
+          SessionConfig(
+            adapter = adapter,
+            tools = ToolRegistry.build { add(barrierTool) },
+            instructions = "be nice",
+            policy = AllowAllPolicy,
+            store = store,
+            epochClock =
+              EpochClock {
+                epochClockCalls++
+                if (epochClockCalls == 1) 0L else throw RuntimeException("clock exploded")
+              },
+          ),
+        )
+
+      val job = launch { session.send("hi") }
+      barrierTool.beforeExecute.arrived.await()
+      job.cancel()
+      barrierTool.beforeExecute.release()
+      job.join()
+
+      assertTrue(
+        job.isCancelled,
+        "cancellation must not be masked by a throwing epochClock during cleanup",
+      )
+    }
+  }
+
+  @Test
   fun twoCallersOnTheSameStoredSessionRespectOwnership() = runTest {
     withTimeout(30.seconds) {
       val delegate = InMemorySessionStore()
@@ -999,6 +1169,194 @@ class SequenceTest {
       assertEquals(FailureCodes.STORE_CONFLICT, failedA.failure.code)
       assertEquals(0, toolA.invocationCount, "A must not execute any tool before the conflict")
       assertTrue(adapterA.requests.isEmpty(), "A must never reach generation before the conflict")
+    }
+  }
+
+  // ---- Task 7: startRun folds a stale dangling run through normaliseInterrupted + archive ----
+
+  /** Fails the first `compareAndSet` call only (simulating a lost normalising CAS race). */
+  private class ConflictOnceStore(private val delegate: SessionStore) : SessionStore {
+    private var conflicted = false
+
+    context(_: Raise<StoreFailure>)
+    override suspend fun load(id: SessionId) = delegate.load(id)
+
+    context(_: Raise<StoreFailure>)
+    override suspend fun compareAndSet(
+      id: SessionId,
+      expectedRevision: Long?,
+      state: SessionState,
+    ): Long {
+      if (!conflicted) {
+        conflicted = true
+        raise(StoreFailure.Conflict(null))
+      }
+      return delegate.compareAndSet(id, expectedRevision, state)
+    }
+  }
+
+  @Test
+  fun staleRunSupersededByNewRunIsArchivedEvenWhenTheNormalisingCASLosesTheRace() = runTest {
+    val delegate = InMemorySessionStore()
+    val sessionId = SessionId("stale-run-superseded")
+    val staleRunId = RunId("stale")
+    val staleActionId = ActionId("stale-a1")
+    val staleAction =
+      ActionRecord(
+        actionId = staleActionId,
+        toolName = "echo",
+        toolVersion = 1,
+        kind = ToolKind.READ,
+        arguments = echoArgs("x"),
+        idempotencyKey = "echo@1:${echoArgs("x")}",
+        status = ActionStatus.Started,
+      )
+    val staleRun =
+      RunState(
+        runId = staleRunId,
+        phase = RunPhase.EXECUTING,
+        budgets = Budgets(),
+        usage = BudgetUsage(turns = 1, toolCalls = 1),
+        turn = 1,
+        actions = listOf(staleAction),
+      )
+    val initialState =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript =
+          listOf(
+            Message.Assistant(
+              "calling",
+              listOf(ActionRequest(staleActionId, "echo", echoArgs("x"))),
+            )
+          ),
+        activeRun = staleRun,
+      )
+    either { delegate.compareAndSet(sessionId, null, initialState) }
+
+    // loadNormalisedSessionState's own normalising CAS is the very first CAS this session ever
+    // attempts - simulating it losing a race means loadTracked() returns the original,
+    // un-normalised dangling run unchanged (per loadNormalisedSessionState's own documented
+    // fallback): startRun must still fold it, not silently discard or replace it.
+    val store = ConflictOnceStore(delegate)
+    val tool = echoTool(kind = ToolKind.READ)
+    lateinit var session: Session
+    var checkedMidRun = false
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedStep.Dynamic {
+            // The stale run must already be archived by the time the new run starts
+            // generating - well before this new run itself finishes.
+            val state = session.snapshots.value!!.state
+            assertEquals(RunOutcome.CANCELLED, state.lastRun?.outcome)
+            assertTrue(
+              state.completedActions.any { it.actionId == staleActionId },
+              "the stale action must already be archived before the new run starts generating",
+            )
+            checkedMidRun = true
+            ScriptedModelAdapter.text("done")
+          }
+        )
+      )
+    session =
+      Session(
+        sessionId,
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = store,
+        ),
+      )
+
+    val result = session.send("new message")
+
+    assertIs<RunResult.Completed>(result)
+    assertTrue(checkedMidRun, "the dynamic step must have run and inspected mid-run state")
+    val finalState = session.snapshots.value!!.state
+    val pairedRecord = finalState.completedActions.firstOrNull { it.actionId == staleActionId }
+    assertNotNull(pairedRecord, "the stale action must be archived into completedActions")
+    assertIs<ActionStatus.Rejected>(pairedRecord.status)
+    val pairedResult =
+      finalState.transcript.filterIsInstance<Message.ToolResult>().firstOrNull {
+        it.actionId == staleActionId
+      }
+    assertNotNull(pairedResult, "the stale assistant call must have a paired ToolResult")
+    val outcome = assertIs<ToolOutcome.Failure>(pairedResult.outcome)
+    assertEquals(ErrorCodes.INTERRUPTED, outcome.code)
+  }
+
+  // ---- Task 8: an orphaned tool call in the GENERATING window must still be paired -----------
+
+  @Test
+  fun cancelDuringAssistantMessageEmissionLeavesNoOrphanToolCall() = runTest {
+    withTimeout(30.seconds) {
+      val tool = echoTool(kind = ToolKind.READ)
+      val store = InMemorySessionStore()
+      val sessionId = SessionId("cancel-during-assistant-message")
+      val adapter =
+        ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1")))
+      // Cancellation arrives right as the assistant message (carrying the tool call) is emitted -
+      // still RunPhase.GENERATING, before prepareAction has created any ActionRecord for "a1" at
+      // all: the orphaned assistant tool call must still get a paired interrupted ToolResult.
+      val sink = BarrierSink()
+      val barrier = sink.beforeEvent { it is RunEvent.AssistantMessage }
+      val session =
+        Session(
+          sessionId,
+          SessionConfig(
+            adapter = adapter,
+            tools = ToolRegistry.build { add(tool) },
+            instructions = "be nice",
+            policy = AllowAllPolicy,
+            store = store,
+          ),
+        )
+
+      val job = launch { session.send("hi", sink) }
+      barrier.arrived.await()
+      job.cancel()
+      barrier.release()
+      job.join()
+
+      assertNull(session.snapshots.value!!.state.activeRun)
+      assertEquals(RunOutcome.CANCELLED, session.snapshots.value!!.state.lastRun?.outcome)
+
+      // Reopening must yield a request whose context has no unresolved protocol pairing errors:
+      // every assistant tool call has a matching ToolResult (reuses the pairing assertion from
+      // reopenAfterInterruptedToolExecutionYieldsValidModelContext).
+      var checkedRequest = false
+      val secondAdapter =
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedStep.Dynamic { request ->
+              val calledActionIds =
+                request.messages
+                  .filterIsInstance<Message.Assistant>()
+                  .flatMap { it.actions }
+                  .map { it.id }
+              val resultActionIds =
+                request.messages.filterIsInstance<Message.ToolResult>().map { it.actionId }
+              assertTrue(
+                calledActionIds.all { it in resultActionIds },
+                "every assistant tool call must have a paired ToolResult in the reopened context",
+              )
+              checkedRequest = true
+              ScriptedModelAdapter.text("done")
+            }
+          )
+        )
+      val reopened = Session(sessionId, config(secondAdapter, tool, store))
+      val result = reopened.send("again")
+
+      assertIs<RunResult.Completed>(result)
+      assertTrue(
+        checkedRequest,
+        "the scripted dynamic step must have run and inspected the request",
+      )
     }
   }
 }
