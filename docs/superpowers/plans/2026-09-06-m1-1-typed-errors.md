@@ -135,3 +135,28 @@ public sealed interface ModelEvent {
 ### Task 6: Docs and cleanup
 
 - [ ] Delete `ArrowSmoke.kt`/test. ADR 0003 `docs/decisions/0003-typed-errors-with-arrow.md`: Status Accepted, Date 2026-09-06; Context (maintainer directive, exception inventory before/after with the grep output), Decision (the four error types, house style, what stays an exception), Consequences (host surface, Swift facade note: context parameters do not export; the facade will wrap `either`), Alternatives (keep exceptions; `Result`). Update ADR 0002 wording where `ToolResult`/exceptions are mentioned; README usage snippet + `ReadmeExampleTest` (tool `execute` with `context(_: Raise<ToolFailure>)`, `open()` returning `Either`), error tables (add `store_incompatible_format`), coordinates. Rulings R-24…R-26 status → `implemented`, R-25 wording updated to Arrow non-fatal semantics. Full matrix. Commit: `docs: typed-error ADR, README for es.wiyarmir.pizca`.
+
+### Task 7: Code style — ktfmt (Google style, 2-space) and editorconfig
+
+**Files:** `gradle/libs.versions.toml`, root `build.gradle.kts`, `pizca-core/build.gradle.kts`, `pizca-testing/build.gradle.kts`, new `.editorconfig`, `.github/workflows/ci.yml`, `README.md` (Building section), every `*.kt` (reformatted), `docs/decisions/rulings.md` (R-27 → implemented).
+
+- [ ] Add the ktfmt Gradle plugin `com.ncorti.ktfmt.gradle` (latest stable from the Gradle plugin portal; record the version) to the catalog and apply it to both modules with `ktfmt { googleStyle() }` (Google style = 2-space indentation, 100 columns). Do not use `kotlinlangStyle()`.
+- [ ] `.editorconfig` at the repo root:
+```
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_size = 2
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+max_line_length = 100
+
+[*.md]
+trim_trailing_whitespace = false
+```
+- [ ] Run `./gradlew ktfmtFormat` once and commit the reformat as its own commit (`style: apply ktfmt google style`) so the config commit stays reviewable. Ensure every tracked text file ends with a newline (`git ls-files -z | xargs -0 -I{} sh -c 'tail -c1 "{}" | read -r _ || echo "{}"'` lists offenders; fix them).
+- [ ] CI: add `./gradlew ktfmtCheck` as the first Gradle step. README "Building": mention `./gradlew ktfmtFormat` / `ktfmtCheck`.
+- [ ] Verify `./gradlew ktfmtCheck` passes and the full matrix is green. Commits: `build: enforce ktfmt google style and editorconfig` then `style: apply ktfmt google style`.
