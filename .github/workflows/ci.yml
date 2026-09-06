@@ -16,6 +16,13 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0"
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
@@ -25,8 +32,8 @@ jobs:
       - name: Android host tests
         run: ./gradlew testAndroidHostTest
 
-      - name: iOS simulator tests
-        run: ./gradlew iosSimulatorArm64Test
+      - name: iOS tests
+        run: ./gradlew iosArm64MainKlibrary iosSimulatorArm64Test
 
       - name: JS (Node) tests
         run: ./gradlew jsNodeTest
