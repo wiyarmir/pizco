@@ -94,10 +94,7 @@ type.
   `Either` (`Session.open()`), or the engine's own top-level loop (`recover({ loop() }) { ... }`).
   Internal engine functions consume `Raise<StoreFailure>`/`Raise<ToolFailure>`/etc. directly
   through the ambient `Raise<RunResult>` context (via `recover`/`withError`), never by wrapping
-  each call in its own `either { }`. The one exception is `loadOrCreateSessionState` (shared by
-  `Session.open()` and `TurnEngine`), which still uses `either { }.fold` internally to branch on a
-  `StoreFailure.Conflict` from its own create-if-absent write — a TODO for a later cleanup pass
-  rather than a deliberate second pattern.
+  each call in its own `either { }`.
 - Exception wrapping at a boundary is always `catch({ block() }) { e -> raise(mapped(e)) }` from
   `arrow.core.raise.catch`, never a manual `try`/`catch` that re-raises.
 - Every error *channel* (`ToolFailure`, `DecodeFailure`, `StoreFailure`) is a `sealed interface` of

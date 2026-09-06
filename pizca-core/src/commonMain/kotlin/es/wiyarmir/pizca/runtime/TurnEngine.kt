@@ -6,7 +6,6 @@ import arrow.core.raise.RaiseCancellationException
 import arrow.core.raise.catch
 import arrow.core.raise.context.raise
 import arrow.core.raise.context.withError
-import arrow.core.raise.either
 import arrow.core.raise.recover as recoverError
 import es.wiyarmir.pizca.ActionId
 import es.wiyarmir.pizca.ActionRequest
@@ -60,17 +59,15 @@ internal suspend fun loadOrCreateSessionState(
     return it
   }
   val initial = SessionState(sessionId = sessionId, modelId = modelId)
-  return either { store.compareAndSet(sessionId, null, initial) }
-    .fold(
-      ifLeft = { failure ->
-        when (failure) {
-          is StoreFailure.Conflict ->
-            failure.current ?: store.load(sessionId) ?: Versioned(1L, initial)
-          else -> raise(failure)
-        }
-      },
-      ifRight = { revision -> Versioned(revision, initial) },
-    )
+  val revision =
+    recoverError({ store.compareAndSet(sessionId, null, initial) }) { failure ->
+      when (failure) {
+        is StoreFailure.Conflict ->
+          return failure.current ?: store.load(sessionId) ?: Versioned(1L, initial)
+        else -> raise(failure)
+      }
+    }
+  return Versioned(revision, initial)
 }
 
 /**
