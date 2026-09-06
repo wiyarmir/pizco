@@ -1139,19 +1139,18 @@ internal class TurnEngine(
    */
   private suspend fun persistBestEffort(transform: (SessionState) -> SessionState) {
     val newState = transform(tracked.value)
-    val revision: Long? =
-      catch({
+    // Best effort: a StoreFailure or a throwing store drops the update via the non-local
+    // returns below. Arrow's `catch` rethrows CancellationException, so cancellation propagates.
+    val revision: Long =
+      catch<Long>({
         recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) { _ ->
-          null
+          return
         }
       }) { _ ->
-        null
+        return
       }
-    if (revision == null) return
     tracked = Versioned(revision, newState)
     publish()
-    // best effort on failure: the failure is dropped (the early `return` above skips the
-    // update entirely); a CancellationException that led here still propagates untouched
   }
 
   /**
