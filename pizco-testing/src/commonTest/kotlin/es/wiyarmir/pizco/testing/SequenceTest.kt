@@ -720,9 +720,11 @@ class SequenceTest {
     }
   }
 
-  private suspend fun loseAcknowledgementAfterCommit(throwInstead: Boolean) {
-    val delegate = InMemorySessionStore()
-    val ackLossStore = AckLossAfterCommitStore(delegate, "w1", throwInstead)
+  private suspend fun loseAcknowledgementAfterCommit(
+    delegate: InMemorySessionStore,
+    ackLossStore: SessionStore,
+    throwInstead: Boolean,
+  ) {
     val tool = echoTool(kind = ToolKind.WRITE)
     val adapter =
       ScriptedModelAdapter(
@@ -737,7 +739,11 @@ class SequenceTest {
     // The engine believes this send failed (it never saw an acknowledged persist for the
     // Completed record) - but the delegate actually committed it durably underneath.
     val firstResult = session.send("hi")
-    assertIs<RunResult.Failed>(firstResult)
+    val failed = assertIs<RunResult.Failed>(firstResult)
+    assertEquals(
+      if (throwInstead) FailureCodes.HOST_ERROR else FailureCodes.STORE_ERROR,
+      failed.failure.code,
+    )
     assertEquals(1, tool.invocationCount)
 
     // Reopening on the delegate (the durable store, bypassing the ack-losing wrapper) must
@@ -757,12 +763,35 @@ class SequenceTest {
 
   @Test
   fun loseAcknowledgementAfterCommitThenReopenDiscoversDurableResult() = runTest {
-    loseAcknowledgementAfterCommit(throwInstead = false)
+    withTimeout(30.seconds) {
+      // Uses BarrierStore.afterPersist to make "drop the ack after the delegate committed"
+      // explicit and test-controlled: the barrier only fires - and is only released - once the
+      // underlying delegate has durably committed w1's Completed record, so the ack-dropping
+      // wrapper's own check (below the barrier's `release()`) always runs strictly after that
+      // real commit, not merely "usually, because the code happens to be sequential".
+      val delegate = InMemorySessionStore()
+      val barrierStore = BarrierStore(delegate)
+      val committed = barrierStore.afterPersist { state ->
+        (state.activeRun?.actions ?: emptyList()).any {
+          it.actionId.value == "w1" && it.status is ActionStatus.Completed
+        }
+      }
+      val ackLossStore = AckLossAfterCommitStore(barrierStore, "w1", throwInstead = false)
+
+      val job = async {
+        loseAcknowledgementAfterCommit(delegate, ackLossStore, throwInstead = false)
+      }
+      committed.arrived.await()
+      committed.release()
+      job.await()
+    }
   }
 
   @Test
   fun loseAcknowledgementAfterCommitViaThrownExceptionThenReopenDiscoversDurableResult() = runTest {
-    loseAcknowledgementAfterCommit(throwInstead = true)
+    val delegate = InMemorySessionStore()
+    val ackLossStore = AckLossAfterCommitStore(delegate, "w1", throwInstead = true)
+    loseAcknowledgementAfterCommit(delegate, ackLossStore, throwInstead = true)
   }
 
   @Test
@@ -869,20 +898,32 @@ class SequenceTest {
     assertEquals(ErrorCodes.DENIED, failure.code)
   }
 
-  @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun reopenAfterInterruptedToolExecutionYieldsValidModelContext() = runTest {
     withTimeout(30.seconds) {
-      val tool = echoTool(kind = ToolKind.READ) { _, _ -> awaitCancellation() }
+      val tool = echoTool(kind = ToolKind.READ)
+      val barrierTool = BarrierTool(tool)
       val store = InMemorySessionStore()
       val sessionId = SessionId("reopen-interrupted")
       val adapter =
         ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1")))
-      val session = Session(sessionId, config(adapter, tool, store))
+      val session =
+        Session(
+          sessionId,
+          SessionConfig(
+            adapter = adapter,
+            tools = ToolRegistry.build { add(barrierTool) },
+            instructions = "be nice",
+            policy = AllowAllPolicy,
+            store = store,
+          ),
+        )
 
       val job = launch { session.send("hi") }
-      runCurrent()
-      job.cancelAndJoin()
+      barrierTool.beforeExecute.arrived.await()
+      job.cancel()
+      barrierTool.beforeExecute.release()
+      job.join()
 
       // Reopening must yield a request whose context has no unresolved protocol pairing errors:
       // every assistant tool call has a matching ToolResult (R-41's paired "interrupted" result).
@@ -930,7 +971,11 @@ class SequenceTest {
 
       val sessionId = SessionId("shared-ownership")
       val toolA = echoTool()
-      val adapterA = ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("a done")))
+      // A tool call is scripted so "zero invocations" is a meaningful assertion (not vacuous
+      // because A never had one to begin with) - A must never even reach generation, since its
+      // opening write is the one held at the barrier.
+      val adapterA =
+        ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("a"), id = "a1")))
       val sessionA = Session(sessionId, config(adapterA, toolA, storeA))
 
       val deferredA = async { sessionA.send("from A") }
@@ -948,10 +993,12 @@ class SequenceTest {
       val resultA = deferredA.await()
 
       // A's stale-revision CAS loses the race: CAS alone must not be mistaken for execution
-      // exclusion, and A must not have executed any tool before discovering the conflict.
+      // exclusion. A must not have executed any tool, nor even reached generation (the adapter
+      // must never have been called), before discovering the conflict.
       val failedA = assertIs<RunResult.Failed>(resultA)
       assertEquals(FailureCodes.STORE_CONFLICT, failedA.failure.code)
       assertEquals(0, toolA.invocationCount, "A must not execute any tool before the conflict")
+      assertTrue(adapterA.requests.isEmpty(), "A must never reach generation before the conflict")
     }
   }
 }

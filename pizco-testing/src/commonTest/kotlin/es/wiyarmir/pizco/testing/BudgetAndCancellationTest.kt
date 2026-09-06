@@ -555,4 +555,58 @@ class BudgetAndCancellationTest {
       assertEquals(1, tool.invocationCount, "the tool call itself already returned exactly once")
     }
   }
+
+  // ---- the terminal archive persist must not be able to hold the run forever either ----------
+
+  @Test
+  fun storeHangingOnTerminalArchivePersistIsBoundedByCleanupDeadline() = runTest {
+    withTimeout(30.seconds) {
+      val delegate = InMemorySessionStore()
+      var triggered = false
+      val store =
+        object : SessionStore {
+          context(_: Raise<StoreFailure>)
+          override suspend fun load(id: SessionId) = delegate.load(id)
+
+          context(_: Raise<StoreFailure>)
+          override suspend fun compareAndSet(
+            id: SessionId,
+            expectedRevision: Long?,
+            state: SessionState,
+          ): Long {
+            // Only the first terminal archive persist (activeRun cleared, lastRun just recorded -
+            // not the initial session-creation CAS, which also has a null activeRun): since this
+            // CAS never durably commits the archive, a later reopen's own re-normalisation would
+            // match the same shape again and hang a second time if this weren't one-shot.
+            if (!triggered && state.activeRun == null && state.lastRun != null) {
+              triggered = true
+              awaitCancellation()
+            }
+            return delegate.compareAndSet(id, expectedRevision, state)
+          }
+        }
+      val tool = echoTool()
+      val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("done")))
+      val session =
+        Session(
+          SessionId("hang-on-terminal-archive"),
+          SessionConfig(
+            adapter = adapter,
+            tools = ToolRegistry.build { add(tool) },
+            instructions = "be nice",
+            policy = AllowAllPolicy,
+            store = store,
+            budgets = Budgets(cleanupDeadline = 50.milliseconds),
+          ),
+        )
+
+      // Best-effort: the computed terminal result is still returned even though durably
+      // persisting it timed out.
+      val result = session.send("hi")
+      assertIs<RunResult.Completed>(result)
+
+      // The run lock was released: a subsequent call is not rejected as Busy.
+      assertTrue(session.send("again") !is RunResult.Busy)
+    }
+  }
 }

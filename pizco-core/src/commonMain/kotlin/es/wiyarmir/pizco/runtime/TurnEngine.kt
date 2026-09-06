@@ -1406,7 +1406,10 @@ internal class TurnEngine(
   /**
    * `null` means [persistRaw]'s CAS did not return before the wall deadline elapsed - `tracked` is
    * left untouched in that case, so a caller mapping this to a result via [finish] sees the same
-   * pre-persist state [persistFinalOrFail] already knows how to fold safely.
+   * pre-persist state [persistFinalOrFail] already knows how to fold safely. When no wall time
+   * remains at all, `withTimeoutOrNull(Duration.ZERO)` never even starts the CAS - the store is not
+   * called and `null` is returned immediately, exactly like every other zero-remaining-wall
+   * boundary in this file.
    */
   context(_: Raise<StoreFailure>)
   private suspend fun persistRaw(transform: (SessionState) -> SessionState): SessionState? {
@@ -1591,11 +1594,25 @@ internal class TurnEngine(
       } else {
         RunStateTransitions.archive(normalised, runSummary(result)) to result
       }
-    val revision =
-      recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) { failure
-        ->
-        return storeFailureResult(runId, failure, tracker.usage)
+    // Bounded by cleanupDeadline, not remainingWall (which is typically already zero by the time
+    // a terminal result is being persisted): a store that never returns from this CAS must not
+    // hold the run forever either. On timeout, `tracked` is left untouched (best-effort, like
+    // persistBestEffort) and the already-computed `finalResult` is still returned to the caller.
+    // withTimeoutOrNull's block cannot carry a non-local `return` (unlike a plain inline lambda),
+    // so a raised StoreFailure is stashed here and mapped to a result afterwards instead.
+    var storeFailure: StoreFailure? = null
+    val revision: Long? =
+      withTimeoutOrNull(config.budgets.cleanupDeadline) {
+        recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) {
+          failure ->
+          storeFailure = failure
+          null
+        }
       }
+    storeFailure?.let { failure ->
+      return storeFailureResult(runId, failure, tracker.usage)
+    }
+    if (revision == null) return finalResult
     tracked = Versioned(revision, newState)
     publish()
     return finalResult

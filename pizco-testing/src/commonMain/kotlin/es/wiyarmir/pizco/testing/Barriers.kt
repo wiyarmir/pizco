@@ -27,7 +27,9 @@ import kotlinx.serialization.KSerializer
  * side of the race: a test that calls [release] before the arriving coroutine reaches [arrive]
  * leaves a permit behind, so that [arrive] returns immediately (never deadlocking on a release that
  * already happened). Not safe for more than one concurrent [arrive] caller; every barrier in this
- * file is consumed at most once per predicate match.
+ * file is consumed at most once per predicate match. Assumes a single-threaded test dispatcher
+ * (e.g. `runTest`'s): the internal permit/waiter state is plain `var`s with no synchronization,
+ * which is safe only because a coroutine test dispatcher runs one coroutine's code at a time.
  */
 public class Barrier {
   private val _arrived = CompletableDeferred<Unit>()
