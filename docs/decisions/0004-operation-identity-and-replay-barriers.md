@@ -266,27 +266,33 @@ suspend, store, or clock dependency, used by every run-exit path — not just re
   For every phase except `AWAITING_CONFIRMATION`/`RECOVERY_REQUIRED`/`COMPLETED`/`STOPPED` - and
   except a run this very call just checkpointed as `RECOVERY_REQUIRED` (the `EXECUTING`/WRITE row
   above) - `normaliseInterrupted` finishes with an orphan-pairing pass over the whole transcript:
-  any `Message.Assistant` action id with no matching `Message.ToolResult` yet, and no `Started`/
-  `Uncertain` record in `activeRun.actions` or `completedActions`, gets the same
-  `interruptedToolResult` appended. This is what covers `GENERATING` (a tool call whose assistant
-  message was persisted and then the run was interrupted before any `ActionRecord` for it was ever
-  created - e.g. cancellation landing on the `RunEvent.AssistantMessage` emission itself). The
-  `Started`/`Uncertain` exclusion matters twice over: it keeps this pass from immediately
-  fabricating a result for the WRITE the phase rule *just* checkpointed (belt-and-braces with the
-  `RECOVERY_REQUIRED` skip above), and it keeps a later, unrelated normalisation (e.g. of a plain
-  `Completed` run) from fabricating one for a *historical* unresolved WRITE still sitting in
-  `completedActions` from an earlier `recover(Abort)`. The pass is idempotent: an id already paired
-  by the phase-specific rule above (or by a caller that paired it itself before calling
-  `normaliseInterrupted` - see the cancelled-READ case next) is never paired twice.
+  any `Message.Assistant` action id with no matching `Message.ToolResult` yet gets paired. An orphan
+  with no matching record at all, or one whose record is `Started`/`Uncertain` in `activeRun.actions`
+  or `completedActions`, gets `interruptedToolResult` appended; an orphan whose record is already
+  `Completed` instead gets `Message.ToolResult(actionId, toolName, completed.outcome)` - the
+  record's own outcome, never a fabricated `interrupted` failure, since the real outcome is already
+  known (this is the `reconcile()` case: it resolves the record without ever touching the
+  transcript - see below - so the pairing happens here, on some later normalisation, instead). This
+  is what covers `GENERATING` (a tool call whose assistant message was persisted and then the run
+  was interrupted before any `ActionRecord` for it was ever created - e.g. cancellation landing on
+  the `RunEvent.AssistantMessage` emission itself). The `Started`/`Uncertain` exclusion matters
+  twice over: it keeps this pass from immediately fabricating a result for the WRITE the phase rule
+  *just* checkpointed (belt-and-braces with the `RECOVERY_REQUIRED` skip above), and it keeps a
+  later, unrelated normalisation (e.g. of a plain `Completed` run) from fabricating one for a
+  *historical* unresolved WRITE still sitting in `completedActions` from an earlier
+  `recover(Abort)`. The pass is idempotent: an id already paired by the phase-specific rule above
+  (or by a caller that paired it itself before calling `normaliseInterrupted` - see the
+  cancelled-READ case next) is never paired twice.
 
   Together, the phase rule and the orphan pass guarantee that after `normaliseInterrupted` runs,
   every `Message.Assistant` action in the transcript has a matching `Message.ToolResult` - **except**
-  an action whose record is `Started` or `Uncertain`: its barrier is the record itself, and the
-  paired result is written only by a later `recover()`/`reconcile()` (`reconcile()` in particular
-  never touches the transcript at all - see below - so such an action can stay permanently unpaired
-  until reconciled). So a reopened session's next `ModelRequest.messages` is always a valid model
-  context for every *resolved* action; an unresolved WRITE's assistant call remains legitimately
-  unpaired, exactly like a still-`AwaitingConfirmation`/`RecoveryRequired` action's would be.
+  an action whose record is `Started` or `Uncertain`: its barrier is the record itself, and it is
+  paired later with the record's own outcome once it is resolved (`reconcile()` in particular never
+  touches the transcript at all - see below - so such an action can stay permanently unpaired until
+  reconciled, and only then gets paired by a later `normaliseInterrupted` call). So a reopened
+  session's next `ModelRequest.messages` is always a valid model context for every *resolved*
+  action; an unresolved WRITE's assistant call remains legitimately unpaired, exactly like a
+  still-`AwaitingConfirmation`/`RecoveryRequired` action's would be.
 
   An in-flight *cancelled* READ tool call (R-41) is a special case handled by `executeAction`
   itself, not by the rule table above: the record's status is already rewritten to

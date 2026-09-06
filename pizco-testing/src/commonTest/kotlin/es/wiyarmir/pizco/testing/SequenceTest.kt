@@ -226,6 +226,27 @@ class SequenceTest {
     val finalResult = finalSession.send("again")
     assertIs<RunResult.RecoveryRequired>(finalResult)
     assertEquals(2, tool.invocationCount, "reconciling DidNotHappen must allow the write to retry")
+
+    // Close out w3's own (unrelated) pause so a later run can complete normally and give
+    // normaliseInterrupted a chance to sweep the whole transcript.
+    assertIs<RunResult.Failed>(finalSession.recover(ActionId("w3"), RecoveryResolution.Abort))
+
+    val fourthAdapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("all done")))
+    val fourthSession = Session(sessionId, config(fourthAdapter, tool, store))
+    assertIs<RunResult.Completed>(fourthSession.send("wrap up"))
+
+    // w1's barrier is now resolved (reconcile(DidNotHappen) above): once a run actually completes
+    // and normaliseInterrupted sweeps the transcript, w1's long-orphaned assistant call must be
+    // paired with the record's own reconciled outcome - never a fabricated "interrupted" failure.
+    val w1Results =
+      fourthSession.snapshots.value!!
+        .state
+        .transcript
+        .filterIsInstance<Message.ToolResult>()
+        .filter { it.actionId.value == "w1" }
+    assertEquals(1, w1Results.size, "w1 must gain exactly one ToolResult")
+    val w1Outcome = assertIs<ToolOutcome.Failure>(w1Results.single().outcome)
+    assertEquals(ErrorCodes.TOOL_ERROR, w1Outcome.code)
   }
 
   // ---- F6: an unresolved write resolved as DidNotHappen (not committed) can be retried -----

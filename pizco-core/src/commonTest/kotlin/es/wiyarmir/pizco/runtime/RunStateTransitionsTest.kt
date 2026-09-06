@@ -195,6 +195,37 @@ class RunStateTransitionsTest {
   }
 
   @Test
+  fun reconciledWriteInCompletedActionsIsPairedWithItsOwnOutcomeNotAFabricatedInterruption() {
+    // reconcile() resolves the record to Completed but deliberately never touches the transcript
+    // (per ADR 0004) - a later, unrelated normalisation must pair the still-orphaned assistant call
+    // with the record's own outcome, not a fabricated "interrupted" failure.
+    val out = buildJsonObject { put("ok", kotlinx.serialization.json.JsonPrimitive(true)) }
+    val reconciled =
+      action(
+        "w1",
+        ToolKind.WRITE,
+        ActionStatus.Completed(ToolOutcome.Success(out)),
+        committed = true,
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("w1")),
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(reconciled),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val toolResults = result.transcript.filterIsInstance<Message.ToolResult>()
+    assertEquals(1, toolResults.size)
+    val toolResult = toolResults.single()
+    assertEquals(ActionId("w1"), toolResult.actionId)
+    assertEquals(ToolOutcome.Success(out), toolResult.outcome)
+  }
+
+  @Test
   fun trueOrphanInGeneratingGetsExactlyOnePairedResultEvenAcrossRepeatedNormalisation() {
     val original =
       SessionState(
