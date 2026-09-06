@@ -717,7 +717,7 @@ internal class TurnEngine(
     var sawSecondComplete = false
     var failure: ModelFailure? = null
     var sinkFailure: Throwable? = null
-    var stopped: Step.Stop? = null
+    var modelError: Throwable? = null
     // The whole adapter collection is one suspending host boundary: a cooperatively-suspending
     // adapter (one that never emits a terminal event) must not hold the run past the wall
     // deadline. `null` here means the deadline elapsed, not an external cancellation -
@@ -754,23 +754,27 @@ internal class TurnEngine(
               }
             }
         }) { e ->
-          stopped =
-            finish(
-              RunResult.Failed(
-                runId,
-                RunFailure(FailureCodes.MODEL_ERROR, e.message ?: "model error", e),
-                tracker.usage,
-              )
-            )
+          modelError = e
         }
       }
+    // finish() is only ever called here, after the timeout block has returned - never from
+    // inside it - so a deadline racing an in-progress finish()/persist cannot double-finish the
+    // run (call finish twice, or race a second RunFinished emission against the first).
     if (completedInTime == null) {
       return Outcome.Stopped(
         finish(RunResult.Exhausted(runId, BudgetLimit.WALL_DEADLINE, tracker.usage))
       )
     }
-    stopped?.let {
-      return Outcome.Stopped(it)
+    modelError?.let { e ->
+      return Outcome.Stopped(
+        finish(
+          RunResult.Failed(
+            runId,
+            RunFailure(FailureCodes.MODEL_ERROR, e.message ?: "model error", e),
+            tracker.usage,
+          )
+        )
+      )
     }
     sinkFailure?.let {
       return Outcome.Stopped(Step.Stop(hostFailure(it)))
@@ -1134,7 +1138,11 @@ internal class TurnEngine(
         cancellationHandledInExecution = true
         if (registered.kind == ToolKind.READ) {
           // Route through the same normaliseInterrupted+archive pair every other exit path
-          // uses, so this run also gets a lastRun summary and identical archival semantics.
+          // uses, so this run also gets a lastRun summary and identical archival semantics. The
+          // record itself stays Cancelled (R-41 keeps that distinction from a rejected action),
+          // but the transcript still gets the same paired "interrupted" ToolResult every other
+          // interrupted exit path appends, via RunStateTransitions.interruptedToolResult, so
+          // reopening never leaves an assistant tool call without a matching result.
           persistBestEffort { s ->
             val run = s.activeRun ?: return@persistBestEffort s
             val cancelledRun =
@@ -1147,7 +1155,16 @@ internal class TurnEngine(
               )
             val normalised =
               RunStateTransitions.normaliseInterrupted(
-                s.copy(activeRun = cancelledRun),
+                s.copy(
+                  activeRun = cancelledRun,
+                  transcript =
+                    s.transcript +
+                      RunStateTransitions.interruptedToolResult(
+                        action.id,
+                        action.toolName,
+                        "run cancelled",
+                      ),
+                ),
                 "run cancelled",
               )
             RunStateTransitions.archive(
@@ -1360,14 +1377,24 @@ internal class TurnEngine(
    * nothing to fold, and no [RunEvent.RunFinished] to emit for a session that never started a run).
    */
   private suspend fun loadTracked(): RunResult.Failed? {
+    // No BudgetTracker exists yet at this entry point (it is built from whatever this load
+    // returns), so the full configured deadline - not a tracked remainder - bounds a store that
+    // never returns here.
     val loaded =
       recoverError({
-        loadNormalisedSessionState(
-          config.store,
-          sessionId,
-          config.adapter.identity.id,
-          config.epochClock,
-        )
+        withTimeoutOrNull(config.budgets.wallDeadline) {
+          loadNormalisedSessionState(
+            config.store,
+            sessionId,
+            config.adapter.identity.id,
+            config.epochClock,
+          )
+        }
+          ?: return RunResult.Failed(
+            RunId("none"),
+            RunFailure(FailureCodes.STORE_ERROR, "store did not respond before the wall deadline"),
+            BudgetUsage(),
+          )
       }) { failure: StoreFailure ->
         return storeFailureResult(RunId("none"), failure, BudgetUsage())
       }
@@ -1376,10 +1403,20 @@ internal class TurnEngine(
     return null
   }
 
+  /**
+   * `null` means [persistRaw]'s CAS did not return before the wall deadline elapsed - `tracked` is
+   * left untouched in that case, so a caller mapping this to a result via [finish] sees the same
+   * pre-persist state [persistFinalOrFail] already knows how to fold safely.
+   */
   context(_: Raise<StoreFailure>)
-  private suspend fun persistRaw(transform: (SessionState) -> SessionState): SessionState {
+  private suspend fun persistRaw(transform: (SessionState) -> SessionState): SessionState? {
     val newState = transform(tracked.value)
-    val revision = config.store.compareAndSet(sessionId, tracked.revision, newState)
+    // Bounded like every other suspending host boundary (generation, policy, sink, tool): a store
+    // that never returns from this CAS must not hold the run (and the session lock) forever.
+    val revision =
+      withTimeoutOrNull(tracker.remainingWall()) {
+        config.store.compareAndSet(sessionId, tracked.revision, newState)
+      } ?: return null
     tracked = Versioned(revision, newState)
     publish()
     return newState
@@ -1389,11 +1426,18 @@ internal class TurnEngine(
    * Persists a transform of the whole session state via CAS against the tracked revision. A store
    * failure here goes through [finish] (not a bare [Step.Stop]) so `RunFinished` is emitted and the
    * STORE_* skip-persist branch in [finish] applies, exactly as before this run was rewritten onto
-   * [Step].
+   * [Step]. A `null` from [persistRaw] (the CAS itself never returned before the wall deadline)
+   * also goes through [finish] as a plain [RunResult.Exhausted] - `persistFinalOrFail` inspects the
+   * still-untouched `tracked` state and already knows to prefer [RunResult.RecoveryRequired]
+   * instead when an unresolved WRITE is found there, exactly as it does for every other exhaustion.
    */
   private suspend fun persist(transform: (SessionState) -> SessionState): Step {
-    recoverError({ persistRaw(transform) }) { failure ->
-      return finish(storeFailureResult(runId, failure, tracker.usage))
+    val persisted =
+      recoverError({ persistRaw(transform) }) { failure ->
+        return finish(storeFailureResult(runId, failure, tracker.usage))
+      }
+    if (persisted == null) {
+      return finish(RunResult.Exhausted(runId, BudgetLimit.WALL_DEADLINE, tracker.usage))
     }
     return Step.Continue
   }
@@ -1510,7 +1554,14 @@ internal class TurnEngine(
         is RunResult.RecoveryRequired,
         is RunResult.Busy -> result
       }
-    events?.emit(RunEvent.RunFinished(runId, finalResult))
+    // Bounded like persistBestEffort's cleanup persist: a sink that suspends forever on
+    // RunFinished must not hold the session lock forever (this is the terminal emit - nothing
+    // downstream can time it out for us).
+    withContext(NonCancellable) {
+      withTimeoutOrNull(config.budgets.cleanupDeadline) {
+        events?.emit(RunEvent.RunFinished(runId, finalResult))
+      }
+    }
     return Step.Stop(finalResult)
   }
 
@@ -1597,8 +1648,13 @@ internal class TurnEngine(
         }
       }
     }
-    // Guard: a throwing sink must not recurse or propagate out of failure handling.
-    catch({ events?.emit(RunEvent.RunFinished(runId, result)) }) { _ -> }
+    // Guard: a throwing or forever-suspending sink must not recurse, propagate out of failure
+    // handling, or hold the session lock forever.
+    withContext(NonCancellable) {
+      withTimeoutOrNull(config.budgets.cleanupDeadline) {
+        catch({ events?.emit(RunEvent.RunFinished(runId, result)) }) { _ -> }
+      }
+    }
     return result
   }
 

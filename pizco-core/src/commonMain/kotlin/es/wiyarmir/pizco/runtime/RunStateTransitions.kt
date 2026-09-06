@@ -38,6 +38,23 @@ internal sealed interface DedupeDecision {
 internal object RunStateTransitions {
 
   /**
+   * The single shape of an "interrupted" tool result: every path that resolves an in-flight action
+   * without a genuine tool outcome (rejected-as-interrupted or cancelled) appends this to the
+   * transcript, so the model context always has a paired result for every assistant tool call
+   * (R-41).
+   */
+  fun interruptedToolResult(
+    actionId: ActionId,
+    toolName: String,
+    reason: String,
+  ): Message.ToolResult =
+    Message.ToolResult(
+      actionId,
+      toolName,
+      ToolOutcome.Failure("interrupted", reason, RetryHint.LATER),
+    )
+
+  /**
    * Normalises an interrupted active run: an in-flight action is resolved to a terminal or
    * checkpointed status so it is never silently lost or replayed. Superset of the reopen table that
    * also runs on cancellation, host failure and (later) deadline exits.
@@ -161,11 +178,7 @@ private fun rejectInterrupted(
     activeRun = run.copy(actions = replaceAction(run.actions, rejectedInterrupted(record, reason))),
     transcript =
       state.transcript +
-        Message.ToolResult(
-          record.actionId,
-          record.toolName,
-          ToolOutcome.Failure("interrupted", reason, RetryHint.LATER),
-        ),
+        RunStateTransitions.interruptedToolResult(record.actionId, record.toolName, reason),
   )
 
 private fun rejectedInterrupted(record: ActionRecord, reason: String): ActionRecord =

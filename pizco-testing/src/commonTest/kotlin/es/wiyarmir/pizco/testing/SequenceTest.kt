@@ -18,11 +18,13 @@ import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.ReconcileFailure
 import es.wiyarmir.pizco.runtime.RecoveryResolution
+import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.InMemorySessionStore
+import es.wiyarmir.pizco.session.RunOutcome
 import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
@@ -33,19 +35,21 @@ import es.wiyarmir.pizco.tool.ToolRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.TestTimeSource
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 
 /**
  * Regression tests for PR #1 findings F1, F2, F6, F7: operation identity independent of model call
@@ -66,98 +70,78 @@ class SequenceTest {
       store = store,
     )
 
-  /**
-   * Wraps a store; on the first write that would move [targetActionId]'s record to a
-   * [ActionStatus.Completed] status, throws [CancellationException] instead of ever calling the
-   * delegate - simulating a cancellation/crash landing after the tool call returned but before its
-   * result was durably persisted.
-   */
-  private class CancelBeforeCommitStore(
-    private val delegate: SessionStore,
-    private val targetActionId: String,
-  ) : SessionStore {
-    private var thrown = false
-
-    context(_: Raise<StoreFailure>)
-    override suspend fun load(id: SessionId) = delegate.load(id)
-
-    context(_: Raise<StoreFailure>)
-    override suspend fun compareAndSet(
-      id: SessionId,
-      expectedRevision: Long?,
-      state: SessionState,
-    ): Long {
-      val record =
-        (state.activeRun?.actions ?: emptyList()).firstOrNull {
-          it.actionId.value == targetActionId
-        }
-      if (!thrown && record?.status is ActionStatus.Completed) {
-        thrown = true
-        throw CancellationException("simulated crash before commit")
-      }
-      return delegate.compareAndSet(id, expectedRevision, state)
-    }
-  }
-
   // ---- F1: cancellation before the Completed result is persisted --------------------------
 
   @Test
   fun cancellationBeforeResultCommitPreservesWriteRecovery() = runTest {
-    val delegate = InMemorySessionStore()
-    val faultStore = CancelBeforeCommitStore(delegate, "w1")
-    val tool = echoTool(kind = ToolKind.WRITE)
-    val adapter =
-      ScriptedModelAdapter(
-        listOf(
-          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
-          ScriptedModelAdapter.text("done"),
+    withTimeout(30.seconds) {
+      val delegate = InMemorySessionStore()
+      val faultStore = BarrierStore(delegate)
+      // Arrives (and suspends) on the CAS whose new state would move w1's record to Completed -
+      // simulating a cancellation/crash landing after the tool call returned but before its
+      // result was durably persisted (the delegate is never called with that state).
+      val commitBarrier = faultStore.beforePersist { state ->
+        (state.activeRun?.actions ?: emptyList()).any {
+          it.actionId.value == "w1" && it.status is ActionStatus.Completed
+        }
+      }
+      val tool = echoTool(kind = ToolKind.WRITE)
+      val adapter =
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+            ScriptedModelAdapter.text("done"),
+          )
         )
-      )
-    val sessionId = SessionId("f1")
-    val session = Session(sessionId, config(adapter, tool, faultStore))
+      val sessionId = SessionId("f1")
+      val session = Session(sessionId, config(adapter, tool, faultStore))
 
-    // Run inside a child job: the injected CancellationException cancels this job (and only this
-    // job), so it need not be caught explicitly here.
-    val job = launch { session.send("hi") }
-    job.join()
+      // Run inside a child job: cancelling it at the barrier cancels this job (and only this
+      // job), so it need not be caught explicitly here.
+      val job = launch { session.send("hi") }
+      commitBarrier.arrived.await()
+      job.cancel()
+      commitBarrier.release()
+      job.join()
 
-    // Reopen on the delegate (the durable store): the run is still paused for recovery, so a
-    // plain send() must fail closed rather than silently resuming.
-    val reopened = Session(sessionId, config(ScriptedModelAdapter(emptyList()), tool, delegate))
-    val sendResult = reopened.send("again")
-    val failed = assertIs<RunResult.Failed>(sendResult)
-    assertEquals("invalid_resume", failed.failure.code)
+      // Reopen on the delegate (the durable store): the run is still paused for recovery, so a
+      // plain send() must fail closed rather than silently resuming.
+      val reopened = Session(sessionId, config(ScriptedModelAdapter(emptyList()), tool, delegate))
+      val sendResult = reopened.send("again")
+      val failed = assertIs<RunResult.Failed>(sendResult)
+      assertEquals("invalid_resume", failed.failure.code)
 
-    assertEquals(RunPhase.RECOVERY_REQUIRED, reopened.snapshots.value!!.state.activeRun?.phase)
-    assertEquals(1, tool.invocationCount, "the tool must not run again after the crash")
+      assertEquals(RunPhase.RECOVERY_REQUIRED, reopened.snapshots.value!!.state.activeRun?.phase)
+      assertEquals(1, tool.invocationCount, "the tool must not run again after the crash")
 
-    // Abort the recovery: the unresolved-write barrier lands in completedActions.
-    assertIs<RunResult.Failed>(reopened.recover(ActionId("w1"), RecoveryResolution.Abort))
-    assertEquals(null, reopened.snapshots.value!!.state.activeRun)
+      // Abort the recovery: the unresolved-write barrier lands in completedActions.
+      assertIs<RunResult.Failed>(reopened.recover(ActionId("w1"), RecoveryResolution.Abort))
+      assertEquals(null, reopened.snapshots.value!!.state.activeRun)
 
-    // A later run whose adapter makes the identical WRITE request (fresh action id) must be
-    // refused - not silently replayed - by the dedupe barrier: the request is actually made
-    // (the adapter's script is fully consumed), but the tool itself must not run again.
-    val secondAdapter =
-      ScriptedModelAdapter(
-        listOf(
-          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
-          ScriptedModelAdapter.text("done"),
+      // A later run whose adapter makes the identical WRITE request (fresh action id) must be
+      // refused - not silently replayed - by the dedupe barrier: the request is actually made
+      // (the adapter's script is fully consumed), but the tool itself must not run again.
+      val secondAdapter =
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
+            ScriptedModelAdapter.text("done"),
+          )
         )
-      )
-    val blockedSession = Session(sessionId, config(secondAdapter, tool, delegate))
-    val blockedResult = blockedSession.send("again")
-    assertIs<RunResult.Completed>(blockedResult)
-    assertEquals(1, tool.invocationCount, "the write must not replay while unresolved")
-    val rejected =
-      blockedSession.snapshots.value!!
-        .state
-        .transcript
-        .filterIsInstance<Message.ToolResult>()
-        .single { it.actionId.value == "w2" }
-        .outcome
-    val blockedFailure = assertIs<ToolOutcome.Failure>(rejected)
-    assertEquals(ErrorCodes.UNRESOLVED_WRITE, blockedFailure.code)
+      val blockedSession = Session(sessionId, config(secondAdapter, tool, delegate))
+      val blockedResult = blockedSession.send("again")
+      assertIs<RunResult.Completed>(blockedResult)
+      assertEquals(1, tool.invocationCount, "the write must not replay while unresolved")
+      val rejected =
+        blockedSession.snapshots.value!!
+          .state
+          .transcript
+          .filterIsInstance<Message.ToolResult>()
+          .single { it.actionId.value == "w2" }
+          .outcome
+      val blockedFailure = assertIs<ToolOutcome.Failure>(rejected)
+      assertEquals(ErrorCodes.UNRESOLVED_WRITE, blockedFailure.code)
+    }
   }
 
   // ---- F2: recover(Abort) keeps the barrier; reconcile lifts it ----------------------------
@@ -403,8 +387,14 @@ class SequenceTest {
 
   // ---- Task 4 (F4/F5, R-32/R-35): wall deadline enforced during suspension; boundary rechecks --
 
+  @OptIn(ExperimentalTime::class)
   @Test
   fun deadlineInterruptsCooperativelySuspendingAdapter() = runTest {
+    // A fresh, never-advanced TestTimeSource (rather than the default real wall clock) makes the
+    // budgeted 10ms deterministic: real elapsed time between session construction and reaching
+    // this call - JIT warmup, CI scheduling jitter - can otherwise consume part of that budget
+    // before the runtime's own withTimeoutOrNull(remainingWall()) is even entered.
+    val timeSource = TestTimeSource()
     val adapter = ScriptedModelAdapter(listOf(ScriptedStep.Hang))
     val session =
       Session(
@@ -416,6 +406,7 @@ class SequenceTest {
           policy = AllowAllPolicy,
           store = InMemorySessionStore(),
           budgets = Budgets(wallDeadline = 10.milliseconds),
+          timeSource = timeSource,
         ),
       )
 
@@ -427,6 +418,11 @@ class SequenceTest {
     val exhausted = assertIs<RunResult.Exhausted>(result)
     assertEquals(BudgetLimit.WALL_DEADLINE, exhausted.limit)
     assertNull(session.snapshots.value!!.state.activeRun)
+    assertEquals(1, adapter.requests.size, "the deadline must not let the adapter be re-entered")
+    assertNotNull(
+      adapter.requests.single().limits.deadline,
+      "the request must carry the wall deadline as its own generation limit",
+    )
 
     // The run lock was released: a subsequent call is not rejected as Busy.
     assertTrue(session.send("again") !is RunResult.Busy)
@@ -488,7 +484,75 @@ class SequenceTest {
   }
 
   @Test
+  fun resumeUsesThePersistedRunBudgetsNotTheConfig() = runTest {
+    var decideCalls = 0
+    val tool = echoTool()
+    val policy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision {
+          decideCalls++
+          // Only the first action needs a pause to resume from; the second must reach the
+          // dispatch-boundary budget recheck instead of pausing again.
+          return if (decideCalls == 1) PolicyDecision.RequireConfirmation("confirm?")
+          else PolicyDecision.Allow
+        }
+      }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"),
+          ScriptedModelAdapter.call("echo", echoArgs("y"), id = "a2"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("resume-persisted-budgets")
+    val session =
+      Session(
+        sessionId,
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = policy,
+          store = store,
+          budgets = Budgets(maxToolCalls = 1),
+        ),
+      )
+
+    val pending = assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
+
+    // A fresh Session over the same store, constructed with a much larger config budget: resume
+    // must use the persisted run's budgets (maxToolCalls = 1), not this session's config.
+    val resumedSession =
+      Session(
+        sessionId,
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = policy,
+          store = store,
+          budgets = Budgets(maxToolCalls = 100),
+        ),
+      )
+
+    val result = resumedSession.resume(ConfirmationDecision.Approve(pending.pending.actionId))
+
+    val exhausted = assertIs<RunResult.Exhausted>(result)
+    assertEquals(BudgetLimit.TOOL_CALLS, exhausted.limit)
+    assertEquals(1, tool.invocationCount, "the approved action must have executed once")
+  }
+
+  @OptIn(ExperimentalTime::class)
+  @Test
   fun deadlineDuringWriteToolLeavesRecoveryRequired() = runTest {
+    // See deadlineInterruptsCooperativelySuspendingAdapter: a fresh TestTimeSource removes the
+    // real-wall-clock dependency from the budgeted 10ms.
+    val timeSource = TestTimeSource()
     val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> awaitCancellation() }
     val adapter =
       ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
@@ -502,6 +566,7 @@ class SequenceTest {
           policy = AllowAllPolicy,
           store = InMemorySessionStore(),
           budgets = Budgets(wallDeadline = 10.milliseconds),
+          timeSource = timeSource,
         ),
       )
 
@@ -615,5 +680,278 @@ class SequenceTest {
 
     val failure = assertIs<arrow.core.Either.Left<ReconcileFailure>>(result)
     assertIs<ReconcileFailure.NotUnresolved>(failure.value)
+  }
+
+  // ---- Task 6: remaining Layer-1 rows (testing-strategy.md, R-40/R-41) ---------------------
+
+  /**
+   * Delegates every CAS for real (the write durably commits), then - on the first CAS whose new
+   * state carries [targetActionId]'s record as [ActionStatus.Completed] - simulates the
+   * acknowledgement of that already-committed write never reaching the caller: either a typed
+   * [StoreFailure.Io] (raised) or [throwInstead] a plain thrown exception.
+   */
+  private class AckLossAfterCommitStore(
+    private val delegate: SessionStore,
+    private val targetActionId: String,
+    private val throwInstead: Boolean,
+  ) : SessionStore {
+    private var triggered = false
+
+    context(_: Raise<StoreFailure>)
+    override suspend fun load(id: SessionId) = delegate.load(id)
+
+    context(_: Raise<StoreFailure>)
+    override suspend fun compareAndSet(
+      id: SessionId,
+      expectedRevision: Long?,
+      state: SessionState,
+    ): Long {
+      val revision = delegate.compareAndSet(id, expectedRevision, state)
+      val record =
+        (state.activeRun?.actions ?: emptyList()).firstOrNull {
+          it.actionId.value == targetActionId
+        }
+      if (!triggered && record?.status is ActionStatus.Completed) {
+        triggered = true
+        if (throwInstead) throw RuntimeException("simulated lost acknowledgement")
+        raise(StoreFailure.Io("simulated lost acknowledgement"))
+      }
+      return revision
+    }
+  }
+
+  private suspend fun loseAcknowledgementAfterCommit(throwInstead: Boolean) {
+    val delegate = InMemorySessionStore()
+    val ackLossStore = AckLossAfterCommitStore(delegate, "w1", throwInstead)
+    val tool = echoTool(kind = ToolKind.WRITE)
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val sessionId = SessionId("lost-ack-${if (throwInstead) "thrown" else "typed"}")
+    val session = Session(sessionId, config(adapter, tool, ackLossStore))
+
+    // The engine believes this send failed (it never saw an acknowledged persist for the
+    // Completed record) - but the delegate actually committed it durably underneath.
+    val firstResult = session.send("hi")
+    assertIs<RunResult.Failed>(firstResult)
+    assertEquals(1, tool.invocationCount)
+
+    // Reopening on the delegate (the durable store, bypassing the ack-losing wrapper) must
+    // discover the already-committed result rather than repeating the write.
+    val secondAdapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
+          ScriptedModelAdapter.text("done again"),
+        )
+      )
+    val reopened = Session(sessionId, config(secondAdapter, tool, delegate))
+    val secondResult = reopened.send("again")
+    assertIs<RunResult.Completed>(secondResult)
+    assertEquals(1, tool.invocationCount, "the durably committed write must not run a second time")
+  }
+
+  @Test
+  fun loseAcknowledgementAfterCommitThenReopenDiscoversDurableResult() = runTest {
+    loseAcknowledgementAfterCommit(throwInstead = false)
+  }
+
+  @Test
+  fun loseAcknowledgementAfterCommitViaThrownExceptionThenReopenDiscoversDurableResult() = runTest {
+    loseAcknowledgementAfterCommit(throwInstead = true)
+  }
+
+  @Test
+  fun cancelWhileCompletedResultIsObservedPreservesRecordedCompletion() = runTest {
+    withTimeout(30.seconds) {
+      val tool = echoTool(kind = ToolKind.WRITE)
+      val adapter =
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+            ScriptedModelAdapter.text("done"),
+          )
+        )
+      val sessionId = SessionId("cancel-observing-completion")
+      val store = InMemorySessionStore()
+      // Arrives (and suspends) right as the terminal RunFinished(Completed) event is being
+      // delivered - reproducing a cancellation landing while that completed result is observed.
+      val sink = BarrierSink()
+      val barrier = sink.beforeEvent {
+        it is RunEvent.RunFinished && it.result is RunResult.Completed
+      }
+      val session = Session(sessionId, config(adapter, tool, store))
+
+      val job = launch { session.send("hi", sink) }
+      barrier.arrived.await()
+      job.cancel()
+      barrier.release()
+      job.join()
+
+      assertTrue(job.isCancelled)
+      val persisted = session.snapshots.value!!.state
+      assertNull(persisted.activeRun)
+      assertEquals(RunOutcome.COMPLETED, persisted.lastRun?.outcome)
+      assertEquals(1, tool.invocationCount)
+
+      // A later run must reuse the already-committed write rather than repeating it.
+      val secondAdapter =
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
+            ScriptedModelAdapter.text("done again"),
+          )
+        )
+      val secondSession = Session(sessionId, config(secondAdapter, tool, store))
+      val secondResult = secondSession.send("again")
+      assertIs<RunResult.Completed>(secondResult)
+      assertEquals(1, tool.invocationCount, "the committed write must be reused, not repeated")
+    }
+  }
+
+  @Test
+  fun policyOrDomainRevisionChangeDuringConfirmationIsRecheckedBeforeMutation() = runTest {
+    // Models the application's domain-revision token: `decide` re-reads it on resume (the engine
+    // already re-runs `decide` for a confirmed action - this policy makes that recheck meaningful
+    // by comparing against the revision captured when confirmation was first requested).
+    var applicationStateVersion = 1
+    var confirmedAtVersion: Int? = null
+    val policy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision =
+          when {
+            confirmedAtVersion == null -> {
+              confirmedAtVersion = applicationStateVersion
+              PolicyDecision.RequireConfirmation("confirm?")
+            }
+            applicationStateVersion == confirmedAtVersion -> PolicyDecision.Allow
+            else -> PolicyDecision.Deny("domain revision changed since confirmation was requested")
+          }
+      }
+    val tool = echoTool()
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val session =
+      Session(SessionId("policy-revision-recheck"), config(adapter, tool).copy(policy = policy))
+
+    val pending = assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
+    // Simulates the domain state changing while the confirmation was pending.
+    applicationStateVersion++
+
+    val result = session.resume(ConfirmationDecision.Approve(pending.pending.actionId))
+
+    assertIs<RunResult.Completed>(result)
+    assertEquals(
+      0,
+      tool.invocationCount,
+      "the tool must never dispatch once the domain revision changed",
+    )
+    val rejected =
+      session.snapshots.value!!
+        .state
+        .transcript
+        .filterIsInstance<Message.ToolResult>()
+        .single { it.actionId.value == "a1" }
+        .outcome
+    val failure = assertIs<ToolOutcome.Failure>(rejected)
+    assertEquals(ErrorCodes.DENIED, failure.code)
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun reopenAfterInterruptedToolExecutionYieldsValidModelContext() = runTest {
+    withTimeout(30.seconds) {
+      val tool = echoTool(kind = ToolKind.READ) { _, _ -> awaitCancellation() }
+      val store = InMemorySessionStore()
+      val sessionId = SessionId("reopen-interrupted")
+      val adapter =
+        ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1")))
+      val session = Session(sessionId, config(adapter, tool, store))
+
+      val job = launch { session.send("hi") }
+      runCurrent()
+      job.cancelAndJoin()
+
+      // Reopening must yield a request whose context has no unresolved protocol pairing errors:
+      // every assistant tool call has a matching ToolResult (R-41's paired "interrupted" result).
+      var checkedRequest = false
+      val secondAdapter =
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedStep.Dynamic { request ->
+              val calledActionIds =
+                request.messages
+                  .filterIsInstance<Message.Assistant>()
+                  .flatMap { it.actions }
+                  .map { it.id }
+              val resultActionIds =
+                request.messages.filterIsInstance<Message.ToolResult>().map { it.actionId }
+              assertTrue(
+                calledActionIds.all { it in resultActionIds },
+                "every assistant tool call must have a paired ToolResult in the reopened context",
+              )
+              checkedRequest = true
+              ScriptedModelAdapter.text("done")
+            }
+          )
+        )
+      val reopened = Session(sessionId, config(secondAdapter, tool, store))
+      val result = reopened.send("again")
+
+      assertIs<RunResult.Completed>(result)
+      assertTrue(
+        checkedRequest,
+        "the scripted dynamic step must have run and inspected the request",
+      )
+    }
+  }
+
+  @Test
+  fun twoCallersOnTheSameStoredSessionRespectOwnership() = runTest {
+    withTimeout(30.seconds) {
+      val delegate = InMemorySessionStore()
+      val storeA = BarrierStore(delegate)
+      // The very first write that establishes an active run for this session - A's own opening
+      // write - is the one gated; B's later writes to the same session (via the plain delegate)
+      // never touch this barrier at all, so they proceed unobstructed.
+      val firstRunEstablished = storeA.beforePersist { it.activeRun != null }
+
+      val sessionId = SessionId("shared-ownership")
+      val toolA = echoTool()
+      val adapterA = ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("a done")))
+      val sessionA = Session(sessionId, config(adapterA, toolA, storeA))
+
+      val deferredA = async { sessionA.send("from A") }
+      firstRunEstablished.arrived.await()
+
+      // Session B completes an entire run against the same stored session while A is paused mid
+      // its own first (stale-revision) write.
+      val toolB = echoTool()
+      val adapterB = ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("b done")))
+      val sessionB = Session(sessionId, config(adapterB, toolB, delegate))
+      val resultB = sessionB.send("from B")
+      assertIs<RunResult.Completed>(resultB)
+
+      firstRunEstablished.release()
+      val resultA = deferredA.await()
+
+      // A's stale-revision CAS loses the race: CAS alone must not be mistaken for execution
+      // exclusion, and A must not have executed any tool before discovering the conflict.
+      val failedA = assertIs<RunResult.Failed>(resultA)
+      assertEquals(FailureCodes.STORE_CONFLICT, failedA.failure.code)
+      assertEquals(0, toolA.invocationCount, "A must not execute any tool before the conflict")
+    }
   }
 }

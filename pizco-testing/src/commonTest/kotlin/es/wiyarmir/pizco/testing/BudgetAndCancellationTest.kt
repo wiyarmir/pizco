@@ -1,10 +1,12 @@
 package es.wiyarmir.pizco.testing
 
+import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.budget.BudgetLimit
 import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.policy.AllowAllPolicy
@@ -23,6 +25,9 @@ import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.InMemorySessionStore
 import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.SessionStore
+import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.tool.ToolFailure
 import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ToolRegistry
@@ -32,19 +37,19 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 import kotlin.time.TestTimeSource
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.yield
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.buildJsonObject
 
 /**
@@ -266,12 +271,17 @@ class BudgetAndCancellationTest {
     assertNull(snapshot.activeRun)
     val record = snapshot.completedActions.single { it.actionId.value == "action-1" }
     assertIs<ActionStatus.Cancelled>(record.status)
-    assertTrue(
-      snapshot.transcript.filterIsInstance<Message.ToolResult>().none {
+    // R-41: cancelling a READ tool mid-execution still records Cancelled, but now also appends a
+    // paired "interrupted" ToolResult so a later reopen's model context has no unresolved tool
+    // call - and it must be the only ToolResult for this action.
+    val toolResults =
+      snapshot.transcript.filterIsInstance<Message.ToolResult>().filter {
         it.actionId.value == "action-1"
       }
-    )
-    assertEquals(1, adapter.requests.size)
+    val toolResult = toolResults.single()
+    val outcome = assertIs<ToolOutcome.Failure>(toolResult.outcome)
+    assertEquals("interrupted", outcome.code)
+    assertEquals(1, adapter.requests.size, "the adapter must receive no further request")
   }
 
   // ---- cancellation during a WRITE tool: recovery checkpoint, subsequent send blocked -------
@@ -314,168 +324,235 @@ class BudgetAndCancellationTest {
 
   // ---- cancellation arriving right after a WRITE tool returns must not rewrite the record ----
 
-  /**
-   * Requests cancellation of [job] and then [yield]s - a cooperative-cancellation checkpoint that
-   * is guaranteed to throw [CancellationException] once the request lands - the moment the
-   * `ActionCompleted` event fires for the given action. `ActionCompleted` is emitted right after
-   * `executeAction` persists a WRITE tool's successful result, i.e. after the tool call itself has
-   * already returned: this reproduces a cancellation landing there, not during the tool call.
-   */
-  private class CancelOnActionCompleted(private val actionId: String) : EventSink {
-    lateinit var job: Job
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun cancellationAfterWriteToolReturnsDoesNotRewriteTheCompletedRecord() = runTest {
+    withTimeout(30.seconds) {
+      val tool = echoTool(kind = ToolKind.WRITE)
+      val registry = ToolRegistry.build { add(tool) }
+      val adapter =
+        ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "w1")))
+      val sessionId = SessionId("write-completes-then-cancelled")
+      val store = InMemorySessionStore()
+      // `ActionCompleted` is emitted right after `executeAction` persists a WRITE tool's
+      // successful result, i.e. after the tool call itself has already returned: arriving here
+      // and then cancelling reproduces a cancellation landing there, not during the tool call.
+      val sink = BarrierSink()
+      val barrier = sink.beforeEvent { it is RunEvent.ActionCompleted && it.actionId.value == "w1" }
+      val session =
+        Session(
+          sessionId,
+          SessionConfig(
+            adapter = adapter,
+            tools = registry,
+            instructions = "be nice",
+            policy = AllowAllPolicy,
+            store = store,
+          ),
+        )
 
-    override suspend fun emit(event: RunEvent) {
-      if (event is RunEvent.ActionCompleted && event.actionId.value == actionId) {
-        job.cancel()
-        yield()
+      val job = launch { session.send("hi", sink) }
+      barrier.arrived.await()
+      job.cancel()
+      barrier.release()
+      job.join()
+
+      assertTrue(job.isCancelled)
+      val persisted = either { store.load(sessionId) }.getOrNull()!!.value
+      val record =
+        (persisted.activeRun?.actions ?: persisted.completedActions).single {
+          it.actionId.value == "w1"
+        }
+      assertIs<ActionStatus.Completed>(record.status)
+    }
+  }
+
+  // ---- cancellation racing a just-persisted pause must not clobber it (mirrors hostFailure) --
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun cancellationRacingAwaitingConfirmationPreservesThePauseAndResumeStillWorks() = runTest {
+    withTimeout(30.seconds) {
+      val tool = echoTool()
+      val registry = ToolRegistry.build { add(tool) }
+      val confirmingPolicy =
+        object : ExecutionPolicy {
+          override suspend fun decide(
+            action: ValidatedAction,
+            context: PolicyContext,
+          ): PolicyDecision = PolicyDecision.RequireConfirmation("confirm?")
+        }
+      val adapter =
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"),
+            ScriptedModelAdapter.text("done"),
+          )
+        )
+      val sessionId = SessionId("cancel-racing-awaiting-confirmation")
+      val store = InMemorySessionStore()
+      // Reproduces a cancellation landing right after the pause was already persisted, exactly
+      // like an EventSink that reacts to the pause by cancelling its own caller.
+      val sink = BarrierSink()
+      val barrier = sink.beforeEvent {
+        it is RunEvent.RunFinished && it.result is RunResult.AwaitingConfirmation
       }
+      val config =
+        SessionConfig(
+          adapter = adapter,
+          tools = registry,
+          instructions = "be nice",
+          policy = confirmingPolicy,
+          store = store,
+        )
+      val session = Session(sessionId, config)
+
+      val job = launch { session.send("hi", sink) }
+      barrier.arrived.await()
+      job.cancel()
+      barrier.release()
+      job.join()
+
+      assertTrue(job.isCancelled)
+      val persisted = either { store.load(sessionId) }.getOrNull()!!.value
+      val run = persisted.activeRun
+      assertEquals(RunPhase.AWAITING_CONFIRMATION, run?.phase)
+      assertEquals("a1", run?.pendingConfirmation?.actionId?.value)
+
+      val freshSession = Session(sessionId, config)
+      val resumed = freshSession.resume(ConfirmationDecision.Approve(ActionId("a1")))
+      assertIs<RunResult.Completed>(resumed)
+      assertEquals(1, tool.invocationCount)
     }
   }
 
   @OptIn(ExperimentalCoroutinesApi::class)
   @Test
-  fun cancellationAfterWriteToolReturnsDoesNotRewriteTheCompletedRecord() = runTest {
-    val tool = echoTool(kind = ToolKind.WRITE)
-    val registry = ToolRegistry.build { add(tool) }
-    val adapter =
-      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "w1")))
-    val sessionId = SessionId("write-completes-then-cancelled")
-    val store = InMemorySessionStore()
-    val sink = CancelOnActionCompleted("w1")
-    val session =
-      Session(
-        sessionId,
+  fun cancellationRacingRecoveryRequiredPreservesTheCheckpointAndRecoverStillWorks() = runTest {
+    withTimeout(30.seconds) {
+      val tool =
+        echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("network timeout")) }
+      val registry = ToolRegistry.build { add(tool) }
+      val adapter =
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+            ScriptedModelAdapter.text("done"),
+          )
+        )
+      val sessionId = SessionId("cancel-racing-recovery-required")
+      val store = InMemorySessionStore()
+      val sink = BarrierSink()
+      val barrier = sink.beforeEvent {
+        it is RunEvent.RunFinished && it.result is RunResult.RecoveryRequired
+      }
+      val config =
         SessionConfig(
           adapter = adapter,
           tools = registry,
           instructions = "be nice",
           policy = AllowAllPolicy,
           store = store,
-        ),
-      )
+        )
+      val session = Session(sessionId, config)
 
-    val job = launch { session.send("hi", sink) }
-    sink.job = job
-    runCurrent()
-    job.join()
+      val job = launch { session.send("hi", sink) }
+      barrier.arrived.await()
+      job.cancel()
+      barrier.release()
+      job.join()
 
-    assertTrue(job.isCancelled)
-    val persisted = either { store.load(sessionId) }.getOrNull()!!.value
-    val record =
-      (persisted.activeRun?.actions ?: persisted.completedActions).single {
-        it.actionId.value == "w1"
-      }
-    assertIs<ActionStatus.Completed>(record.status)
-  }
+      assertTrue(job.isCancelled)
+      val persisted = either { store.load(sessionId) }.getOrNull()!!.value
+      val run = persisted.activeRun
+      assertEquals(RunPhase.RECOVERY_REQUIRED, run?.phase)
+      assertEquals("w1", run?.recoveryActionId?.value)
 
-  // ---- cancellation racing a just-persisted pause must not clobber it (mirrors hostFailure) --
-
-  /**
-   * Requests cancellation of [job] and then [yield]s once [RunEvent.RunFinished] fires with a
-   * [RunResult.AwaitingConfirmation]/[RunResult.RecoveryRequired] payload - reproducing a
-   * cancellation landing right after the pause was already persisted, exactly like an [EventSink]
-   * that reacts to the pause by cancelling its own caller.
-   */
-  private class CancelOnPause(private val matches: (RunResult) -> Boolean) : EventSink {
-    lateinit var job: Job
-
-    override suspend fun emit(event: RunEvent) {
-      if (event is RunEvent.RunFinished && matches(event.result)) {
-        job.cancel()
-        yield()
-      }
+      val freshSession = Session(sessionId, config)
+      val recovered =
+        freshSession.recover(ActionId("w1"), RecoveryResolution.Succeeded(buildJsonObject {}))
+      assertIs<RunResult.Completed>(recovered)
     }
   }
 
-  @OptIn(ExperimentalCoroutinesApi::class)
+  // ---- RunFinished emission must not hold the run (and the session lock) forever ------------
+
   @Test
-  fun cancellationRacingAwaitingConfirmationPreservesThePauseAndResumeStillWorks() = runTest {
-    val tool = echoTool()
-    val registry = ToolRegistry.build { add(tool) }
-    val confirmingPolicy =
-      object : ExecutionPolicy {
-        override suspend fun decide(
-          action: ValidatedAction,
-          context: PolicyContext,
-        ): PolicyDecision = PolicyDecision.RequireConfirmation("confirm?")
-      }
-    val adapter =
-      ScriptedModelAdapter(
-        listOf(
-          ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"),
-          ScriptedModelAdapter.text("done"),
+  fun sinkThatHangsOnRunFinishedIsBoundedByCleanupDeadline() = runTest {
+    withTimeout(30.seconds) {
+      val tool = echoTool()
+      val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("done")))
+      val sink = EventSink { event -> if (event is RunEvent.RunFinished) awaitCancellation() }
+      val session =
+        Session(
+          SessionId("hang-on-run-finished"),
+          SessionConfig(
+            adapter = adapter,
+            tools = ToolRegistry.build { add(tool) },
+            instructions = "be nice",
+            policy = AllowAllPolicy,
+            store = InMemorySessionStore(),
+            budgets = Budgets(cleanupDeadline = 50.milliseconds),
+          ),
         )
-      )
-    val sessionId = SessionId("cancel-racing-awaiting-confirmation")
-    val store = InMemorySessionStore()
-    val sink = CancelOnPause { it is RunResult.AwaitingConfirmation }
-    val config =
-      SessionConfig(
-        adapter = adapter,
-        tools = registry,
-        instructions = "be nice",
-        policy = confirmingPolicy,
-        store = store,
-      )
-    val session = Session(sessionId, config)
 
-    val job = launch { session.send("hi", sink) }
-    sink.job = job
-    runCurrent()
-    job.cancelAndJoin()
+      // send() must still return - with the completion it already persisted - within the virtual
+      // cleanupDeadline, rather than hanging forever on a sink that never returns from emit().
+      val result = session.send("hi", sink)
+      assertIs<RunResult.Completed>(result)
 
-    assertTrue(job.isCancelled)
-    val persisted = either { store.load(sessionId) }.getOrNull()!!.value
-    val run = persisted.activeRun
-    assertEquals(RunPhase.AWAITING_CONFIRMATION, run?.phase)
-    assertEquals("a1", run?.pendingConfirmation?.actionId?.value)
-
-    val freshSession = Session(sessionId, config)
-    val resumed = freshSession.resume(ConfirmationDecision.Approve(ActionId("a1")))
-    assertIs<RunResult.Completed>(resumed)
-    assertEquals(1, tool.invocationCount)
+      // The run lock was released: a subsequent call is not rejected as Busy.
+      assertTrue(session.send("again") !is RunResult.Busy)
+    }
   }
 
-  @OptIn(ExperimentalCoroutinesApi::class)
+  // ---- a store hanging on the CAS that commits a WRITE's result must not block forever -------
+
+  @OptIn(ExperimentalTime::class)
   @Test
-  fun cancellationRacingRecoveryRequiredPreservesTheCheckpointAndRecoverStillWorks() = runTest {
-    val tool =
-      echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("network timeout")) }
-    val registry = ToolRegistry.build { add(tool) }
-    val adapter =
-      ScriptedModelAdapter(
-        listOf(
-          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
-          ScriptedModelAdapter.text("done"),
+  fun storeHangingOnWriteCompletionPersistYieldsRecoveryRequiredWithinDeadline() = runTest {
+    withTimeout(30.seconds) {
+      val timeSource = TestTimeSource()
+      val delegate = InMemorySessionStore()
+      val store =
+        object : SessionStore {
+          context(_: Raise<StoreFailure>)
+          override suspend fun load(id: SessionId) = delegate.load(id)
+
+          context(_: Raise<StoreFailure>)
+          override suspend fun compareAndSet(
+            id: SessionId,
+            expectedRevision: Long?,
+            state: SessionState,
+          ): Long {
+            val record =
+              (state.activeRun?.actions ?: emptyList()).firstOrNull { it.actionId.value == "w1" }
+            if (record?.status is ActionStatus.Completed) awaitCancellation()
+            return delegate.compareAndSet(id, expectedRevision, state)
+          }
+        }
+      val tool = echoTool(kind = ToolKind.WRITE)
+      val adapter =
+        ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
+      val session =
+        Session(
+          SessionId("hang-on-write-persist"),
+          SessionConfig(
+            adapter = adapter,
+            tools = ToolRegistry.build { add(tool) },
+            instructions = "be nice",
+            policy = AllowAllPolicy,
+            store = store,
+            budgets = Budgets(wallDeadline = 10.milliseconds),
+            timeSource = timeSource,
+          ),
         )
-      )
-    val sessionId = SessionId("cancel-racing-recovery-required")
-    val store = InMemorySessionStore()
-    val sink = CancelOnPause { it is RunResult.RecoveryRequired }
-    val config =
-      SessionConfig(
-        adapter = adapter,
-        tools = registry,
-        instructions = "be nice",
-        policy = AllowAllPolicy,
-        store = store,
-      )
-    val session = Session(sessionId, config)
 
-    val job = launch { session.send("hi", sink) }
-    sink.job = job
-    runCurrent()
-    job.cancelAndJoin()
+      val result = session.send("hi")
 
-    assertTrue(job.isCancelled)
-    val persisted = either { store.load(sessionId) }.getOrNull()!!.value
-    val run = persisted.activeRun
-    assertEquals(RunPhase.RECOVERY_REQUIRED, run?.phase)
-    assertEquals("w1", run?.recoveryActionId?.value)
-
-    val freshSession = Session(sessionId, config)
-    val recovered =
-      freshSession.recover(ActionId("w1"), RecoveryResolution.Succeeded(buildJsonObject {}))
-    assertIs<RunResult.Completed>(recovered)
+      val recovery = assertIs<RunResult.RecoveryRequired>(result)
+      assertIs<ActionStatus.Uncertain>(recovery.action.status)
+      assertEquals(1, tool.invocationCount, "the tool call itself already returned exactly once")
+    }
   }
 }

@@ -150,6 +150,25 @@ from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.
 | JS (Node) | ✅ | ✅ |
 | Wasm | deferred | deferred |
 
+## Testing
+
+The test strategy (layers, required sequence-coverage rows, and CI scope) lives in
+[`docs/testing-strategy.md`](docs/testing-strategy.md). `pizco-testing` implements Layer 1
+(deterministic runtime scenarios) with a scripted adapter, fake tools/stores/sinks, and a set of
+barrier fixtures (`pizco-testing/.../testing/Barriers.kt`) for pausing at the strategy's six named
+ordering points without sleeps:
+
+- `Barrier` — a single-use suspension point: `arrive()` completes `arrived` then suspends until
+  `release()`; releasing before arrival leaves a permit so the next `arrive()` returns immediately.
+- `BarrierTool` — wraps a `RecordingTool` with `beforeExecute`, `afterDomainCommit` (triggered by
+  the tool's own behaviour lambda calling `domainCommitted()`), and `beforeReturn`.
+- `BarrierStore` — wraps a `SessionStore`; `beforePersist(predicate)`/`afterPersist(predicate)`
+  gate the first `compareAndSet` whose new state matches the predicate.
+- `BarrierSink` — wraps an `EventSink`; `beforeEvent(predicate)` gates the first matching event.
+
+See `SequenceTest.kt` and `BudgetAndCancellationTest.kt` for examples of driving cancellation,
+faults, and clock advancement through these barriers under `runTest` virtual time.
+
 ## CI
 
 CI runs on a `self-hosted` macOS runner and verifies every target with these exact Gradle tasks:
