@@ -18,7 +18,7 @@ internal engine used exceptions as the primary error-signalling mechanism:
 - `FaultInjectedException` — thrown by the testing module's `FaultInjectingSessionStore` to
   simulate store failures.
 - 60 `throw`/`catch`/exception-construction sites across `pizca-core`/`pizca-testing` commonMain
-  at commit `494eb35` (55 of them in `TurnEngine.kt`), mixing genuine control flow
+  at commit `494eb35` (43 of them in `TurnEngine.kt`), mixing genuine control flow
   (the signal exception), typed-error propagation (`ModelException`,
   `IncompatibleSessionFormatException`), and ad hoc `catch (e: Exception)` boundaries.
 
