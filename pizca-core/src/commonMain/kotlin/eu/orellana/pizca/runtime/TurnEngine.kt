@@ -121,6 +121,10 @@ internal class TurnEngine(
                 stopOnCancellation()
             }
             throw e
+        } catch (e: IncompatibleSessionFormatException) {
+            throw e
+        } catch (e: Exception) {
+            hostFailure(e)
         }
     }
 
@@ -161,6 +165,10 @@ internal class TurnEngine(
                 stopOnCancellation()
             }
             throw e
+        } catch (e: IncompatibleSessionFormatException) {
+            throw e
+        } catch (e: Exception) {
+            hostFailure(e)
         }
     }
 
@@ -190,6 +198,10 @@ internal class TurnEngine(
                 stopOnCancellation()
             }
             throw e
+        } catch (e: IncompatibleSessionFormatException) {
+            throw e
+        } catch (e: Exception) {
+            hostFailure(e)
         }
     }
 
@@ -778,6 +790,31 @@ internal class TurnEngine(
         } catch (e: Exception) {
             RunResult.Failed(runId, RunFailure(FailureCodes.STORE_ERROR, e.message ?: "store error", e), tracker.usage)
         }
+    }
+
+    /**
+     * Handles an [Exception] (never [CancellationException] or [IncompatibleSessionFormatException]
+     * - both are rethrown by the caller before reaching here) thrown by a host-supplied callback
+     * (`ExecutionPolicy`, `ContextSelector`, `EventSink`, ...) that escaped [runLoop]: folds the run
+     * best-effort into session history, emits [RunEvent.RunFinished] (guarding the sink call itself
+     * so a throwing sink cannot recurse), and returns a terminal [RunResult.Failed].
+     */
+    private suspend fun hostFailure(e: Exception): RunResult {
+        persistBestEffort { s ->
+            val run = s.activeRun ?: return@persistBestEffort s
+            s.copy(
+                activeRun = null,
+                completedActions = s.completedActions + run.actions,
+                cumulativeUsage = sumUsage(s.cumulativeUsage, tracker.usage),
+            )
+        }
+        val result = RunResult.Failed(runId, RunFailure(FailureCodes.HOST_ERROR, "host callback threw: ${e::class.simpleName}", e), tracker.usage)
+        try {
+            events?.emit(RunEvent.RunFinished(runId, result))
+        } catch (_: Exception) {
+            // guard: a throwing sink must not recurse or propagate out of failure handling
+        }
+        return result
     }
 
     /** Cancellation during generation or validation (any boundary other than step 8's own handling). */
