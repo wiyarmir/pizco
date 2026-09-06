@@ -41,6 +41,11 @@ public class Session(public val id: SessionId, private val config: SessionConfig
     private val runLock = Mutex()
     private val _snapshots = MutableStateFlow<SessionSnapshot?>(null)
 
+    /** The run id of the currently executing engine invocation, if any. Set by the engine as
+     * soon as it knows the run id (before its first persist) and cleared once that invocation
+     * finishes; used only to report an accurate id on [RunResult.Busy]. */
+    private var activeRunId: RunId? = null
+
     /** Observable authoritative state; collecting never starts execution. Updated after every successful store write. Emits null until first load/create. */
     public val snapshots: StateFlow<SessionSnapshot?> get() = _snapshots
 
@@ -54,22 +59,23 @@ public class Session(public val id: SessionId, private val config: SessionConfig
 
     /** Appends a user message and runs the loop until a terminal or paused outcome. */
     public suspend fun send(text: String, events: EventSink? = null): RunResult =
-        withRunLock { TurnEngine(id, config, _snapshots).send(text, events) }
+        withRunLock { onAssigned -> TurnEngine(id, config, _snapshots, onAssigned).send(text, events) }
 
     public suspend fun resume(decision: ConfirmationDecision, events: EventSink? = null): RunResult =
-        withRunLock { TurnEngine(id, config, _snapshots).resume(decision, events) }
+        withRunLock { onAssigned -> TurnEngine(id, config, _snapshots, onAssigned).resume(decision, events) }
 
     public suspend fun recover(resolution: RecoveryResolution, events: EventSink? = null): RunResult =
-        withRunLock { TurnEngine(id, config, _snapshots).recover(resolution, events) }
+        withRunLock { onAssigned -> TurnEngine(id, config, _snapshots, onAssigned).recover(resolution, events) }
 
-    private suspend fun withRunLock(block: suspend () -> RunResult): RunResult {
+    private suspend fun withRunLock(block: suspend ((RunId) -> Unit) -> RunResult): RunResult {
         if (!runLock.tryLock()) {
-            val activeRunId = _snapshots.value?.state?.activeRun?.runId ?: RunId("unknown")
-            return RunResult.Busy(activeRunId)
+            val fallback = _snapshots.value?.state?.activeRun?.runId
+            return RunResult.Busy(activeRunId ?: fallback ?: RunId(""))
         }
         try {
-            return block()
+            return block { rid -> activeRunId = rid }
         } finally {
+            activeRunId = null
             runLock.unlock()
         }
     }

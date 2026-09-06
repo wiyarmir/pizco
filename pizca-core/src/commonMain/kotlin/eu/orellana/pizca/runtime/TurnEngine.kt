@@ -60,6 +60,7 @@ internal class TurnEngine(
     private val sessionId: SessionId,
     private val config: SessionConfig,
     private val snapshotsFlow: MutableStateFlow<SessionSnapshot?>,
+    private val onRunIdAssigned: (RunId) -> Unit = {},
 ) {
     private lateinit var tracked: Versioned<SessionState>
     private lateinit var tracker: BudgetTracker
@@ -67,6 +68,11 @@ internal class TurnEngine(
     private val runId: RunId get() = _runId!!
     private var events: EventSink? = null
     private var turnCounter: Int = 0
+
+    /** Set by [executeAction] before rethrowing a step-8 cancellation: that handler already
+     * persisted the run's terminal/paused state itself, so the generic [stopOnCancellation]
+     * in [send] must not also run and clobber it (e.g. a WRITE tool's RECOVERY_REQUIRED). */
+    private var cancellationHandledInExecution = false
 
     // ---- entry points -------------------------------------------------------------------
 
@@ -87,16 +93,29 @@ internal class TurnEngine(
         }
 
         _runId = RunId(config.idGenerator.next())
+        onRunIdAssigned(runId)
         turnCounter = 0
         tracker = BudgetTracker(config.budgets, BudgetUsage(), config.timeSource)
         val newRun = RunState(runId = runId, phase = RunPhase.GENERATING, budgets = config.budgets, usage = tracker.usage, turn = 0)
 
         return try {
-            persist { s -> s.copy(transcript = s.transcript + Message.User(text), activeRun = newRun) }
+            // Fold a dangling run left behind by a prior crash/store failure (never a paused
+            // run - those were rejected above) so its actions and usage are not silently lost.
+            persist { s ->
+                val stale = s.activeRun
+                s.copy(
+                    transcript = s.transcript + Message.User(text),
+                    activeRun = newRun,
+                    completedActions = if (stale != null) s.completedActions + stale.actions else s.completedActions,
+                    cumulativeUsage = if (stale != null) sumUsage(s.cumulativeUsage, stale.usage) else s.cumulativeUsage,
+                )
+            }
             events?.emit(RunEvent.RunStarted(runId))
             runLoop()
         } catch (e: CancellationException) {
-            stopOnCancellation()
+            if (!cancellationHandledInExecution) {
+                stopOnCancellation()
+            }
             throw e
         }
     }
@@ -106,6 +125,7 @@ internal class TurnEngine(
         tracked = loadOrCreateSessionState(config.store, sessionId, config.adapter.identity.id)
         publish()
         val run = tracked.value.activeRun
+        run?.let { onRunIdAssigned(it.runId) }
         return RunResult.Failed(
             run?.runId ?: RunId("none"),
             RunFailure(FailureCodes.INVALID_RESUME, "not implemented"),
@@ -118,6 +138,7 @@ internal class TurnEngine(
         tracked = loadOrCreateSessionState(config.store, sessionId, config.adapter.identity.id)
         publish()
         val run = tracked.value.activeRun
+        run?.let { onRunIdAssigned(it.runId) }
         return RunResult.Failed(
             run?.runId ?: RunId("none"),
             RunFailure(FailureCodes.INVALID_RESUME, "not implemented"),
@@ -315,7 +336,7 @@ internal class TurnEngine(
             }
             is PolicyDecision.RequireConfirmation -> {
                 // Confirmation flow lands in Task 10; not reachable in this task's tests.
-                finish(RunResult.Failed(runId, RunFailure(FailureCodes.INVALID_RESUME, "confirmation flow not implemented"), tracker.usage))
+                finish(RunResult.Failed(runId, RunFailure("not_implemented", "confirmation flow arrives in Task 10"), tracker.usage))
             }
             PolicyDecision.Allow -> {}
         }
@@ -353,6 +374,7 @@ internal class TurnEngine(
             try {
                 registered.execute(decodedInput, context)
             } catch (e: CancellationException) {
+                cancellationHandledInExecution = true
                 withContext(NonCancellable) {
                     if (registered.kind == ToolKind.READ) {
                         persistBestEffort { s ->
