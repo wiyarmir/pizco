@@ -114,11 +114,12 @@ internal class RegisteredToolImpl<I, O>(private val tool: Tool<I, O>) : Register
         @Suppress("UNCHECKED_CAST")
         val input = decoded as I
         return catch({ PizcaJson.encodeToJsonElement(tool.outputSerializer, tool.execute(input, context)) }) { e ->
+            val message = e.message ?: e.toString()
             raise(
                 if (tool.kind == ToolKind.WRITE) {
-                    ToolFailure.Uncertain("tool threw ${e::class.simpleName}: ${e.message}")
+                    ToolFailure.Uncertain(message)
                 } else {
-                    ToolFailure.Failure(code = ErrorCodes.TOOL_ERROR, message = e.message ?: "tool threw", retry = RetryHint.NEVER)
+                    ToolFailure.Failure(code = ErrorCodes.TOOL_ERROR, message = message, retry = RetryHint.NEVER)
                 },
             )
         }

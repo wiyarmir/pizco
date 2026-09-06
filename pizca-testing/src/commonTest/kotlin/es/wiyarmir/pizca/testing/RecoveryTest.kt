@@ -85,7 +85,7 @@ class RecoveryTest {
 
         val recovery = assertIs<RunResult.RecoveryRequired>(result)
         val status = assertIs<ActionStatus.Uncertain>(recovery.action.status)
-        assertEquals("tool threw RuntimeException: boom", status.message)
+        assertEquals("boom", status.message)
         assertEquals(1, tool.invocationCount)
     }
 

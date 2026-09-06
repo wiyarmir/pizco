@@ -1,5 +1,6 @@
 package es.wiyarmir.pizca.tool
 
+import arrow.core.Either
 import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
@@ -24,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
@@ -106,7 +108,7 @@ class ToolRegistryTest {
 
         // Serializer alone would decode this fine - demonstrating it's not sufficient validation.
         val decoded = either { registered.decode(args) }
-        assertTrue(decoded.isRight())
+        assertIs<Either.Right<Any?>>(decoded)
         assertEquals(0, tool.calls.size)
     }
 
@@ -141,6 +143,7 @@ class ToolRegistryTest {
         val args: JsonObject = buildJsonObject { put("id", JsonPrimitive("x")); put("qty", JsonPrimitive(2)) }
 
         val decodedInput = either { registered.decode(args) }.getOrNull()
+        assertNotNull(decodedInput)
 
         val result = either { registered.execute(decodedInput, context()) }
 
