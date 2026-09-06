@@ -78,8 +78,9 @@ machine, so native llama.cpp integration cannot currently be evaluated.
 ### Code style
 
 Code style is enforced by the `com.ncorti.ktfmt.gradle` plugin, version `0.27.0` (latest stable
-on the Gradle plugin portal at the time of adoption), which bundles ktfmt `0.64`. Both modules
-apply `ktfmt { googleStyle() }` (Google style: 2-space indentation, 100-column lines) — Kotlin's
+on the Gradle plugin portal at the time of adoption), which bundles ktfmt `0.64`. All three
+projects (root and both modules) apply `ktfmt { googleStyle() }` (Google style: 2-space
+indentation, 100-column lines) — Kotlin's
 default `kotlinlangStyle()` was explicitly not used, per R-27. A root `.editorconfig` mirrors the
 same indent size and column limit and enforces `insert_final_newline` for all tracked text files.
 `ktfmtCheck` runs as the first Gradle step in CI, before any test target; `ktfmtFormat` is the
