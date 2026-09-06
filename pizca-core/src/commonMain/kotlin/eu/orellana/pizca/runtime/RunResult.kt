@@ -12,13 +12,15 @@ public data class RunFailure(val code: String, val message: String, val cause: T
 
 public object FailureCodes {
     public const val MODEL_ERROR: String = "model_error"
-    public const val MODEL_PROTOCOL: String = "model_protocol"
     public const val ADAPTER_UNSUPPORTED: String = "adapter_unsupported"
     public const val STORE_CONFLICT: String = "store_conflict"
     public const val STORE_ERROR: String = "store_error"
     public const val INVALID_RESUME: String = "invalid_resume"
     public const val CONFIRMATION_EXPIRED: String = "confirmation_expired"
     public const val RECOVERY_ABORTED: String = "recovery_aborted"
+
+    /** A host-supplied callback (policy, context selector, event sink, ...) threw an unexpected exception. */
+    public const val HOST_ERROR: String = "host_error"
 }
 
 public sealed interface RunResult {

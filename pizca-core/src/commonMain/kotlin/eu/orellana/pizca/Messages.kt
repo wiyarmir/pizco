@@ -49,7 +49,6 @@ public object ErrorCodes {
     public const val ARGUMENTS_TOO_LARGE: String = "arguments_too_large"
     public const val RESULT_TOO_LARGE: String = "result_too_large"
     public const val TOOL_ERROR: String = "tool_error"
-    public const val BATCH_REJECTED: String = "batch_rejected"
 }
 
 /** The Json instance every core component uses: strict, no defaults encoded, class discriminator "type". */
