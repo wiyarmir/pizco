@@ -58,4 +58,4 @@ Status values: `active`, `superseded by R-nn`, `implemented` (a one-off ruling w
 | R-38 | Scenario files are JSON (kotlinx.serialization), predicates are Kotlin; the strategy's YAML is illustrative | Avoid a YAML dependency | Less readable fixtures | active |
 | R-39 | First remote adapter is OpenAI-compatible chat completions (streaming SSE, tool calls, injected Ktor client) | Serves hosted providers and locally served small models alike | A second adapter needed for Anthropic-specific features | active |
 | R-40 | Barrier fixtures (`Barrier`, `BarrierTool`, `BarrierStore`, `BarrierSink`) in `pizco-testing` control ordering at the strategy's six named points; no sleeps to create races | Testing strategy Layer 1 | Fixture maintenance | active |
-
+| R-41 | Cancelling a READ tool mid-execution records `Cancelled` and appends an `interrupted` `ToolResult` so every assistant tool call in the transcript has a paired result; cancellation still never continues the loop | Testing strategy Layer 1: reopen after interrupted execution must yield valid model context | One extra transcript message | active |
