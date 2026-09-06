@@ -492,11 +492,12 @@ internal class TurnEngine(
   ): Step =
     when (resolution) {
       is RecoveryResolution.Succeeded ->
-        completeRecovery(actionRecord, ToolOutcome.Success(resolution.output))
+        completeRecovery(actionRecord, ToolOutcome.Success(resolution.output), committed = true)
       is RecoveryResolution.DidNotHappen ->
         completeRecovery(
           actionRecord,
           ToolOutcome.Failure(ErrorCodes.TOOL_ERROR, resolution.message, RetryHint.LATER),
+          committed = false,
         )
       RecoveryResolution.Abort ->
         finish(
@@ -509,10 +510,15 @@ internal class TurnEngine(
     }
 
   /**
-   * Records [actionRecord] as Completed with [outcome], clears the recovery checkpoint, and lets
-   * the loop continue generating.
+   * Records [actionRecord] as Completed with [outcome] (and [committed], per R-29: `Succeeded`
+   * commits, `DidNotHappen` does not), clears the recovery checkpoint, and lets the loop continue
+   * generating.
    */
-  private suspend fun completeRecovery(actionRecord: ActionRecord, outcome: ToolOutcome): Step {
+  private suspend fun completeRecovery(
+    actionRecord: ActionRecord,
+    outcome: ToolOutcome,
+    committed: Boolean,
+  ): Step {
     val step = persist { s ->
       val run = s.activeRun!!
       s.copy(
@@ -521,7 +527,7 @@ internal class TurnEngine(
             actions =
               replaceOrAppendAction(
                 run.actions,
-                actionRecord.copy(status = ActionStatus.Completed(outcome)),
+                actionRecord.copy(status = ActionStatus.Completed(outcome), committed = committed),
               ),
             phase = RunPhase.GENERATING,
             recoveryActionId = null,
@@ -537,6 +543,7 @@ internal class TurnEngine(
   }
 
   private suspend fun runTurn(): Step {
+    var pendingExecution: PendingExecution? = null
     try {
       tracker.canStartTurn()?.let {
         return finish(RunResult.Exhausted(runId, it, tracker.usage))
@@ -583,10 +590,11 @@ internal class TurnEngine(
         return finish(RunResult.Completed(runId, response.text, tracker.usage))
       }
 
-      return when (val outcome = prepareAction(response.actions.single(), allowed)) {
-        is PrepareOutcome.Halt -> outcome.step
-        is PrepareOutcome.Execute -> executeAction(outcome.pending)
-      }
+      pendingExecution =
+        when (val outcome = prepareAction(response.actions.single(), allowed)) {
+          is PrepareOutcome.Halt -> return outcome.step
+          is PrepareOutcome.Execute -> outcome.pending
+        }
     } catch (e: CancellationException) {
       // Mark handled so send()'s outer handler (below the loop) does not also call
       // stopOnCancellation() as this exception unwinds through it, which would otherwise
@@ -595,6 +603,10 @@ internal class TurnEngine(
       stopOnCancellation()
       throw e
     }
+    // executeAction() runs outside this try, like resumeTurn's: see its own doc comment for why a
+    // cancellation arriving after the tool call itself has returned must not be handled here.
+    // pendingExecution is always non-null here (every other path in the try above returns).
+    return if (pendingExecution != null) executeAction(pendingExecution) else Step.Continue
   }
 
   // ---- step 3-4: generation with repairs -----------------------------------------------
@@ -753,6 +765,7 @@ internal class TurnEngine(
     registered: RegisteredTool?,
     idempotencyKey: String,
     status: ActionStatus,
+    committed: Boolean = false,
   ): ActionRecord =
     ActionRecord(
       actionId = action.id,
@@ -762,13 +775,16 @@ internal class TurnEngine(
       arguments = action.arguments,
       idempotencyKey = idempotencyKey,
       status = status,
+      committed = committed,
     )
 
   private suspend fun prepareAction(action: ActionRequest, allowed: Set<String>): PrepareOutcome {
     val argsCanonical = action.arguments.canonicalString()
     val argsBytes = argsCanonical.encodeToByteArray().size
     val registeredMaybe = config.tools[action.toolName]
-    val idempotencyKey = "${action.toolName}@${registeredMaybe?.spec?.version ?: 0}:$argsCanonical"
+    // Fallback identity, used only before a typed input is available (schema/tool-not-available
+    // rejections and a DecodeFailure itself): canonical arguments, per Tool.operationKey's default.
+    val preDecodeKey = "${action.toolName}@${registeredMaybe?.spec?.version ?: 0}:$argsCanonical"
 
     suspend fun reject(code: String, message: String, retry: RetryHint): Step {
       val step =
@@ -776,7 +792,7 @@ internal class TurnEngine(
           buildActionRecord(
             action,
             registeredMaybe,
-            idempotencyKey,
+            preDecodeKey,
             ActionStatus.Rejected(code, message),
           ),
           transcriptMessage =
@@ -831,6 +847,11 @@ internal class TurnEngine(
           }
         return PrepareOutcome.Halt(step)
       }
+    // Final identity, now that a typed input is available: the tool's own operationKey if it
+    // supplies one, else the canonical-arguments fallback. Model call ids never participate.
+    val idempotencyKey =
+      "${action.toolName}@${registered.spec.version}:" +
+        (registered.operationKey(decodedInput) ?: argsCanonical)
 
     tracker.canCallTool()?.let { limit ->
       return PrepareOutcome.Halt(finish(RunResult.Exhausted(runId, limit, tracker.usage)))
@@ -915,22 +936,58 @@ internal class TurnEngine(
   ): PrepareOutcome {
     if (config.deduplicateWrites && registered.kind == ToolKind.WRITE) {
       val records = tracked.value.completedActions + tracked.value.activeRun!!.actions
-      val decision = RunStateTransitions.dedupeDecision(records, idempotencyKey, action.id, runId)
-      if (decision is DedupeDecision.Reuse) {
-        val step =
-          persistAction(
-            buildActionRecord(
-              action,
-              registered,
-              idempotencyKey,
-              ActionStatus.Completed(decision.outcome),
-            ),
-            transcriptMessage = Message.ToolResult(action.id, action.toolName, decision.outcome),
+      when (
+        val decision = RunStateTransitions.dedupeDecision(records, idempotencyKey, action.id, runId)
+      ) {
+        is DedupeDecision.Reuse -> {
+          val step =
+            persistAction(
+              buildActionRecord(
+                action,
+                registered,
+                idempotencyKey,
+                ActionStatus.Completed(decision.outcome),
+                committed = true,
+              ),
+              transcriptMessage = Message.ToolResult(action.id, action.toolName, decision.outcome),
+            )
+          if (step is Step.Stop) return PrepareOutcome.Halt(step)
+          events?.emit(RunEvent.ActionDeduplicated(runId, action.id, decision.originalActionId))
+          events?.emit(RunEvent.ActionCompleted(runId, action.id, decision.outcome))
+          return PrepareOutcome.Halt(Step.Continue)
+        }
+        is DedupeDecision.Blocked -> {
+          val message =
+            "a previous attempt at this operation has an unknown outcome; the host must " +
+              "reconcile it"
+          val step =
+            persistAction(
+              buildActionRecord(
+                action,
+                registered,
+                idempotencyKey,
+                ActionStatus.Rejected(ErrorCodes.UNRESOLVED_WRITE, message),
+              ),
+              transcriptMessage =
+                Message.ToolResult(
+                  action.id,
+                  action.toolName,
+                  ToolOutcome.Failure(ErrorCodes.UNRESOLVED_WRITE, message, RetryHint.LATER),
+                ),
+            )
+          if (step is Step.Stop) return PrepareOutcome.Halt(step)
+          events?.emit(
+            RunEvent.ActionRejected(
+              runId,
+              action.id,
+              action.toolName,
+              ErrorCodes.UNRESOLVED_WRITE,
+              message,
+            )
           )
-        if (step is Step.Stop) return PrepareOutcome.Halt(step)
-        events?.emit(RunEvent.ActionDeduplicated(runId, action.id, decision.originalActionId))
-        events?.emit(RunEvent.ActionCompleted(runId, action.id, decision.outcome))
-        return PrepareOutcome.Halt(Step.Continue)
+          return PrepareOutcome.Halt(Step.Continue)
+        }
+        DedupeDecision.Execute -> {}
       }
     }
 
@@ -964,17 +1021,32 @@ internal class TurnEngine(
         cancellationHandledInExecution = true
         withContext(NonCancellable) {
           if (registered.kind == ToolKind.READ) {
+            // Route through the same normaliseInterrupted+archive pair every other exit path
+            // uses, so this run also gets a lastRun summary and identical archival semantics.
             persistBestEffort { s ->
               val run = s.activeRun ?: return@persistBestEffort s
-              s.copy(
-                activeRun = null,
-                completedActions =
-                  s.completedActions +
+              val cancelledRun =
+                run.copy(
+                  actions =
                     replaceOrAppendAction(
                       run.actions,
                       buildActionRecord(action, registered, idempotencyKey, ActionStatus.Cancelled),
-                    ),
-                cumulativeUsage = sumUsage(s.cumulativeUsage, tracker.usage),
+                    )
+                )
+              val normalised =
+                RunStateTransitions.normaliseInterrupted(
+                  s.copy(activeRun = cancelledRun),
+                  "run cancelled",
+                )
+              RunStateTransitions.archive(
+                normalised,
+                RunSummary(
+                  runId = runId,
+                  outcome = RunOutcome.CANCELLED,
+                  message = "run cancelled",
+                  usage = tracker.usage,
+                  finishedAtMillis = config.epochClock.nowMillis(),
+                ),
               )
             }
           } else {
@@ -1026,10 +1098,18 @@ internal class TurnEngine(
         else finish(RunResult.RecoveryRequired(runId, record, tracker.usage))
       }
       is ToolFailure.Failure -> {
+        // The tool itself raised a failure (never reached the runtime's own success path): not
+        // committed, so a later identical WRITE can retry rather than being memoised forever.
         val outcome = ToolOutcome.Failure(failure.code, failure.message, failure.retry)
         val step =
           persistAction(
-            buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
+            buildActionRecord(
+              action,
+              registered,
+              idempotencyKey,
+              ActionStatus.Completed(outcome),
+              committed = false,
+            ),
             transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
           )
         if (step is Step.Stop) step
@@ -1051,9 +1131,18 @@ internal class TurnEngine(
           } else {
             ToolOutcome.Success(result)
           }
+        // The tool returned normally (whether or not the runtime then rejected the result for
+        // size): the side effect committed, so a matching later WRITE must reuse this outcome
+        // rather than run again (R-29).
         val step =
           persistAction(
-            buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
+            buildActionRecord(
+              action,
+              registered,
+              idempotencyKey,
+              ActionStatus.Completed(outcome),
+              committed = true,
+            ),
             transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
           )
         if (step is Step.Stop) step

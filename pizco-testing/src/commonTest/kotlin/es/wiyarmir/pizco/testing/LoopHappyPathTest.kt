@@ -19,6 +19,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.ExperimentalTime
+import kotlin.time.TestTimeSource
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 
@@ -61,7 +65,11 @@ class LoopHappyPathTest {
     val lastRun = assertNotNull(snapshot.state.lastRun)
     assertEquals(result.runId, lastRun.runId)
     assertEquals(RunOutcome.COMPLETED, lastRun.outcome)
-    assertEquals(result.usage, lastRun.usage)
+    // Not a full BudgetUsage equality: result.usage and lastRun.usage are two separate reads of
+    // the live (TimeSource.Monotonic) tracker a moment apart, so elapsedMillis may differ.
+    assertEquals(result.usage.turns, lastRun.usage.turns)
+    assertEquals(result.usage.toolCalls, lastRun.usage.toolCalls)
+    assertEquals(result.usage.repairs, lastRun.usage.repairs)
 
     val eventTypes = recorder.events.map { it::class.simpleName }
     assertEquals(listOf("RunStarted", "TurnStarted", "AssistantMessage", "RunFinished"), eventTypes)
@@ -181,6 +189,50 @@ class LoopHappyPathTest {
     val r2 = assertIs<RunResult.Completed>(result2.await())
     assertEquals("one", r1.text)
     assertEquals("two", r2.text)
+  }
+
+  // ---- archive uses the live tracker usage at the moment the run finished, not the last-
+  // persisted RunState.usage (which may lag behind if time advances after the last mid-run
+  // persist and before the run's terminal step) ----------------------------------------------
+
+  @OptIn(ExperimentalTime::class)
+  @Test
+  fun cumulativeUsageAfterCompletionReflectsTheLiveTrackerNotTheLastPersistedRunUsage() = runTest {
+    val timeSource = TestTimeSource()
+    val tool = echoTool()
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1"),
+          // Advances the clock *during* the second generation call, i.e. after the turn's own
+          // mid-run persist (which captured tracker.usage before this advance) but before the
+          // run finishes.
+          ScriptedStep.Dynamic { _ ->
+            timeSource += 5.seconds
+            ScriptedModelAdapter.text("done")
+          },
+        )
+      )
+    val session =
+      Session(
+        SessionId("live-usage"),
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = InMemorySessionStore(),
+          timeSource = timeSource,
+        ),
+      )
+
+    val result = session.send("hello")
+
+    assertIs<RunResult.Completed>(result)
+    val snapshot = session.snapshots.value!!
+    assertEquals(result.usage.elapsedMillis, snapshot.state.lastRun!!.usage.elapsedMillis)
+    assertEquals(result.usage.elapsedMillis, snapshot.state.cumulativeUsage.elapsedMillis)
+    assertTrue(snapshot.state.cumulativeUsage.elapsedMillis >= 5_000)
   }
 
   private fun completeText(text: String) =

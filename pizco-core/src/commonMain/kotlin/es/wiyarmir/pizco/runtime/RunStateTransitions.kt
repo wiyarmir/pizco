@@ -17,10 +17,17 @@ import es.wiyarmir.pizco.tool.ToolKind
 
 /** The pure decision made by [RunStateTransitions.dedupeDecision] for a WRITE tool call. */
 internal sealed interface DedupeDecision {
-  /** A prior completion with the same idempotency key exists; reuse its outcome. */
+  /** A prior committed completion with the same idempotency key exists; reuse its outcome. */
   data class Reuse(val outcome: ToolOutcome, val originalActionId: ActionId) : DedupeDecision
 
-  /** No matching prior completion; the tool must actually run. */
+  /**
+   * A prior attempt at this operation has an unresolved (`Started`/`Uncertain`) outcome: it is a
+   * replay barrier until a host reconciles it via [Session.reconcile] (or `recover()` while it is
+   * still the active run's own checkpoint).
+   */
+  data class Blocked(val record: ActionRecord) : DedupeDecision
+
+  /** No matching prior completion (or only non-committed ones); the tool must actually run. */
   data object Execute : DedupeDecision
 }
 
@@ -83,9 +90,11 @@ internal object RunStateTransitions {
   }
 
   /**
-   * Archives a terminal run: moves its actions into [SessionState.completedActions], adds its usage
-   * into [SessionState.cumulativeUsage], and records [summary] as [SessionState.lastRun].
-   * Precondition: no `Started` action remains in the run - call [normaliseInterrupted] first.
+   * Archives a terminal run: moves its actions into [SessionState.completedActions], adds
+   * [RunSummary.usage] (the live usage at the moment the run finished, not the last-persisted
+   * [RunState.usage]) into [SessionState.cumulativeUsage], and records [summary] as
+   * [SessionState.lastRun]. Precondition: no `Started` action remains in the run - call
+   * [normaliseInterrupted] first.
    */
   fun archive(state: SessionState, summary: RunSummary): SessionState {
     val run = state.activeRun
@@ -100,16 +109,24 @@ internal object RunStateTransitions {
       state.copy(
         activeRun = null,
         completedActions = state.completedActions + run.actions,
-        cumulativeUsage = sumUsage(state.cumulativeUsage, run.usage),
+        cumulativeUsage = sumUsage(state.cumulativeUsage, summary.usage),
         lastRun = summary,
       )
     }
   }
 
   /**
-   * The dedupe decision for a WRITE tool call with idempotency key [key]: [records] is searched
-   * (only [ActionStatus.Completed] records with a different action id count) for a prior completion
-   * to reuse.
+   * The dedupe decision for a WRITE tool call with idempotency key [key]: [records] is searched for
+   * a matching prior attempt, excluding only the current action's own `Validated` record in the
+   * active run (identified by [currentActionId] - a `Validated` status only ever belongs to the
+   * live active run, never to an archived one). Model call ids never participate otherwise: a
+   * historical record sharing [currentActionId] (e.g. a reused provider call id in a later run)
+   * still counts.
+   *
+   * Priority: any matching record with status `Started`/`Uncertain` is an unresolved
+   * barrier - [DedupeDecision.Blocked]. Otherwise, a matching `committed` `Completed` record is
+   * reused - [DedupeDecision.Reuse]. Otherwise (only non-committed `Completed(Failure)`,
+   * `Rejected`, or `Cancelled` matches, or none at all) - [DedupeDecision.Execute].
    */
   fun dedupeDecision(
     records: List<ActionRecord>,
@@ -117,16 +134,22 @@ internal object RunStateTransitions {
     currentActionId: ActionId,
     currentRunId: RunId?,
   ): DedupeDecision {
-    val existing = records.firstOrNull {
+    val matches = records.filter {
       it.idempotencyKey == key &&
-        it.status is ActionStatus.Completed &&
-        it.actionId != currentActionId
+        !(it.status is ActionStatus.Validated && it.actionId == currentActionId)
     }
-    return if (existing != null) {
-      DedupeDecision.Reuse((existing.status as ActionStatus.Completed).outcome, existing.actionId)
-    } else {
-      DedupeDecision.Execute
+    val blocking = matches.firstOrNull {
+      it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain
     }
+    if (blocking != null) return DedupeDecision.Blocked(blocking)
+    val committed = matches.firstOrNull { it.status is ActionStatus.Completed && it.committed }
+    if (committed != null) {
+      return DedupeDecision.Reuse(
+        (committed.status as ActionStatus.Completed).outcome,
+        committed.actionId,
+      )
+    }
+    return DedupeDecision.Execute
   }
 }
 

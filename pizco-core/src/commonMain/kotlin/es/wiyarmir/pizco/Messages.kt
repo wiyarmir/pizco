@@ -59,6 +59,11 @@ public object ErrorCodes {
   public const val ARGUMENTS_TOO_LARGE: String = "arguments_too_large"
   public const val RESULT_TOO_LARGE: String = "result_too_large"
   public const val TOOL_ERROR: String = "tool_error"
+
+  /**
+   * A previous attempt at this WRITE operation has an unknown outcome; the host must reconcile it.
+   */
+  public const val UNRESOLVED_WRITE: String = "unresolved_write"
 }
 
 /**

@@ -39,6 +39,7 @@ class RunStateTransitionsTest {
     kind: ToolKind,
     status: ActionStatus,
     toolName: String = "tool",
+    committed: Boolean = false,
   ): ActionRecord =
     ActionRecord(
       actionId = ActionId(id),
@@ -48,6 +49,7 @@ class RunStateTransitionsTest {
       arguments = args,
       idempotencyKey = "$toolName@1:{}",
       status = status,
+      committed = committed,
     )
 
   private fun run(
@@ -166,16 +168,53 @@ class RunStateTransitionsTest {
     assertSame(original, RunStateTransitions.normaliseInterrupted(original, "x"))
   }
 
+  @Test
+  fun executingWithNoStartedRecordIsUnchangedByNormalisation() {
+    // e.g. every action in the run already reached a terminal status; EXECUTING is stale.
+    val original =
+      state(
+        run(
+          RunPhase.EXECUTING,
+          actions = listOf(action("a1", ToolKind.READ, ActionStatus.Rejected("x", "y"))),
+        )
+      )
+    assertSame(original, RunStateTransitions.normaliseInterrupted(original, "x"))
+  }
+
+  @Test
+  fun validatingWithNoValidatedRecordIsUnchangedByNormalisation() {
+    val original =
+      state(
+        run(
+          RunPhase.VALIDATING,
+          actions = listOf(action("a1", ToolKind.READ, ActionStatus.Rejected("x", "y"))),
+        )
+      )
+    assertSame(original, RunStateTransitions.normaliseInterrupted(original, "x"))
+  }
+
+  @Test
+  fun completedAndStoppedPhasesAreLeftUntouchedByNormalisation() {
+    val completed = state(run(RunPhase.COMPLETED))
+    val stopped = state(run(RunPhase.STOPPED))
+    assertSame(completed, RunStateTransitions.normaliseInterrupted(completed, "x"))
+    assertSame(stopped, RunStateTransitions.normaliseInterrupted(stopped, "x"))
+  }
+
   // ---- archive ----------------------------------------------------------------------------
 
   @Test
-  fun archiveMovesActionsSumsUsageAndWritesLastRun() {
+  fun archiveMovesActionsSumsTheSummaryUsageAndWritesLastRun() {
     val completed =
       action(
         "a1",
         ToolKind.WRITE,
         ActionStatus.Completed(ToolOutcome.Success(buildJsonObject {})),
       )
+    // The run's own last-persisted usage (turns=1, toolCalls=0) deliberately differs from the
+    // summary's live usage below: archive must add the summary's usage, not this stale value -
+    // this is what F1's "Important" review addendum fixed (elapsed time/repairs recorded after
+    // the run's last mid-run persist must not be lost).
     val original =
       SessionState(
         sessionId = sessionId,
@@ -188,7 +227,7 @@ class RunStateTransitionsTest {
       RunSummary(
         runId = runId,
         outcome = RunOutcome.COMPLETED,
-        usage = BudgetUsage(turns = 1, toolCalls = 1),
+        usage = BudgetUsage(turns = 1, toolCalls = 1, repairs = 1, elapsedMillis = 500),
         finishedAtMillis = 42L,
       )
 
@@ -196,7 +235,10 @@ class RunStateTransitionsTest {
 
     assertNull(result.activeRun)
     assertEquals(listOf("prior", "a1"), result.completedActions.map { it.actionId.value })
-    assertEquals(BudgetUsage(turns = 3, toolCalls = 1), result.cumulativeUsage)
+    assertEquals(
+      BudgetUsage(turns = 3, toolCalls = 2, repairs = 1, elapsedMillis = 500),
+      result.cumulativeUsage,
+    )
     assertSame(summary, result.lastRun)
   }
 
@@ -235,10 +277,16 @@ class RunStateTransitionsTest {
   // ---- dedupeDecision -----------------------------------------------------------------------
 
   @Test
-  fun dedupeDecisionReusesAMatchingCompletedRecord() {
+  fun dedupeDecisionReusesAMatchingCommittedCompletedRecord() {
     val outcome = ToolOutcome.Success(buildJsonObject {})
     val existing =
-      action("a1", ToolKind.WRITE, ActionStatus.Completed(outcome), toolName = "writer")
+      action(
+        "a1",
+        ToolKind.WRITE,
+        ActionStatus.Completed(outcome),
+        toolName = "writer",
+        committed = true,
+      )
     val decision =
       RunStateTransitions.dedupeDecision(
         listOf(existing),
@@ -260,10 +308,8 @@ class RunStateTransitionsTest {
   }
 
   @Test
-  fun dedupeDecisionExcludesTheCurrentActionsOwnRecord() {
-    val outcome = ToolOutcome.Success(buildJsonObject {})
-    val ownRecord =
-      action("a1", ToolKind.WRITE, ActionStatus.Completed(outcome), toolName = "writer")
+  fun dedupeDecisionExcludesTheCurrentActionsOwnValidatedRecord() {
+    val ownRecord = action("a1", ToolKind.WRITE, ActionStatus.Validated, toolName = "writer")
     val decision =
       RunStateTransitions.dedupeDecision(
         listOf(ownRecord),
@@ -275,16 +321,92 @@ class RunStateTransitionsTest {
   }
 
   @Test
-  fun dedupeDecisionIgnoresNonCompletedRecordsWithTheSameKey() {
-    val rejected =
-      action("a1", ToolKind.WRITE, ActionStatus.Rejected("denied", "no"), toolName = "writer")
+  fun dedupeDecisionDoesNotExcludeAHistoricalRecordSharingTheCurrentActionId() {
+    // F7: a reused model call id must not bypass cross-run dedupe - only the current action's own
+    // Validated record (in the active run) is excluded, never a historical record by id alone.
+    val outcome = ToolOutcome.Success(buildJsonObject {})
+    val historical =
+      action(
+        "call-0",
+        ToolKind.WRITE,
+        ActionStatus.Completed(outcome),
+        toolName = "writer",
+        committed = true,
+      )
     val decision =
       RunStateTransitions.dedupeDecision(
-        listOf(rejected),
-        rejected.idempotencyKey,
+        listOf(historical),
+        historical.idempotencyKey,
+        ActionId("call-0"),
+        runId,
+      )
+    val reuse = assertIs<DedupeDecision.Reuse>(decision)
+    assertEquals(outcome, reuse.outcome)
+  }
+
+  @Test
+  fun dedupeDecisionIgnoresNonCommittedCompletedRecordsWithTheSameKey() {
+    // F6: a Completed(Failure) left by e.g. recover(DidNotHappen) must not be a permanent barrier.
+    val notCommitted =
+      action(
+        "a1",
+        ToolKind.WRITE,
+        ActionStatus.Completed(ToolOutcome.Failure("tool_error", "nope", RetryHint.LATER)),
+        toolName = "writer",
+        committed = false,
+      )
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(notCommitted),
+        notCommitted.idempotencyKey,
         ActionId("a2"),
         runId,
       )
     assertEquals(DedupeDecision.Execute, decision)
+  }
+
+  @Test
+  fun dedupeDecisionIgnoresRejectedAndCancelledRecordsWithTheSameKey() {
+    val rejected =
+      action("a1", ToolKind.WRITE, ActionStatus.Rejected("denied", "no"), toolName = "writer")
+    val cancelled = action("a2", ToolKind.WRITE, ActionStatus.Cancelled, toolName = "writer")
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(rejected, cancelled),
+        rejected.idempotencyKey,
+        ActionId("a3"),
+        runId,
+      )
+    assertEquals(DedupeDecision.Execute, decision)
+  }
+
+  @Test
+  fun dedupeDecisionBlocksOnAStartedRecord() {
+    val started = action("a1", ToolKind.WRITE, ActionStatus.Started, toolName = "writer")
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(started),
+        started.idempotencyKey,
+        ActionId("a2"),
+        runId,
+      )
+    val blocked = assertIs<DedupeDecision.Blocked>(decision)
+    assertSame(started, blocked.record)
+  }
+
+  @Test
+  fun dedupeDecisionBlocksOnAnUncertainRecordEvenAfterTheOwningRunWasArchived() {
+    // F2: recover(Abort) archives the Uncertain record unchanged - it must still block replay.
+    val uncertain =
+      action("a1", ToolKind.WRITE, ActionStatus.Uncertain("timeout"), toolName = "writer")
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(uncertain), // as if now sitting in completedActions
+        uncertain.idempotencyKey,
+        ActionId("a2"),
+        null,
+      )
+    val blocked = assertIs<DedupeDecision.Blocked>(decision)
+    assertSame(uncertain, blocked.record)
   }
 }

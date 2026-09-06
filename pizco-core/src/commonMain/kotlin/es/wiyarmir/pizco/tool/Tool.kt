@@ -79,6 +79,13 @@ public interface Tool<I, O> {
   /** Typed business validation after decoding. Default Valid. */
   public fun validate(input: I): ValidationResult = ValidationResult.Valid
 
+  /**
+   * The application-level operation this call identifies, for idempotency: two calls with the same
+   * non-null [operationKey] are the same logical operation regardless of their arguments. Returning
+   * `null` (the default) falls back to the canonical arguments JSON as the key.
+   */
+  public fun operationKey(input: I): String? = null
+
   context(_: Raise<ToolFailure>)
   public suspend fun execute(input: I, context: ToolContext): O
 }
@@ -102,6 +109,9 @@ public interface RegisteredTool {
   /** Step 2: decode + typed validation. */
   context(_: Raise<DecodeFailure>)
   public fun decode(arguments: JsonObject): Any?
+
+  /** The tool's [Tool.operationKey] for an already-decoded input. */
+  public fun operationKey(decoded: Any?): String?
 
   /**
    * Step 3: execute an already-decoded input and encode the output. Exceptions other than
@@ -136,6 +146,11 @@ internal class RegisteredToolImpl<I, O>(private val tool: Tool<I, O>) : Register
       is ValidationResult.Valid -> input
       is ValidationResult.Invalid -> raise(DecodeFailure.Invalid(validation.message))
     }
+  }
+
+  override fun operationKey(decoded: Any?): String? {
+    @Suppress("UNCHECKED_CAST") val input = decoded as I
+    return tool.operationKey(input)
   }
 
   context(_: Raise<ToolFailure>)

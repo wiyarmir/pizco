@@ -59,6 +59,13 @@ public data class ActionRecord(
   val arguments: JsonObject,
   val idempotencyKey: String,
   val status: ActionStatus,
+  /**
+   * Set when a WRITE tool returned normally (Success), including when the runtime then replaces the
+   * outcome with `RESULT_TOO_LARGE`; also set by `recover(Succeeded)`/`reconcile(Succeeded)`. Only
+   * a committed record is safe to reuse for dedupe. Defaults to false so old, already-encoded state
+   * remains decodable.
+   */
+  val committed: Boolean = false,
 )
 
 @Serializable

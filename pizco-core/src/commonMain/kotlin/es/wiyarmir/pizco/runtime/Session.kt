@@ -1,16 +1,23 @@
 package es.wiyarmir.pizco.runtime
 
 import arrow.core.Either
+import arrow.core.raise.context.raise
 import arrow.core.raise.either
+import arrow.core.raise.recover as recoverError
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.IdGenerator
 import es.wiyarmir.pizco.RandomIdGenerator
+import es.wiyarmir.pizco.RetryHint
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.budget.EpochClock
 import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.policy.AllowAllPolicy
 import es.wiyarmir.pizco.policy.ExecutionPolicy
+import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.ContextSelector
 import es.wiyarmir.pizco.session.InMemorySessionStore
 import es.wiyarmir.pizco.session.SessionState
@@ -114,6 +121,76 @@ public class Session(public val id: SessionId, private val config: SessionConfig
     withRunLock { onAssigned ->
       TurnEngine(id, config, _snapshots, onAssigned).recover(resolution, events)
     }
+
+  /**
+   * Resolves an unresolved WRITE replay barrier ([ActionStatus.Started]/[ActionStatus.Uncertain])
+   * recorded in [SessionState.completedActions] - i.e. one left behind by a prior run that already
+   * finished (crashed, was aborted, or exited before the run's own `recover()` could reach it) -
+   * without touching the transcript or requiring an active run. [resolution] must be
+   * [RecoveryResolution.Succeeded] or [RecoveryResolution.DidNotHappen]; [RecoveryResolution.Abort]
+   * is not a valid resolution here (there is nothing to abort out of).
+   *
+   * Acquires the run lock (non-blocking: returns [ReconcileFailure.Busy] if another
+   * send/resume/recover/reconcile call is in progress), so it never races [normaliseInterrupted] or
+   * another `reconcile`.
+   */
+  public suspend fun reconcile(
+    actionId: ActionId,
+    resolution: RecoveryResolution,
+  ): Either<ReconcileFailure, SessionSnapshot> {
+    require(resolution !is RecoveryResolution.Abort) {
+      "reconcile does not accept RecoveryResolution.Abort"
+    }
+    if (!runLock.tryLock()) return Either.Left(ReconcileFailure.Busy)
+    try {
+      return either {
+        val loaded =
+          recoverError({
+            loadNormalisedSessionState(
+              config.store,
+              id,
+              config.adapter.identity.id,
+              config.epochClock,
+            )
+          }) { failure ->
+            raise(ReconcileFailure.Store(failure))
+          }
+        val state = loaded.value
+        val record =
+          state.completedActions.firstOrNull { it.actionId == actionId }
+            ?: raise(ReconcileFailure.NotFound)
+        if (record.status !is ActionStatus.Started && record.status !is ActionStatus.Uncertain) {
+          raise(ReconcileFailure.NotUnresolved)
+        }
+        val committed = resolution is RecoveryResolution.Succeeded
+        val newStatus =
+          when (resolution) {
+            is RecoveryResolution.Succeeded ->
+              ActionStatus.Completed(ToolOutcome.Success(resolution.output))
+            is RecoveryResolution.DidNotHappen ->
+              ActionStatus.Completed(
+                ToolOutcome.Failure(ErrorCodes.TOOL_ERROR, resolution.message, RetryHint.LATER)
+              )
+            RecoveryResolution.Abort -> error("unreachable: guarded by require above")
+          }
+        val updated = record.copy(status = newStatus, committed = committed)
+        val newState =
+          state.copy(
+            completedActions =
+              state.completedActions.map { if (it.actionId == actionId) updated else it }
+          )
+        val revision =
+          recoverError({ config.store.compareAndSet(id, loaded.revision, newState) }) { failure ->
+            raise(ReconcileFailure.Store(failure))
+          }
+        val snapshot = SessionSnapshot(id, revision, newState)
+        _snapshots.value = snapshot
+        snapshot
+      }
+    } finally {
+      runLock.unlock()
+    }
+  }
 
   private suspend fun withRunLock(block: suspend ((RunId) -> Unit) -> RunResult): RunResult {
     if (!runLock.tryLock()) {

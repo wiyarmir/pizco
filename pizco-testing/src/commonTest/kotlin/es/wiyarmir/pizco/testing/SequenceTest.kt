@@ -1,0 +1,305 @@
+package es.wiyarmir.pizco.testing
+
+import arrow.core.raise.Raise
+import arrow.core.raise.context.raise
+import es.wiyarmir.pizco.ErrorCodes
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.policy.AllowAllPolicy
+import es.wiyarmir.pizco.runtime.RecoveryResolution
+import es.wiyarmir.pizco.runtime.RunResult
+import es.wiyarmir.pizco.runtime.Session
+import es.wiyarmir.pizco.runtime.SessionConfig
+import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.InMemorySessionStore
+import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.SessionStore
+import es.wiyarmir.pizco.session.StoreFailure
+import es.wiyarmir.pizco.tool.ToolFailure
+import es.wiyarmir.pizco.tool.ToolKind
+import es.wiyarmir.pizco.tool.ToolRegistry
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+
+/**
+ * Regression tests for PR #1 findings F1, F2, F6, F7: operation identity independent of model call
+ * ids, and unresolved-write replay barriers surviving cancellation/abort until reconciled.
+ */
+class SequenceTest {
+
+  private fun config(
+    adapter: ScriptedModelAdapter,
+    tool: RecordingTool<EchoInput, EchoOutput>,
+    store: SessionStore = InMemorySessionStore(),
+  ): SessionConfig =
+    SessionConfig(
+      adapter = adapter,
+      tools = ToolRegistry.build { add(tool) },
+      instructions = "be nice",
+      policy = AllowAllPolicy,
+      store = store,
+    )
+
+  /**
+   * Wraps a store; on the first write that would move [targetActionId]'s record to a
+   * [ActionStatus.Completed] status, throws [CancellationException] instead of ever calling the
+   * delegate - simulating a cancellation/crash landing after the tool call returned but before its
+   * result was durably persisted.
+   */
+  private class CancelBeforeCommitStore(
+    private val delegate: SessionStore,
+    private val targetActionId: String,
+  ) : SessionStore {
+    private var thrown = false
+
+    context(_: Raise<StoreFailure>)
+    override suspend fun load(id: SessionId) = delegate.load(id)
+
+    context(_: Raise<StoreFailure>)
+    override suspend fun compareAndSet(
+      id: SessionId,
+      expectedRevision: Long?,
+      state: SessionState,
+    ): Long {
+      val record =
+        (state.activeRun?.actions ?: emptyList()).firstOrNull {
+          it.actionId.value == targetActionId
+        }
+      if (!thrown && record?.status is ActionStatus.Completed) {
+        thrown = true
+        throw CancellationException("simulated crash before commit")
+      }
+      return delegate.compareAndSet(id, expectedRevision, state)
+    }
+  }
+
+  // ---- F1: cancellation before the Completed result is persisted --------------------------
+
+  @Test
+  fun cancellationBeforeResultCommitPreservesWriteRecovery() = runTest {
+    val delegate = InMemorySessionStore()
+    val faultStore = CancelBeforeCommitStore(delegate, "w1")
+    val tool = echoTool(kind = ToolKind.WRITE)
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val sessionId = SessionId("f1")
+    val session = Session(sessionId, config(adapter, tool, faultStore))
+
+    // Run inside a child job: the injected CancellationException cancels this job (and only this
+    // job), so it need not be caught explicitly here.
+    val job = launch { session.send("hi") }
+    job.join()
+
+    // Reopen on the delegate (the durable store) with a fresh adapter emitting a new action id
+    // for the identical WRITE arguments.
+    val reopened = Session(sessionId, config(ScriptedModelAdapter(emptyList()), tool, delegate))
+    val sendResult = reopened.send("again")
+    val failed = assertIs<RunResult.Failed>(sendResult)
+    assertEquals("invalid_resume", failed.failure.code)
+
+    assertEquals(RunPhase.RECOVERY_REQUIRED, reopened.snapshots.value!!.state.activeRun?.phase)
+    assertEquals(1, tool.invocationCount, "the tool must not run again after the crash")
+  }
+
+  // ---- F2: recover(Abort) keeps the barrier; reconcile lifts it ----------------------------
+
+  @Test
+  fun abortDoesNotAuthorizeReplayOfUnresolvedWrite() = runTest {
+    val tool =
+      echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("network timeout")) }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("f2")
+    val session = Session(sessionId, config(adapter, tool, store))
+
+    val recoveryRequired = assertIs<RunResult.RecoveryRequired>(session.send("hi"))
+    assertIs<RunResult.Failed>(session.recover(RecoveryResolution.Abort))
+    assertEquals(null, session.snapshots.value!!.state.activeRun)
+
+    // Same WRITE arguments, new run, new action id: must be blocked, not replayed.
+    val secondAdapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val blockedSession = Session(sessionId, config(secondAdapter, tool, store))
+    val blockedResult = blockedSession.send("again")
+    assertIs<RunResult.Completed>(blockedResult)
+    assertEquals(1, tool.invocationCount, "the write must not replay while unresolved")
+    val rejected =
+      blockedSession.snapshots.value!!
+        .state
+        .transcript
+        .filterIsInstance<Message.ToolResult>()
+        .single { it.actionId.value == "w2" }
+        .outcome
+    val failure = assertIs<ToolOutcome.Failure>(rejected)
+    assertEquals(ErrorCodes.UNRESOLVED_WRITE, failure.code)
+
+    // Reconcile the barrier away: the same request can now execute.
+    val reconciled =
+      blockedSession.reconcile(
+        recoveryRequired.action.actionId,
+        RecoveryResolution.DidNotHappen("verified: nothing committed"),
+      )
+    assertIs<arrow.core.Either.Right<*>>(reconciled)
+
+    val thirdAdapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w3"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val finalSession = Session(sessionId, config(thirdAdapter, tool, store))
+    val finalResult = finalSession.send("again")
+    assertIs<RunResult.RecoveryRequired>(finalResult)
+    assertEquals(2, tool.invocationCount, "reconciling DidNotHappen must allow the write to retry")
+  }
+
+  // ---- F6: an unresolved write resolved as DidNotHappen (not committed) can be retried -----
+
+  @Test
+  fun verifiedNotCommittedWriteCanBeRetried() = runTest {
+    var calls = 0
+    val tool =
+      echoTool(kind = ToolKind.WRITE) { input, _ ->
+        calls++
+        if (calls == 1) raise(ToolFailure.Uncertain("network timeout")) else EchoOutput(input.text)
+      }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val session = Session(SessionId("f6"), config(adapter, tool))
+
+    assertIs<RunResult.RecoveryRequired>(session.send("hi"))
+    val result = session.recover(RecoveryResolution.DidNotHappen("verified: nothing committed"))
+
+    assertIs<RunResult.Completed>(result)
+    assertEquals(2, tool.invocationCount, "a non-committed write must be retried, not deduped")
+  }
+
+  // ---- F7: dedupe must ignore reused model call ids across runs ---------------------------
+
+  @Test
+  fun reusedActionIdInLaterRunCannotBypassWriteDedupe() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE)
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("f7")
+
+    val firstAdapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("same"), id = "call-0"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val firstSession = Session(sessionId, config(firstAdapter, tool, store))
+    assertIs<RunResult.Completed>(firstSession.send("hi"))
+    assertEquals(1, tool.invocationCount)
+
+    // A later run whose adapter also emits "call-0" for the identical WRITE arguments (provider
+    // id reuse) must still be deduped - dedupe must not exclude a historical record merely
+    // because it shares an action id with the current one.
+    val secondAdapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("same"), id = "call-0"),
+          ScriptedModelAdapter.text("done again"),
+        )
+      )
+    val secondSession = Session(sessionId, config(secondAdapter, tool, store))
+    val result = secondSession.send("again")
+
+    assertIs<RunResult.Completed>(result)
+    assertEquals(1, tool.invocationCount, "reused call-id must not bypass cross-run dedupe")
+  }
+
+  // ---- oversized WRITE result after a successful call is still committed ------------------
+
+  @Test
+  fun oversizedResultAfterSuccessfulWriteIsCommitted() = runTest {
+    val bigOutput = "x".repeat(10_000)
+    val tool = echoTool(kind = ToolKind.WRITE) { input, _ -> EchoOutput(bigOutput + input.text) }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("committed-oversized")
+    val session =
+      Session(
+        sessionId,
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = store,
+          budgets = es.wiyarmir.pizco.budget.Budgets(maxToolResultBytes = 100),
+        ),
+      )
+
+    assertIs<RunResult.Completed>(session.send("hi"))
+    val record =
+      session.snapshots.value!!.state.transcript.filterIsInstance<Message.ToolResult>().single {
+        it.actionId.value == "w1"
+      }
+    assertIs<ToolOutcome.Failure>(record.outcome).also {
+      assertEquals(ErrorCodes.RESULT_TOO_LARGE, it.code)
+    }
+    val actionRecord =
+      session.snapshots.value!!.state.completedActions.single { it.actionId.value == "w1" }
+    assertEquals(true, actionRecord.committed)
+
+    val secondAdapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
+          ScriptedModelAdapter.text("done again"),
+        )
+      )
+    val secondSession =
+      Session(
+        sessionId,
+        SessionConfig(
+          adapter = secondAdapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = store,
+          budgets = es.wiyarmir.pizco.budget.Budgets(maxToolResultBytes = 100),
+        ),
+      )
+    val secondResult = secondSession.send("again")
+    assertIs<RunResult.Completed>(secondResult)
+    assertEquals(1, tool.invocationCount, "a committed oversized-result record must be reused")
+  }
+}

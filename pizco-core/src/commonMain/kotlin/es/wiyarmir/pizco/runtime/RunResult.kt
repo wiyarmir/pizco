@@ -5,6 +5,7 @@ import es.wiyarmir.pizco.budget.BudgetLimit
 import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.session.ActionRecord
 import es.wiyarmir.pizco.session.PendingConfirmation
+import es.wiyarmir.pizco.session.StoreFailure
 import kotlinx.serialization.json.JsonElement
 
 public data class RunFailure(val code: String, val message: String, val cause: Throwable? = null)
@@ -70,6 +71,20 @@ public sealed interface ConfirmationDecision {
   public data object Approve : ConfirmationDecision
 
   public data class Reject(val reason: String = "rejected by user") : ConfirmationDecision
+}
+
+/** Failure modes for [Session.reconcile]. */
+public sealed interface ReconcileFailure {
+  /** No record with the given action id exists in `completedActions`. */
+  public data object NotFound : ReconcileFailure
+
+  /** The record exists but is not an unresolved (`Started`/`Uncertain`) barrier. */
+  public data object NotUnresolved : ReconcileFailure
+
+  /** Another run currently owns the session's run lock. */
+  public data object Busy : ReconcileFailure
+
+  public data class Store(val failure: StoreFailure) : ReconcileFailure
 }
 
 public sealed interface RecoveryResolution {
