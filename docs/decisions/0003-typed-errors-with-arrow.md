@@ -27,21 +27,21 @@ After the refactor (Tasks 1-5 of this plan), the grep gate
 returns only the cancellation handlers:
 
 ```
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:144:        } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:148:            throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:200:        } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:204:            throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:243:        } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:247:            throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:330:        } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:331:            if (e is RaiseCancellationException) throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:334:            throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:423:        } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:427:            if (e is RaiseCancellationException) throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:433:            throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:661:            } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:666:                if (e is RaiseCancellationException) throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:696:                throw e
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:171:    } catch (e: CancellationException) {
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:175:      throw e
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:236:    } catch (e: CancellationException) {
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:240:      throw e
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:290:    } catch (e: CancellationException) {
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:294:      throw e
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:437:    } catch (e: CancellationException) {
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:438:      if (e is RaiseCancellationException) throw e
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:441:      throw e
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:577:    } catch (e: CancellationException) {
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:581:      if (e is RaiseCancellationException) throw e
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:587:      throw e
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:912:      } catch (e: CancellationException) {
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:917:        if (e is RaiseCancellationException) throw e
+pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:958:        throw e
 ```
 
 No `Exception(` construction sites remain in `commonMain` at all; every remaining hit is a
