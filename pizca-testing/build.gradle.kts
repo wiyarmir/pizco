@@ -7,6 +7,7 @@ plugins {
 }
 
 kotlin {
+    explicitApi()
     jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
     android {
         namespace = "eu.orellana.pizca.testing"
