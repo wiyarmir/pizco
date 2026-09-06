@@ -965,8 +965,9 @@ internal class TurnEngine(
     // point: a cancellation arriving during the persist/emit below is NOT a cancellation of
     // the tool call and must not be reinterpreted as one (that would risk mislabeling an
     // already-completed WRITE as Uncertain/RECOVERY_REQUIRED - a duplicate-write hazard on a
-    // later recover()). It is handled like any other mid-run cancellation, by runTurn's/
-    // resumeTurn's own try/catch(CancellationException).
+    // later recover()). executeAction() is invoked outside runTurn's/resumeTurn's own try
+    // blocks, so such a cancellation instead propagates up to send's/resume's/recover's own
+    // catch (e: CancellationException), which calls stopOnCancellation().
     when (val failure = toolFailure) {
       is ToolFailure.Uncertain -> {
         val record =
