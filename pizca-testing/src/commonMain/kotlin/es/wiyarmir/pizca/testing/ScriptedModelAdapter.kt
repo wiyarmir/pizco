@@ -6,7 +6,7 @@ import es.wiyarmir.pizca.model.FinishReason
 import es.wiyarmir.pizca.model.ModelAdapter
 import es.wiyarmir.pizca.model.ModelCapabilities
 import es.wiyarmir.pizca.model.ModelEvent
-import es.wiyarmir.pizca.model.ModelException
+import es.wiyarmir.pizca.model.ModelFailure
 import es.wiyarmir.pizca.model.ModelIdentity
 import es.wiyarmir.pizca.model.ModelRequest
 import es.wiyarmir.pizca.model.ModelResponse
@@ -25,7 +25,7 @@ public sealed interface ScriptedStep {
     public data class Respond(val response: ModelResponse, val deltas: List<String> = emptyList(), val delay: Duration = Duration.ZERO) :
         ScriptedStep
 
-    public data class Fail(val exception: ModelException, val afterDeltas: List<String> = emptyList()) : ScriptedStep
+    public data class Fail(val failure: ModelFailure, val afterDeltas: List<String> = emptyList()) : ScriptedStep
 
     /** Emits deltas then completes the flow WITHOUT a Complete event (protocol violation). */
     public data class Malformed(val deltas: List<String> = listOf("{\"partial")) : ScriptedStep
@@ -68,7 +68,8 @@ public class ScriptedModelAdapter(
                     }
                 }
             if (step == null) {
-                throw ModelException("script_exhausted", "no more scripted steps for request")
+                emit(ModelEvent.Failed(ModelFailure("script_exhausted", "script exhausted after ${steps.size} steps")))
+                return@flow
             }
             runStep(step, request)
         }
@@ -82,7 +83,7 @@ public class ScriptedModelAdapter(
             }
             is ScriptedStep.Fail -> {
                 step.afterDeltas.forEach { emit(ModelEvent.TextDelta(it)) }
-                throw step.exception
+                emit(ModelEvent.Failed(step.failure))
             }
             is ScriptedStep.Malformed -> {
                 step.deltas.forEach { emit(ModelEvent.TextDelta(it)) }

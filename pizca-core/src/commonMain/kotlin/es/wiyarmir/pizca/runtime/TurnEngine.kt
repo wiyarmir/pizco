@@ -13,7 +13,7 @@ import es.wiyarmir.pizca.budget.BudgetUsage
 import es.wiyarmir.pizca.model.FinishReason
 import es.wiyarmir.pizca.model.GenerationLimits
 import es.wiyarmir.pizca.model.ModelEvent
-import es.wiyarmir.pizca.model.ModelException
+import es.wiyarmir.pizca.model.ModelFailure
 import es.wiyarmir.pizca.model.ModelRequest
 import es.wiyarmir.pizca.model.ModelResponse
 import es.wiyarmir.pizca.policy.PolicyContext
@@ -30,6 +30,7 @@ import es.wiyarmir.pizca.session.StoreFailure
 import es.wiyarmir.pizca.session.Versioned
 import arrow.core.Either
 import arrow.core.raise.Raise
+import arrow.core.raise.catch
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
 import es.wiyarmir.pizca.tool.DecodeFailure
@@ -41,6 +42,7 @@ import es.wiyarmir.pizca.tool.canonicalString
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.transformWhile
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonElement
 
@@ -425,16 +427,21 @@ internal class TurnEngine(
     private suspend fun collect(request: ModelRequest): GenOutcome {
         var complete: ModelResponse? = null
         var sawSecondComplete = false
-        try {
-            config.adapter.generate(request).collect { event ->
-                when (event) {
-                    is ModelEvent.TextDelta -> events?.emit(RunEvent.TextDelta(runId, event.text))
-                    is ModelEvent.Complete -> if (complete != null) sawSecondComplete = true else complete = event.response
+        var failure: ModelFailure? = null
+        catch({
+            config.adapter.generate(request)
+                .transformWhile { event -> emit(event); event !is ModelEvent.Failed }
+                .collect { event ->
+                    when (event) {
+                        is ModelEvent.TextDelta -> events?.emit(RunEvent.TextDelta(runId, event.text))
+                        is ModelEvent.Complete -> if (complete != null) sawSecondComplete = true else complete = event.response
+                        is ModelEvent.Failed -> failure = event.failure
+                    }
                 }
-            }
-        } catch (e: ModelException) {
+        }) { e ->
             finish(RunResult.Failed(runId, RunFailure(FailureCodes.MODEL_ERROR, e.message ?: "model error", e), tracker.usage))
         }
+        failure?.let { f -> finish(RunResult.Failed(runId, RunFailure(FailureCodes.MODEL_ERROR, f.message, f.cause), tracker.usage)) }
         return when {
             sawSecondComplete -> GenOutcome.Violation("multiple completions in one response")
             complete == null -> GenOutcome.Violation("missing completion")

@@ -8,7 +8,7 @@ import es.wiyarmir.pizca.SessionId
 import es.wiyarmir.pizca.ToolOutcome
 import es.wiyarmir.pizca.model.ModelAdapter
 import es.wiyarmir.pizca.model.ModelCapabilities
-import es.wiyarmir.pizca.model.ModelException
+import es.wiyarmir.pizca.model.ModelFailure
 import es.wiyarmir.pizca.policy.AllowAllPolicy
 import es.wiyarmir.pizca.policy.ExecutionPolicy
 import es.wiyarmir.pizca.policy.PolicyContext
@@ -407,14 +407,15 @@ class EnforcementTest {
     // ---- model exception ------------------------------------------------------------------
 
     @Test
-    fun modelExceptionYieldsFailedWithModelError() = runTest {
-        val exception = ModelException("boom", "the model blew up")
-        val adapter = ScriptedModelAdapter(listOf(ScriptedStep.Fail(exception)))
+    fun modelFailureYieldsFailedWithModelError() = runTest {
+        val cause = RuntimeException("boom")
+        val failure = ModelFailure("boom", "boom", cause = cause)
+        val adapter = ScriptedModelAdapter(listOf(ScriptedStep.Fail(failure)))
         val result = session(adapter).send("hi")
 
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.MODEL_ERROR, failed.failure.code)
-        assertEquals(exception, failed.failure.cause)
+        assertTrue(failed.failure.cause === cause)
     }
 
     // ---- adapter unsupported ----------------------------------------------------------------

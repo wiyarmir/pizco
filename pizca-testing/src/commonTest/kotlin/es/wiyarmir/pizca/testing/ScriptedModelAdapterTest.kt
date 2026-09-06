@@ -4,7 +4,7 @@ import app.cash.turbine.test
 import es.wiyarmir.pizca.model.FinishReason
 import es.wiyarmir.pizca.model.GenerationLimits
 import es.wiyarmir.pizca.model.ModelEvent
-import es.wiyarmir.pizca.model.ModelException
+import es.wiyarmir.pizca.model.ModelFailure
 import es.wiyarmir.pizca.model.ModelRequest
 import es.wiyarmir.pizca.model.ModelResponse
 import kotlin.test.Test
@@ -34,15 +34,14 @@ class ScriptedModelAdapterTest {
     }
 
     @Test
-    fun failEmitsDeltasThenThrows() = runTest {
-        val exception = ModelException("boom", "boom happened")
-        val adapter = ScriptedModelAdapter(listOf(ScriptedStep.Fail(exception, afterDeltas = listOf("partial"))))
+    fun failEmitsDeltasThenFailedEvent() = runTest {
+        val failure = ModelFailure("boom", "boom happened")
+        val adapter = ScriptedModelAdapter(listOf(ScriptedStep.Fail(failure, afterDeltas = listOf("partial"))))
 
         adapter.generate(request()).test {
             assertEquals(ModelEvent.TextDelta("partial"), awaitItem())
-            val thrown = awaitError()
-            assertIs<ModelException>(thrown)
-            assertEquals("boom", thrown.code)
+            assertEquals(ModelEvent.Failed(failure), awaitItem())
+            awaitComplete()
         }
     }
 
@@ -94,7 +93,7 @@ class ScriptedModelAdapterTest {
     }
 
     @Test
-    fun exhaustingTheScriptThrowsScriptExhausted() = runTest {
+    fun exhaustingTheScriptEmitsFailedEvent() = runTest {
         val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("only step")))
 
         adapter.generate(request()).test {
@@ -103,12 +102,12 @@ class ScriptedModelAdapterTest {
         }
         assertFalse(adapter.exhausted)
 
-        lateinit var thrown: Throwable
         adapter.generate(request()).test {
-            thrown = awaitError()
+            val event = awaitItem()
+            val failure = assertIs<ModelEvent.Failed>(event).failure
+            assertEquals("script_exhausted", failure.code)
+            awaitComplete()
         }
-        val exception = assertIs<ModelException>(thrown)
-        assertEquals("script_exhausted", exception.code)
         assertTrue(adapter.exhausted)
     }
 

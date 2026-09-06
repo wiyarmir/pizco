@@ -35,23 +35,24 @@ public data class ModelResponse(
     val usage: Usage? = null,
 )
 
+public data class ModelFailure(val code: String, val message: String, val retryable: Boolean = false, val cause: Throwable? = null)
+
 public sealed interface ModelEvent {
     public data class TextDelta(val text: String) : ModelEvent
 
     public data class Complete(val response: ModelResponse) : ModelEvent
-}
 
-public class ModelException(
-    public val code: String,
-    message: String,
-    public val retryable: Boolean = false,
-    cause: Throwable? = null,
-) : RuntimeException(message, cause)
+    public data class Failed(val failure: ModelFailure) : ModelEvent
+}
 
 public interface ModelAdapter {
     public val identity: ModelIdentity
     public val capabilities: ModelCapabilities
 
-    /** Emits zero or more TextDelta then exactly one Complete, then completes. Throws ModelException on failure. Must honour coroutine cancellation. */
+    /**
+     * Emits zero or more TextDelta then exactly one terminal event (Complete or Failed), then completes normally.
+     * A flow that throws a non-fatal exception is treated by the runtime as Failed(MODEL_ERROR, cause). Must
+     * honour coroutine cancellation.
+     */
     public fun generate(request: ModelRequest): Flow<ModelEvent>
 }
