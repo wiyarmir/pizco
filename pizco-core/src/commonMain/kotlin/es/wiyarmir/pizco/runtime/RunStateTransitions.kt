@@ -1,0 +1,194 @@
+package es.wiyarmir.pizco.runtime
+
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.RetryHint
+import es.wiyarmir.pizco.RunId
+import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.session.ActionRecord
+import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.RunOutcome
+import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.session.RunState
+import es.wiyarmir.pizco.session.RunSummary
+import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.tool.ToolKind
+
+/** The pure decision made by [RunStateTransitions.dedupeDecision] for a WRITE tool call. */
+internal sealed interface DedupeDecision {
+  /** A prior completion with the same idempotency key exists; reuse its outcome. */
+  data class Reuse(val outcome: ToolOutcome, val originalActionId: ActionId) : DedupeDecision
+
+  /** No matching prior completion; the tool must actually run. */
+  data object Execute : DedupeDecision
+}
+
+/**
+ * Pure state-transition rules shared by every run exit path (normal completion, cancellation, host
+ * failure, reopen after a crash, and - in a later task - deadline/recovery exits). Holds no
+ * suspend, store, or clock dependency: every input the rules need is passed in.
+ */
+internal object RunStateTransitions {
+
+  /**
+   * Normalises an interrupted active run: an in-flight action is resolved to a terminal or
+   * checkpointed status so it is never silently lost or replayed. Superset of the reopen table that
+   * also runs on cancellation, host failure and (later) deadline exits.
+   *
+   * - No active run, or a paused phase ([RunPhase.AWAITING_CONFIRMATION],
+   *   [RunPhase.RECOVERY_REQUIRED]): returned unchanged - those describe a durable pause a host
+   *   resolves explicitly via `resume()`/`recover()`.
+   * - [RunPhase.GENERATING]: no in-flight action to account for - discarded as-is (the caller
+   *   archives it).
+   * - [RunPhase.VALIDATING] with a `Validated` action record: rejected as interrupted (with a
+   *   model-facing tool result), run kept for the caller to archive.
+   * - [RunPhase.EXECUTING] with a `Started` record on a READ tool: rejected as interrupted (with a
+   *   model-facing tool result), run kept for the caller to archive.
+   * - [RunPhase.EXECUTING] with a `Started` record on a WRITE tool: the tool may or may not have
+   *   committed - marked `Uncertain`, run moved to [RunPhase.RECOVERY_REQUIRED] and kept (not
+   *   archived) so a host resolves it via `recover()`.
+   */
+  fun normaliseInterrupted(state: SessionState, reason: String): SessionState {
+    val run = state.activeRun ?: return state
+    return when (run.phase) {
+      RunPhase.GENERATING -> state
+      RunPhase.VALIDATING -> {
+        val validated = run.actions.lastOrNull { it.status is ActionStatus.Validated }
+        if (validated == null) state else rejectInterrupted(state, run, validated, reason)
+      }
+      RunPhase.EXECUTING -> {
+        val started = run.actions.lastOrNull { it.status is ActionStatus.Started }
+        when {
+          started == null -> state
+          started.kind == ToolKind.READ -> rejectInterrupted(state, run, started, reason)
+          else -> {
+            val uncertain = started.copy(status = ActionStatus.Uncertain(reason))
+            state.copy(
+              activeRun =
+                run.copy(
+                  actions = replaceAction(run.actions, uncertain),
+                  phase = RunPhase.RECOVERY_REQUIRED,
+                  recoveryActionId = uncertain.actionId,
+                )
+            )
+          }
+        }
+      }
+      RunPhase.AWAITING_CONFIRMATION,
+      RunPhase.RECOVERY_REQUIRED,
+      RunPhase.COMPLETED,
+      RunPhase.STOPPED -> state
+    }
+  }
+
+  /**
+   * Archives a terminal run: moves its actions into [SessionState.completedActions], adds its usage
+   * into [SessionState.cumulativeUsage], and records [summary] as [SessionState.lastRun].
+   * Precondition: no `Started` action remains in the run - call [normaliseInterrupted] first.
+   */
+  fun archive(state: SessionState, summary: RunSummary): SessionState {
+    val run = state.activeRun
+    require(run == null || run.actions.none { it.status is ActionStatus.Started }) {
+      "archive precondition violated: an unresolved Started action remains " +
+        "(actionId=${run?.actions?.first { it.status is ActionStatus.Started }?.actionId}); " +
+        "call normaliseInterrupted first"
+    }
+    return if (run == null) {
+      state.copy(lastRun = summary)
+    } else {
+      state.copy(
+        activeRun = null,
+        completedActions = state.completedActions + run.actions,
+        cumulativeUsage = sumUsage(state.cumulativeUsage, run.usage),
+        lastRun = summary,
+      )
+    }
+  }
+
+  /**
+   * The dedupe decision for a WRITE tool call with idempotency key [key]: [records] is searched
+   * (only [ActionStatus.Completed] records with a different action id count) for a prior completion
+   * to reuse.
+   */
+  fun dedupeDecision(
+    records: List<ActionRecord>,
+    key: String,
+    currentActionId: ActionId,
+    currentRunId: RunId?,
+  ): DedupeDecision {
+    val existing = records.firstOrNull {
+      it.idempotencyKey == key &&
+        it.status is ActionStatus.Completed &&
+        it.actionId != currentActionId
+    }
+    return if (existing != null) {
+      DedupeDecision.Reuse((existing.status as ActionStatus.Completed).outcome, existing.actionId)
+    } else {
+      DedupeDecision.Execute
+    }
+  }
+}
+
+private fun rejectInterrupted(
+  state: SessionState,
+  run: RunState,
+  record: ActionRecord,
+  reason: String,
+): SessionState =
+  state.copy(
+    activeRun = run.copy(actions = replaceAction(run.actions, rejectedInterrupted(record, reason))),
+    transcript =
+      state.transcript +
+        Message.ToolResult(
+          record.actionId,
+          record.toolName,
+          ToolOutcome.Failure("interrupted", reason, RetryHint.LATER),
+        ),
+  )
+
+private fun rejectedInterrupted(record: ActionRecord, reason: String): ActionRecord =
+  record.copy(status = ActionStatus.Rejected("interrupted", reason))
+
+private fun replaceAction(actions: List<ActionRecord>, record: ActionRecord): List<ActionRecord> {
+  val index = actions.indexOfFirst { it.actionId == record.actionId }
+  return if (index >= 0) actions.toMutableList().also { it[index] = record } else actions + record
+}
+
+private fun sumUsage(a: BudgetUsage, b: BudgetUsage): BudgetUsage =
+  BudgetUsage(
+    a.turns + b.turns,
+    a.toolCalls + b.toolCalls,
+    a.repairs + b.repairs,
+    a.elapsedMillis + b.elapsedMillis,
+  )
+
+/**
+ * Reopen-normalisation for a dangling active run left behind by a crash or store failure: applies
+ * [RunStateTransitions.normaliseInterrupted] and archives unless the run now requires recovery.
+ * Paused phases ([RunPhase.AWAITING_CONFIRMATION], [RunPhase.RECOVERY_REQUIRED]) are left
+ * untouched - a host resolves them explicitly via `resume()`/`recover()`.
+ */
+internal fun normaliseReopenedState(state: SessionState, finishedAtMillis: Long): SessionState {
+  val run = state.activeRun ?: return state
+  if (run.phase == RunPhase.AWAITING_CONFIRMATION || run.phase == RunPhase.RECOVERY_REQUIRED) {
+    return state
+  }
+  val normalised =
+    RunStateTransitions.normaliseInterrupted(state, "session reopened before run completed")
+  val normalisedRun = normalised.activeRun
+  return if (normalisedRun != null && normalisedRun.phase == RunPhase.RECOVERY_REQUIRED) {
+    normalised
+  } else {
+    RunStateTransitions.archive(
+      normalised,
+      RunSummary(
+        runId = run.runId,
+        outcome = RunOutcome.CANCELLED,
+        message = "session reopened before run completed",
+        usage = run.usage,
+        finishedAtMillis = finishedAtMillis,
+      ),
+    )
+  }
+}

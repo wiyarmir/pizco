@@ -1,8 +1,8 @@
-# Pizca M1.1 — Rename, Version Bump, Arrow Typed Errors
+# Pizco M1.1 — Rename, Version Bump, Arrow Typed Errors
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Rename the library to `es.wiyarmir.pizca`, move to the latest compatible stable toolchain, and replace exception-based control flow with Arrow typed errors using Kotlin context parameters, without changing runtime semantics (every existing contract test keeps passing with only type-level edits).
+**Goal:** Rename the library to `es.wiyarmir.pizco`, move to the latest compatible stable toolchain, and replace exception-based control flow with Arrow typed errors using Kotlin context parameters, without changing runtime semantics (every existing contract test keeps passing with only type-level edits).
 
 **Architecture:** Errors become sealed values: `ToolFailure` raised by tools, `StoreFailure` raised by stores, `ModelFailure` emitted by adapters, and the engine's terminal `RunResult` raised as the early-exit channel instead of a signal exception. Exceptions remain only for coroutine cancellation, construction-time preconditions, and unexpected throwables caught once at the boundary with Arrow's `catch`. The host surface stays `RunResult`-valued; `Session.open()` returns `Either<StoreFailure, SessionSnapshot>`.
 
@@ -12,11 +12,11 @@
 
 ## Global Constraints
 
-- Package and group: `es.wiyarmir.pizca` everywhere (Kotlin packages, directories, Android namespaces `es.wiyarmir.pizca.core` / `es.wiyarmir.pizca.testing`, Gradle `group`, README, ADRs). No `eu.orellana` string may remain in the repo except in `docs/decisions/rulings.md` history rows.
+- Package and group: `es.wiyarmir.pizco` everywhere (Kotlin packages, directories, Android namespaces `es.wiyarmir.pizco.core` / `es.wiyarmir.pizco.testing`, Gradle `group`, README, ADRs). No `eu.orellana` string may remain in the repo except in `docs/decisions/rulings.md` history rows.
 - Versions verbatim in `gradle/libs.versions.toml`: kotlin = "2.4.10", coroutines = "1.11.0", serialization = "1.11.0", agp = "9.4.0", turbine = "1.2.1", arrow = "2.2.3". Gradle wrapper stays 9.7.1. JDK 21, jvmTarget 17, compileSdk 36, minSdk 26.
 - Arrow style (house style, binding): context parameter form `context(_: Raise<E>)` on functions; `raise`, `ensure`, `ensureNotNull`, `bind` imported from `arrow.core.raise.context`; `either { }` / `recover` / `fold` only at module boundaries (public API returning `Either`, or the engine's top-level loop); exception wrapping via `catch({ block() }) { e -> raise(mapped(e)) }` from `arrow.core.raise`; error types are `sealed interface` of `data class` / `data object`. No `Either` on hot-path internal functions when a `Raise` context will do.
-- Exceptions allowed after this plan (R-25): `CancellationException` handling (unchanged), `require`/`check` for construction-time programmer errors (duplicate tool name), and Arrow `catch` boundaries that convert unexpected non-fatal throwables to typed failures. Arrow's non-fatal semantics apply: `CancellationException` and JVM `VirtualMachineError`s propagate. Every other `throw`, `try`/`catch`, and exception class in `commonMain` is removed. Grep gate: `grep -rn "throw \|catch (\|Exception(" pizca-core/src/commonMain pizca-testing/src/commonMain` returns only the cancellation handlers and `require` calls listed in the ADR.
-- Semantics are frozen: every test in `pizca-testing` and `pizca-core` keeps its assertions, edited only to match new types (e.g. `assertFailsWith<IncompatibleSessionFormatException>` becomes an `Either.Left(StoreFailure.IncompatibleFormat)` assertion). No behaviour change to budgets, enforcement, cancellation, confirmation, recovery, dedupe, or reopen normalisation.
+- Exceptions allowed after this plan (R-25): `CancellationException` handling (unchanged), `require`/`check` for construction-time programmer errors (duplicate tool name), and Arrow `catch` boundaries that convert unexpected non-fatal throwables to typed failures. Arrow's non-fatal semantics apply: `CancellationException` and JVM `VirtualMachineError`s propagate. Every other `throw`, `try`/`catch`, and exception class in `commonMain` is removed. Grep gate: `grep -rn "throw \|catch (\|Exception(" pizco-core/src/commonMain pizco-testing/src/commonMain` returns only the cancellation handlers and `require` calls listed in the ADR.
+- Semantics are frozen: every test in `pizco-testing` and `pizco-core` keeps its assertions, edited only to match new types (e.g. `assertFailsWith<IncompatibleSessionFormatException>` becomes an `Either.Left(StoreFailure.IncompatibleFormat)` assertion). No behaviour change to budgets, enforcement, cancellation, confirmation, recovery, dedupe, or reopen normalisation.
 - explicit API mode stays on. All four targets green after every task: `./gradlew jvmTest testAndroidHostTest iosArm64MainKlibrary iosSimulatorArm64Test jsNodeTest`. Conventional commits, no AI trailer.
 
 ---
@@ -25,11 +25,11 @@
 
 **Files:** all `*.kt` under both modules (package + directory move), `gradle/libs.versions.toml`, root and module `build.gradle.kts`, `README.md`, `docs/decisions/0001-toolchain-and-targets.md`, `docs/decisions/0002-core-execution-contract.md`, `docs/decisions/rulings.md`, `.github/workflows/ci.yml` (only if needed).
 
-- [ ] Move `pizca-core/src/*/kotlin/eu/orellana/pizca` → `pizca-core/src/*/kotlin/es/wiyarmir/pizca` for every source set (commonMain, commonTest) and the same for `pizca-testing`; `git mv` so history follows. Replace `eu.orellana.pizca` → `es.wiyarmir.pizca` in every file (`grep -rl eu.orellana . --exclude-dir=.git --exclude-dir=build --exclude-dir=.gradle`). Android `namespace`s and `group` too. Leave `rulings.md` history rows untouched.
-- [ ] Versions: kotlin 2.4.10, agp 9.4.0, add `arrow = "2.2.3"`, catalog libraries `arrow-stack = { module = "io.arrow-kt:arrow-stack", version.ref = "arrow" }` and `arrow-core = { module = "io.arrow-kt:arrow-core" }`. In `pizca-core` commonMain: `api(project.dependencies.platform(libs.arrow.stack))` and `api(libs.arrow.core)`. `pizca-testing` gets them transitively via `api(project(":pizca-core"))`.
-- [ ] Smoke: add `pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/ArrowSmoke.kt` with
+- [ ] Move `pizco-core/src/*/kotlin/eu/orellana/pizco` → `pizco-core/src/*/kotlin/es/wiyarmir/pizco` for every source set (commonMain, commonTest) and the same for `pizco-testing`; `git mv` so history follows. Replace `eu.orellana.pizco` → `es.wiyarmir.pizco` in every file (`grep -rl eu.orellana . --exclude-dir=.git --exclude-dir=build --exclude-dir=.gradle`). Android `namespace`s and `group` too. Leave `rulings.md` history rows untouched.
+- [ ] Versions: kotlin 2.4.10, agp 9.4.0, add `arrow = "2.2.3"`, catalog libraries `arrow-stack = { module = "io.arrow-kt:arrow-stack", version.ref = "arrow" }` and `arrow-core = { module = "io.arrow-kt:arrow-core" }`. In `pizco-core` commonMain: `api(project.dependencies.platform(libs.arrow.stack))` and `api(libs.arrow.core)`. `pizco-testing` gets them transitively via `api(project(":pizco-core"))`.
+- [ ] Smoke: add `pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/ArrowSmoke.kt` with
 ```kotlin
-package es.wiyarmir.pizca
+package es.wiyarmir.pizco
 import arrow.core.raise.Raise
 import arrow.core.raise.context.ensure
 internal object ArrowSmoke {
@@ -38,13 +38,13 @@ internal object ArrowSmoke {
 }
 ```
 and a commonTest `ArrowSmokeTest` asserting `either { ArrowSmoke.positive(-1) } == "not positive: -1".left()` and `either { ArrowSmoke.positive(2) } == 2.right()`. If the compiler demands `-Xcontext-parameters`, add it to both modules' `compilerOptions.freeCompilerArgs` and record that in ADR 0001; otherwise record that no flag is needed. Delete the smoke file in Task 6 (it exists only to prove the toolchain).
-- [ ] Update ADR 0001 (versions, Arrow, package), README (coordinates, package in snippet), rulings R-22/R-23 status → `implemented`. Run the full matrix. Commit: `build: rename to es.wiyarmir.pizca, bump toolchain, add Arrow`.
+- [ ] Update ADR 0001 (versions, Arrow, package), README (coordinates, package in snippet), rulings R-22/R-23 status → `implemented`. Run the full matrix. Commit: `build: rename to es.wiyarmir.pizco, bump toolchain, add Arrow`.
 
 ### Task 2: Tool API on `Raise<ToolFailure>`
 
-**Files:** `tool/Tool.kt`, `tool/ToolRegistry.kt`, `pizca-testing/.../FakeTools.kt`, tests `ToolRegistryTest.kt`, and every test/fake constructing tools.
+**Files:** `tool/Tool.kt`, `tool/ToolRegistry.kt`, `pizco-testing/.../FakeTools.kt`, tests `ToolRegistryTest.kt`, and every test/fake constructing tools.
 
-**Interfaces (exact, package `es.wiyarmir.pizca.tool`):**
+**Interfaces (exact, package `es.wiyarmir.pizco.tool`):**
 ```kotlin
 public sealed interface ToolFailure {
     public data class Failure(val code: String, val message: String, val retry: RetryHint = RetryHint.NEVER) : ToolFailure
@@ -80,9 +80,9 @@ public interface RegisteredTool {
 
 ### Task 3: Store API on `Raise<StoreFailure>`
 
-**Files:** `session/SessionStore.kt`, `pizca-testing/.../FaultInjectingSessionStore.kt`, `runtime/Session.kt` (`open()`), `runtime/RunResult.kt` (`FailureCodes.STORE_INCOMPATIBLE_FORMAT = "store_incompatible_format"`), tests `InMemorySessionStoreTest`, `FaultInjectingSessionStoreTest`, `RecoveryTest` (format-version test), README error table.
+**Files:** `session/SessionStore.kt`, `pizco-testing/.../FaultInjectingSessionStore.kt`, `runtime/Session.kt` (`open()`), `runtime/RunResult.kt` (`FailureCodes.STORE_INCOMPATIBLE_FORMAT = "store_incompatible_format"`), tests `InMemorySessionStoreTest`, `FaultInjectingSessionStoreTest`, `RecoveryTest` (format-version test), README error table.
 
-**Interfaces (exact, package `es.wiyarmir.pizca.session`):**
+**Interfaces (exact, package `es.wiyarmir.pizco.session`):**
 ```kotlin
 public sealed interface StoreFailure {
     public data class IncompatibleFormat(val found: Int, val expected: Int) : StoreFailure
@@ -104,7 +104,7 @@ public interface SessionStore {
 
 ### Task 4: Model adapter failures as events
 
-**Files:** `model/ModelAdapter.kt`, `pizca-testing/.../ScriptedModelAdapter.kt`, `ScriptedModelAdapterTest`, `EnforcementTest` (MODEL_ERROR case), engine call site (minimal).
+**Files:** `model/ModelAdapter.kt`, `pizco-testing/.../ScriptedModelAdapter.kt`, `ScriptedModelAdapterTest`, `EnforcementTest` (MODEL_ERROR case), engine call site (minimal).
 
 **Interfaces (exact):**
 ```kotlin
@@ -134,11 +134,11 @@ public sealed interface ModelEvent {
 
 ### Task 6: Docs and cleanup
 
-- [ ] Delete `ArrowSmoke.kt`/test. ADR 0003 `docs/decisions/0003-typed-errors-with-arrow.md`: Status Accepted, Date 2026-09-06; Context (maintainer directive, exception inventory before/after with the grep output), Decision (the four error types, house style, what stays an exception), Consequences (host surface, Swift facade note: context parameters do not export; the facade will wrap `either`), Alternatives (keep exceptions; `Result`). Update ADR 0002 wording where `ToolResult`/exceptions are mentioned; README usage snippet + `ReadmeExampleTest` (tool `execute` with `context(_: Raise<ToolFailure>)`, `open()` returning `Either`), error tables (add `store_incompatible_format`), coordinates. Rulings R-24…R-26 status → `implemented`, R-25 wording updated to Arrow non-fatal semantics. Full matrix. Commit: `docs: typed-error ADR, README for es.wiyarmir.pizca`.
+- [ ] Delete `ArrowSmoke.kt`/test. ADR 0003 `docs/decisions/0003-typed-errors-with-arrow.md`: Status Accepted, Date 2026-09-06; Context (maintainer directive, exception inventory before/after with the grep output), Decision (the four error types, house style, what stays an exception), Consequences (host surface, Swift facade note: context parameters do not export; the facade will wrap `either`), Alternatives (keep exceptions; `Result`). Update ADR 0002 wording where `ToolResult`/exceptions are mentioned; README usage snippet + `ReadmeExampleTest` (tool `execute` with `context(_: Raise<ToolFailure>)`, `open()` returning `Either`), error tables (add `store_incompatible_format`), coordinates. Rulings R-24…R-26 status → `implemented`, R-25 wording updated to Arrow non-fatal semantics. Full matrix. Commit: `docs: typed-error ADR, README for es.wiyarmir.pizco`.
 
 ### Task 7: Code style — ktfmt (Google style, 2-space) and editorconfig
 
-**Files:** `gradle/libs.versions.toml`, root `build.gradle.kts`, `pizca-core/build.gradle.kts`, `pizca-testing/build.gradle.kts`, new `.editorconfig`, `.github/workflows/ci.yml`, `README.md` (Building section), every `*.kt` (reformatted), `docs/decisions/rulings.md` (R-27 → implemented).
+**Files:** `gradle/libs.versions.toml`, root `build.gradle.kts`, `pizco-core/build.gradle.kts`, `pizco-testing/build.gradle.kts`, new `.editorconfig`, `.github/workflows/ci.yml`, `README.md` (Building section), every `*.kt` (reformatted), `docs/decisions/rulings.md` (R-27 → implemented).
 
 - [ ] Add the ktfmt Gradle plugin `com.ncorti.ktfmt.gradle` (latest stable from the Gradle plugin portal; record the version) to the catalog and apply it to both modules with `ktfmt { googleStyle() }` (Google style = 2-space indentation, 100 columns). Do not use `kotlinlangStyle()`.
 - [ ] `.editorconfig` at the repo root:

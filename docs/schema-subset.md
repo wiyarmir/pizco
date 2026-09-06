@@ -1,6 +1,6 @@
 # Schema subset
 
-`Tool.inputSchema` (`es.wiyarmir.pizca.schema.Schema`) is a small, closed set of node kinds.
+`Tool.inputSchema` (`es.wiyarmir.pizco.schema.Schema`) is a small, closed set of node kinds.
 Tool authors describe arguments with it; `SchemaValidator` enforces it as the wire/schema-validity
 check (step 1 of the [execution contract](decisions/0002-core-execution-contract.md)), before typed
 decoding and policy.

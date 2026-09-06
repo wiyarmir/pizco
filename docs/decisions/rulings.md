@@ -10,9 +10,9 @@ Status values: `active`, `superseded by R-nn`, `implemented` (a one-off ruling w
 |---|---|---|---|---|
 | R-01 | Session scope = M0 skeleton (minus llama.cpp spike) + M1 core | No NDK/CMake on the feasibility machine | M3 starts later | active |
 | R-02 | Kotlin 2.4.0, coroutines/serialization 1.11.0, Gradle 9.7.1, AGP 9.3.2, JDK 21 | Cached Kotlin/Native prebuilt matched 2.4.0 | Version bump later | superseded by R-23 |
-| R-03 | Group/package `eu.orellana.pizca`; license Apache-2.0 | Maintainer owns orellana.eu | Rename before first publish | superseded by R-22 (package); license active |
+| R-03 | Group/package `eu.orellana.pizco`; license Apache-2.0 | Maintainer owns orellana.eu | Rename before first publish | superseded by R-22 (package); license active |
 | R-04 | Android via AGP KMP library plugin with host tests; JS tests on Node, browser Karma deferred to M4 | Smallest working matrix | Browser-only bugs surface in M4 | active |
-| R-05 | Loop/contract suite lives in `pizca-testing` commonTest | Avoids a core↔testing module cycle | Tests move later | active |
+| R-05 | Loop/contract suite lives in `pizco-testing` commonTest | Avoids a core↔testing module cycle | Tests move later | active |
 | R-06 | Protocol-invalid output → transient `repairHint` regeneration (nothing persisted); argument/policy rejections → `ToolResult` feedback bounded by `maxTurns` | Guide §4 steps 5 and 7 distinguish repair from rejection | Model sees fewer repair cues | active |
 | R-07 | `Tool.kind` READ/WRITE; WRITE exception, `Uncertain`, or cancellation mid-execution → recovery required | Guide §7/§8: uncertain mutation must not be replayed | Extra recovery prompts for hosts | active |
 | R-08 | Idempotency key = `tool@version:canonicalJson`; in-session WRITE dedupe on by default (`SessionConfig.deduplicateWrites`) | Guide §8 stable key across retries and later turns | An intended repeat write is skipped unless disabled | active |
@@ -34,7 +34,7 @@ Status values: `active`, `superseded by R-nn`, `implemented` (a one-off ruling w
 
 | Id | Ruling | Why | Cost if wrong | Status |
 |---|---|---|---|---|
-| R-22 | Package and group renamed to `es.wiyarmir.pizca` | Maintainer directive | — | implemented |
+| R-22 | Package and group renamed to `es.wiyarmir.pizco` | Maintainer directive | — | implemented |
 | R-23 | Latest compatible stable versions: Kotlin 2.4.10, coroutines 1.11.0, serialization 1.11.0, AGP 9.4.0, Gradle 9.7.1, Turbine 1.2.1, Arrow 2.2.3 (via `arrow-stack` BOM), JDK 21 | Maintainer directive "latest compatible versions of everything"; pre-release versions excluded | Re-pin if a combination proves incompatible | implemented |
 | R-24 | Adopt Arrow typed errors with Kotlin context parameters: `Raise<ToolFailure>` on `Tool.execute`, `Either<StoreFailure, …>` on `SessionStore`, `ModelEvent.Failed(ModelFailure)` instead of `ModelException`, engine termination via `Raise` instead of a signal exception | Maintainer directive "too much throwing; arrow-kt with context parameters" | Public API break before any release (acceptable pre-1.0) | implemented |
 | R-25 | Exceptions remain only for: coroutine cancellation (must propagate), programmer-error preconditions at construction time (duplicate tool name), and non-fatal throwables per Arrow's `NonFatal` — everything except `VirtualMachineError`, `ThreadDeath`, `InterruptedException`, `LinkageError` and `CancellationException` — are caught once at the boundary with Arrow `catch` and turned into typed failures (`host_error`, `tool_error`/`Uncertain`) | Everything else is a typed value | Same as R-19 | implemented |
@@ -54,4 +54,4 @@ Status values: `active`, `superseded by R-nn`, `implemented` (a one-off ruling w
 | R-34 | `SessionState.lastRun: RunSummary?` retains the last terminal outcome after `activeRun` is cleared | Guide §7; PR #1 follow-up | Slightly larger state | active |
 | R-35 | `SessionConfig.epochClock` defaults to real wall-clock time, never `0L` | PR #1 follow-up: silent expiry disable | None | active |
 | R-36 | All exit paths (terminal, cancellation, host failure, deadline, reopen) go through one pure transition module; interrupted tool calls get a matching `interrupted` `ToolResult` in the transcript | PR #1: bugs arose from divergent exit paths; orphan tool-call gap | None | active |
-
+| R-37 | Project renamed from `pizca` to `pizco` everywhere (package `es.wiyarmir.pizco`, modules `pizco-core`/`pizco-testing`, namespaces, docs, GitHub `wiyarmir/pizco`); historical rows above keep their original wording only where they quote a superseded name | Maintainer directive 2026-09-06 | None | implemented |

@@ -6,7 +6,7 @@
 ## Context
 
 The maintainer directed a shift away from exception-based control flow: "too much throwing;
-arrow-kt with context parameters" (R-24). Before this change, `pizca-core`'s public API and
+arrow-kt with context parameters" (R-24). Before this change, `pizco-core`'s public API and
 internal engine used exceptions as the primary error-signalling mechanism:
 
 - `RunFinishedSignal` — a private exception thrown to unwind `TurnEngine`'s turn loop to its
@@ -17,31 +17,31 @@ internal engine used exceptions as the primary error-signalling mechanism:
   persisted session's `formatVersion` did not match what the running build understands.
 - `FaultInjectedException` — thrown by the testing module's `FaultInjectingSessionStore` to
   simulate store failures.
-- 60 `throw`/`catch`/exception-construction sites across `pizca-core`/`pizca-testing` commonMain
+- 60 `throw`/`catch`/exception-construction sites across `pizco-core`/`pizco-testing` commonMain
   at commit `494eb35` (43 of them in `TurnEngine.kt`), mixing genuine control flow
   (the signal exception), typed-error propagation (`ModelException`,
   `IncompatibleSessionFormatException`), and ad hoc `catch (e: Exception)` boundaries.
 
 After the refactor (Tasks 1-5 of this plan), the grep gate
-`grep -rn "throw \|catch (\|Exception(" pizca-core/src/commonMain pizca-testing/src/commonMain`
+`grep -rn "throw \|catch (\|Exception(" pizco-core/src/commonMain pizco-testing/src/commonMain`
 returns only the cancellation handlers:
 
 ```
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:171:    } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:175:      throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:236:    } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:240:      throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:290:    } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:294:      throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:437:    } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:438:      if (e is RaiseCancellationException) throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:441:      throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:577:    } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:581:      if (e is RaiseCancellationException) throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:587:      throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:912:      } catch (e: CancellationException) {
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:917:        if (e is RaiseCancellationException) throw e
-pizca-core/src/commonMain/kotlin/es/wiyarmir/pizca/runtime/TurnEngine.kt:958:        throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:171:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:175:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:236:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:240:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:290:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:294:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:437:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:438:      if (e is RaiseCancellationException) throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:441:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:577:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:581:      if (e is RaiseCancellationException) throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:587:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:912:      } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:917:        if (e is RaiseCancellationException) throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:958:        throw e
 ```
 
 No `Exception(` construction sites remain in `commonMain` at all; every remaining hit is a
@@ -56,17 +56,17 @@ not match this grep pattern and are covered separately (see "What stays an excep
 Errors are now typed values raised or emitted through one of four channels, one per module
 boundary:
 
-1. **`ToolFailure`** (`es.wiyarmir.pizca.tool`) — raised by `Tool.execute` under
+1. **`ToolFailure`** (`es.wiyarmir.pizco.tool`) — raised by `Tool.execute` under
    `context(_: Raise<ToolFailure>)`. `ToolFailure.Failure(code, message, retry)` for an ordinary
    business failure; `ToolFailure.Uncertain(message)` when a WRITE tool cannot tell whether its
    side effect committed.
-2. **`DecodeFailure`** (`es.wiyarmir.pizca.tool`) — raised by `RegisteredTool.decode` under
+2. **`DecodeFailure`** (`es.wiyarmir.pizco.tool`) — raised by `RegisteredTool.decode` under
    `context(_: Raise<DecodeFailure>)`. `Malformed(message)` when the serializer itself failed;
    `Invalid(message)` when `Tool.validate` returned `ValidationResult.Invalid`.
-3. **`StoreFailure`** (`es.wiyarmir.pizca.session`) — raised by `SessionStore.load`/
+3. **`StoreFailure`** (`es.wiyarmir.pizco.session`) — raised by `SessionStore.load`/
    `compareAndSet` under `context(_: Raise<StoreFailure>)`. `IncompatibleFormat(found, expected)`,
    `Conflict(current)`, `Io(message, cause)`.
-4. **`ModelFailure`** (`es.wiyarmir.pizca.model`) — not raised but *emitted*, as the payload of
+4. **`ModelFailure`** (`es.wiyarmir.pizco.model`) — not raised but *emitted*, as the payload of
    the terminal `ModelEvent.Failed(failure)` event from `ModelAdapter.generate`'s `Flow`. A flow
    that throws a non-fatal exception instead of emitting `Failed` is treated by the runtime the
    same as if it had emitted `Failed(MODEL_ERROR, cause = e)`.

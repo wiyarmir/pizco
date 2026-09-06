@@ -6,7 +6,7 @@ plugins {
 }
 
 allprojects {
-  group = "es.wiyarmir.pizca"
+  group = "es.wiyarmir.pizco"
   version = "0.1.0-SNAPSHOT"
 }
 

@@ -1,13 +1,13 @@
-# Pizca
+# Pizco
 
-Pizca is a small, embeddable Kotlin Multiplatform library for adding AI capabilities to existing applications through a controlled set of domain actions. Android and iOS are the first delivery targets. The same orchestration, tool definitions, and execution policies must also work on JVM backends and the web.
+Pizco is a small, embeddable Kotlin Multiplatform library for adding AI capabilities to existing applications through a controlled set of domain actions. Android and iOS are the first delivery targets. The same orchestration, tool definitions, and execution policies must also work on JVM backends and the web.
 
 **Status: milestone 1 (core alpha) — no remote or local model adapters yet.**
 
 ## Modules
 
-- `pizca-core` — the core runtime and public API.
-- `pizca-testing` — testing utilities built on top of `pizca-core`.
+- `pizco-core` — the core runtime and public API.
+- `pizco-testing` — testing utilities built on top of `pizco-core`.
 
 ## Usage
 
@@ -58,10 +58,10 @@ when (val result = session.send("Please greet Ada")) {
 }
 ```
 
-`ScriptedModelAdapter` is a real dependency-free model adapter shipped in `pizca-testing`, useful
+`ScriptedModelAdapter` is a real dependency-free model adapter shipped in `pizco-testing`, useful
 for tests and prototyping before a live model adapter is available. An equivalent snippet is
 compiled and run in
-[`ReadmeExampleTest`](pizca-testing/src/commonTest/kotlin/es/wiyarmir/pizca/testing/ReadmeExampleTest.kt).
+[`ReadmeExampleTest`](pizco-testing/src/commonTest/kotlin/es/wiyarmir/pizco/testing/ReadmeExampleTest.kt).
 
 See [`docs/decisions/0002-core-execution-contract.md`](docs/decisions/0002-core-execution-contract.md)
 for the execution contract (one action per turn, the three validation checks, READ/WRITE tool
@@ -74,7 +74,7 @@ Stable, model-facing codes produced by the runtime itself (tools may define thei
 codes on their `ToolFailure.Failure` (raised by tools) / `ToolOutcome.Failure` (persisted in the
 transcript)).
 
-### `es.wiyarmir.pizca.ErrorCodes` — action rejections (`Message.ToolResult` failures)
+### `es.wiyarmir.pizco.ErrorCodes` — action rejections (`Message.ToolResult` failures)
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ rejected action / `Message.ToolResult` at all — it is a *repair* (the model is
 nothing is persisted). If repairs keep recurring, `Budgets.maxRepairs` is exhausted and the run
 ends as `RunResult.Exhausted(BudgetLimit.REPAIRS)`, not a `Failure`/`Failed` code.
 
-### `es.wiyarmir.pizca.runtime.FailureCodes` — run-level `RunResult.Failed` codes
+### `es.wiyarmir.pizco.runtime.FailureCodes` — run-level `RunResult.Failed` codes
 
 | Constant | Value | Meaning |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ Rejecting a resumed confirmation via policy re-check (`policy.decide` returning 
 
 ## Error model
 
-`pizca-core` reports errors as typed values, not exceptions: tools raise `ToolFailure` under a
+`pizco-core` reports errors as typed values, not exceptions: tools raise `ToolFailure` under a
 `context(_: Raise<ToolFailure>)`, the tool registry raises `DecodeFailure`, session stores raise
 `StoreFailure`, and a model adapter's terminal `ModelEvent.Failed` carries a `ModelFailure`. The
 engine itself terminates a run through a `Raise<RunResult>` early-exit channel rather than a
@@ -140,7 +140,7 @@ from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.
 
 ## Target support
 
-| Target | pizca-core | pizca-testing |
+| Target | pizco-core | pizco-testing |
 | --- | --- | --- |
 | JVM | ✅ | ✅ |
 | Android | ✅ host tests | ✅ host tests |
@@ -170,9 +170,9 @@ without changing files (this runs in CI).
 
 ## Inspiration
 
-Pizca is heavily inspired by [Pi](https://github.com/earendil-works/pi), in particular the
+Pizco is heavily inspired by [Pi](https://github.com/earendil-works/pi), in particular the
 separation its agent core draws between agent state and tool execution on one side and model
-integration on the other. Pizca ports that shape to Kotlin Multiplatform for embedding in mobile
+integration on the other. Pizco ports that shape to Kotlin Multiplatform for embedding in mobile
 and backend applications; it is not API-compatible with Pi's JavaScript packages. Erik Hellman's
 [dinner planner assistant](https://github.com/ErikHellman/dinner-planner-assistant) is the
 architectural reference for the recipe example: builtin shell and file tools disabled, domain

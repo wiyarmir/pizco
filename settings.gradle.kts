@@ -13,6 +13,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "pizca"
+rootProject.name = "pizco"
 
-include(":pizca-core", ":pizca-testing")
+include(":pizco-core", ":pizco-testing")

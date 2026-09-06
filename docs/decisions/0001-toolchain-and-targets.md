@@ -6,9 +6,9 @@
 
 ## Context
 
-Pizca is a new Kotlin Multiplatform library (group id `es.wiyarmir.pizca`) starting from an
+Pizco is a new Kotlin Multiplatform library (group id `es.wiyarmir.pizco`) starting from an
 empty repository scaffold. This record fixes the toolchain versions and target set for the
-initial `pizca-core` and `pizca-testing` modules so later tasks build on a stable, verified
+initial `pizco-core` and `pizco-testing` modules so later tasks build on a stable, verified
 foundation.
 
 ## Decision
@@ -25,7 +25,7 @@ Pinned toolchain versions:
 - JDK: 21 (Temurin), `jvmTarget` 17
 - Android `compileSdk`: 36, `minSdk`: 26
 
-Targets built for `pizca-core` and `pizca-testing`:
+Targets built for `pizco-core` and `pizco-testing`:
 
 1. `jvm()`
 2. Android, via the `com.android.kotlin.multiplatform.library` AGP plugin
@@ -41,7 +41,7 @@ The `com.android.kotlin.multiplatform.library` plugin (AGP 9.3.2) accepted the `
 block name directly inside `kotlin { }` as specified by the brief — the deprecated
 `androidLibrary { }` alias was not needed. `withHostTestBuilder {}` was used to enable a JVM
 ("host") unit test variant; the resulting task is `testAndroidHostTest` (per module:
-`pizca-core:testAndroidHostTest`, `pizca-testing:testAndroidHostTest`).
+`pizco-core:testAndroidHostTest`, `pizco-testing:testAndroidHostTest`).
 
 ### JS test runner
 
@@ -50,11 +50,11 @@ is deferred to milestone M4.
 
 ### Arrow dependency and context parameters
 
-Arrow `2.2.3` is added to `pizca-core` commonMain as
+Arrow `2.2.3` is added to `pizco-core` commonMain as
 `api(project.dependencies.platform(libs.arrow.stack))` followed by `api(libs.arrow.core)` — the
 BOM/platform form worked directly in KMP commonMain, no catalog fallback to an explicit
-`arrow-core` version was needed. `pizca-testing` receives Arrow transitively through
-`api(project(":pizca-core"))`.
+`arrow-core` version was needed. `pizco-testing` receives Arrow transitively through
+`api(project(":pizco-core"))`.
 
 Kotlin 2.4.10's context parameters (`context(_: Raise<E>)`, `arrow.core.raise.context.ensure`)
 compiled and ran across all five targets with **no** `-Xcontext-parameters` compiler flag. No
@@ -67,7 +67,7 @@ Bumping AGP from `9.3.2` to `9.4.0` required no changes: the `android { }` block
 
 ### Group id and license
 
-- Group id / root package: `es.wiyarmir.pizca`
+- Group id / root package: `es.wiyarmir.pizco`
 - License: Apache-2.0
 
 ### llama.cpp spike

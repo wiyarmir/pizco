@@ -5,7 +5,7 @@
 
 ## Context
 
-`pizca-core` runs a model in a loop that proposes tool calls against application-provided
+`pizco-core` runs a model in a loop that proposes tool calls against application-provided
 `Tool`s. Milestone 1 must fix the exact contract for what counts as a valid model turn, how a
 proposed action is checked before it runs, how uncertain outcomes are surfaced to the host, how
 retried/duplicate mutations are handled, how confirmation and cancellation interact with the run
