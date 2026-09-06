@@ -22,6 +22,7 @@ import eu.orellana.pizca.policy.ValidatedAction
 import eu.orellana.pizca.session.ActionRecord
 import eu.orellana.pizca.session.ActionStatus
 import eu.orellana.pizca.session.CasResult
+import eu.orellana.pizca.session.PendingConfirmation
 import eu.orellana.pizca.session.RunPhase
 import eu.orellana.pizca.session.RunState
 import eu.orellana.pizca.session.SessionState
@@ -127,11 +128,39 @@ internal class TurnEngine(
         publish()
         val run = tracked.value.activeRun
         run?.let { onRunIdAssigned(it.runId) }
-        return RunResult.Failed(
-            run?.runId ?: RunId("none"),
-            RunFailure(FailureCodes.INVALID_RESUME, "not implemented"),
-            run?.usage ?: BudgetUsage(),
-        )
+        val pending = run?.pendingConfirmation
+        if (run == null || run.phase != RunPhase.AWAITING_CONFIRMATION || pending == null) {
+            return RunResult.Failed(
+                run?.runId ?: RunId("none"),
+                RunFailure(FailureCodes.INVALID_RESUME, "no confirmation is pending"),
+                run?.usage ?: BudgetUsage(),
+            )
+        }
+        val actionRecord = run.actions.firstOrNull { it.actionId == pending.actionId }
+        if (actionRecord == null ||
+            actionRecord.toolName != pending.toolName ||
+            actionRecord.toolVersion != pending.toolVersion ||
+            actionRecord.arguments != pending.arguments
+        ) {
+            return RunResult.Failed(
+                run.runId,
+                RunFailure(FailureCodes.INVALID_RESUME, "pending confirmation does not match recorded action"),
+                run.usage,
+            )
+        }
+
+        _runId = run.runId
+        turnCounter = run.turn
+        tracker = BudgetTracker(config.budgets, run.usage, config.timeSource)
+
+        return try {
+            runLoop { resumeTurn(decision, pending, actionRecord) }
+        } catch (e: CancellationException) {
+            if (!cancellationHandledInExecution) {
+                stopOnCancellation()
+            }
+            throw e
+        }
     }
 
     suspend fun recover(resolution: RecoveryResolution, events: EventSink?): RunResult {
@@ -149,8 +178,9 @@ internal class TurnEngine(
 
     // ---- the turn loop (steps 2-9) -------------------------------------------------------
 
-    private suspend fun runLoop(): RunResult {
+    private suspend fun runLoop(firstTurn: suspend () -> Unit = { runTurn() }): RunResult {
         try {
+            firstTurn()
             while (true) {
                 runTurn()
             }
@@ -159,6 +189,102 @@ internal class TurnEngine(
         }
         @Suppress("UNREACHABLE_CODE")
         error("unreachable")
+    }
+
+    // ---- resume: recheck + dedupe/execute + continue the loop ---------------------------
+
+    private suspend fun resumeTurn(decision: ConfirmationDecision, pending: PendingConfirmation, actionRecord: ActionRecord) {
+        var pendingExecution: PendingExecution? = null
+        try {
+            val now = config.epochClock.nowMillis()
+            if (pending.expiresAtMillis != null && now > pending.expiresAtMillis) {
+                rejectResumeAction(actionRecord, FailureCodes.CONFIRMATION_EXPIRED, "confirmation expired", ErrorCodes.DENIED, RetryHint.LATER)
+                return
+            }
+            when (decision) {
+                is ConfirmationDecision.Reject -> {
+                    rejectResumeAction(actionRecord, ErrorCodes.DENIED_BY_USER, decision.reason, ErrorCodes.DENIED_BY_USER, RetryHint.NEVER)
+                    return
+                }
+                ConfirmationDecision.Approve -> {
+                    val registered =
+                        config.tools[pending.toolName]
+                            ?: finish(RunResult.Failed(runId, RunFailure(FailureCodes.INVALID_RESUME, "tool changed"), tracker.usage))
+                    if (registered.spec.version != pending.toolVersion) {
+                        finish(RunResult.Failed(runId, RunFailure(FailureCodes.INVALID_RESUME, "tool changed"), tracker.usage))
+                    }
+                    val violations = registered.validateSchema(pending.arguments)
+                    if (violations.isNotEmpty()) {
+                        finish(
+                            RunResult.Failed(
+                                runId,
+                                RunFailure(FailureCodes.INVALID_RESUME, "schema violations: ${violations.joinToString()}"),
+                                tracker.usage,
+                            ),
+                        )
+                    }
+                    val decodedInput: Any? =
+                        when (val decoded = registered.decode(pending.arguments)) {
+                            is DecodeResult.Decoded -> decoded.input
+                            is DecodeResult.DecodeFailed ->
+                                finish(RunResult.Failed(runId, RunFailure(FailureCodes.INVALID_RESUME, decoded.message), tracker.usage))
+                            is DecodeResult.Invalid ->
+                                finish(RunResult.Failed(runId, RunFailure(FailureCodes.INVALID_RESUME, decoded.message), tracker.usage))
+                        }
+
+                    val action = ActionRequest(pending.actionId, pending.toolName, pending.arguments)
+                    val validated = ValidatedAction(action.id, action.toolName, registered.spec.version, action.arguments, decodedInput)
+                    events?.emit(RunEvent.ActionValidated(runId, validated))
+
+                    when (val redecision = config.policy.decide(validated, PolicyContext(sessionId, runId, turnCounter))) {
+                        is PolicyDecision.Deny -> {
+                            rejectResumeAction(actionRecord, ErrorCodes.DENIED, redecision.reason, ErrorCodes.DENIED, RetryHint.NEVER)
+                            return
+                        }
+                        is PolicyDecision.RequireConfirmation, PolicyDecision.Allow -> {}
+                    }
+
+                    val idempotencyKey = actionRecord.idempotencyKey
+                    persist { s ->
+                        val run = s.activeRun!!
+                        s.copy(
+                            activeRun = run.copy(
+                                actions = replaceOrAppendAction(run.actions, buildActionRecord(action, registered, idempotencyKey, ActionStatus.Validated)),
+                                phase = RunPhase.VALIDATING,
+                                pendingConfirmation = null,
+                                usage = tracker.usage,
+                            ),
+                        )
+                    }
+                    pendingExecution = dedupeOrExecute(action, registered, decodedInput, idempotencyKey)
+                }
+            }
+        } catch (e: CancellationException) {
+            cancellationHandledInExecution = true
+            stopOnCancellation()
+            throw e
+        }
+        if (pendingExecution != null) {
+            executeAction(pendingExecution)
+        }
+    }
+
+    /** Clears the pending confirmation, records [actionRecord] as rejected with [code]/[message], and appends model-facing feedback. Used by [resumeTurn]'s expiry/reject/deny paths. */
+    private suspend fun rejectResumeAction(actionRecord: ActionRecord, code: String, message: String, outcomeCode: String, retry: RetryHint) {
+        val record = actionRecord.copy(status = ActionStatus.Rejected(code, message))
+        persist { s ->
+            val run = s.activeRun!!
+            s.copy(
+                activeRun = run.copy(
+                    actions = replaceOrAppendAction(run.actions, record),
+                    phase = RunPhase.GENERATING,
+                    pendingConfirmation = null,
+                    usage = tracker.usage,
+                ),
+                transcript = s.transcript + Message.ToolResult(actionRecord.actionId, actionRecord.toolName, ToolOutcome.Failure(outcomeCode, message, retry)),
+            )
+        }
+        events?.emit(RunEvent.ActionRejected(runId, actionRecord.actionId, actionRecord.toolName, code, message))
     }
 
     private suspend fun runTurn() {
@@ -340,12 +466,39 @@ internal class TurnEngine(
                 return null
             }
             is PolicyDecision.RequireConfirmation -> {
-                // Confirmation flow lands in Task 10; not reachable in this task's tests.
-                finish(RunResult.Failed(runId, RunFailure("not_implemented", "confirmation flow arrives in Task 10"), tracker.usage))
+                val createdAt = config.epochClock.nowMillis()
+                val pending =
+                    PendingConfirmation(
+                        actionId = action.id,
+                        toolName = action.toolName,
+                        toolVersion = registered.spec.version,
+                        arguments = action.arguments,
+                        prompt = decision.prompt,
+                        createdAtMillis = createdAt,
+                        expiresAtMillis = decision.ttl?.let { createdAt + it.inWholeMilliseconds },
+                    )
+                persist { s ->
+                    val run = s.activeRun!!
+                    s.copy(
+                        activeRun = run.copy(
+                            actions = replaceOrAppendAction(run.actions, buildActionRecord(action, registered, idempotencyKey, ActionStatus.AwaitingConfirmation)),
+                            phase = RunPhase.AWAITING_CONFIRMATION,
+                            pendingConfirmation = pending,
+                            usage = tracker.usage,
+                        ),
+                    )
+                }
+                events?.emit(RunEvent.ConfirmationRequired(runId, pending))
+                finish(RunResult.AwaitingConfirmation(runId, pending, tracker.usage))
             }
             PolicyDecision.Allow -> {}
         }
 
+        return dedupeOrExecute(action, registered, decodedInput, idempotencyKey)
+    }
+
+    /** Dedupe check (WRITE tools) then build a [PendingExecution], or short-circuit via the prior completion. Shared by [prepareAction]'s Allow path and [resumeTurn]'s Approve recheck. */
+    private suspend fun dedupeOrExecute(action: ActionRequest, registered: RegisteredTool, decodedInput: Any?, idempotencyKey: String): PendingExecution? {
         if (config.deduplicateWrites && registered.kind == ToolKind.WRITE) {
             val existing =
                 (tracked.value.completedActions + tracked.value.activeRun!!.actions).firstOrNull {
