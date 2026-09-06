@@ -556,15 +556,9 @@ internal class TurnEngine(
         }
     }
 
-    /** Cancellation during generation or validation (any boundary other than step 8's own handling).
-     * Persists the STOPPED phase transition before clearing the active run, so the store's write
-     * history records the stop distinctly from the run's removal. */
+    /** Cancellation during generation or validation (any boundary other than step 8's own handling). */
     private suspend fun stopOnCancellation() {
         withContext(NonCancellable) {
-            persistBestEffort { s ->
-                val run = s.activeRun ?: return@persistBestEffort s
-                s.copy(activeRun = run.copy(phase = RunPhase.STOPPED, usage = tracker.usage))
-            }
             persistBestEffort { s ->
                 val run = s.activeRun ?: return@persistBestEffort s
                 s.copy(

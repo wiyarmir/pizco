@@ -17,6 +17,7 @@ import eu.orellana.pizca.tool.ToolRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -44,7 +45,7 @@ class BudgetAndCancellationTest {
     fun turnLimitExhaustsAfterEightTurnsWithEightToolCalls() = runTest {
         val tool = echoTool()
         val registry = ToolRegistry.build { add(tool) }
-        val steps = (1..9).map { ScriptedModelAdapter.call("echo", echoArgs("x")) } + ScriptedModelAdapter.text("done")
+        val steps = (1..9).map { ScriptedModelAdapter.call("echo", echoArgs("x")) }
         val adapter = ScriptedModelAdapter(steps)
         val sessionId = SessionId("turns")
         val store = InMemorySessionStore()
@@ -98,6 +99,8 @@ class BudgetAndCancellationTest {
         val exhausted = assertIs<RunResult.Exhausted>(result)
         assertEquals(BudgetLimit.TOOL_CALLS, exhausted.limit)
         assertEquals(2, tool.invocationCount)
+        assertEquals(2, exhausted.usage.toolCalls)
+        assertEquals(3, adapter.requests.size)
     }
 
     @OptIn(ExperimentalTime::class)
@@ -158,6 +161,7 @@ class BudgetAndCancellationTest {
         advanceUntilIdle()
 
         val firstRunId = session.snapshots.value?.state?.activeRun?.runId
+        assertNotNull(firstRunId)
         val busy = assertIs<RunResult.Busy>(session.send("again"))
         assertEquals(firstRunId, busy.runId)
 
@@ -214,9 +218,6 @@ class BudgetAndCancellationTest {
 
         val persisted = store.load(sessionId)!!.value
         assertNull(persisted.activeRun)
-        assertTrue(store.history.size >= 2)
-        val beforeClearing = store.history[store.history.size - 2]
-        assertEquals(RunPhase.STOPPED, beforeClearing.activeRun?.phase)
         assertNull(store.history.last().activeRun)
     }
 
