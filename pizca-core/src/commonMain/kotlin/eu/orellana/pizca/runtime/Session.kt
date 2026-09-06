@@ -49,12 +49,25 @@ public class Session(public val id: SessionId, private val config: SessionConfig
     /** Observable authoritative state; collecting never starts execution. Updated after every successful store write. Emits null until first load/create. */
     public val snapshots: StateFlow<SessionSnapshot?> get() = _snapshots
 
-    /** Loads existing state (or creates) without running. Idempotent. */
+    /**
+     * Loads existing state (or creates) and normalises an interrupted run; never starts
+     * execution; if a run is active it returns the live snapshot without modifying state.
+     */
     public suspend fun open(): SessionSnapshot {
-        val loaded = loadNormalisedSessionState(config.store, id, config.adapter.identity.id)
-        val snapshot = SessionSnapshot(id, loaded.revision, loaded.value)
-        _snapshots.value = snapshot
-        return snapshot
+        if (!runLock.tryLock()) {
+            return _snapshots.value ?: run {
+                val loaded = config.store.load(id) ?: loadOrCreateSessionState(config.store, id, config.adapter.identity.id)
+                SessionSnapshot(id, loaded.revision, loaded.value)
+            }
+        }
+        try {
+            val loaded = loadNormalisedSessionState(config.store, id, config.adapter.identity.id)
+            val snapshot = SessionSnapshot(id, loaded.revision, loaded.value)
+            _snapshots.value = snapshot
+            return snapshot
+        } finally {
+            runLock.unlock()
+        }
     }
 
     /** Appends a user message and runs the loop until a terminal or paused outcome. */

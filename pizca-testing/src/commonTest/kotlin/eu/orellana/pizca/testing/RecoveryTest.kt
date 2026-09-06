@@ -136,12 +136,15 @@ class RecoveryTest {
         val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
         val sess = sessionFor(adapter, tool)
         sess.send("hi")
+        val recorder = EventRecorder()
 
-        val result = sess.recover(RecoveryResolution.Abort)
+        val result = sess.recover(RecoveryResolution.Abort, recorder)
 
         val failed = assertIs<RunResult.Failed>(result)
         assertEquals(FailureCodes.RECOVERY_ABORTED, failed.failure.code)
         assertNull(sess.snapshots.value!!.state.activeRun)
+        val finished = recorder.ofType<RunEvent.RunFinished>().single()
+        assertEquals(result, finished.result)
     }
 
     // ---- send while RECOVERY_REQUIRED ----------------------------------------------------------
@@ -174,6 +177,9 @@ class RecoveryTest {
         val writeCount = baselineStore.writes
         assertTrue(writeCount > 0, "expected at least one store write in the baseline run")
 
+        var recoveryHits = 0
+        var dedupeHits = 0
+
         for (k in 1..writeCount) {
             for (modeName in listOf("failBeforeWrite", "failAfterWrite")) {
                 val label = "k=$k mode=$modeName"
@@ -197,6 +203,15 @@ class RecoveryTest {
                 val failed = assertIs<RunResult.Failed>(result, label)
                 assertEquals(FailureCodes.STORE_ERROR, failed.failure.code, label)
 
+                // Ground truth: did the delegate ever durably persist a w1 record before we
+                // reopen (and possibly normalise) on top of it?
+                val preNormalise = delegate.load(sessionId)
+                val hadW1Before =
+                    preNormalise?.value?.let { s ->
+                        (s.activeRun?.actions?.any { it.actionId.value == "w1" } == true) ||
+                            s.completedActions.any { it.actionId.value == "w1" }
+                    } ?: false
+
                 // Reopen over the same delegate store (no faults) with the same config/tool.
                 val reopened = Session(sessionId, config.copy(store = delegate))
                 val snapshot = reopened.open()
@@ -205,13 +220,18 @@ class RecoveryTest {
                     run?.actions?.firstOrNull { it.actionId.value == "w1" }
                         ?: snapshot.state.completedActions.firstOrNull { it.actionId.value == "w1" }
                 assertTrue(writeRecord?.status !is ActionStatus.Started, "$label: reopen must never leave a Started record, was ${writeRecord?.status}")
+                if (hadW1Before) {
+                    assertTrue(writeRecord != null, "$label: w1 was durably persisted before reopen but is missing after normalisation")
+                }
 
                 if (run != null && run.phase == RunPhase.RECOVERY_REQUIRED) {
+                    recoveryHits++
                     assertIs<ActionStatus.Uncertain>(writeRecord!!.status, label)
                     val sendResult = reopened.send("again")
                     val sendFailed = assertIs<RunResult.Failed>(sendResult, label)
                     assertEquals(FailureCodes.INVALID_RESUME, sendFailed.failure.code, label)
                 } else if (writeRecord != null && writeRecord.status is ActionStatus.Completed) {
+                    dedupeHits++
                     val dedupeAdapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"), ScriptedModelAdapter.text("done again")))
                     val dedupeSession = Session(sessionId, config.copy(store = delegate, adapter = dedupeAdapter))
                     val dedupeResult = dedupeSession.send("again")
@@ -225,6 +245,42 @@ class RecoveryTest {
                 assertTrue(tool.invocationCount <= 1, "$label: expected at most one real WRITE invocation across both runs, got ${tool.invocationCount}")
             }
         }
+
+        assertTrue(recoveryHits > 0, "expected at least one k/mode combination to reach RECOVERY_REQUIRED on reopen, got none")
+        assertTrue(dedupeHits > 0, "expected at least one k/mode combination to reach the Completed/dedupe branch on reopen, got none")
+    }
+
+    // ---- dedupe against a recovery-produced completion --------------------------------------
+
+    @Test
+    fun dedupeMatchesAgainstARecoveryProducedCompletion() = runTest {
+        val tool =
+            echoTool(kind = ToolKind.WRITE) { input, _ ->
+                if (input.text == "w") ToolResult.Uncertain("timeout") else ToolResult.Success(EchoOutput(input.text))
+            }
+        val adapter =
+            ScriptedModelAdapter(
+                listOf(
+                    ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+                    ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
+                    ScriptedModelAdapter.text("done"),
+                ),
+            )
+        val sess = sessionFor(adapter, tool)
+        assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
+
+        val output = buildJsonObject { put("echoed", "w") }
+        val recorder = EventRecorder()
+        val result = sess.recover(RecoveryResolution.Succeeded(output), recorder)
+
+        assertIs<RunResult.Completed>(result)
+        assertEquals(1, tool.invocationCount)
+        val outcomes = sess.snapshots.value!!.state.transcript.filterIsInstance<Message.ToolResult>()
+        val w2Outcome = outcomes.single { it.actionId.value == "w2" }.outcome
+        assertEquals(ToolOutcome.Success(output), w2Outcome)
+        val dedup = recorder.ofType<RunEvent.ActionDeduplicated>().single()
+        assertEquals("w2", dedup.actionId.value)
+        assertEquals("w1", dedup.originalActionId.value)
     }
 
     // ---- dedupe across turns ------------------------------------------------------------------
