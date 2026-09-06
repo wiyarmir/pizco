@@ -1,0 +1,171 @@
+# 0002: Core execution contract
+
+- Status: Accepted
+- Date: 2026-09-06
+
+## Context
+
+`pizca-core` runs a model in a loop that proposes tool calls against application-provided
+`Tool`s. Milestone 1 must fix the exact contract for what counts as a valid model turn, how a
+proposed action is checked before it runs, how uncertain outcomes are surfaced to the host, how
+retried/duplicate mutations are handled, how confirmation and cancellation interact with the run
+lifecycle, and what an interrupted (crashed or store-failed) run looks like on reopen — so that
+later adapters, tools, and hosts can rely on stable, tested behaviour rather than re-deriving it
+per integration.
+
+## Decision
+
+### One action per model turn
+
+The runtime accepts exactly one tool call per model turn. A `ModelResponse` with more than one
+`ActionRequest` is not executed — none of its actions run — and is treated as a protocol repair,
+not a policy rejection. Sequential batch mode (multiple actions per turn, each rechecked against
+policy immediately before it runs, with a defined outcome for every unexecuted call if an earlier
+one fails) and parallel tool execution are both deferred past milestone 1.
+
+### Three checks, in order
+
+Every proposed action is checked in this fixed order before it executes:
+
+1. **Wire/schema validity** — `SchemaValidator.validate` against the tool's `Schema.Obj`.
+2. **Typed argument validation** — decode the arguments with the tool's `KSerializer`, then run
+   `Tool.validate` on the decoded value.
+3. **Application policy** — `ExecutionPolicy.decide`, rechecked *immediately before execution*
+   (not only when the action was first validated), so a policy change between validation and
+   execution (including across a confirmation pause) is honoured.
+
+A failure at check 1 or 2 is a **rejection**: it becomes a `Message.ToolResult` with a
+`ToolOutcome.Failure` carrying a stable `ErrorCodes` constant, the tool is not invoked, and the
+loop continues with that feedback — bounded by `maxTurns` like any other turn. A `Deny` at check 3
+is likewise a rejection (`ErrorCodes.DENIED`).
+
+Protocol-invalid model output — no completion event, more than one completion, a `LENGTH` or
+`ERROR` finish reason, a multi-action batch, or a duplicate action ID — is different in kind: it is
+a **repair**, not a rejection. Nothing is persisted to the transcript for a repair; the model is
+asked again with a transient `repairHint` describing the problem, and each repair attempt is
+counted against `Budgets.maxRepairs` (default 1), independently of `maxTurns`.
+
+### Tool kinds and the `Uncertain` rule
+
+Every `Tool` declares `ToolKind.READ` or `ToolKind.WRITE`. This governs how execution failures are
+surfaced:
+
+- A **READ** tool that throws becomes `ToolResult.Failure(ErrorCodes.TOOL_ERROR, ...)` fed back to
+  the model; a READ tool whose execution is cancelled mid-flight is recorded as `Cancelled`.
+- A **WRITE** tool that throws, returns `ToolResult.Uncertain`, or is cancelled mid-execution
+  transitions the run to `RunResult.RecoveryRequired` / `RunPhase.RECOVERY_REQUIRED`. The runtime
+  never guesses whether the mutation committed. The host must resolve it explicitly via
+  `Session.recover(resolution)` with `Succeeded(output)` (supplying the verified output to record),
+  `DidNotHappen(message)` (recorded as a `Failure`, and the loop continues), or `Abort`.
+
+### Idempotency key and in-session write dedupe
+
+Every action's idempotency key is `"$toolName@$toolVersion:$canonicalArguments"`, where
+`canonicalArguments` is `JsonElement.canonicalString()`: object keys sorted recursively, no
+whitespace, arrays in element order. Numbers are **not** normalised — `1e3` and `1000` canonicalize
+to different strings despite being numerically equal, so tools should not rely on the key to
+collapse numerically-equivalent-but-differently-formatted arguments.
+
+When `SessionConfig.deduplicateWrites` is true (the default), a WRITE action whose idempotency key
+matches a `Completed` action record already in the session — including one recorded via
+`recover(Succeeded)` — returns that recorded outcome without invoking the tool again, and emits
+`RunEvent.ActionDeduplicated`. This covers both a literal retry of the same call and the model
+requesting the same logical mutation again in a later turn.
+
+### Confirmation authorises only the recorded action
+
+`PolicyDecision.RequireConfirmation(prompt, ttl)` pauses the run: it is persisted as a
+`PendingConfirmation` tied to the exact tool name, tool version, and arguments, and the run returns
+`RunResult.AwaitingConfirmation` — releasing the active-run slot rather than holding a coroutine.
+`Session.resume(Approve)` re-runs checks 1–3 from scratch (schema, decode, `policy.decide`) against
+that recorded tool version and arguments before executing — an edited action is a new decision, not
+a resumed one. `Reject` and TTL expiry both become ordinary `Failure` feedback and the loop
+continues. If the resume call's decision does not match the recorded pending action (a tampered or
+stale resume), the runtime fails closed with `FailureCodes.INVALID_RESUME` and leaves the session
+paused — by design, so a host cannot be tricked into authorising a different action than the one a
+user actually approved. Budgets and elapsed wall time are carried across the pause and resume; they
+are not reset.
+
+### Event delivery
+
+`RunEvent`s are delivered inline, synchronously, on the run's own coroutine through the
+host-supplied `EventSink`. A slow sink applies backpressure to the run itself — there is no
+internal buffering or dropping. Coalescing bursty events (e.g. `TextDelta`) for UI purposes is a
+host concern, implemented by wrapping the sink; the core does not do it. `Session.snapshots` is a
+`StateFlow<SessionSnapshot?>` updated after every successful store write; merely collecting it
+never starts or affects execution, and it remains the authoritative record of completed actions and
+terminal outcomes even with no event subscriber. Only one run is active per `Session` at a time; a
+concurrent `send`/`resume`/`recover` call while a run is active returns `RunResult.Busy` rather than
+queuing or racing.
+
+### Cancellation
+
+Coroutine cancellation is never converted into model-facing tool feedback and continued past — it
+propagates. A cancelled run is cleared from the session's `activeRun` (folded into
+`completedActions`/`cumulativeUsage` by the same normalisation logic used on reopen); the durable
+evidence of what happened is the resulting `Cancelled`/`Uncertain` action records and the
+cumulative usage counters, not a special terminal state. `RunPhase.STOPPED` and `RunPhase.COMPLETED`
+are transient/reported values that are never themselves persisted as an `activeRun` phase.
+
+### Reopen normalisation
+
+`Session.open()`, and every `TurnEngine` entry point (`send`, `resume`, `recover`) internally,
+normalise a dangling `activeRun` left behind by a crash or store failure before doing anything
+else:
+
+| Persisted phase | Dangling record | Normalisation |
+|---|---|---|
+| `GENERATING` | — | No in-flight action; fold the run into session history unchanged. |
+| `VALIDATING` | `Validated` action record | Record `Rejected("interrupted", ...)` for that action, then fold the run. |
+| `EXECUTING` | `Started` record, READ tool | Record `Rejected("interrupted", ...)` for that action, then fold the run. |
+| `EXECUTING` | `Started` record, WRITE tool | Record `Uncertain(...)`; move the run to `RECOVERY_REQUIRED` — the host must call `recover()`. |
+| `AWAITING_CONFIRMATION` | — | Left untouched; the host resolves it via `resume()`. |
+| `RECOVERY_REQUIRED` | — | Left untouched; the host resolves it via `recover()`. |
+| `COMPLETED` / `STOPPED` | — | Never persisted as a phase; not applicable. |
+
+`open()` takes the session's run lock to normalise; if a run is already live when it is called, it
+returns the live snapshot unchanged rather than racing normalisation against the live run.
+`IncompatibleSessionFormatException` from the store (a `formatVersion` mismatch) is never
+swallowed by normalisation — it propagates unchanged to the caller.
+
+## Consequences
+
+- Hosts get a small, closed set of terminal/paused `RunResult` values to switch on, each with a
+  precise persisted meaning, instead of ad hoc booleans or exceptions.
+- A WRITE tool author must accept that `Uncertain` (or an uncaught exception) pauses the *entire
+  run*, not just that call — this is deliberate: the runtime will not guess at a mutation's
+  outcome, and recovery is always explicit.
+- The idempotency key's non-normalisation of numbers is a known, documented limitation, not an
+  oversight (see Deferred/follow-ups below): tools whose numeric arguments can be formatted
+  differently across turns should normalise before comparing, or accept the smaller-than-ideal
+  in-session dedupe hit rate.
+- Because `EventSink` delivery is inline with backpressure, a host that wants non-blocking UI
+  updates must implement its own bounded/coalescing wrapper; the core intentionally does not ship
+  one.
+- The interrupted-rejection rows above leave an assistant `Message.Assistant` with an action in the
+  transcript but no matching `Message.ToolResult` — this is a known follow-up (see below), not
+  addressed in milestone 1.
+
+## Deferred
+
+The following are explicitly out of scope for milestone 1 and are not implied by anything above:
+
+- Sequential batch mode (multiple actions per turn).
+- Parallel tool execution.
+- A coalescing/backpressure-managing `EventSink` implementation shipped by the core.
+- A browser (Karma) JS test runner — JS testing is Node-only for now.
+- Wasm target.
+- A llama.cpp / native local-model adapter spike — no Android NDK is available on the feasibility
+  machine, so this could not be evaluated in milestone 1.
+- A remote HTTP model adapter implementation.
+- A durable (non-in-memory) `SessionStore` reference implementation.
+- A Swift consumption facade.
+- An evaluation corpus for product-level acceptance testing.
+
+### Known follow-ups (not deferred features, but open loose ends)
+
+- Interrupted-rejection rows in the reopen table (`VALIDATING`/`EXECUTING`-READ) leave an assistant
+  tool call in the transcript with no matching `ToolResult` — revisit once the first live adapter
+  exists and the shape of a real transcript under this condition can be evaluated end-to-end.
+- `canonicalString()` does not normalise numbers (`1e3` != `1000`), which can under-count
+  idempotency-key matches for tools whose callers vary numeric formatting.
