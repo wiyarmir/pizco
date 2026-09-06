@@ -1,0 +1,76 @@
+package eu.orellana.pizca.runtime
+
+import eu.orellana.pizca.IdGenerator
+import eu.orellana.pizca.RandomIdGenerator
+import eu.orellana.pizca.RunId
+import eu.orellana.pizca.SessionId
+import eu.orellana.pizca.budget.Budgets
+import eu.orellana.pizca.budget.EpochClock
+import eu.orellana.pizca.model.ModelAdapter
+import eu.orellana.pizca.policy.AllowAllPolicy
+import eu.orellana.pizca.policy.ExecutionPolicy
+import eu.orellana.pizca.session.ContextSelector
+import eu.orellana.pizca.session.InMemorySessionStore
+import eu.orellana.pizca.session.SessionState
+import eu.orellana.pizca.session.SessionStore
+import eu.orellana.pizca.session.TailContextSelector
+import eu.orellana.pizca.tool.ToolRegistry
+import kotlin.time.TimeSource
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+public data class SessionConfig(
+    val adapter: ModelAdapter,
+    val tools: ToolRegistry,
+    val instructions: String,
+    val policy: ExecutionPolicy = AllowAllPolicy,
+    val store: SessionStore = InMemorySessionStore(),
+    val contextSelector: ContextSelector = TailContextSelector(),
+    val budgets: Budgets = Budgets(),
+    val deduplicateWrites: Boolean = true,
+    val idGenerator: IdGenerator = RandomIdGenerator(),
+    val timeSource: TimeSource = TimeSource.Monotonic,
+    // hosts should inject a real one when confirmation TTLs are used
+    val epochClock: EpochClock = EpochClock { 0L },
+)
+
+public data class SessionSnapshot(val sessionId: SessionId, val revision: Long, val state: SessionState)
+
+public class Session(public val id: SessionId, private val config: SessionConfig) {
+    private val runLock = Mutex()
+    private val _snapshots = MutableStateFlow<SessionSnapshot?>(null)
+
+    /** Observable authoritative state; collecting never starts execution. Updated after every successful store write. Emits null until first load/create. */
+    public val snapshots: StateFlow<SessionSnapshot?> get() = _snapshots
+
+    /** Loads existing state (or creates) without running. Idempotent. */
+    public suspend fun open(): SessionSnapshot {
+        val loaded = loadOrCreateSessionState(config.store, id, config.adapter.identity.id)
+        val snapshot = SessionSnapshot(id, loaded.revision, loaded.value)
+        _snapshots.value = snapshot
+        return snapshot
+    }
+
+    /** Appends a user message and runs the loop until a terminal or paused outcome. */
+    public suspend fun send(text: String, events: EventSink? = null): RunResult =
+        withRunLock { TurnEngine(id, config, _snapshots).send(text, events) }
+
+    public suspend fun resume(decision: ConfirmationDecision, events: EventSink? = null): RunResult =
+        withRunLock { TurnEngine(id, config, _snapshots).resume(decision, events) }
+
+    public suspend fun recover(resolution: RecoveryResolution, events: EventSink? = null): RunResult =
+        withRunLock { TurnEngine(id, config, _snapshots).recover(resolution, events) }
+
+    private suspend fun withRunLock(block: suspend () -> RunResult): RunResult {
+        if (!runLock.tryLock()) {
+            val activeRunId = _snapshots.value?.state?.activeRun?.runId ?: RunId("unknown")
+            return RunResult.Busy(activeRunId)
+        }
+        try {
+            return block()
+        } finally {
+            runLock.unlock()
+        }
+    }
+}

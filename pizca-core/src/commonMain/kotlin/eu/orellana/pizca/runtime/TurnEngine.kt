@@ -1,0 +1,545 @@
+package eu.orellana.pizca.runtime
+
+import eu.orellana.pizca.ActionId
+import eu.orellana.pizca.ActionRequest
+import eu.orellana.pizca.ErrorCodes
+import eu.orellana.pizca.Message
+import eu.orellana.pizca.RetryHint
+import eu.orellana.pizca.RunId
+import eu.orellana.pizca.SessionId
+import eu.orellana.pizca.ToolOutcome
+import eu.orellana.pizca.budget.BudgetTracker
+import eu.orellana.pizca.budget.BudgetUsage
+import eu.orellana.pizca.model.FinishReason
+import eu.orellana.pizca.model.GenerationLimits
+import eu.orellana.pizca.model.ModelEvent
+import eu.orellana.pizca.model.ModelException
+import eu.orellana.pizca.model.ModelRequest
+import eu.orellana.pizca.model.ModelResponse
+import eu.orellana.pizca.policy.PolicyContext
+import eu.orellana.pizca.policy.PolicyDecision
+import eu.orellana.pizca.policy.ValidatedAction
+import eu.orellana.pizca.session.ActionRecord
+import eu.orellana.pizca.session.ActionStatus
+import eu.orellana.pizca.session.CasResult
+import eu.orellana.pizca.session.RunPhase
+import eu.orellana.pizca.session.RunState
+import eu.orellana.pizca.session.SessionState
+import eu.orellana.pizca.session.SessionStore
+import eu.orellana.pizca.session.Versioned
+import eu.orellana.pizca.tool.DecodeResult
+import eu.orellana.pizca.tool.RegisteredTool
+import eu.orellana.pizca.tool.ToolContext
+import eu.orellana.pizca.tool.ToolKind
+import eu.orellana.pizca.tool.ToolResult
+import eu.orellana.pizca.tool.canonicalString
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.withContext
+
+/** Loads a session's state, creating it if absent. Shared by [Session.open] and [TurnEngine]. */
+internal suspend fun loadOrCreateSessionState(store: SessionStore, sessionId: SessionId, modelId: String): Versioned<SessionState> {
+    store.load(sessionId)?.let { return it }
+    val initial = SessionState(sessionId = sessionId, modelId = modelId)
+    return when (val result = store.compareAndSet(sessionId, null, initial)) {
+        is CasResult.Ok -> Versioned(result.revision, initial)
+        is CasResult.Conflict -> result.current ?: store.load(sessionId) ?: Versioned(1L, initial)
+    }
+}
+
+/** Signals that a run has reached its outcome; carries the already-finalized [RunResult]. */
+private class RunFinishedSignal(val result: RunResult) : RuntimeException()
+
+/**
+ * Runs a single [Session.send]/[Session.resume]/[Session.recover] invocation to completion.
+ * Constructed fresh per run; owns the [BudgetTracker] for that run and is the sole writer to the
+ * tracked [SessionStore] revision while it is active.
+ */
+internal class TurnEngine(
+    private val sessionId: SessionId,
+    private val config: SessionConfig,
+    private val snapshotsFlow: MutableStateFlow<SessionSnapshot?>,
+) {
+    private lateinit var tracked: Versioned<SessionState>
+    private lateinit var tracker: BudgetTracker
+    private var _runId: RunId? = null
+    private val runId: RunId get() = _runId!!
+    private var events: EventSink? = null
+    private var turnCounter: Int = 0
+
+    // ---- entry points -------------------------------------------------------------------
+
+    suspend fun send(text: String, events: EventSink?): RunResult {
+        this.events = events
+        tracked = loadOrCreateSessionState(config.store, sessionId, config.adapter.identity.id)
+        publish()
+
+        val existingRun = tracked.value.activeRun
+        if (existingRun != null &&
+            (existingRun.phase == RunPhase.AWAITING_CONFIRMATION || existingRun.phase == RunPhase.RECOVERY_REQUIRED)
+        ) {
+            return RunResult.Failed(
+                existingRun.runId,
+                RunFailure(FailureCodes.INVALID_RESUME, "use resume()/recover()"),
+                existingRun.usage,
+            )
+        }
+
+        _runId = RunId(config.idGenerator.next())
+        turnCounter = 0
+        tracker = BudgetTracker(config.budgets, BudgetUsage(), config.timeSource)
+        val newRun = RunState(runId = runId, phase = RunPhase.GENERATING, budgets = config.budgets, usage = tracker.usage, turn = 0)
+
+        return try {
+            persist { s -> s.copy(transcript = s.transcript + Message.User(text), activeRun = newRun) }
+            events?.emit(RunEvent.RunStarted(runId))
+            runLoop()
+        } catch (e: CancellationException) {
+            stopOnCancellation()
+            throw e
+        }
+    }
+
+    suspend fun resume(decision: ConfirmationDecision, events: EventSink?): RunResult {
+        this.events = events
+        tracked = loadOrCreateSessionState(config.store, sessionId, config.adapter.identity.id)
+        publish()
+        val run = tracked.value.activeRun
+        return RunResult.Failed(
+            run?.runId ?: RunId("none"),
+            RunFailure(FailureCodes.INVALID_RESUME, "not implemented"),
+            run?.usage ?: BudgetUsage(),
+        )
+    }
+
+    suspend fun recover(resolution: RecoveryResolution, events: EventSink?): RunResult {
+        this.events = events
+        tracked = loadOrCreateSessionState(config.store, sessionId, config.adapter.identity.id)
+        publish()
+        val run = tracked.value.activeRun
+        return RunResult.Failed(
+            run?.runId ?: RunId("none"),
+            RunFailure(FailureCodes.INVALID_RESUME, "not implemented"),
+            run?.usage ?: BudgetUsage(),
+        )
+    }
+
+    // ---- the turn loop (steps 2-9) -------------------------------------------------------
+
+    private suspend fun runLoop(): RunResult {
+        try {
+            while (true) {
+                runTurn()
+            }
+        } catch (e: RunFinishedSignal) {
+            return e.result
+        }
+        @Suppress("UNREACHABLE_CODE")
+        error("unreachable")
+    }
+
+    private suspend fun runTurn() {
+        var pendingExecution: PendingExecution? = null
+        try {
+            tracker.canStartTurn()?.let { finish(RunResult.Exhausted(runId, it, tracker.usage)) }
+            tracker.recordTurn()
+            turnCounter += 1
+            persistRun { it.copy(phase = RunPhase.GENERATING, turn = turnCounter) }
+
+            val policyAllowed = config.policy.allowedTools(PolicyContext(sessionId, runId, turnCounter), config.tools.names)
+            val allowed = policyAllowed intersect config.tools.names
+            events?.emit(RunEvent.TurnStarted(runId, turnCounter, allowed))
+
+            val context = config.contextSelector.select(tracked.value.transcript, config.budgets)
+            if (allowed.isNotEmpty() && !config.adapter.capabilities.structuredActions) {
+                finish(RunResult.Failed(runId, RunFailure(FailureCodes.ADAPTER_UNSUPPORTED, "adapter does not support structured actions"), tracker.usage))
+            }
+
+            val response = generateWithRepairs(context, allowed)
+
+            val assistantMessage = Message.Assistant(response.text, response.actions)
+            persist { s -> s.copy(transcript = s.transcript + assistantMessage) }
+            events?.emit(RunEvent.AssistantMessage(runId, assistantMessage))
+
+            if (response.finishReason == FinishReason.ASK_USER) {
+                finish(RunResult.AwaitingInput(runId, response.text, tracker.usage))
+            }
+            if (response.actions.isEmpty()) {
+                finish(RunResult.Completed(runId, response.text, tracker.usage))
+            }
+
+            pendingExecution = prepareAction(response.actions.single(), allowed)
+        } catch (e: CancellationException) {
+            stopOnCancellation()
+            throw e
+        }
+        if (pendingExecution != null) {
+            executeAction(pendingExecution)
+        }
+    }
+
+    // ---- step 3-4: generation with repairs -----------------------------------------------
+
+    private sealed interface GenOutcome {
+        data class Ok(val response: ModelResponse) : GenOutcome
+        data class Violation(val reason: String) : GenOutcome
+    }
+
+    private suspend fun generateWithRepairs(context: List<Message>, allowed: Set<String>): ModelResponse {
+        var repairHint: String? = null
+        while (true) {
+            val request = ModelRequest(config.instructions, context, config.tools.specs(allowed), GenerationLimits(config.budgets.maxOutputTokens), repairHint)
+            val outcome = collect(request)
+            val reason =
+                when (outcome) {
+                    is GenOutcome.Violation -> outcome.reason
+                    is GenOutcome.Ok -> protocolViolationReason(outcome.response)
+                }
+            if (reason == null) return (outcome as GenOutcome.Ok).response
+
+            events?.emit(RunEvent.RepairRequested(runId, reason))
+            tracker.canRepair()?.let { limit -> finish(RunResult.Exhausted(runId, limit, tracker.usage)) }
+            tracker.recordRepair()
+            repairHint = reason
+        }
+    }
+
+    private suspend fun collect(request: ModelRequest): GenOutcome {
+        var complete: ModelResponse? = null
+        var sawSecondComplete = false
+        try {
+            config.adapter.generate(request).collect { event ->
+                when (event) {
+                    is ModelEvent.TextDelta -> events?.emit(RunEvent.TextDelta(runId, event.text))
+                    is ModelEvent.Complete -> if (complete != null) sawSecondComplete = true else complete = event.response
+                }
+            }
+        } catch (e: ModelException) {
+            finish(RunResult.Failed(runId, RunFailure(FailureCodes.MODEL_ERROR, e.message ?: "model error", e), tracker.usage))
+        }
+        return when {
+            sawSecondComplete -> GenOutcome.Violation("multiple completions in one response")
+            complete == null -> GenOutcome.Violation("missing completion")
+            else -> GenOutcome.Ok(complete)
+        }
+    }
+
+    private fun protocolViolationReason(response: ModelResponse): String? =
+        when {
+            response.finishReason == FinishReason.LENGTH -> "truncated"
+            response.finishReason == FinishReason.ERROR -> "model reported an error finish reason"
+            response.actions.size > 1 ->
+                "batch of ${response.actions.size} actions rejected; send one action per turn"
+            response.actions.size == 1 && isDuplicateActionId(response.actions.single().id) ->
+                "duplicate action id ${response.actions.single().id.value}"
+            else -> null
+        }
+
+    private fun isDuplicateActionId(id: ActionId): Boolean = tracked.value.activeRun!!.actions.any { it.actionId == id }
+
+    // ---- step 6-7: validate, policy, dedupe ------------------------------------------------
+
+    private data class PendingExecution(
+        val action: ActionRequest,
+        val registered: RegisteredTool,
+        val decodedInput: Any?,
+        val idempotencyKey: String,
+    )
+
+    private fun buildActionRecord(action: ActionRequest, registered: RegisteredTool?, idempotencyKey: String, status: ActionStatus): ActionRecord =
+        ActionRecord(
+            actionId = action.id,
+            toolName = action.toolName,
+            toolVersion = registered?.spec?.version ?: 0,
+            kind = registered?.kind ?: ToolKind.READ,
+            arguments = action.arguments,
+            idempotencyKey = idempotencyKey,
+            status = status,
+        )
+
+    private suspend fun prepareAction(action: ActionRequest, allowed: Set<String>): PendingExecution? {
+        val argsCanonical = action.arguments.canonicalString()
+        val argsBytes = argsCanonical.encodeToByteArray().size
+        val registeredMaybe = config.tools[action.toolName]
+        val idempotencyKey = "${action.toolName}@${registeredMaybe?.spec?.version ?: 0}:$argsCanonical"
+
+        suspend fun reject(code: String, message: String, retry: RetryHint) {
+            persistAction(
+                buildActionRecord(action, registeredMaybe, idempotencyKey, ActionStatus.Rejected(code, message)),
+                transcriptMessage = Message.ToolResult(action.id, action.toolName, ToolOutcome.Failure(code, message, retry)),
+            )
+            events?.emit(RunEvent.ActionRejected(runId, action.id, action.toolName, code, message))
+        }
+
+        if (argsBytes > config.budgets.maxArgumentBytes) {
+            reject(ErrorCodes.ARGUMENTS_TOO_LARGE, "arguments of $argsBytes bytes exceed the ${config.budgets.maxArgumentBytes} byte limit", RetryHint.NEVER)
+            return null
+        }
+        if (action.toolName !in allowed) {
+            reject(ErrorCodes.TOOL_NOT_AVAILABLE, "unknown tool", RetryHint.ADJUST_ARGUMENTS)
+            return null
+        }
+        val registered = registeredMaybe ?: run {
+            reject(ErrorCodes.TOOL_NOT_AVAILABLE, "unknown tool", RetryHint.ADJUST_ARGUMENTS)
+            return null
+        }
+        val violations = registered.validateSchema(action.arguments)
+        if (violations.isNotEmpty()) {
+            reject(ErrorCodes.SCHEMA_INVALID, "schema violations: ${violations.joinToString()}", RetryHint.ADJUST_ARGUMENTS)
+            return null
+        }
+        val decodedInput: Any? =
+            when (val decoded = registered.decode(action.arguments)) {
+                is DecodeResult.Decoded -> decoded.input
+                is DecodeResult.DecodeFailed -> {
+                    reject(ErrorCodes.DECODE_FAILED, decoded.message, RetryHint.ADJUST_ARGUMENTS)
+                    return null
+                }
+                is DecodeResult.Invalid -> {
+                    reject(ErrorCodes.INVALID_ARGUMENTS, decoded.message, RetryHint.ADJUST_ARGUMENTS)
+                    return null
+                }
+            }
+
+        tracker.canCallTool()?.let { limit -> finish(RunResult.Exhausted(runId, limit, tracker.usage)) }
+
+        persistAction(buildActionRecord(action, registered, idempotencyKey, ActionStatus.Validated), phase = RunPhase.VALIDATING)
+        val validated = ValidatedAction(action.id, action.toolName, registered.spec.version, action.arguments, decodedInput)
+        events?.emit(RunEvent.ActionValidated(runId, validated))
+
+        when (val decision = config.policy.decide(validated, PolicyContext(sessionId, runId, turnCounter))) {
+            is PolicyDecision.Deny -> {
+                reject(ErrorCodes.DENIED, decision.reason, RetryHint.NEVER)
+                return null
+            }
+            is PolicyDecision.RequireConfirmation -> {
+                // Confirmation flow lands in Task 10; not reachable in this task's tests.
+                finish(RunResult.Failed(runId, RunFailure(FailureCodes.INVALID_RESUME, "confirmation flow not implemented"), tracker.usage))
+            }
+            PolicyDecision.Allow -> {}
+        }
+
+        if (config.deduplicateWrites && registered.kind == ToolKind.WRITE) {
+            val existing =
+                (tracked.value.completedActions + tracked.value.activeRun!!.actions).firstOrNull {
+                    it.idempotencyKey == idempotencyKey && it.status is ActionStatus.Completed && it.actionId != action.id
+                }
+            if (existing != null) {
+                val outcome = (existing.status as ActionStatus.Completed).outcome
+                persistAction(
+                    buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
+                    transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
+                )
+                events?.emit(RunEvent.ActionDeduplicated(runId, action.id, existing.actionId))
+                events?.emit(RunEvent.ActionCompleted(runId, action.id, outcome))
+                return null
+            }
+        }
+
+        return PendingExecution(action, registered, decodedInput, idempotencyKey)
+    }
+
+    // ---- step 8: execution ------------------------------------------------------------------
+
+    private suspend fun executeAction(pending: PendingExecution) {
+        val (action, registered, decodedInput, idempotencyKey) = pending
+        tracker.recordToolCall()
+        persistAction(buildActionRecord(action, registered, idempotencyKey, ActionStatus.Started), phase = RunPhase.EXECUTING)
+        events?.emit(RunEvent.ActionStarted(runId, action.id, action.toolName))
+
+        val context = ToolContext(sessionId, runId, action.id, idempotencyKey, tracker.snapshot())
+        val result =
+            try {
+                registered.execute(decodedInput, context)
+            } catch (e: CancellationException) {
+                withContext(NonCancellable) {
+                    if (registered.kind == ToolKind.READ) {
+                        persistBestEffort { s ->
+                            val run = s.activeRun ?: return@persistBestEffort s
+                            s.copy(
+                                activeRun = null,
+                                completedActions = s.completedActions +
+                                    replaceOrAppendAction(run.actions, buildActionRecord(action, registered, idempotencyKey, ActionStatus.Cancelled)),
+                                cumulativeUsage = sumUsage(s.cumulativeUsage, tracker.usage),
+                            )
+                        }
+                    } else {
+                        persistBestEffort { s ->
+                            val run = s.activeRun ?: return@persistBestEffort s
+                            s.copy(
+                                activeRun = run.copy(
+                                    phase = RunPhase.RECOVERY_REQUIRED,
+                                    actions = replaceOrAppendAction(
+                                        run.actions,
+                                        buildActionRecord(action, registered, idempotencyKey, ActionStatus.Uncertain("cancelled during execution")),
+                                    ),
+                                    recoveryActionId = action.id,
+                                    usage = tracker.usage,
+                                ),
+                            )
+                        }
+                    }
+                }
+                throw e
+            }
+
+        when (result) {
+            is ToolResult.Uncertain -> {
+                val record = buildActionRecord(action, registered, idempotencyKey, ActionStatus.Uncertain(result.message))
+                persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionId = action.id)
+                finish(RunResult.RecoveryRequired(runId, record, tracker.usage))
+            }
+            is ToolResult.Success -> {
+                val outputBytes = result.value.canonicalString().encodeToByteArray().size
+                val outcome: ToolOutcome =
+                    if (outputBytes > config.budgets.maxToolResultBytes) {
+                        ToolOutcome.Failure(ErrorCodes.RESULT_TOO_LARGE, "tool result of $outputBytes bytes exceeds the ${config.budgets.maxToolResultBytes} byte limit", RetryHint.NEVER)
+                    } else {
+                        ToolOutcome.Success(result.value)
+                    }
+                persistAction(
+                    buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
+                    transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
+                )
+                events?.emit(RunEvent.ActionCompleted(runId, action.id, outcome))
+            }
+            is ToolResult.Failure -> {
+                val outcome = ToolOutcome.Failure(result.code, result.message, result.retry)
+                persistAction(
+                    buildActionRecord(action, registered, idempotencyKey, ActionStatus.Completed(outcome)),
+                    transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
+                )
+                events?.emit(RunEvent.ActionCompleted(runId, action.id, outcome))
+            }
+        }
+    }
+
+    // ---- persistence & finishing --------------------------------------------------------
+
+    private fun replaceOrAppendAction(actions: List<ActionRecord>, record: ActionRecord): List<ActionRecord> {
+        val index = actions.indexOfFirst { it.actionId == record.actionId }
+        return if (index >= 0) actions.toMutableList().also { it[index] = record } else actions + record
+    }
+
+    private fun sumUsage(a: BudgetUsage, b: BudgetUsage): BudgetUsage =
+        BudgetUsage(a.turns + b.turns, a.toolCalls + b.toolCalls, a.repairs + b.repairs, a.elapsedMillis + b.elapsedMillis)
+
+    private fun publish() {
+        snapshotsFlow.value = SessionSnapshot(sessionId, tracked.revision, tracked.value)
+    }
+
+    /** Persists a transform of the whole session state via CAS against the tracked revision. */
+    private suspend fun persist(transform: (SessionState) -> SessionState): SessionState {
+        val newState = transform(tracked.value)
+        val result =
+            try {
+                config.store.compareAndSet(sessionId, tracked.revision, newState)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                finish(RunResult.Failed(runId, RunFailure(FailureCodes.STORE_ERROR, e.message ?: "store error", e), tracker.usage))
+            }
+        return when (result) {
+            is CasResult.Ok -> {
+                tracked = Versioned(result.revision, newState)
+                publish()
+                newState
+            }
+            is CasResult.Conflict ->
+                finish(RunResult.Failed(runId, RunFailure(FailureCodes.STORE_CONFLICT, "concurrent modification"), tracker.usage))
+        }
+    }
+
+    /** Convenience: persist a transform of just the active run's fields, keeping usage in sync. */
+    private suspend fun persistRun(transform: (RunState) -> RunState) {
+        persist { s -> s.copy(activeRun = transform(s.activeRun!!).copy(usage = tracker.usage)) }
+    }
+
+    /** Convenience: upsert an [ActionRecord] into the active run, optionally moving its phase and/or appending a transcript message. */
+    private suspend fun persistAction(record: ActionRecord, phase: RunPhase? = null, transcriptMessage: Message? = null, recoveryActionId: ActionId? = null) {
+        persist { s ->
+            val run = s.activeRun!!
+            s.copy(
+                activeRun = run.copy(
+                    actions = replaceOrAppendAction(run.actions, record),
+                    phase = phase ?: run.phase,
+                    usage = tracker.usage,
+                    recoveryActionId = recoveryActionId ?: run.recoveryActionId,
+                ),
+                transcript = if (transcriptMessage != null) s.transcript + transcriptMessage else s.transcript,
+            )
+        }
+    }
+
+    /** Best-effort persist used only while handling a [CancellationException] under NonCancellable; never throws. */
+    private suspend fun persistBestEffort(transform: (SessionState) -> SessionState) {
+        try {
+            val newState = transform(tracked.value)
+            val result = config.store.compareAndSet(sessionId, tracked.revision, newState)
+            if (result is CasResult.Ok) {
+                tracked = Versioned(result.revision, newState)
+                publish()
+            }
+        } catch (_: Exception) {
+            // best effort: the CancellationException that led here must still propagate untouched
+        }
+    }
+
+    /** Persists the final state transition (if any) for [result], emits RunFinished, then unwinds via [RunFinishedSignal]. */
+    private suspend fun finish(result: RunResult): Nothing {
+        val finalResult =
+            when (result) {
+                is RunResult.Completed, is RunResult.AwaitingInput, is RunResult.Exhausted -> persistFinalOrFail(result)
+                is RunResult.Failed ->
+                    if (result.failure.code == FailureCodes.STORE_CONFLICT || result.failure.code == FailureCodes.STORE_ERROR) {
+                        result
+                    } else {
+                        persistFinalOrFail(result)
+                    }
+                is RunResult.AwaitingConfirmation, is RunResult.RecoveryRequired, is RunResult.Busy -> result
+            }
+        events?.emit(RunEvent.RunFinished(runId, finalResult))
+        throw RunFinishedSignal(finalResult)
+    }
+
+    private suspend fun persistFinalOrFail(result: RunResult): RunResult {
+        val current = tracked.value
+        val run = current.activeRun ?: return result
+        val newState =
+            current.copy(
+                activeRun = null,
+                completedActions = current.completedActions + run.actions,
+                cumulativeUsage = sumUsage(current.cumulativeUsage, tracker.usage),
+            )
+        return try {
+            when (val casResult = config.store.compareAndSet(sessionId, tracked.revision, newState)) {
+                is CasResult.Ok -> {
+                    tracked = Versioned(casResult.revision, newState)
+                    publish()
+                    result
+                }
+                is CasResult.Conflict ->
+                    RunResult.Failed(runId, RunFailure(FailureCodes.STORE_CONFLICT, "concurrent modification"), tracker.usage)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            RunResult.Failed(runId, RunFailure(FailureCodes.STORE_ERROR, e.message ?: "store error", e), tracker.usage)
+        }
+    }
+
+    /** Cancellation during generation or validation (any boundary other than step 8's own handling). */
+    private suspend fun stopOnCancellation() {
+        withContext(NonCancellable) {
+            persistBestEffort { s ->
+                val run = s.activeRun ?: return@persistBestEffort s
+                s.copy(
+                    activeRun = null,
+                    completedActions = s.completedActions + run.actions,
+                    cumulativeUsage = sumUsage(s.cumulativeUsage, tracker.usage),
+                )
+            }
+        }
+    }
+}
