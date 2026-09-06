@@ -51,7 +51,7 @@ public class Session(public val id: SessionId, private val config: SessionConfig
 
     /** Loads existing state (or creates) without running. Idempotent. */
     public suspend fun open(): SessionSnapshot {
-        val loaded = loadOrCreateSessionState(config.store, id, config.adapter.identity.id)
+        val loaded = loadNormalisedSessionState(config.store, id, config.adapter.identity.id)
         val snapshot = SessionSnapshot(id, loaded.revision, loaded.value)
         _snapshots.value = snapshot
         return snapshot

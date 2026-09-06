@@ -1,0 +1,355 @@
+package eu.orellana.pizca.testing
+
+import eu.orellana.pizca.ErrorCodes
+import eu.orellana.pizca.Message
+import eu.orellana.pizca.SessionId
+import eu.orellana.pizca.ToolOutcome
+import eu.orellana.pizca.policy.AllowAllPolicy
+import eu.orellana.pizca.runtime.FailureCodes
+import eu.orellana.pizca.runtime.RecoveryResolution
+import eu.orellana.pizca.runtime.RunEvent
+import eu.orellana.pizca.runtime.RunResult
+import eu.orellana.pizca.runtime.Session
+import eu.orellana.pizca.runtime.SessionConfig
+import eu.orellana.pizca.session.ActionStatus
+import eu.orellana.pizca.session.CasResult
+import eu.orellana.pizca.session.IncompatibleSessionFormatException
+import eu.orellana.pizca.session.InMemorySessionStore
+import eu.orellana.pizca.session.RunPhase
+import eu.orellana.pizca.session.SessionState
+import eu.orellana.pizca.session.SessionStore
+import eu.orellana.pizca.tool.ToolKind
+import eu.orellana.pizca.tool.ToolRegistry
+import eu.orellana.pizca.tool.ToolResult
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * Recovery of a checkpointed WRITE ([RecoveryResolution]), crash injection around a single-WRITE
+ * happy run (never an uncaught exception, at most one real tool invocation across both runs), and
+ * idempotent-write dedupe across turns.
+ */
+class RecoveryTest {
+
+    private fun sessionFor(
+        adapter: ScriptedModelAdapter,
+        tool: RecordingTool<EchoInput, EchoOutput>,
+        store: SessionStore = InMemorySessionStore(),
+        deduplicateWrites: Boolean = true,
+        sessionId: SessionId = SessionId("recovery"),
+    ): Session =
+        Session(
+            sessionId,
+            SessionConfig(
+                adapter = adapter,
+                tools = ToolRegistry.build { add(tool) },
+                instructions = "be nice",
+                policy = AllowAllPolicy,
+                store = store,
+                deduplicateWrites = deduplicateWrites,
+            ),
+        )
+
+    // ---- WRITE tool returning Uncertain -> RecoveryRequired ---------------------------------
+
+    @Test
+    fun writeToolUncertainProducesRecoveryRequiredWithActionRecord() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("network timeout") }
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
+        val sess = sessionFor(adapter, tool)
+
+        val result = sess.send("hi")
+
+        val recovery = assertIs<RunResult.RecoveryRequired>(result)
+        assertEquals("w1", recovery.action.actionId.value)
+        assertIs<ActionStatus.Uncertain>(recovery.action.status)
+        assertEquals(RunPhase.RECOVERY_REQUIRED, sess.snapshots.value!!.state.activeRun!!.phase)
+        assertEquals(1, tool.invocationCount)
+    }
+
+    @Test
+    fun writeToolThrowingFollowsTheSameRecoveryPath() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> throw RuntimeException("boom") }
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
+        val sess = sessionFor(adapter, tool)
+
+        val result = sess.send("hi")
+
+        val recovery = assertIs<RunResult.RecoveryRequired>(result)
+        val status = assertIs<ActionStatus.Uncertain>(recovery.action.status)
+        assertEquals("boom", status.message)
+        assertEquals(1, tool.invocationCount)
+    }
+
+    // ---- recover(Succeeded) ------------------------------------------------------------------
+
+    @Test
+    fun recoverSucceededRecordsSuccessAndContinuesToCompleted() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("timeout") }
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
+        val sess = sessionFor(adapter, tool)
+        sess.send("hi")
+
+        val output = buildJsonObject { put("echoed", "w") }
+        val result = sess.recover(RecoveryResolution.Succeeded(output))
+
+        assertIs<RunResult.Completed>(result)
+        assertEquals(1, tool.invocationCount)
+        val toolResult = sess.snapshots.value!!.state.transcript.filterIsInstance<Message.ToolResult>().single { it.actionId.value == "w1" }
+        val outcome = assertIs<ToolOutcome.Success>(toolResult.outcome)
+        assertEquals(output, outcome.output)
+        val record = sess.snapshots.value!!.state.completedActions.single { it.actionId.value == "w1" }
+        assertIs<ActionStatus.Completed>(record.status)
+    }
+
+    // ---- recover(DidNotHappen) ----------------------------------------------------------------
+
+    @Test
+    fun recoverDidNotHappenRecordsFailureFeedbackAndContinues() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("timeout") }
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
+        val sess = sessionFor(adapter, tool)
+        sess.send("hi")
+
+        val result = sess.recover(RecoveryResolution.DidNotHappen("verified: nothing committed"))
+
+        assertIs<RunResult.Completed>(result)
+        val toolResult = sess.snapshots.value!!.state.transcript.filterIsInstance<Message.ToolResult>().single { it.actionId.value == "w1" }
+        val outcome = assertIs<ToolOutcome.Failure>(toolResult.outcome)
+        assertEquals(ErrorCodes.TOOL_ERROR, outcome.code)
+        assertEquals("verified: nothing committed", outcome.message)
+        assertEquals(1, tool.invocationCount)
+    }
+
+    // ---- recover(Abort) -----------------------------------------------------------------------
+
+    @Test
+    fun recoverAbortFailsWithRecoveryAbortedAndClearsActiveRun() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("timeout") }
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
+        val sess = sessionFor(adapter, tool)
+        sess.send("hi")
+
+        val result = sess.recover(RecoveryResolution.Abort)
+
+        val failed = assertIs<RunResult.Failed>(result)
+        assertEquals(FailureCodes.RECOVERY_ABORTED, failed.failure.code)
+        assertNull(sess.snapshots.value!!.state.activeRun)
+    }
+
+    // ---- send while RECOVERY_REQUIRED ----------------------------------------------------------
+
+    @Test
+    fun sendWhileRecoveryRequiredFailsInvalidResume() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> ToolResult.Uncertain("timeout") }
+        val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done")))
+        val sess = sessionFor(adapter, tool)
+        sess.send("hi")
+
+        val result = sess.send("again")
+
+        val failed = assertIs<RunResult.Failed>(result)
+        assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
+    }
+
+    // ---- crash injection: never throws, at most one real invocation across both runs ----------
+
+    @Test
+    fun crashInjectionAroundOneWriteCallNeverThrowsAndDedupesOrRequiresRecoveryOnReopen() = runTest {
+        fun script() = listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"), ScriptedModelAdapter.text("done"))
+
+        // Learn W: how many store writes a clean, unfaulted run performs.
+        val baselineTool = echoTool(kind = ToolKind.WRITE)
+        val baselineStore = FaultInjectingSessionStore()
+        val baselineSession = sessionFor(ScriptedModelAdapter(script()), baselineTool, store = baselineStore, sessionId = SessionId("baseline"))
+        val baselineResult = baselineSession.send("hi")
+        assertIs<RunResult.Completed>(baselineResult)
+        val writeCount = baselineStore.writes
+        assertTrue(writeCount > 0, "expected at least one store write in the baseline run")
+
+        for (k in 1..writeCount) {
+            for (modeName in listOf("failBeforeWrite", "failAfterWrite")) {
+                val label = "k=$k mode=$modeName"
+                val delegate = InMemorySessionStore()
+                val faultStore = FaultInjectingSessionStore(delegate)
+                if (modeName == "failBeforeWrite") faultStore.failBeforeWrite = k else faultStore.failAfterWrite = k
+                val tool = echoTool(kind = ToolKind.WRITE)
+                val sessionId = SessionId("crash-$k-$modeName")
+                val config =
+                    SessionConfig(
+                        adapter = ScriptedModelAdapter(script()),
+                        tools = ToolRegistry.build { add(tool) },
+                        instructions = "be nice",
+                        policy = AllowAllPolicy,
+                        store = faultStore,
+                    )
+                val session = Session(sessionId, config)
+
+                val result = session.send("hi")
+
+                val failed = assertIs<RunResult.Failed>(result, label)
+                assertEquals(FailureCodes.STORE_ERROR, failed.failure.code, label)
+
+                // Reopen over the same delegate store (no faults) with the same config/tool.
+                val reopened = Session(sessionId, config.copy(store = delegate))
+                val snapshot = reopened.open()
+                val run = snapshot.state.activeRun
+                val writeRecord =
+                    run?.actions?.firstOrNull { it.actionId.value == "w1" }
+                        ?: snapshot.state.completedActions.firstOrNull { it.actionId.value == "w1" }
+                assertTrue(writeRecord?.status !is ActionStatus.Started, "$label: reopen must never leave a Started record, was ${writeRecord?.status}")
+
+                if (run != null && run.phase == RunPhase.RECOVERY_REQUIRED) {
+                    assertIs<ActionStatus.Uncertain>(writeRecord!!.status, label)
+                    val sendResult = reopened.send("again")
+                    val sendFailed = assertIs<RunResult.Failed>(sendResult, label)
+                    assertEquals(FailureCodes.INVALID_RESUME, sendFailed.failure.code, label)
+                } else if (writeRecord != null && writeRecord.status is ActionStatus.Completed) {
+                    val dedupeAdapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"), ScriptedModelAdapter.text("done again")))
+                    val dedupeSession = Session(sessionId, config.copy(store = delegate, adapter = dedupeAdapter))
+                    val dedupeResult = dedupeSession.send("again")
+                    assertIs<RunResult.Completed>(dedupeResult, label)
+                    val secondOutcome =
+                        dedupeSession.snapshots.value!!.state.transcript.filterIsInstance<Message.ToolResult>().single { it.actionId.value == "w2" }.outcome
+                    val firstOutcome = (writeRecord.status as ActionStatus.Completed).outcome
+                    assertEquals(firstOutcome, secondOutcome, label)
+                }
+
+                assertTrue(tool.invocationCount <= 1, "$label: expected at most one real WRITE invocation across both runs, got ${tool.invocationCount}")
+            }
+        }
+    }
+
+    // ---- dedupe across turns ------------------------------------------------------------------
+
+    @Test
+    fun dedupeAcrossTurnsInvokesOnceAndEmitsActionDeduplicated() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE)
+        val adapter =
+            ScriptedModelAdapter(
+                listOf(
+                    ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a1"),
+                    ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a2"),
+                    ScriptedModelAdapter.text("done"),
+                ),
+            )
+        val sess = sessionFor(adapter, tool)
+        val recorder = EventRecorder()
+
+        val result = sess.send("hi", recorder)
+
+        assertIs<RunResult.Completed>(result)
+        assertEquals(1, tool.invocationCount)
+        val results = sess.snapshots.value!!.state.transcript.filterIsInstance<Message.ToolResult>()
+        val first = results.single { it.actionId.value == "a1" }.outcome
+        val second = results.single { it.actionId.value == "a2" }.outcome
+        assertEquals(first, second)
+        val dedup = recorder.ofType<RunEvent.ActionDeduplicated>().single()
+        assertEquals("a2", dedup.actionId.value)
+        assertEquals("a1", dedup.originalActionId.value)
+    }
+
+    @Test
+    fun dedupeDisabledInvokesTwice() = runTest {
+        val tool = echoTool(kind = ToolKind.WRITE)
+        val adapter =
+            ScriptedModelAdapter(
+                listOf(
+                    ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a1"),
+                    ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a2"),
+                    ScriptedModelAdapter.text("done"),
+                ),
+            )
+        val sess = sessionFor(adapter, tool, deduplicateWrites = false)
+
+        val result = sess.send("hi")
+
+        assertIs<RunResult.Completed>(result)
+        assertEquals(2, tool.invocationCount)
+    }
+
+    @Test
+    fun dedupeDoesNotApplyToReadTools() = runTest {
+        val tool = echoTool(kind = ToolKind.READ)
+        val adapter =
+            ScriptedModelAdapter(
+                listOf(
+                    ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a1"),
+                    ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a2"),
+                    ScriptedModelAdapter.text("done"),
+                ),
+            )
+        val sess = sessionFor(adapter, tool)
+
+        val result = sess.send("hi")
+
+        assertIs<RunResult.Completed>(result)
+        assertEquals(2, tool.invocationCount)
+    }
+
+    // ---- format version --------------------------------------------------------------------
+
+    @Test
+    fun openThrowsOnIncompatibleSessionFormat() = runTest {
+        val store = InMemorySessionStore()
+        val sessionId = SessionId("bad-format")
+        val incompatible =
+            SessionState(formatVersion = 2, sessionId = sessionId, modelId = "scripted")
+        val casResult = store.compareAndSet(sessionId, null, incompatible)
+        assertIs<CasResult.Ok>(casResult)
+
+        val session = sessionFor(ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("unused"))), echoTool(), store = store, sessionId = sessionId)
+
+        assertFails { session.open() }.let { e ->
+            assertIs<IncompatibleSessionFormatException>(e)
+        }
+    }
+
+    // ---- budgets survive resume across a reopened session --------------------------------------
+
+    @Test
+    fun budgetsSurviveRecoveryAcrossAReopenedSession() = runTest {
+        val tool =
+            echoTool(kind = ToolKind.WRITE) { input, _ ->
+                if (input.text == "w") ToolResult.Uncertain("timeout") else ToolResult.Success(EchoOutput(input.text))
+            }
+        val adapter =
+            ScriptedModelAdapter(
+                listOf(
+                    ScriptedModelAdapter.call("echo", echoArgs("x1"), id = "a1"),
+                    ScriptedModelAdapter.call("echo", echoArgs("x2"), id = "a2"),
+                    ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+                    ScriptedModelAdapter.text("done"),
+                ),
+            )
+        val store = InMemorySessionStore()
+        val sessionId = SessionId("budgets-recover")
+        val config =
+            SessionConfig(
+                adapter = adapter,
+                tools = ToolRegistry.build { add(tool) },
+                instructions = "be nice",
+                policy = AllowAllPolicy,
+                store = store,
+            )
+        val session = Session(sessionId, config)
+
+        val recoveryRequired = assertIs<RunResult.RecoveryRequired>(session.send("hi"))
+        assertTrue(recoveryRequired.usage.turns >= 3, "expected at least 3 turns before recovery, got ${recoveryRequired.usage.turns}")
+
+        val reopened = Session(sessionId, config.copy(store = store))
+        reopened.open()
+        val output = buildJsonObject { put("echoed", "w") }
+        val result = reopened.recover(RecoveryResolution.Succeeded(output))
+
+        assertIs<RunResult.Completed>(result)
+        assertTrue(reopened.snapshots.value!!.state.cumulativeUsage.turns >= 4, "expected cumulativeUsage.turns >= 4, got ${reopened.snapshots.value!!.state.cumulativeUsage.turns}")
+    }
+}

@@ -22,6 +22,7 @@ import eu.orellana.pizca.policy.ValidatedAction
 import eu.orellana.pizca.session.ActionRecord
 import eu.orellana.pizca.session.ActionStatus
 import eu.orellana.pizca.session.CasResult
+import eu.orellana.pizca.session.IncompatibleSessionFormatException
 import eu.orellana.pizca.session.PendingConfirmation
 import eu.orellana.pizca.session.RunPhase
 import eu.orellana.pizca.session.RunState
@@ -80,8 +81,7 @@ internal class TurnEngine(
 
     suspend fun send(text: String, events: EventSink?): RunResult {
         this.events = events
-        tracked = loadOrCreateSessionState(config.store, sessionId, config.adapter.identity.id)
-        publish()
+        loadTracked()?.let { return it }
 
         val existingRun = tracked.value.activeRun
         if (existingRun != null &&
@@ -101,19 +101,21 @@ internal class TurnEngine(
         val newRun = RunState(runId = runId, phase = RunPhase.GENERATING, budgets = config.budgets, usage = tracker.usage, turn = 0)
 
         return try {
-            // Fold a dangling run left behind by a prior crash/store failure (never a paused
-            // run - those were rejected above) so its actions and usage are not silently lost.
-            persist { s ->
-                val stale = s.activeRun
-                s.copy(
-                    transcript = s.transcript + Message.User(text),
-                    activeRun = newRun,
-                    completedActions = if (stale != null) s.completedActions + stale.actions else s.completedActions,
-                    cumulativeUsage = if (stale != null) sumUsage(s.cumulativeUsage, stale.usage) else s.cumulativeUsage,
-                )
+            runLoop {
+                // Fold a dangling run left behind by a prior crash/store failure (never a paused
+                // run - those were rejected above) so its actions and usage are not silently lost.
+                // Runs inside runLoop's try so a store fault here also surfaces as Failed, not a throw.
+                persist { s ->
+                    val stale = s.activeRun
+                    s.copy(
+                        transcript = s.transcript + Message.User(text),
+                        activeRun = newRun,
+                        completedActions = if (stale != null) s.completedActions + stale.actions else s.completedActions,
+                        cumulativeUsage = if (stale != null) sumUsage(s.cumulativeUsage, stale.usage) else s.cumulativeUsage,
+                    )
+                }
+                events?.emit(RunEvent.RunStarted(runId))
             }
-            events?.emit(RunEvent.RunStarted(runId))
-            runLoop()
         } catch (e: CancellationException) {
             if (!cancellationHandledInExecution) {
                 stopOnCancellation()
@@ -124,8 +126,7 @@ internal class TurnEngine(
 
     suspend fun resume(decision: ConfirmationDecision, events: EventSink?): RunResult {
         this.events = events
-        tracked = loadOrCreateSessionState(config.store, sessionId, config.adapter.identity.id)
-        publish()
+        loadTracked()?.let { return it }
         val run = tracked.value.activeRun
         run?.let { onRunIdAssigned(it.runId) }
         val pending = run?.pendingConfirmation
@@ -165,15 +166,31 @@ internal class TurnEngine(
 
     suspend fun recover(resolution: RecoveryResolution, events: EventSink?): RunResult {
         this.events = events
-        tracked = loadOrCreateSessionState(config.store, sessionId, config.adapter.identity.id)
-        publish()
+        loadTracked()?.let { return it }
         val run = tracked.value.activeRun
         run?.let { onRunIdAssigned(it.runId) }
-        return RunResult.Failed(
-            run?.runId ?: RunId("none"),
-            RunFailure(FailureCodes.INVALID_RESUME, "not implemented"),
-            run?.usage ?: BudgetUsage(),
-        )
+        val recoveryActionId = run?.recoveryActionId
+        val actionRecord = recoveryActionId?.let { id -> run.actions.firstOrNull { it.actionId == id } }
+        if (run == null || run.phase != RunPhase.RECOVERY_REQUIRED || recoveryActionId == null || actionRecord == null) {
+            return RunResult.Failed(
+                run?.runId ?: RunId("none"),
+                RunFailure(FailureCodes.INVALID_RESUME, "no recovery is pending"),
+                run?.usage ?: BudgetUsage(),
+            )
+        }
+
+        _runId = run.runId
+        turnCounter = run.turn
+        tracker = BudgetTracker(config.budgets, run.usage, config.timeSource)
+
+        return try {
+            runLoop { recoverTurn(resolution, actionRecord) }
+        } catch (e: CancellationException) {
+            if (!cancellationHandledInExecution) {
+                stopOnCancellation()
+            }
+            throw e
+        }
     }
 
     // ---- the turn loop (steps 2-9) -------------------------------------------------------
@@ -285,6 +302,35 @@ internal class TurnEngine(
             )
         }
         events?.emit(RunEvent.ActionRejected(runId, actionRecord.actionId, actionRecord.toolName, code, message))
+    }
+
+    // ---- recover: resolve a checkpointed WRITE and continue (or abort) the loop ----------
+
+    private suspend fun recoverTurn(resolution: RecoveryResolution, actionRecord: ActionRecord) {
+        when (resolution) {
+            is RecoveryResolution.Succeeded -> completeRecovery(actionRecord, ToolOutcome.Success(resolution.output))
+            is RecoveryResolution.DidNotHappen ->
+                completeRecovery(actionRecord, ToolOutcome.Failure(ErrorCodes.TOOL_ERROR, resolution.message, RetryHint.LATER))
+            RecoveryResolution.Abort ->
+                finish(RunResult.Failed(runId, RunFailure(FailureCodes.RECOVERY_ABORTED, "recovery aborted by host"), tracker.usage))
+        }
+    }
+
+    /** Records [actionRecord] as Completed with [outcome], clears the recovery checkpoint, and lets the loop continue generating. */
+    private suspend fun completeRecovery(actionRecord: ActionRecord, outcome: ToolOutcome) {
+        persist { s ->
+            val run = s.activeRun!!
+            s.copy(
+                activeRun = run.copy(
+                    actions = replaceOrAppendAction(run.actions, actionRecord.copy(status = ActionStatus.Completed(outcome))),
+                    phase = RunPhase.GENERATING,
+                    recoveryActionId = null,
+                    usage = tracker.usage,
+                ),
+                transcript = s.transcript + Message.ToolResult(actionRecord.actionId, actionRecord.toolName, outcome),
+            )
+        }
+        events?.emit(RunEvent.ActionCompleted(runId, actionRecord.actionId, outcome))
     }
 
     private suspend fun runTurn() {
@@ -609,6 +655,27 @@ internal class TurnEngine(
         snapshotsFlow.value = SessionSnapshot(sessionId, tracked.revision, tracked.value)
     }
 
+    /**
+     * Loads (and reopen-normalises) the tracked state for an entry point. Returns null on
+     * success (`tracked` is set and published); returns a [RunResult.Failed] with
+     * [FailureCodes.STORE_ERROR] if the store itself fails - a crash/fault here must surface as a
+     * result, never an uncaught exception. [IncompatibleSessionFormatException] is rethrown as-is.
+     */
+    private suspend fun loadTracked(): RunResult? {
+        tracked =
+            try {
+                loadNormalisedSessionState(config.store, sessionId, config.adapter.identity.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IncompatibleSessionFormatException) {
+                throw e
+            } catch (e: Exception) {
+                return RunResult.Failed(RunId("none"), RunFailure(FailureCodes.STORE_ERROR, e.message ?: "store error", e), BudgetUsage())
+            }
+        publish()
+        return null
+    }
+
     /** Persists a transform of the whole session state via CAS against the tracked revision. */
     private suspend fun persist(transform: (SessionState) -> SessionState): SessionState {
         val newState = transform(tracked.value)
@@ -616,6 +683,8 @@ internal class TurnEngine(
             try {
                 config.store.compareAndSet(sessionId, tracked.revision, newState)
             } catch (e: CancellationException) {
+                throw e
+            } catch (e: IncompatibleSessionFormatException) {
                 throw e
             } catch (e: Exception) {
                 finish(RunResult.Failed(runId, RunFailure(FailureCodes.STORE_ERROR, e.message ?: "store error", e), tracker.usage))
@@ -703,6 +772,8 @@ internal class TurnEngine(
                     RunResult.Failed(runId, RunFailure(FailureCodes.STORE_CONFLICT, "concurrent modification"), tracker.usage)
             }
         } catch (e: CancellationException) {
+            throw e
+        } catch (e: IncompatibleSessionFormatException) {
             throw e
         } catch (e: Exception) {
             RunResult.Failed(runId, RunFailure(FailureCodes.STORE_ERROR, e.message ?: "store error", e), tracker.usage)
