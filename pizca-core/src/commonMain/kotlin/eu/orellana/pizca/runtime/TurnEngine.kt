@@ -69,9 +69,10 @@ internal class TurnEngine(
     private var events: EventSink? = null
     private var turnCounter: Int = 0
 
-    /** Set by [executeAction] before rethrowing a step-8 cancellation: that handler already
-     * persisted the run's terminal/paused state itself, so the generic [stopOnCancellation]
-     * in [send] must not also run and clobber it (e.g. a WRITE tool's RECOVERY_REQUIRED). */
+    /** Set before rethrowing a cancellation already handled by [runTurn] or [executeAction]: that
+     * handler already persisted the run's terminal/paused state itself, so the generic
+     * [stopOnCancellation] in [send] must not also run - it would clobber a WRITE tool's
+     * RECOVERY_REQUIRED, or double-persist an already-STOPPED run. */
     private var cancellationHandledInExecution = false
 
     // ---- entry points -------------------------------------------------------------------
@@ -192,6 +193,10 @@ internal class TurnEngine(
 
             pendingExecution = prepareAction(response.actions.single(), allowed)
         } catch (e: CancellationException) {
+            // Mark handled so send()'s catch (below runLoop) does not also call
+            // stopOnCancellation() as this exception unwinds through it, which would otherwise
+            // perform a second, redundant persist.
+            cancellationHandledInExecution = true
             stopOnCancellation()
             throw e
         }
@@ -551,9 +556,15 @@ internal class TurnEngine(
         }
     }
 
-    /** Cancellation during generation or validation (any boundary other than step 8's own handling). */
+    /** Cancellation during generation or validation (any boundary other than step 8's own handling).
+     * Persists the STOPPED phase transition before clearing the active run, so the store's write
+     * history records the stop distinctly from the run's removal. */
     private suspend fun stopOnCancellation() {
         withContext(NonCancellable) {
+            persistBestEffort { s ->
+                val run = s.activeRun ?: return@persistBestEffort s
+                s.copy(activeRun = run.copy(phase = RunPhase.STOPPED, usage = tracker.usage))
+            }
             persistBestEffort { s ->
                 val run = s.activeRun ?: return@persistBestEffort s
                 s.copy(
