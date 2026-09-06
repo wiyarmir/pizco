@@ -168,6 +168,16 @@ Code style is enforced with [ktfmt](https://github.com/facebook/ktfmt) (Google s
 indent). Run `./gradlew ktfmtFormat` to reformat, or `./gradlew ktfmtCheck` to verify formatting
 without changing files (this runs in CI).
 
+## Inspiration
+
+Pizca is heavily inspired by [Pi](https://github.com/earendil-works/pi), in particular the
+separation its agent core draws between agent state and tool execution on one side and model
+integration on the other. Pizca ports that shape to Kotlin Multiplatform for embedding in mobile
+and backend applications; it is not API-compatible with Pi's JavaScript packages. Erik Hellman's
+[dinner planner assistant](https://github.com/ErikHellman/dinner-planner-assistant) is the
+architectural reference for the recipe example: builtin shell and file tools disabled, domain
+tools supplied by the application, and aggregation done in code.
+
 ## License
 
 Apache-2.0. See [LICENSE](LICENSE).
