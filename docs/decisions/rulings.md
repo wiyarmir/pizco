@@ -55,3 +55,7 @@ Status values: `active`, `superseded by R-nn`, `implemented` (a one-off ruling w
 | R-35 | `SessionConfig.epochClock` defaults to real wall-clock time, never `0L` | PR #1 follow-up: silent expiry disable | None | active |
 | R-36 | All exit paths (terminal, cancellation, host failure, deadline, reopen) go through one pure transition module; interrupted tool calls get a matching `interrupted` `ToolResult` in the transcript | PR #1: bugs arose from divergent exit paths; orphan tool-call gap | None | active |
 | R-37 | Project renamed from `pizca` to `pizco` everywhere (package `es.wiyarmir.pizco`, modules `pizco-core`/`pizco-testing`, namespaces, docs, GitHub `wiyarmir/pizco`); historical rows above keep their original wording only where they quote a superseded name | Maintainer directive 2026-09-06 | None | implemented |
+| R-38 | Scenario files are JSON (kotlinx.serialization), predicates are Kotlin; the strategy's YAML is illustrative | Avoid a YAML dependency | Less readable fixtures | active |
+| R-39 | First remote adapter is OpenAI-compatible chat completions (streaming SSE, tool calls, injected Ktor client) | Serves hosted providers and locally served small models alike | A second adapter needed for Anthropic-specific features | active |
+| R-40 | Barrier fixtures (`Barrier`, `BarrierTool`, `BarrierStore`, `BarrierSink`) in `pizco-testing` control ordering at the strategy's six named points; no sleeps to create races | Testing strategy Layer 1 | Fixture maintenance | active |
+
