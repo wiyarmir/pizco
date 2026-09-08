@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "pizco"
 
-include(":pizco-core", ":pizco-testing")
+include(":pizco-core", ":pizco-testing", ":examples:shared-domain", ":evaluation")
