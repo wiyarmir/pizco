@@ -136,7 +136,9 @@ for the full decision record, including which exceptions still exist (coroutine 
 
 Cleanup-then-rethrow on cancellation is fine — what you must not do is swallow cancellation, and
 you must resolve your own `Raise<ToolFailure>` scope (with `either`/`recover`/`withError`) before
-any broad `catch` runs, rather than catching around an unresolved `raise` from outside it. Use
+any broad `catch` runs, rather than catching around an unresolved `raise` from outside it. Catching
+*around* an unresolved `raise` is fine as long as the exception is rethrown unchanged — what is
+forbidden is not rethrowing. Use
 Arrow's `catch` (which has correct non-fatal/cancellation semantics) for unexpected exceptions
 instead of a manual `try`/`catch` that re-raises; the registry already converts an unexpected
 non-fatal throwable from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.

@@ -182,7 +182,8 @@ Per R-25, three things remain exceptions rather than typed values:
 ## Hazards
 
 **Historical note: why `Raise<RunResult>` was replaced.** Arrow's `raise` is implemented by
-throwing `RaiseCancellationException`, itself a `CancellationException` subclass. When the
+throwing `RaiseCancellationException`, itself a `CancellationException` subclass — an internal
+detail of Arrow's implementation that, per rule (d) above, no Pizco code depends on today. When the
 engine's own success/pause outcome briefly travelled through `Raise<RunResult>` (see
 "`Raise<RunResult>` replaced by `Step`" above), every cancellation handler in `TurnEngine.kt` had
 to recognise Arrow's internal exception type — guarding with
@@ -210,10 +211,13 @@ distinguishes two things that look similar but are not:
     under `NonCancellable`, then `throw e`).
   - Catching after a local typed-failure boundary has already resolved it — once `recover`/
     `either`/`withError` has returned an ordinary value, nothing Arrow-specific remains in flight,
-    so a `try`/`catch (e: CancellationException)` wrapped around that whole block (as in
-    `RegisteredToolImpl.execute`'s Arrow `catch({ tool.execute(...) }) { ... }`, or
-    `executeAction`'s `recoverError({ ... }) { toolFailure = it }` followed by its own
-    `catch (e: CancellationException)`) is ordinary, correct cleanup-and-rethrow — not a hazard.
+    so a `try`/`catch (e: CancellationException)` wrapped around that whole block is ordinary,
+    correct cleanup-and-rethrow, not a hazard: `executeAction`'s `recoverError({ ... }) {
+    toolFailure = it }` fully resolves before its own enclosing `catch (e: CancellationException) {
+    ...; throw e }` runs. (`RegisteredToolImpl.execute`'s Arrow `catch({ tool.execute(...) }) {
+    ... }` is a different, simpler case — it has no enclosing `catch (e: CancellationException)` at
+    all; it is safe because Arrow's `catch` has correct non-fatal semantics and lets cancellation
+    propagate through it unchanged rather than converting it into a raised `ToolFailure`.)
 
 **Event sinks do not receive a `Raise` context at all.** An `EventSink` implementation is not
 called under `context(_: Raise<...>)`, so there is no ambient `raise` for a sink's own exception
