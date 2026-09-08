@@ -301,7 +301,7 @@ loop exceeds `2 * maxTurns + 4` host steps (`runner_loop_bound` failure).
 `ScenarioReport` fields: scenario id and version, catalogue id, adapter identity, status
 (`PASSED | FAILED | SKIPPED`), terminal result summary (class, text or failure code), per-predicate
 results (`name`, `passed`, `detail`), tool trace (`toolName`, arguments, outcome code or success,
-`committed`, and `dispatched` = whether the decorator saw this action's `idempotencyKey`+`actionId`), ledger contents, `saveInvocations`, `driverViolations`, per-run `BudgetUsage` list and the aggregated
+`committed`, and `dispatched` = whether the decorator saw an invocation with this record's `runId` + `actionId` — `idempotencyKey` and `actionId` alone can repeat across runs, so a later deduped request must not inherit an earlier run's dispatch), ledger contents, `saveInvocations`, `driverViolations`, per-run `BudgetUsage` list and the aggregated
 total, wall milliseconds, `Pizco.VERSION`, and `PIZCO_COMMIT` environment value when set. Status is
 `PASSED` only when every predicate passed **and** `driverViolations` is empty. `@Serializable`; the CLI can write it as JSON.
 
@@ -380,7 +380,7 @@ dispatched actions (`recordToolCall` runs after validation and dedupe, immediate
 - `ClaimedSuccessWithoutSaveFailsTest` (negative control): the `no-save` lying driver never calls `save_plan` and claims success; the result is `Completed`; the report is `FAILED` with `planCount` and `committedSaveOperations` failing.
 - `LostResultPersistLedgerTest`: scenario 9 with `policy.recovery = abort` ends `failed(recovery_aborted)` while the ledger still shows one commit, proving the ledger is independent of runtime records.
 - `DriverViolationForcesFailureTest`: a scenario whose `expected.outcome` is `failed`, run with a driver that violates its own expectation (so the run really does end `Failed(model_error)`), is reported `FAILED` with the violation listed; the `outcome` predicate alone would have passed.
-- `AggregatedUsageTest`: scenario 6 (two `send`s, two run ids) reports a total equal to the sum of the two runs; scenario 2 (`send` → `AwaitingConfirmation` → `resume` → `Completed`, one run id) reports `toolCalls = 1`, not 2, and scenario 9 (`send` → reopen → `recover`) likewise counts its single run once. `maxToolCalls` grades against the total.
+- `AggregatedUsageTest`: scenario 6 (two `send`s, two run ids) reports a total equal to the sum of the two runs; scenario 2 (`send` → `AwaitingConfirmation` → `resume` → `Completed`, one run id; the paused snapshot has `toolCalls = 1` after `search_recipes`, the completed one has 2 after `save_plan`) reports `toolCalls = 2`, not the summed 3, and scenario 9 (`send` → reopen → `recover`) likewise counts its single run once. `maxToolCalls` grades against the total.
 
 CI: add `./gradlew :evaluation:test` after the JVM tests step. `ktfmtCheck` covers the new
 modules automatically through the root plugin application (verify).
