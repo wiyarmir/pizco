@@ -60,3 +60,13 @@ Status values: `active`, `superseded by R-nn`, `implemented` (a one-off ruling w
 | R-39 | First remote adapter is OpenAI-compatible chat completions (streaming SSE, tool calls, injected Ktor client) | Serves hosted providers and locally served small models alike | A second adapter needed for Anthropic-specific features | active |
 | R-40 | Barrier fixtures (`Barrier`, `BarrierTool`, `BarrierStore`, `BarrierSink`) in `pizco-testing` control ordering at the strategy's six named points; no sleeps to create races | Testing strategy Layer 1 | Fixture maintenance | implemented |
 | R-41 | Cancelling a READ tool mid-execution records `Cancelled` and appends an `interrupted` `ToolResult` so every assistant tool call in the transcript has a paired result; cancellation still never continues the loop | Testing strategy Layer 1: reopen after interrupted execution must yield valid model context | One extra transcript message | implemented |
+
+## Milestone 1.3 — PR #1 follow-up review (2026-09-07, plan `docs/superpowers/plans/2026-09-07-m1-3-pr-review-2.md`)
+
+| Id | Ruling | Why | Cost if wrong | Status |
+|---|---|---|---|---|
+| R-42 | Every action record carries a runtime-owned durable `ActionKey` (128-bit, from `IdGenerator`), distinct from the model call id; `Approve`, `Reject`, `recover` and `reconcile` address that key; dedupe exclusion and reconciliation match exactly one record by key | Follow-up review G1/G2: provider call ids are reused across runs and cannot identify what a caller approved or reconciled | Hosts pass keys instead of call ids (pre-1.0 API break) | active |
+| R-43 | The unresolved-write barrier is checked for every WRITE regardless of `deduplicateWrites`; the flag gates only reuse of committed outcomes | Follow-up review G3 | Intentional repeated writes still need reconciliation of any unresolved attempt | active |
+| R-44 | Interrupt normalisation persists the live `tracker.usage` into a recovery checkpoint; the checkpoint persist on a zero-wall path runs under `cleanupDeadline` | Follow-up review G4: a stale checkpoint restored spent time on `recover` | None | active |
+| R-45 | A minimal Swift export/consumption spike is scheduled in milestone 2.1 alongside the first HTTP adapter, before the API expands further | Reviewer recommendation: challenge Kotlin-only signatures early | Milestone 2.1 grows | active |
+
