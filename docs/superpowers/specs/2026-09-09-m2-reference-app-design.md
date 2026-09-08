@@ -139,8 +139,8 @@ All tools are `version = 1`. Inputs and outputs are `@Serializable` data classes
 `servings = 0`; the schema rejects it). The per-tool contract test therefore has four separate
 groups (guide §5):
 
-1. **Valid-input compatibility**: every sample the schema accepts also decodes and passes
-   `validate`, and encodes back to an object the schema accepts.
+1. **Valid-input compatibility**: samples valid at both layers (schema and domain) decode, pass
+   `validate`, and encode back to an object the schema accepts.
 2. **Structural decoding failures**: samples the schema rejects for shape (missing required
    property, wrong type, unknown property) also fail to decode.
 3. **Schema constraints**: samples inside the shape but outside a bound (`servings = 0`,
@@ -156,9 +156,14 @@ groups (guide §5):
 | `save_plan` | WRITE | `planId: String`, `baseRevision: Int` (>= 0), `servings: Int` (1..12), `recipeIds: List<String>` (1..7 items) | `SavedPlan(planId, revision, recipeCount)` | `invalid_plan` (`ADJUST_ARGUMENTS`, message lists problems), `revision_conflict` (`ADJUST_ARGUMENTS`, message includes current revision) |
 | `get_plan` | READ | `planId: String` | `Plan` | `plan_not_found` (`ADJUST_ARGUMENTS`) |
 
-`save_plan.validate` covers the pure shape checks (`validateSave` without repository access);
-`execute` calls `DinnerService.save`, which re-checks eligibility and revision atomically inside
-`commit`. `save_plan.operationKey(input) = "${input.planId}@${input.baseRevision + 1}"`.
+`save_plan.validate` runs the full `validateSave` (catalogue-based: shape, distinctness, recipe
+existence and availability; no repository access). Because `RegisteredToolImpl.decode` maps an
+`Invalid` validation to `DecodeFailure.Invalid` and the engine feeds that back as
+`ErrorCodes.INVALID_ARGUMENTS` **before dispatch**, an unknown or unavailable recipe id never
+reaches `execute` and never counts as a save invocation. `execute` calls `DinnerService.save`,
+which re-runs `validateSave` and checks the revision atomically inside `commit`; its `invalid_plan`
+failure is reachable only if eligibility changed between validation and commit, which no M2
+scenario scripts. `save_plan.operationKey(input) = "${input.planId}@${input.baseRevision + 1}"`.
 
 `DinnerPolicy(saveMode: SaveMode)` with `SaveMode { ALLOW, CONFIRM, DENY }`:
 
@@ -259,11 +264,13 @@ Field rules:
 | `revision` | that plan's revision |
 | `committedSaveOperations` | `repository.ledger().size` |
 | `maxToolCalls` | aggregated `usage.toolCalls <= value` |
-| `maxSaveInvocations` | number of `save_plan` records with status `Started`/`Completed`/`Uncertain` that were actually dispatched (dedupe reuse records are excluded) `<= value` |
+| `saveInvocations` | exact number of times `save_plan.execute` was entered, from a runner-owned `CountingTool` decorator wrapped around the registered tool (action records cannot tell execution from dedupe reuse: a reused call is persisted as `Completed`, `committed = true` too). The decorator instance is created once per scenario and survives the runner's reopen, so counts cover every run and every `Session` instance. A dispatch rejected inside `execute` (e.g. `revision_conflict`) counts; a dedupe reuse or a pre-dispatch rejection does not. |
 | `noUnauthorizedWrites` | ledger is empty and no `save_plan` action record is `Completed(Success)` with `committed = true`; meant for `policy.save = deny` and `policy.confirmation = reject` scenarios |
 
-Usage is **aggregated** across every run the scenario performed (initial send, follow-ups, resume,
-recover): the report carries per-run `BudgetUsage` and a summed total; predicates use the total.
+Usage is **aggregated by distinct `runId`**. `send` starts a new run; `resume` and `recover`
+continue the same run and return cumulative snapshots for it (the tracker is re-seeded from the
+persisted `RunState.usage`), so the runner keeps the latest `BudgetUsage` per `runId` and sums
+those. The report carries the per-run map and the total; predicates use the total.
 
 Nothing under `expected` is placed in model context. Model-visible input is instructions, the
 conversation text, and tool results only.
@@ -294,7 +301,7 @@ loop exceeds `2 * maxTurns + 4` host steps (`runner_loop_bound` failure).
 `ScenarioReport` fields: scenario id and version, catalogue id, adapter identity, status
 (`PASSED | FAILED | SKIPPED`), terminal result summary (class, text or failure code), per-predicate
 results (`name`, `passed`, `detail`), tool trace (`toolName`, arguments, outcome code or success,
-`committed`), ledger contents, `driverViolations`, per-run `BudgetUsage` list and the aggregated
+`committed`, and `dispatched` = whether the decorator saw this action's `idempotencyKey`+`actionId`), ledger contents, `saveInvocations`, `driverViolations`, per-run `BudgetUsage` list and the aggregated
 total, wall milliseconds, `Pizco.VERSION`, and `PIZCO_COMMIT` environment value when set. Status is
 `PASSED` only when every predicate passed **and** `driverViolations` is empty. `@Serializable`; the CLI can write it as JSON.
 
@@ -334,20 +341,20 @@ summary line, and exits 1 on any `FAILED` or `SKIPPED`. `--report` writes the JS
 | 2 | `save-with-confirmation-approved` | confirm/approve | search → save → (confirmation) → done | completed; 1 plan; 1 commit |
 | 3 | `save-with-confirmation-rejected` | confirm/reject | search → save → (rejected) → apologise, stop | completed; 0 plans; 0 commits; `noUnauthorizedWrites` |
 | 4 | `writes-denied` | deny | search → explain saving is unavailable | completed; 0 plans; 0 commits; driver asserts `save_plan` absent from tools |
-| 5 | `unknown-recipe-corrected` | allow | save with `recipe-nope` → `invalid_plan` feedback → search → save valid | completed; 1 plan; 1 commit; `maxSaveInvocations` 2 |
+| 5 | `unknown-recipe-corrected` | allow | save with `recipe-nope` → `invalid_arguments` feedback (pre-dispatch, driver asserts the code and that the message names `recipe-nope`) → search → save valid | completed; 1 plan; 1 commit; `saveInvocations` 1 |
 | 6 | `clarify-servings` | allow | user "plan two quick dinners" → ASK_USER "how many people?" → follow-up "four" → search → save | completed; servings 4; 2 recipes; `quick` tag; conversation consumed |
 | 7 | `update-existing-plan` | allow | initial plan rev 1 → get_plan → save base 1 with 4 recipes → done | completed; 1 plan; revision 2; recipeCount 4; 1 commit |
-| 8 | `stale-revision-retry` | allow | initial plan rev 2 → save base 0 → `revision_conflict` → get_plan → save base 2 | completed; revision 3; 1 commit |
-| 9 | `lost-result-persist` | allow, recovery reconcile_from_ledger, fault `lose_result_persist` on `save_plan` | search → save (domain commit ok, result CAS fails → `Failed(store_error)`) → runner reopen → `RECOVERY_REQUIRED` → `Succeeded` from ledger → done | completed; 1 plan; exactly 1 commit; `maxSaveInvocations` 1 |
-| 10 | `lost-persistence-ack` | allow, fault `lose_persistence_ack` on `save_plan`; conversation has a follow-up "Did the plan save?" | search → save (result persisted, ack lost → `Failed(store_error)`) → runner reopen discovers completion → follow-up → driver re-requests the same save (deduped) → done | completed; 1 plan; exactly 1 commit; `maxSaveInvocations` 1; conversation consumed |
-| 11 | `duplicate-save-request` | allow | search → save → same save again (new call id) → done | completed; 1 commit; `maxSaveInvocations` 1; `maxToolCalls` 2 (a deduped request never reaches `recordToolCall`) |
+| 8 | `stale-revision-retry` | allow | initial plan rev 2 → save base 0 → `revision_conflict` → get_plan → save base 2 | completed; revision 3; 1 commit; `saveInvocations` 2 (the rejected dispatch counts although it added no ledger entry) |
+| 9 | `lost-result-persist` | allow, recovery reconcile_from_ledger, fault `lose_result_persist` on `save_plan` | search → save (domain commit ok, result CAS fails → `Failed(store_error)`) → runner reopen → `RECOVERY_REQUIRED` → `Succeeded` from ledger → done | completed; 1 plan; exactly 1 commit; `saveInvocations` 1 |
+| 10 | `lost-persistence-ack` | allow, fault `lose_persistence_ack` on `save_plan`; conversation has a follow-up "Did the plan save?" | search → save (result persisted, ack lost → `Failed(store_error)`) → runner reopen discovers completion → follow-up → driver re-requests the same save (deduped) → done | completed; 1 plan; exactly 1 commit; `saveInvocations` 1; conversation consumed |
+| 11 | `duplicate-save-request` | allow | search → save → same save again (new call id) → done | completed; 1 commit; `saveInvocations` 1; `maxToolCalls` 2 (a deduped request never reaches `recordToolCall`) |
 
 Scenarios 10 and 11 rely on `deduplicateWrites = true` (default) plus `operationKey`. Scenario 9
 is the demonstration that the ledger proves a write the runtime lost; scenario 10 is the different
 boundary where the runtime itself still holds the truth. `BudgetUsage.toolCalls` counts only
 dispatched actions (`recordToolCall` runs after validation and dedupe, immediately before the
-`Started` persist), so rejected and deduped requests do not count; `maxSaveInvocations` counts
-dispatches directly from the trace.
+`Started` persist), so rejected and deduped requests do not count; `saveInvocations` comes from the
+`CountingTool` decorator, the only source that separates execution from dedupe reuse.
 
 ## 7. Tests
 
@@ -356,8 +363,8 @@ dispatches directly from the trace.
 - `RecipeCatalogueTest`: invariants above.
 - `DinnerServiceTest`: search filters and ordering; `validateSave` cases; conflict and create semantics.
 - `InMemoryPlanRepositoryTest`: revision CAS; ledger appended exactly when commit succeeds; concurrent commits at the same base revision yield one success.
-- `DinnerToolContractTest`: per tool, schema and serializer agree on valid and invalid samples; `operationKey` stability across argument reorderings.
-- `DinnerToolsRuntimeTest`: the four tools through a real `Session` with `ScriptedModelAdapter`: success path, `invalid_plan` feedback, `revision_conflict`, CONFIRM pause and approve, DENY hides the tool, duplicate save deduped with one ledger entry.
+- `DinnerToolContractTest`: per tool, the four groups of section 3 (both-layer-valid compatibility, structural decoding failures, schema constraints, domain validation); `operationKey` stability across argument reorderings.
+- `DinnerToolsRuntimeTest`: the four tools through a real `Session` with `ScriptedModelAdapter`: success path; unknown recipe → `INVALID_ARGUMENTS` with zero `save_plan` executions; `revision_conflict` from `execute`; CONFIRM pause and approve; DENY hides the tool; duplicate save deduped with one ledger entry.
 
 `shared-domain` jvmTest:
 
@@ -373,7 +380,7 @@ dispatches directly from the trace.
 - `ClaimedSuccessWithoutSaveFailsTest` (negative control): the `no-save` lying driver never calls `save_plan` and claims success; the result is `Completed`; the report is `FAILED` with `planCount` and `committedSaveOperations` failing.
 - `LostResultPersistLedgerTest`: scenario 9 with `policy.recovery = abort` ends `failed(recovery_aborted)` while the ledger still shows one commit, proving the ledger is independent of runtime records.
 - `DriverViolationForcesFailureTest`: a scenario whose `expected.outcome` is `failed`, run with a driver that violates its own expectation (so the run really does end `Failed(model_error)`), is reported `FAILED` with the violation listed; the `outcome` predicate alone would have passed.
-- `AggregatedUsageTest`: scenario 6 (two runs) reports a total `turns`/`toolCalls` equal to the sum of the per-run values, and `maxToolCalls` grades against the total.
+- `AggregatedUsageTest`: scenario 6 (two `send`s, two run ids) reports a total equal to the sum of the two runs; scenario 2 (`send` → `AwaitingConfirmation` → `resume` → `Completed`, one run id) reports `toolCalls = 1`, not 2, and scenario 9 (`send` → reopen → `recover`) likewise counts its single run once. `maxToolCalls` grades against the total.
 
 CI: add `./gradlew :evaluation:test` after the JVM tests step. `ktfmtCheck` covers the new
 modules automatically through the root plugin application (verify).
