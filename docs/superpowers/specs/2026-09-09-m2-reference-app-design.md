@@ -301,7 +301,7 @@ loop exceeds `2 * maxTurns + 4` host steps (`runner_loop_bound` failure).
 `ScenarioReport` fields: scenario id and version, catalogue id, adapter identity, status
 (`PASSED | FAILED | SKIPPED`), terminal result summary (class, text or failure code), per-predicate
 results (`name`, `passed`, `detail`), tool trace (`toolName`, arguments, outcome code or success,
-`committed`, and `dispatched` = whether the decorator saw an invocation with this record's `runId` + `actionId` — `idempotencyKey` and `actionId` alone can repeat across runs, so a later deduped request must not inherit an earlier run's dispatch), ledger contents, `saveInvocations`, `driverViolations`, per-run `BudgetUsage` list and the aggregated
+`committed`, `dispatched`, `deduplicated`; the trace is built from the run events the runner records through its `EventSink`, keyed by `ActionKey` — `ActionStarted` marks dispatch, `ActionDeduplicated` marks reuse — so a later deduped request can never inherit an earlier run's dispatch, which a join on `idempotencyKey` + `actionId` alone would allow across runs), ledger contents, `saveInvocations`, `driverViolations`, per-run `BudgetUsage` list and the aggregated
 total, wall milliseconds, `Pizco.VERSION`, and `PIZCO_COMMIT` environment value when set. Status is
 `PASSED` only when every predicate passed **and** `driverViolations` is empty. `@Serializable`; the CLI can write it as JSON.
 
