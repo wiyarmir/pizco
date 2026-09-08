@@ -1,17 +1,19 @@
 package es.wiyarmir.pizco.examples.dinner
 
+import java.io.File
 import java.nio.file.Files
 import java.nio.file.Paths
 import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlinx.coroutines.test.runTest
 
 class FilePlanRepositoryProcessTest {
 
-  private fun launchChild(dir: String, mode: String): Process =
+  private fun launchChild(dir: String, mode: String, stderrFile: File): Process =
     ProcessBuilder(
         Paths.get(System.getProperty("java.home"), "bin", "java").toString(),
         "-cp",
@@ -21,14 +23,20 @@ class FilePlanRepositoryProcessTest {
         mode,
       )
       .redirectErrorStream(false)
+      .redirectError(stderrFile)
       .start()
 
-  private fun awaitChild(process: Process): Int {
-    if (!process.waitFor(60, TimeUnit.SECONDS)) {
+  /**
+   * Waits up to 60s for [process] to exit. Stderr is redirected to a file by the caller (via
+   * [launchChild]) rather than read from the process's stderr pipe here, so this wait is not masked
+   * by [java.io.InputStream.readBytes] blocking to EOF before the timeout is reached.
+   */
+  private fun awaitChild(process: Process, stderrFile: File): Int {
+    val exited = process.waitFor(60, TimeUnit.SECONDS)
+    val stderr = stderrFile.readText()
+    if (!exited) {
       process.destroyForcibly()
-      fail(
-        "child process timed out after 60s; stderr: ${process.errorStream.readBytes().decodeToString()}"
-      )
+      fail("child process timed out after 60s; stderr: $stderr")
     }
     return process.exitValue()
   }
@@ -36,10 +44,10 @@ class FilePlanRepositoryProcessTest {
   @Test
   fun childProcessCommitIsVisibleAfterExit() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo-process")
-    val process = launchChild(dir.toString(), "commit")
-    val stderr = process.errorStream.readBytes().decodeToString()
-    val exitCode = awaitChild(process)
-    assertEquals(0, exitCode, "child stderr: $stderr")
+    val stderrFile = Files.createTempFile("child-stderr", ".log").toFile()
+    val process = launchChild(dir.toString(), "commit", stderrFile)
+    val exitCode = awaitChild(process, stderrFile)
+    assertEquals(0, exitCode, "child stderr: ${stderrFile.readText()}")
 
     FilePlanRepository.open(dir).use { repository ->
       val plan = repository.get("child-plan")
@@ -53,10 +61,26 @@ class FilePlanRepositoryProcessTest {
   fun childCannotOpenWhileParentHoldsLock() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo-process")
     FilePlanRepository.open(dir).use {
-      val process = launchChild(dir.toString(), "open-only")
-      val stderr = process.errorStream.readBytes().decodeToString()
-      val exitCode = awaitChild(process)
+      val stderrFile = Files.createTempFile("child-stderr", ".log").toFile()
+      val process = launchChild(dir.toString(), "open-only", stderrFile)
+      val exitCode = awaitChild(process, stderrFile)
+      val stderr = stderrFile.readText()
       assertEquals(3, exitCode)
+      assertTrue(stderr.contains("RepositoryLockedException"), "stderr was: $stderr")
+    }
+  }
+
+  @Test
+  fun secondSameJvmOpenLeavesFirstLockIntact() = runTest {
+    val dir = Files.createTempDirectory("file-plan-repo-process")
+    FilePlanRepository.open(dir).use {
+      assertFailsWith<RepositoryLockedException> { FilePlanRepository.open(dir) }
+
+      val stderrFile = Files.createTempFile("child-stderr", ".log").toFile()
+      val process = launchChild(dir.toString(), "open-only", stderrFile)
+      val exitCode = awaitChild(process, stderrFile)
+      val stderr = stderrFile.readText()
+      assertEquals(3, exitCode, "stderr was: $stderr")
       assertTrue(stderr.contains("RepositoryLockedException"), "stderr was: $stderr")
     }
   }

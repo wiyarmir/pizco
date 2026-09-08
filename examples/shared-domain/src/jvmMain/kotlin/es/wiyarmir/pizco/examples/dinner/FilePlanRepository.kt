@@ -113,13 +113,24 @@ private constructor(
   override fun close() {
     if (closed) return
     closed = true
-    lock.release()
-    lockChannel.close()
+    try {
+      lock.release()
+      lockChannel.close()
+    } finally {
+      synchronized(registryLock) { openDirectories.remove(dir) }
+    }
   }
 
   public companion object {
     public const val STATE_FILE: String = "dinner-state.json"
     public const val LOCK_FILE: String = "dinner-state.lock"
+
+    // JVM-wide guard: FileLock is scoped to the JVM and the underlying file, not to the
+    // channel that acquired it, so closing a *second* channel on the same lock file (e.g.
+    // after a same-JVM duplicate open fails) would release the *first* instance's lock too.
+    // Consulting this registry before opening a second channel avoids ever creating one.
+    private val registryLock = Any()
+    private val openDirectories = mutableSetOf<Path>()
 
     /**
      * Creates [dir] if needed; throws [RepositoryLockedException] if another live instance (any
@@ -127,9 +138,13 @@ private constructor(
      */
     public fun open(dir: Path): FilePlanRepository {
       Files.createDirectories(dir)
+      val realDir = dir.toRealPath()
+      synchronized(registryLock) {
+        if (realDir in openDirectories) throw RepositoryLockedException(dir)
+      }
       val channel =
         FileChannel.open(
-          dir.resolve(LOCK_FILE),
+          realDir.resolve(LOCK_FILE),
           StandardOpenOption.CREATE,
           StandardOpenOption.WRITE,
         )
@@ -137,14 +152,16 @@ private constructor(
         try {
           channel.tryLock()
         } catch (e: OverlappingFileLockException) {
-          channel.close()
+          // Safety net only: do NOT close the channel here. Closing it would release every
+          // lock this JVM holds on the underlying file, including the first instance's.
           throw RepositoryLockedException(dir)
         }
       if (lock == null) {
         channel.close()
         throw RepositoryLockedException(dir)
       }
-      return FilePlanRepository(dir, channel, lock)
+      synchronized(registryLock) { openDirectories.add(realDir) }
+      return FilePlanRepository(realDir, channel, lock)
     }
   }
 }
