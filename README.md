@@ -122,64 +122,13 @@ Rejecting a resumed confirmation via policy re-check (`policy.decide` returning 
 
 ## Error model
 
-`pizco-core` reports errors as typed values, not exceptions: tools raise `ToolFailure` under a
-`context(_: Raise<ToolFailure>)`, the tool registry raises `DecodeFailure`, session stores raise
-`StoreFailure`, and a model adapter's terminal `ModelEvent.Failed` carries a `ModelFailure`. The
-engine's own turn-by-turn control flow is an explicit `Step` result (`Continue`/`Stop(result)`)
-rather than a `Raise` early-exit channel or a signal exception. See
-[`docs/decisions/0003-typed-errors-with-arrow.md`](docs/decisions/0003-typed-errors-with-arrow.md)
-for the full decision record, including which exceptions still exist (coroutine cancellation,
-`require`/`check` for programmer errors, and Arrow `catch` boundaries) and the hazards of mixing
-`Raise` with broad exception handling.
+Tools report expected failures through `Raise<ToolFailure>`. Use `ToolFailure.Uncertain` when a
+WRITE may have committed but its outcome cannot be verified. The runtime converts unexpected
+non-fatal tool exceptions into a failure for READ tools or an uncertain outcome for WRITE tools;
+coroutine cancellation propagates to the caller.
 
-### Tool authoring
-
-Use `raise`/`ensure` for expected typed failures and Arrow's `catch` to translate unexpected
-non-fatal exceptions when your tool needs a specific error code. `catch` preserves cancellation
-and fatal exceptions automatically; no manual cancellation filter is needed. For example, inside
-`execute`:
-
-```kotlin
-import arrow.core.raise.catch
-import arrow.core.raise.context.raise
-
-val response = catch({ client.fetch() }) { error ->
-  raise(ToolFailure.Failure("fetch_failed", error.message.orEmpty()))
-}
-```
-
-Otherwise, let exceptions propagate: the registry already converts unexpected non-fatal
-exceptions into `ToolFailure.Failure` for READ tools or `ToolFailure.Uncertain` for WRITE tools.
-For a WRITE, only report an ordinary failure when you know the mutation did not commit; an
-exception after dispatch may leave its outcome uncertain.
-
-Resource cleanup belongs in `use` (for a compatible closeable) or `try`/`finally`, so it runs on
-success, typed failure, exception, and cancellation alike:
-
-```kotlin
-val handle = openHandle(input)
-try {
-  return handle.run()
-} finally {
-  handle.close() // non-suspending cleanup
-}
-```
-
-Arrow's `catch` handler is not a cancellation-cleanup hook: cancellation bypasses it. Suspending
-cleanup needs a bounded `NonCancellable` region, as used by the runtime's recovery bookkeeping.
-
-Use `either` to materialize typed failures as values, `recover` to handle them, and `withError`
-to map them into an enclosing `Raise` scope. `withError` does not resolve that outer scope.
-Arrow's safe `catch` composes with `Raise` directly; it does not require an intervening `either`.
-If a manual broad catch is necessary, call `Throwable.nonFatalOrThrow()` before translating the
-exception rather than maintaining your own cancellation/fatal-exception filter.
-
-See [ADR 0003](docs/decisions/0003-typed-errors-with-arrow.md#design-rule-cancellation-and-typed-failures)
-for runtime-specific cancellation handling, and Arrow's
-[`catch`](https://apidocs.arrow-kt.io/arrow-core/arrow.core.raise/catch.html),
-[`nonFatalOrThrow`](https://apidocs.arrow-kt.io/arrow-exception-utils/arrow.core/non-fatal-or-throw.html),
-and [typed-error guide](https://arrow-kt.io/learn/typed-errors/working-with-typed-errors/)
-for the public error-handling APIs.
+See [ADR 0003](docs/decisions/0003-typed-errors-with-arrow.md) for the error-handling conventions
+and implementation rationale.
 
 ## Operation identity and replay safety
 
