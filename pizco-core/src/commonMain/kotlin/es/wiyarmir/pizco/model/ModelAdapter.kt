@@ -1,0 +1,73 @@
+package es.wiyarmir.pizco.model
+
+import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.tool.ToolSpec
+import kotlin.time.Duration
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.Serializable
+
+public data class ModelIdentity(val id: String)
+
+public data class ModelCapabilities(val structuredActions: Boolean, val streaming: Boolean)
+
+public data class GenerationLimits(
+  val maxOutputTokens: Int? = null,
+  /** Wall time remaining for the run; adapters may use it as their own request timeout. */
+  val deadline: Duration? = null,
+)
+
+public data class ModelRequest(
+  val instructions: String,
+  val messages: List<Message>,
+  val tools: List<ToolSpec>,
+  val limits: GenerationLimits,
+  /** set on a repair turn; not persisted */
+  val repairHint: String? = null,
+)
+
+@Serializable
+public enum class FinishReason {
+  STOP,
+  TOOL_CALLS,
+  LENGTH,
+  ASK_USER,
+  ERROR,
+}
+
+@Serializable public data class Usage(val inputTokens: Int?, val outputTokens: Int?)
+
+@Serializable
+public data class ModelResponse(
+  val text: String,
+  val actions: List<ActionRequest> = emptyList(),
+  val finishReason: FinishReason,
+  val usage: Usage? = null,
+)
+
+public data class ModelFailure(
+  val code: String,
+  val message: String,
+  val retryable: Boolean = false,
+  val cause: Throwable? = null,
+)
+
+public sealed interface ModelEvent {
+  public data class TextDelta(val text: String) : ModelEvent
+
+  public data class Complete(val response: ModelResponse) : ModelEvent
+
+  public data class Failed(val failure: ModelFailure) : ModelEvent
+}
+
+public interface ModelAdapter {
+  public val identity: ModelIdentity
+  public val capabilities: ModelCapabilities
+
+  /**
+   * Emits zero or more TextDelta then exactly one terminal event (Complete or Failed), then
+   * completes normally. A flow that throws a non-fatal exception is treated by the runtime as
+   * Failed(MODEL_ERROR, cause). Must honour coroutine cancellation.
+   */
+  public fun generate(request: ModelRequest): Flow<ModelEvent>
+}

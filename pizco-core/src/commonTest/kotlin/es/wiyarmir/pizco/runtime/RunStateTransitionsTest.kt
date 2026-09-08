@@ -1,0 +1,612 @@
+package es.wiyarmir.pizco.runtime
+
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
+import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.ErrorCodes
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.RetryHint
+import es.wiyarmir.pizco.RunId
+import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.budget.Budgets
+import es.wiyarmir.pizco.session.ActionRecord
+import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.PendingConfirmation
+import es.wiyarmir.pizco.session.RunOutcome
+import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.session.RunState
+import es.wiyarmir.pizco.session.RunSummary
+import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.tool.ToolKind
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+
+class RunStateTransitionsTest {
+
+  private val sessionId = SessionId("s1")
+  private val runId = RunId("r1")
+  private val args: JsonObject = buildJsonObject {
+    put("x", kotlinx.serialization.json.JsonPrimitive(1))
+  }
+
+  private fun action(
+    id: String,
+    kind: ToolKind,
+    status: ActionStatus,
+    toolName: String = "tool",
+    committed: Boolean = false,
+    key: ActionKey = ActionKey("key-$id"),
+  ): ActionRecord =
+    ActionRecord(
+      actionId = ActionId(id),
+      key = key,
+      toolName = toolName,
+      toolVersion = 1,
+      kind = kind,
+      arguments = args,
+      idempotencyKey = "$toolName@1:{}",
+      status = status,
+      committed = committed,
+    )
+
+  private fun run(
+    phase: RunPhase,
+    actions: List<ActionRecord> = emptyList(),
+    recoveryActionKey: ActionKey? = null,
+    pendingConfirmation: PendingConfirmation? = null,
+  ): RunState =
+    RunState(
+      runId = runId,
+      phase = phase,
+      budgets = Budgets(),
+      usage = BudgetUsage(turns = 1),
+      turn = 1,
+      actions = actions,
+      recoveryActionKey = recoveryActionKey,
+      pendingConfirmation = pendingConfirmation,
+    )
+
+  private fun state(activeRun: RunState?): SessionState =
+    SessionState(sessionId = sessionId, modelId = "model", activeRun = activeRun)
+
+  private fun assistantCall(id: String, toolName: String = "tool"): Message.Assistant =
+    Message.Assistant("calling", listOf(ActionRequest(ActionId(id), toolName, args)))
+
+  // ---- normaliseInterrupted --------------------------------------------------------------
+
+  @Test
+  fun executingStartedWriteBecomesUncertainAndRecoveryRequiredWithRunKept() {
+    val started = action("a1", ToolKind.WRITE, ActionStatus.Started)
+    val original = state(run(RunPhase.EXECUTING, actions = listOf(started)))
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val run = result.activeRun!!
+    assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
+    assertEquals(ActionKey("key-a1"), run.recoveryActionKey)
+    val status = assertIs<ActionStatus.Uncertain>(run.actions.single().status)
+    assertEquals("interrupted", status.message)
+    // No transcript feedback for a WRITE - the barrier itself is the record.
+    assertEquals(emptyList(), result.transcript)
+  }
+
+  @Test
+  fun executingStartedWriteRecoveryCheckpointUsesTheLiveUsageWhenProvided() {
+    val started = action("a1", ToolKind.WRITE, ActionStatus.Started)
+    val original = state(run(RunPhase.EXECUTING, actions = listOf(started)))
+    val liveUsage = BudgetUsage(turns = 1, toolCalls = 1, elapsedMillis = 42)
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted", liveUsage)
+
+    assertEquals(liveUsage, result.activeRun!!.usage)
+  }
+
+  @Test
+  fun executingStartedWriteRecoveryCheckpointKeepsThePersistedUsageWhenUsageIsNull() {
+    val started = action("a1", ToolKind.WRITE, ActionStatus.Started)
+    val original = state(run(RunPhase.EXECUTING, actions = listOf(started)))
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(original.activeRun!!.usage, result.activeRun!!.usage)
+  }
+
+  @Test
+  fun executingStartedReadBecomesRejectedWithAnInterruptedToolResult() {
+    val started = action("a1", ToolKind.READ, ActionStatus.Started, toolName = "reader")
+    val original = state(run(RunPhase.EXECUTING, actions = listOf(started)))
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val run = result.activeRun!!
+    assertNull(run.recoveryActionKey)
+    assertEquals(RunPhase.EXECUTING, run.phase) // phase itself only changes for WRITE
+    val status = assertIs<ActionStatus.Rejected>(run.actions.single().status)
+    assertEquals(ErrorCodes.INTERRUPTED, status.code)
+    assertEquals("interrupted", status.message)
+
+    val toolResult = assertIs<Message.ToolResult>(result.transcript.single())
+    assertEquals(ActionId("a1"), toolResult.actionId)
+    assertEquals("reader", toolResult.toolName)
+    val outcome = assertIs<ToolOutcome.Failure>(toolResult.outcome)
+    assertEquals(ErrorCodes.INTERRUPTED, outcome.code)
+    assertEquals("interrupted", outcome.message)
+    assertEquals(RetryHint.LATER, outcome.retry)
+  }
+
+  @Test
+  fun validatingValidatedBecomesRejectedWithAnInterruptedToolResult() {
+    val validated = action("a1", ToolKind.WRITE, ActionStatus.Validated, toolName = "writer")
+    val original = state(run(RunPhase.VALIDATING, actions = listOf(validated)))
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val run = result.activeRun!!
+    val status = assertIs<ActionStatus.Rejected>(run.actions.single().status)
+    assertEquals(ErrorCodes.INTERRUPTED, status.code)
+    val toolResult = assertIs<Message.ToolResult>(result.transcript.single())
+    assertEquals(ActionId("a1"), toolResult.actionId)
+    assertIs<ToolOutcome.Failure>(toolResult.outcome)
+  }
+
+  @Test
+  fun generatingIsDiscardedUnchangedByNormalisation() {
+    val original = state(run(RunPhase.GENERATING))
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertSame(original, result)
+  }
+
+  // ---- orphan tool-call pairing -----------------------------------------------------------
+
+  @Test
+  fun checkpointedWriteGetsNoFabricatedToolResultForItsOwnAssistantCall() {
+    val started = action("a1", ToolKind.WRITE, ActionStatus.Started)
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("a1")),
+        activeRun = run(RunPhase.EXECUTING, actions = listOf(started)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val run = result.activeRun!!
+    assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
+    assertIs<ActionStatus.Uncertain>(run.actions.single().status)
+    assertEquals(
+      emptyList(),
+      result.transcript.filterIsInstance<Message.ToolResult>(),
+      "the checkpointed WRITE's barrier is the record itself - recover()/reconcile() writes the " +
+        "paired result, never normaliseInterrupted",
+    )
+  }
+
+  @Test
+  fun historicalUnresolvedWriteInCompletedActionsGetsNoFabricatedToolResult() {
+    // A barrier left behind by an earlier recover(Abort): archived in completedActions, still
+    // Uncertain, with its assistant call still sitting unpaired in the transcript. A later,
+    // unrelated normalisation (here: a plain GENERATING run with no in-flight action of its own)
+    // must not fabricate a result for it - only recover()/reconcile() may resolve it.
+    val historicalUncertain = action("w1", ToolKind.WRITE, ActionStatus.Uncertain("timeout"))
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("w1")),
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(historicalUncertain),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(
+      emptyList(),
+      result.transcript.filterIsInstance<Message.ToolResult>(),
+      "a historical unresolved WRITE must not gain a fabricated ToolResult from an unrelated " +
+        "normalisation",
+    )
+  }
+
+  @Test
+  fun reconciledWriteInCompletedActionsIsPairedWithItsOwnOutcomeNotAFabricatedInterruption() {
+    // reconcile() resolves the record to Completed but deliberately never touches the transcript
+    // (per ADR 0004) - a later, unrelated normalisation must pair the still-orphaned assistant call
+    // with the record's own outcome, not a fabricated "interrupted" failure.
+    val out = buildJsonObject { put("ok", kotlinx.serialization.json.JsonPrimitive(true)) }
+    val reconciled =
+      action(
+        "w1",
+        ToolKind.WRITE,
+        ActionStatus.Completed(ToolOutcome.Success(out)),
+        committed = true,
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("w1")),
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(reconciled),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val toolResults = result.transcript.filterIsInstance<Message.ToolResult>()
+    assertEquals(1, toolResults.size)
+    val toolResult = toolResults.single()
+    assertEquals(ActionId("w1"), toolResult.actionId)
+    assertEquals(ToolOutcome.Success(out), toolResult.outcome)
+  }
+
+  @Test
+  fun anUnresolvedRecordSharingAnActionIdWithAnotherRunsCompletedRecordStillBlocksPairing() {
+    // Two different runs can reuse the same provider actionId ("call-0"). Both records sit in
+    // completedActions, deliberately ordered Uncertain-then-Completed:
+    // pairOrphanedAssistantToolCalls
+    // concatenates activeRun.actions + completedActions, so with the pre-fix "last write wins"
+    // associateBy, the *Completed* record (last in this list) would win the id->record lookup and
+    // get wrongly treated as resolved. Grouping by actionId must still see the Uncertain one and
+    // treat "call-0" as unresolved - never pair the orphan with the other run's Completed outcome.
+    val historicalUncertain =
+      action("call-0", ToolKind.WRITE, ActionStatus.Uncertain("timeout"), key = ActionKey("k1"))
+    val outcome = ToolOutcome.Success(buildJsonObject {})
+    val historicalCompleted =
+      action(
+        "call-0",
+        ToolKind.WRITE,
+        ActionStatus.Completed(outcome),
+        committed = true,
+        key = ActionKey("k2"),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("call-0")),
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(historicalUncertain, historicalCompleted),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(
+      emptyList(),
+      result.transcript.filterIsInstance<Message.ToolResult>(),
+      "the still-unresolved historical barrier must win over the other run's Completed record",
+    )
+  }
+
+  @Test
+  fun anUnresolvedActiveRunRecordSharingAnActionIdWithAHistoricalCompletedRecordStillBlocksPairing() {
+    // Same hazard as above, but with the Uncertain record in the *active* run's own actions and
+    // the Completed one in completedActions - again ordered so the pre-fix "last write wins"
+    // associateBy would pick the Completed record (completedActions is concatenated after
+    // activeRun.actions).
+    val activeUncertain =
+      action("call-0", ToolKind.WRITE, ActionStatus.Uncertain("timeout"), key = ActionKey("k1"))
+    val outcome = ToolOutcome.Success(buildJsonObject {})
+    val historicalCompleted =
+      action(
+        "call-0",
+        ToolKind.WRITE,
+        ActionStatus.Completed(outcome),
+        committed = true,
+        key = ActionKey("k2"),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("call-0")),
+        activeRun = run(RunPhase.GENERATING, actions = listOf(activeUncertain)),
+        completedActions = listOf(historicalCompleted),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(
+      emptyList(),
+      result.transcript.filterIsInstance<Message.ToolResult>(),
+      "the still-unresolved active-run barrier must win over the historical Completed record",
+    )
+  }
+
+  @Test
+  fun trueOrphanInGeneratingGetsExactlyOnePairedResultEvenAcrossRepeatedNormalisation() {
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("a1", toolName = "reader")),
+        activeRun = run(RunPhase.GENERATING),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+    val toolResults = result.transcript.filterIsInstance<Message.ToolResult>()
+    assertEquals(1, toolResults.size)
+    assertEquals(ActionId("a1"), toolResults.single().actionId)
+
+    // Idempotent: normalising the already-normalised state appends nothing more.
+    val again = RunStateTransitions.normaliseInterrupted(result, "interrupted")
+    assertEquals(result.transcript, again.transcript)
+  }
+
+  @Test
+  fun pausedPhasesAreLeftUntouchedByNormalisation() {
+    val awaitingConfirmation =
+      state(
+        run(
+          RunPhase.AWAITING_CONFIRMATION,
+          actions = listOf(action("a1", ToolKind.WRITE, ActionStatus.AwaitingConfirmation)),
+        )
+      )
+    val recoveryRequired =
+      state(
+        run(
+          RunPhase.RECOVERY_REQUIRED,
+          actions = listOf(action("a1", ToolKind.WRITE, ActionStatus.Uncertain("timeout"))),
+          recoveryActionKey = ActionKey("key-a1"),
+        )
+      )
+
+    assertSame(
+      awaitingConfirmation,
+      RunStateTransitions.normaliseInterrupted(awaitingConfirmation, "x"),
+    )
+    assertSame(recoveryRequired, RunStateTransitions.normaliseInterrupted(recoveryRequired, "x"))
+  }
+
+  @Test
+  fun noActiveRunIsUnchangedByNormalisation() {
+    val original = state(null)
+    assertSame(original, RunStateTransitions.normaliseInterrupted(original, "x"))
+  }
+
+  @Test
+  fun executingWithNoStartedRecordIsUnchangedByNormalisation() {
+    // e.g. every action in the run already reached a terminal status; EXECUTING is stale.
+    val original =
+      state(
+        run(
+          RunPhase.EXECUTING,
+          actions = listOf(action("a1", ToolKind.READ, ActionStatus.Rejected("x", "y"))),
+        )
+      )
+    assertSame(original, RunStateTransitions.normaliseInterrupted(original, "x"))
+  }
+
+  @Test
+  fun validatingWithNoValidatedRecordIsUnchangedByNormalisation() {
+    val original =
+      state(
+        run(
+          RunPhase.VALIDATING,
+          actions = listOf(action("a1", ToolKind.READ, ActionStatus.Rejected("x", "y"))),
+        )
+      )
+    assertSame(original, RunStateTransitions.normaliseInterrupted(original, "x"))
+  }
+
+  @Test
+  fun completedAndStoppedPhasesAreLeftUntouchedByNormalisation() {
+    val completed = state(run(RunPhase.COMPLETED))
+    val stopped = state(run(RunPhase.STOPPED))
+    assertSame(completed, RunStateTransitions.normaliseInterrupted(completed, "x"))
+    assertSame(stopped, RunStateTransitions.normaliseInterrupted(stopped, "x"))
+  }
+
+  // ---- archive ----------------------------------------------------------------------------
+
+  @Test
+  fun archiveMovesActionsSumsTheSummaryUsageAndWritesLastRun() {
+    val completed =
+      action(
+        "a1",
+        ToolKind.WRITE,
+        ActionStatus.Completed(ToolOutcome.Success(buildJsonObject {})),
+      )
+    // The run's own last-persisted usage (turns=1, toolCalls=0) deliberately differs from the
+    // summary's live usage below: archive must add the summary's usage, not this stale value -
+    // this is what F1's "Important" review addendum fixed (elapsed time/repairs recorded after
+    // the run's last mid-run persist must not be lost).
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        activeRun = run(RunPhase.GENERATING, actions = listOf(completed)),
+        cumulativeUsage = BudgetUsage(turns = 2, toolCalls = 1),
+        completedActions = listOf(action("prior", ToolKind.READ, ActionStatus.Cancelled)),
+      )
+    val summary =
+      RunSummary(
+        runId = runId,
+        outcome = RunOutcome.COMPLETED,
+        usage = BudgetUsage(turns = 1, toolCalls = 1, repairs = 1, elapsedMillis = 500),
+        finishedAtMillis = 42L,
+      )
+
+    val result = RunStateTransitions.archive(original, summary)
+
+    assertNull(result.activeRun)
+    assertEquals(listOf("prior", "a1"), result.completedActions.map { it.actionId.value })
+    assertEquals(
+      BudgetUsage(turns = 3, toolCalls = 2, repairs = 1, elapsedMillis = 500),
+      result.cumulativeUsage,
+    )
+    assertSame(summary, result.lastRun)
+  }
+
+  @Test
+  fun archiveWithNoActiveRunOnlyWritesLastRun() {
+    val original = state(null)
+    val summary =
+      RunSummary(
+        runId = runId,
+        outcome = RunOutcome.FAILED,
+        usage = BudgetUsage(),
+        finishedAtMillis = 1L,
+      )
+
+    val result = RunStateTransitions.archive(original, summary)
+
+    assertSame(original.completedActions, result.completedActions)
+    assertSame(summary, result.lastRun)
+  }
+
+  @Test
+  fun archivePreconditionRejectsAnUnresolvedStartedAction() {
+    val started = action("a1", ToolKind.WRITE, ActionStatus.Started)
+    val original = state(run(RunPhase.EXECUTING, actions = listOf(started)))
+    val summary =
+      RunSummary(
+        runId = runId,
+        outcome = RunOutcome.FAILED,
+        usage = BudgetUsage(),
+        finishedAtMillis = 1L,
+      )
+
+    assertFailsWith<IllegalArgumentException> { RunStateTransitions.archive(original, summary) }
+  }
+
+  // ---- dedupeDecision -----------------------------------------------------------------------
+
+  @Test
+  fun dedupeDecisionReusesAMatchingCommittedCompletedRecord() {
+    val outcome = ToolOutcome.Success(buildJsonObject {})
+    val existing =
+      action(
+        "a1",
+        ToolKind.WRITE,
+        ActionStatus.Completed(outcome),
+        toolName = "writer",
+        committed = true,
+      )
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(existing),
+        existing.idempotencyKey,
+        ActionKey("key-a2"),
+      )
+
+    val reuse = assertIs<DedupeDecision.Reuse>(decision)
+    assertEquals(outcome, reuse.outcome)
+    assertEquals(ActionId("a1"), reuse.originalActionId)
+  }
+
+  @Test
+  fun dedupeDecisionExecutesWhenNoMatchingRecordExists() {
+    val decision =
+      RunStateTransitions.dedupeDecision(emptyList(), "writer@1:{}", ActionKey("key-a1"))
+    assertEquals(DedupeDecision.Execute, decision)
+  }
+
+  @Test
+  fun dedupeDecisionExcludesTheCurrentActionsOwnValidatedRecord() {
+    val ownRecord = action("a1", ToolKind.WRITE, ActionStatus.Validated, toolName = "writer")
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(ownRecord),
+        ownRecord.idempotencyKey,
+        ownRecord.key,
+      )
+    assertEquals(DedupeDecision.Execute, decision)
+  }
+
+  @Test
+  fun dedupeDecisionDoesNotExcludeAHistoricalRecordSharingTheCurrentActionKey() {
+    // G1: a reused model call id (or, before this record even exists, a coincidentally reused
+    // durable key value) must not bypass cross-run dedupe - only the current action's own
+    // Validated record (in the active run), identified by its own runtime-owned key, is excluded,
+    // never a historical record by provider call id alone.
+    val outcome = ToolOutcome.Success(buildJsonObject {})
+    val historical =
+      action(
+        "call-0",
+        ToolKind.WRITE,
+        ActionStatus.Completed(outcome),
+        toolName = "writer",
+        committed = true,
+      )
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(historical),
+        historical.idempotencyKey,
+        ActionKey("a-different-key-for-the-current-attempt"),
+      )
+    val reuse = assertIs<DedupeDecision.Reuse>(decision)
+    assertEquals(outcome, reuse.outcome)
+  }
+
+  @Test
+  fun dedupeDecisionIgnoresNonCommittedCompletedRecordsWithTheSameKey() {
+    // F6: a Completed(Failure) left by e.g. recover(DidNotHappen) must not be a permanent barrier.
+    val notCommitted =
+      action(
+        "a1",
+        ToolKind.WRITE,
+        ActionStatus.Completed(ToolOutcome.Failure("tool_error", "nope", RetryHint.LATER)),
+        toolName = "writer",
+        committed = false,
+      )
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(notCommitted),
+        notCommitted.idempotencyKey,
+        ActionKey("key-a2"),
+      )
+    assertEquals(DedupeDecision.Execute, decision)
+  }
+
+  @Test
+  fun dedupeDecisionIgnoresRejectedAndCancelledRecordsWithTheSameKey() {
+    val rejected =
+      action("a1", ToolKind.WRITE, ActionStatus.Rejected("denied", "no"), toolName = "writer")
+    val cancelled = action("a2", ToolKind.WRITE, ActionStatus.Cancelled, toolName = "writer")
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(rejected, cancelled),
+        rejected.idempotencyKey,
+        ActionKey("key-a3"),
+      )
+    assertEquals(DedupeDecision.Execute, decision)
+  }
+
+  @Test
+  fun dedupeDecisionBlocksOnAStartedRecord() {
+    val started = action("a1", ToolKind.WRITE, ActionStatus.Started, toolName = "writer")
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(started),
+        started.idempotencyKey,
+        ActionKey("key-a2"),
+      )
+    val blocked = assertIs<DedupeDecision.Blocked>(decision)
+    assertSame(started, blocked.record)
+  }
+
+  @Test
+  fun dedupeDecisionBlocksOnAnUncertainRecordEvenAfterTheOwningRunWasArchived() {
+    // F2: recover(Abort) archives the Uncertain record unchanged - it must still block replay.
+    val uncertain =
+      action("a1", ToolKind.WRITE, ActionStatus.Uncertain("timeout"), toolName = "writer")
+    val decision =
+      RunStateTransitions.dedupeDecision(
+        listOf(uncertain), // as if now sitting in completedActions
+        uncertain.idempotencyKey,
+        ActionKey("key-a2"),
+      )
+    val blocked = assertIs<DedupeDecision.Blocked>(decision)
+    assertSame(uncertain, blocked.record)
+  }
+}

@@ -1,6 +1,6 @@
-# Pizca — Product Brief
+# Pizco — Product Brief
 
-Status: proposed · Date: 2026-09-06 · Project name: Pizca.
+Status: proposed · Date: 2026-09-06 · Project name: Pizco.
 
 Companion: [Implementation guide](implementation-guide.md).
 
@@ -10,7 +10,7 @@ Build and publish this as a fresh, independent repository. Its build, CI, exampl
 
 ## Product
 
-Pizca is a small, embeddable Kotlin Multiplatform library for adding AI capabilities to existing applications through a controlled set of domain actions. Android and iOS are the first delivery targets. The same orchestration, tool definitions, and execution policies must also work on JVM backends and the web.
+Pizco is a small, embeddable Kotlin Multiplatform library for adding AI capabilities to existing applications through a controlled set of domain actions. Android and iOS are the first delivery targets. The same orchestration, tool definitions, and execution policies must also work on JVM backends and the web.
 
 Developers supply a model adapter, ordinary Kotlin functions, and application rules. The runtime manages model turns, validates action requests, executes allowed tools, reports progress, and stops within explicit limits. It supports both an open tool loop and workflows that restrict available actions as application state changes.
 

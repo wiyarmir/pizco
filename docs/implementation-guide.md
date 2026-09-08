@@ -1,4 +1,4 @@
-# Pizca — Implementation Guide
+# Pizco — Implementation Guide
 
 Status: proposed · Date: 2026-09-06.
 
@@ -17,12 +17,12 @@ Before scaffolding, select compatible Kotlin, Gradle, Android plugin, coroutine,
 ## 2. Repository and modules
 
 ```text
-pizca-core/            common contracts and execution
-pizca-testing/         scripted models, fake tools, trace assertions
-pizca-model-http/              one selected remote protocol; injected HTTP client
-pizca-model-llama/             mobile native bindings and model adapter
-pizca-storage-reference/       durable implementation proving the store contract
-pizca-interop-apple/           framework export and Swift-facing wrapper
+pizco-core/            common contracts and execution
+pizco-testing/         scripted models, fake tools, trace assertions
+pizco-model-http/              one selected remote protocol; injected HTTP client
+pizco-model-llama/             mobile native bindings and model adapter
+pizco-storage-reference/       durable implementation proving the store contract
+pizco-interop-apple/           framework export and Swift-facing wrapper
 examples/
   shared-domain/         recipe search, selection, and draft persistence
   android/
