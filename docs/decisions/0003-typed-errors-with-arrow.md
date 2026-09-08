@@ -53,42 +53,50 @@ calls (duplicate tool registration) do not match this grep pattern and are cover
 
 ### Design rule: cancellation and typed failures
 
-This is the rule everything else in this ADR follows from — stated up front because it is the
-one readers most often need and most often get wrong by analogy to other Arrow codebases:
+Use Arrow's public error-handling APIs rather than inspecting how a logical failure is implemented:
 
-- **(a)** Pizco does not require inspecting `RaiseCancellationException` or opting into
-  `DelicateRaiseApi` for ordinary orchestration. If you find yourself reaching for either while
-  writing a tool, a store, or engine code, stop — it means a `Raise` scope is being resolved in
-  the wrong place (see (c)).
+- **(a)** Do not inspect `RaiseCancellationException` or opt into `DelicateRaiseApi` in tools,
+  stores, or orchestration code. Compose typed failures with `bind`, `withError`, `either`, and
+  `recover`; use Arrow's `catch` for exception translation.
 - **(b)** Normal completion and pauses are explicit `Step` values (`Step.Continue`/
-  `Step.Stop(result)`), not something threaded through `Raise`. `Raise` is reserved for typed
-  tool/store/decode failures (`ToolFailure`, `DecodeFailure`, `StoreFailure`) — never for "how
-  does this turn end".
-- **(c)** A typed-failure scope is resolved with `either`/`recover`/`withError` **inside** the
-  surrounding coroutine-cancellation handler, so the runner has already settled its own logical
-  failures before anything reaches `catch (e: CancellationException)`. The nesting shape mirrors
-  `executeAction`'s tool-execution boundary:
+  `Step.Stop(result)`). `Raise` represents typed tool/store/decode failures, not successful
+  termination of the turn loop.
+- **(c)** `either` materializes a typed failure as `Either`; `recover` handles a typed failure.
+  `withError` transforms a typed error into an enclosing `Raise` scope — it does **not** resolve
+  that scope. A recovery handler can also propagate an error into an outer scope. Do not assume
+  that using either of those combinators automatically removes every ambient typed failure.
+- **(d)** Use `arrow.core.raise.catch` or `Either.catch` to handle unexpected non-fatal exceptions.
+  These helpers propagate cancellation and fatal exceptions automatically and compose safely
+  with an unresolved `Raise` scope. If a manual broad catch is necessary, call
+  `Throwable.nonFatalOrThrow()` before translating the exception. Do not hand-maintain a list of
+  cancellation or fatal exception types.
 
-  ```kotlin
-  try {
-    recover({ tool.execute(input, context) }) { failure ->
-      // typed ToolFailure already resolved here — ordinary control flow, no cancellation involved
-      recordFailure(failure)
-    }
-  } catch (e: CancellationException) {
-    cleanup() // best-effort, e.g. persistBestEffort under NonCancellable
-    throw e
+Resource cleanup is separate from exception translation. Prefer `use` for compatible closeables
+or `try`/`finally` for non-suspending cleanup on every exit, including typed failure and cancellation.
+Arrow's `catch` deliberately does not run its handler for cancellation. Suspending cleanup must be
+bounded and run under `NonCancellable` where needed.
+
+The engine additionally needs cancellation-specific bookkeeping to preserve unresolved writes.
+Its explicit cancellation handlers serve that purpose, not exception filtering. At these
+boundaries, handle the local tool/store failures before cancellation-specific bookkeeping and
+rethrow cancellation unchanged. The following schematic assumes `recordFailure` returns normally
+and does not raise into an outer scope:
+
+```kotlin
+try {
+  recover({ tool.execute(input, context) }) { failure ->
+    recordFailure(failure)
   }
-  ```
+} catch (e: CancellationException) {
+  cleanup() // bounded best-effort bookkeeping under NonCancellable
+  throw e
+}
+```
 
-  Because the `recover`/`either`/`withError` block fully resolves before the `try` block exits
-  normally, the `catch (e: CancellationException)` around it only ever sees a genuine coroutine
-  cancellation — never an in-flight `raise` — regardless of Arrow's internal exception
-  representation.
-- **(d)** Unexpected exceptions are converted with Arrow's non-fatal `catch` helpers (never a
-  manual `try`/`catch` that re-raises). Application cancellation handling must still preserve
-  unresolved writes and propagate cancellation unchanged; it must not depend on how Arrow
-  represents a raise internally.
+This engine-specific nesting is not a requirement for ordinary Arrow `catch` or resource cleanup.
+See Arrow's [typed-error guide](https://arrow-kt.io/learn/typed-errors/working-with-typed-errors/),
+[`catch`](https://apidocs.arrow-kt.io/arrow-core/arrow.core.raise/catch.html), and
+[`nonFatalOrThrow`](https://apidocs.arrow-kt.io/arrow-exception-utils/arrow.core/non-fatal-or-throw.html).
 
 ### Four error channels
 
@@ -155,8 +163,9 @@ ADR 0004 for the full `Step`/`RunStateTransitions` design.
   by wrapping each fallible call with `recover`/`catch` at its own call site and converting the
   result to a `Step` directly, never by threading one ambient `Raise` context through the whole
   turn.
-- Exception wrapping at a boundary is always `catch({ block() }) { e -> raise(mapped(e)) }` from
-  `arrow.core.raise.catch`, never a manual `try`/`catch` that re-raises.
+- Prefer `catch({ block() }) { e -> raise(mapped(e)) }` from `arrow.core.raise.catch` for
+  exception translation at a boundary. A necessary manual broad catch must use
+  `nonFatalOrThrow()` before translating; it must not duplicate Arrow's exception filtering.
 - Every error *channel* (`ToolFailure`, `DecodeFailure`, `StoreFailure`) is a `sealed interface` of
   `data class`/`data object` variants, except `ModelFailure` and `RunFailure`, which are plain
   `data class`es (a single-shape payload, not a closed set of variants to `when` over). No error
@@ -194,35 +203,19 @@ no `Raise<RunResult>` scope ambient during the turn loop, every `catch (e: Cance
 in `TurnEngine.kt` now only ever sees a genuine cancellation, and nothing in engine code needs to
 inspect `RaiseCancellationException` or opt into `DelicateRaiseApi`.
 
-**The actual rule, precisely scoped.** The design rule above ("cancellation and typed failures")
-distinguishes two things that look similar but are not:
+**The actual hazard is swallowing control flow.** A broad Kotlin `catch` placed between a
+`raise` and its handler can intercept the logical failure. Use Arrow's `catch` for translation;
+it lets that failure reach its handler without depending on Arrow internals. A `finally` block
+for resource release is valid inside a `Raise` scope. Cleanup must not replace the original
+failure or cancellation with an unrelated exception.
 
-- **Forbidden:**
-  - Swallowing cancellation — catching `CancellationException` (or `Throwable` broadly) without
-    rethrowing.
-  - Intercepting an unresolved `Raise` scope from outside it — a broad `catch` sitting *around* a
-    `raise` call, before that scope's own `either`/`recover`/`withError` has resolved it. Any
-    `catch (e: CancellationException)`/`catch (e: Throwable)` placed between a `raise` and its
-    resolving boundary can intercept the in-flight `RaiseCancellationException` and discard the
-    raise instead of letting it resolve.
-- **Legitimate:**
-  - Local cleanup followed by rethrow — `catch (e: CancellationException) { cleanup(); throw e }`,
-    exactly the shape every `TurnEngine.kt` handler uses (`persistBestEffort`/`stopOnCancellation`
-    under `NonCancellable`, then `throw e`).
-  - Catching after a local typed-failure boundary has already resolved it — once `recover`/
-    `either`/`withError` has returned an ordinary value, nothing Arrow-specific remains in flight,
-    so a `try`/`catch (e: CancellationException)` wrapped around that whole block is ordinary,
-    correct cleanup-and-rethrow, not a hazard: `executeAction`'s `recoverError({ ... }) {
-    toolFailure = it }` fully resolves before its own enclosing `catch (e: CancellationException) {
-    ...; throw e }` runs. (`RegisteredToolImpl.execute`'s Arrow `catch({ tool.execute(...) }) {
-    ... }` is a different, simpler case — it has no enclosing `catch (e: CancellationException)` at
-    all; it is safe because Arrow's `catch` has correct non-fatal semantics and lets cancellation
-    propagate through it unchanged rather than converting it into a raised `ToolFailure`.)
+The engine's cancellation-specific handlers resolve their local typed failures first, as described
+above, so logical failures do not trigger cancellation bookkeeping. Replacing those handlers with
+Arrow's `catch` would skip the bookkeeping on cancellation.
 
-**Event sinks do not receive a `Raise` context at all.** An `EventSink` implementation is not
-called under `context(_: Raise<...>)`, so there is no ambient `raise` for a sink's own exception
-handling to accidentally intercept. The only rule that applies to a sink is the cancellation half
-of the rule above: it must not swallow `CancellationException`/`Throwable` without rethrowing.
+**Event sinks do not receive a `Raise` context from Pizco.** They still use the same non-fatal
+exception handling and resource cleanup rules; cancellation must propagate. A sink may use typed
+errors internally without exposing them through the `EventSink` API.
 
 ## Consequences
 
