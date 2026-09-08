@@ -59,14 +59,71 @@ raising `ToolFailure`, including when the runtime then downgrades the outcome to
 `reconcile`). It stays `false` for a `ToolFailure.Failure` outcome, `recover(DidNotHappen)`, and
 `reconcile(DidNotHappen)`. Only a `committed` record is safe to reuse for dedupe.
 
+### Durable action identity
+
+Milestone 1.3's follow-up review (G1/G2) found that operation identity as described above is not
+enough on its own: a `Completed`/`Started`/`Uncertain` *record* still needed to be addressed by
+*something*, and until this milestone that something was `ActionId` — the model's own call id. Two
+defects followed directly from that choice:
+
+- **G1** — a provider that reuses call ids across runs (e.g. `call-0` in both run A and run B) let
+  a stale `Approve`/`Reject`/`recover` decision for run A's action be silently applied to run B's,
+  because `resume()`/`recover()` compared decisions by the literal id string, and two different
+  actions in two different runs can share it.
+- **G2** — `Session.reconcile(actionId, resolution)` located the target record with
+  `firstOrNull { it.actionId == actionId }` but rewrote it with
+  `map { if (it.actionId == actionId) updated else it }`: any other historical record sharing that
+  same provider id — a second, unrelated operation — was silently overwritten with a copy of the
+  first match's resolution, destroying its own unresolved-write barrier.
+
+Every `ActionRecord` now also carries `key: ActionKey` (`Ids.kt`), a runtime-owned identity
+generated once per record — `ActionKey(config.idGenerator.next())`, 128 random bits via
+`RandomIdGenerator` — at the top of `TurnEngine.prepareAction`, before the first `ActionRecord` for
+that action attempt is built (covering both the terminal early-reject paths and the main
+`Validated → AwaitingConfirmation/Started → Completed` lifecycle). The key is immutable for the
+record's whole life: it is never regenerated on a status transition, and the Approve path in
+`resumeTurn` reuses the key already persisted on the `AwaitingConfirmation` record rather than
+minting a new one. `ActionRecord.key` has **no default value** — every constructor call site,
+production and test, must supply one explicitly; see the storage-format note at the end of this
+section.
+
+Every host-facing decision that must target one specific record now addresses that record by
+`ActionKey`, never by `ActionId`: `ConfirmationDecision.Approve(actionKey)`/`Reject(actionKey,
+reason)`, `Session.recover(actionKey, resolution)`, `Session.reconcile(actionKey, resolution)`. A
+host reads the key it needs off the pausing result —
+`RunResult.AwaitingConfirmation.pending.actionKey`, `RunResult.RecoveryRequired.action.key` — never
+from the model's own call id. `PendingConfirmation` keeps `actionId` alongside `actionKey` (for
+display/pairing with the transcript); `ActionId` otherwise remains purely a transcript/pairing
+concept (`Message.ToolResult.actionId`, the idempotency key's *arguments*, never a lookup key for a
+record).
+
+`Session.reconcile` now selects and rewrites **exactly one** record — the one whose `key` equals
+the target `ActionKey` — closing G2 structurally rather than by convention: two records can share
+an `ActionId` (provider id reuse), but never a `key`, so a key-keyed `firstOrNull`/rewrite pair
+cannot cross-contaminate a second record the way the id-keyed pair did. `dedupeDecision`'s exclusion
+of the current action's own `Validated` record (below) is likewise by `key`, closing G1 for the
+dedupe path; `resume()`/`recover()`'s decision-vs-pending comparison is by `key` too (see "Decision
+identity" below).
+
+Provider ids never participate in identity anywhere a record must be uniquely addressed — the
+idempotency key (operation identity, above) already excluded them per F7; `ActionKey` extends that
+exclusion to decision/reconciliation identity.
+
+**Storage format:** `ActionRecord.key` and `PendingConfirmation.actionKey` have no default value, so
+a `SessionState` persisted by a pre-1.3 build does not decode against this milestone's schema. This
+is acceptable pre-1.0, with no durable store shipped yet (`SessionStore` implementations to date are
+the in-memory CAS store and test fixtures only) — there is no real persisted state anywhere to
+migrate.
+
 ### `DedupeDecision`
 
-`RunStateTransitions.dedupeDecision(records, key, currentActionId)` searches
+`RunStateTransitions.dedupeDecision(records, key, currentActionKey)` searches
 `completedActions + activeRun.actions` for records matching `key`, excluding only the current
 action's own `Validated` record in the active run (a `Validated` status only ever exists in a live
 active run, so this exclusion is unambiguous without needing the run id — a historical
-`Completed`/`Started`/`Uncertain` record that happens to share the current action's id, per F7, is
-not excluded):
+`Completed`/`Started`/`Uncertain` record that happens to share the current action's `ActionId`, per
+F7/G1, is not excluded — and the exclusion itself now matches by `ActionKey`, not `ActionId`, per
+R-42):
 
 | Matching record found | Decision | Record states matched |
 |---|---|---|
@@ -91,7 +148,7 @@ explicit reconcile.
 
 ### `Session.reconcile`
 
-`Session.reconcile(actionId: ActionId, resolution: RecoveryResolution): Either<ReconcileFailure,
+`Session.reconcile(actionKey: ActionKey, resolution: RecoveryResolution): Either<ReconcileFailure,
 SessionSnapshot>` (`runtime/Session.kt`) resolves an unresolved WRITE barrier recorded in
 `completedActions` — one left behind by a run that already finished (crashed, aborted, or exited
 before its own `recover()` reached it) — without requiring an active run and without touching the
@@ -99,9 +156,10 @@ transcript. It accepts `RecoveryResolution.Succeeded`/`DidNotHappen` only; `Abor
 `require` (there is nothing to abort out of). It acquires the run lock non-blocking
 (`ReconcileFailure.Busy` on contention, so it never races `normaliseInterrupted` or another
 `reconcile`), loads and normalises via the same path as `open()`, and requires the target record to
-exist in `completedActions` as a WRITE with status `Started`/`Uncertain`:
+exist in `completedActions` as a WRITE with status `Started`/`Uncertain`, addressed by `key` — never
+`actionId` (see "Durable action identity" above; this is the fix for G2):
 
-- `ReconcileFailure.NotFound` — no record with that id in `completedActions`.
+- `ReconcileFailure.NotFound` — no record with that key in `completedActions`.
 - `ReconcileFailure.NotUnresolved(message)` — the record exists but is not an unresolved WRITE
   barrier (e.g. it belongs to the currently active/paused run and should go through `resume()`/
   `recover()` instead, or it is a READ record, or it is already resolved).
@@ -115,16 +173,17 @@ message, RetryHint.LATER))` with `committed = false` (`DidNotHappen`), CAS-persi
 
 ### Decision identity
 
-`ConfirmationDecision` carries `val actionId: ActionId` on every variant: `Approve(actionId)`,
-`Reject(actionId, reason = "rejected by user")` (`runtime/RunResult.kt`). `Session.recover(actionId,
-resolution, events)` likewise takes the target id as its first parameter. `TurnEngine.resume` checks
-`decision.actionId == pending.actionId`, and `TurnEngine.recover` checks `actionId ==
-run.recoveryActionId`, in both cases as the very first check after the phase/pending-null guard —
+`ConfirmationDecision` carries `val actionKey: ActionKey` on every variant: `Approve(actionKey)`,
+`Reject(actionKey, reason = "rejected by user")` (`runtime/RunResult.kt`). `Session.recover(actionKey,
+resolution, events)` likewise takes the target key as its first parameter. `TurnEngine.resume` checks
+`decision.actionKey == pending.actionKey`, and `TurnEngine.recover` checks `actionKey ==
+run.recoveryActionKey`, in both cases as the very first check after the phase/pending-null guard —
 before the existing action-record/tampering checks. A mismatch fails closed:
-`RunResult.Failed(FailureCodes.INVALID_RESUME, "decision targets <id>, pending is <id>")`, zero
-tool invocations, no state change. The ids a host passes back are documented on the pausing result
-itself: `RunResult.AwaitingConfirmation.pending.actionId` and
-`RunResult.RecoveryRequired.action.actionId`.
+`RunResult.Failed(FailureCodes.INVALID_RESUME, "decision targets <key>, pending is <key>")`, zero
+tool invocations, no state change. The keys a host passes back are documented on the pausing result
+itself: `RunResult.AwaitingConfirmation.pending.actionKey` and
+`RunResult.RecoveryRequired.action.key`. See "Durable action identity" above for why `ActionId` —
+the model's own call id, reused across runs by some adapters — cannot serve this purpose (G1).
 
 ### Deadline semantics
 
@@ -155,10 +214,12 @@ through unchanged). For generation, policy, sink, and a READ tool, a deadline ti
 `RunResult.Exhausted(runId, BudgetLimit.WALL_DEADLINE, tracker.usage)` via `finish()`, which routes
 through `RunStateTransitions.normaliseInterrupted` + `archive` like every other exit path. For a
 WRITE tool, the barrier takes priority over exhaustion (R-32/R-35): the record becomes
-`ActionStatus.Uncertain("deadline exceeded during execution")`, the run moves to
-`RunPhase.RECOVERY_REQUIRED` with `recoveryActionId` set, and the result is
-`RunResult.RecoveryRequired` — a timed-out WRITE is exactly as unresolved as a cancelled or
-thrown one, and gets the identical barrier treatment.
+`ActionStatus.Uncertain(...)`, the run moves to `RunPhase.RECOVERY_REQUIRED` with
+`recoveryActionKey` set, and the result is `RunResult.RecoveryRequired` — a timed-out WRITE is
+exactly as unresolved as a cancelled or thrown one, and gets the identical barrier treatment. See
+"Usage in checkpoints" below for what this checkpoint persists, and why the persisted `Uncertain`
+message on this specific path is the generic `persistFinalOrFail` reason rather than a
+deadline-specific one (R-44/G4).
 
 `GenerationLimits.deadline: Duration?` (`model/ModelAdapter.kt`, default `null`) carries
 `tracker.remainingWall()` to the adapter on every `ModelRequest`, so an adapter that wants to bound
@@ -195,6 +256,69 @@ caller's own cancellation (or a terminal result) from completing:
   alone, *not* wrapped in `withContext(NonCancellable)` (unlike the other two sites above): an
   external cancellation racing this specific CAS still propagates as `CancellationException` rather
   than being held off for up to `cleanupDeadline`
+
+### Barrier vs memoisation
+
+Milestone 1.3's follow-up review (G3) found that `TurnEngine.dedupeOrExecute` computed
+`dedupeDecision` at all only `if (config.deduplicateWrites && registered.kind == ToolKind.WRITE)` —
+setting `SessionConfig.deduplicateWrites = false` did not just stop *reuse* of a committed outcome,
+it also skipped the search entirely, so a WRITE with an unresolved (`Started`/`Uncertain`) prior
+attempt bypassed the replay barrier and ran again unconditionally. That conflated two independent
+concerns the ruling now keeps apart:
+
+- **The unresolved-write barrier** (`DedupeDecision.Blocked`) is a correctness guarantee — the
+  runtime must never let a request past an operation whose prior outcome is unknown — and is not
+  something a host configuration flag should be able to disable.
+- **Memoisation** (`DedupeDecision.Reuse`) is a convenience — skip re-running a tool when a prior
+  *committed* attempt already produced the outcome — and is exactly what
+  `SessionConfig.deduplicateWrites` is documented to control.
+
+`dedupeOrExecute` now computes `dedupeDecision` unconditionally for every WRITE (R-43): `Blocked` is
+enforced regardless of `deduplicateWrites`; `Reuse` is applied only when `deduplicateWrites` is
+`true`, otherwise it falls through to `Execute` (the tool runs again, exactly as if no prior record
+existed) — see the code excerpt in `dedupeOrExecute` (`TurnEngine.kt`). Disabling memoisation
+changes only whether a *known-good* prior result is trusted without re-running the tool; it never
+changes whether an *unknown* prior outcome is treated as safe to build on.
+
+### Usage in checkpoints
+
+Milestone 1.3's follow-up review (G4) found that a recovery checkpoint — the `RunState` persisted
+when a WRITE's outcome becomes unresolved (deadline, cancellation, or host failure mid-execution) —
+always carried the *last-persisted* `RunState.usage` rather than the live tracker's usage at the
+moment of interruption. Since usage is normally persisted only between turns, a WRITE interrupted
+partway through a turn checkpointed a `usage` that understated real elapsed time (turn count, tool
+calls, and — most consequentially — wall-clock elapsed millis); a later `recover()` on that
+checkpoint then resumed with spent budget silently restored, letting a run exceed
+`Budgets.wallDeadline` in practice.
+
+`RunStateTransitions.normaliseInterrupted(state, reason, usage: BudgetUsage? = null)` now takes the
+live usage as an optional fourth input: on the `EXECUTING → RECOVERY_REQUIRED` (`Started` WRITE →
+`Uncertain`) transition it writes `RunState.usage = usage ?: run.usage` instead of always
+`run.usage` (R-44). Every engine caller that holds a live `BudgetTracker` for the run being
+normalised passes `tracker.usage`: the deadline-in-tool path (via `persistFinalOrFail`, below),
+`stopOnCancellation`, `hostFailure`. Reopen normalisation (`normaliseReopenedState`, no tracker
+exists yet at that point) and `startRun`'s stale-run cleanup (the tracker in scope there belongs to
+the *new* run, not the one being folded) both pass `null`, keeping the already-persisted `run.usage`
+— there is no live usage to prefer in either case.
+
+This rule needed a second fix to actually take effect on the WRITE-deadline path specifically:
+`executeAction`'s deadline branch calls `persistAction(record, phase = RECOVERY_REQUIRED, ...)`,
+whose CAS is bounded by `withTimeoutOrNull(tracker.remainingWall())` — but remaining wall is already
+zero at the exact instant a wall-deadline branch is reached, so that specific persist attempt is
+always skipped (`withTimeoutOrNull(Duration.ZERO)` never starts the block) and `persist()` falls
+through to `finish(RunResult.Exhausted(...))` instead. `finish` routes an `Exhausted` result through
+`persistFinalOrFail`, whose own CAS is already bounded by
+`withTimeoutOrNull(config.budgets.cleanupDeadline)` — not `remainingWall()` — precisely so a
+just-decided terminal/checkpoint outcome can still be durably written after the wall deadline has
+already elapsed. `persistFinalOrFail` is therefore the call that actually re-normalises the record
+(via `normaliseInterrupted`, now passing `tracker.usage`) and persists the checkpoint on this path;
+no separate checkpoint-persist function was needed. One visible side effect: the deadline branch's
+own specific `Uncertain` message never survives to the durable checkpoint on this path — the generic
+reason `persistFinalOrFail` passes to `normaliseInterrupted` ("run finished before action was
+resolved") does, since that is the CAS attempt that actually succeeds under the always-zero-wall
+condition. The cancellation and host-failure paths build their `RunState` directly (not through
+`persistAction`) and already set `usage = tracker.usage` before this change; this rule only needed
+to reach the `normaliseInterrupted`-mediated paths.
 
 ### `RunSummary` and `lastRun`
 
@@ -318,24 +442,32 @@ suspend, store, or clock dependency, used by every run-exit path — not just re
   `SessionState.completedActions`, adds `summary.usage` into `cumulativeUsage`, and records
   `summary` as `lastRun`. Precondition (`require`): no `Started` action remains in the run — callers
   must run `normaliseInterrupted` first.
-- `dedupeDecision(records, key, currentActionId): DedupeDecision` — see above.
+- `dedupeDecision(records, key, currentActionKey): DedupeDecision` — see above.
 
 ## Consequences
 
 - This is a breaking change to the public API (`ConfirmationDecision`, `Session.recover`,
-  `ActionRecord`, `Tool.operationKey`, the new `Session.reconcile`) — acceptable pre-1.0, consistent
-  with every prior milestone-1.x ruling in this vein (R-22, R-24, R-31, R-37).
+  `ActionRecord`, `Tool.operationKey`, the new `Session.reconcile`, and — milestone 1.3 — the new
+  `ActionKey` type replacing `ActionId` on every decision/reconciliation signature) — acceptable
+  pre-1.0, consistent with every prior milestone-1.x ruling in this vein (R-22, R-24, R-31, R-37,
+  R-42).
+- **Storage format:** pre-1.3 persisted `SessionState` does not decode against this milestone's
+  schema (`ActionRecord.key`/`PendingConfirmation.actionKey` have no default) — acceptable pre-1.0
+  with no durable store shipped yet; see "Durable action identity" above.
 - **Host obligations, new or changed:**
   - Supply `Tool.operationKey(input)` for any WRITE tool whose callers can legitimately repeat the
     exact same arguments for two distinct operations — the default canonical-arguments key would
     otherwise treat them as one.
-  - Reconcile unresolved WRITEs left behind by a prior run via `Session.reconcile(actionId,
-    resolution)`, or via `Session.recover(actionId, resolution)` while the owning run is still
+  - Reconcile unresolved WRITEs left behind by a prior run via `Session.reconcile(actionKey,
+    resolution)`, or via `Session.recover(actionKey, resolution)` while the owning run is still
     active/paused — an unresolved barrier permanently blocks a matching later request otherwise.
-  - Pass the exact action id back on every `resume()`/`recover()` call
-    (`RunResult.AwaitingConfirmation.pending.actionId` /
-    `RunResult.RecoveryRequired.action.actionId`) — a stale or mismatched id now fails closed instead
-    of silently targeting the wrong action.
+  - Pass the exact `ActionKey` back on every `resume()`/`recover()` call
+    (`RunResult.AwaitingConfirmation.pending.actionKey` /
+    `RunResult.RecoveryRequired.action.key`) — a stale or mismatched key now fails closed instead
+    of silently targeting the wrong action; the model's own call id (`ActionId`) is never accepted
+    here (G1).
+  - `SessionConfig.deduplicateWrites = false` no longer bypasses the unresolved-write barrier — it
+    only stops reuse of a *committed* prior outcome (R-43).
   - Never catch `CancellationException` or `Throwable` broadly inside a `Tool.execute` or
     `EventSink` implementation (unchanged from ADR 0003, restated here because the new deadline
     boundaries make a swallowed cancellation easier to trigger accidentally — a tool or sink that
@@ -361,10 +493,17 @@ suspend, store, or clock dependency, used by every run-exit path — not just re
   Rejected: `Abort` means "the host is walking away without verifying what happened", not "the host
   verified it didn't happen" — only `reconcile(DidNotHappen)`/`recover(DidNotHappen)`, an explicit
   verified resolution, may lift the barrier.
-- **Bind decisions by (tool, version, arguments) instead of a target `ActionId`.** Rejected: two
-  pending confirmations could coincidentally share tool/version/arguments; the action id is already
-  the unique handle the host receives on the pausing result, so reusing it costs nothing extra and
-  is unambiguous.
+- **Bind decisions by (tool, version, arguments) instead of a target identity.** Rejected: two
+  pending confirmations could coincidentally share tool/version/arguments; a single opaque handle
+  the host receives on the pausing result is unambiguous and costs nothing extra to reuse.
+- **Keep binding decisions to `ActionId` (milestone 1.2's original choice) rather than introducing
+  `ActionKey`.** This milestone's own earlier decision, superseded here: `ActionId` is the model's
+  own call id, and G1/G2 (follow-up review) showed a real adapter behaviour — reusing call ids
+  across turns or runs — defeats it, exactly the same shape of problem F7 already showed for
+  operation identity. A runtime-owned identity, generated once and never influenced by adapter
+  behaviour, was already the fix for operation identity; extending it to decision/reconciliation
+  identity (`ActionKey`) closes the same gap consistently rather than patching `ActionId` comparison
+  logic to somehow account for cross-run reuse.
 - **A single outer `withTimeout` around the whole turn instead of per-boundary
   `withTimeoutOrNull`.** Rejected: an outer timeout cannot distinguish "the adapter hung" from "a
   WRITE tool committed and we're mid-persist" — exactly the ambiguity that must resolve to a

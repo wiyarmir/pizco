@@ -51,11 +51,11 @@ when (val result = session.send("Please greet Ada")) {
     is RunResult.Completed -> println(result.text)
     is RunResult.AwaitingInput -> TODO("show ${result.question} to the user")
     is RunResult.AwaitingConfirmation ->
-        TODO("ask the user to approve ${result.pending.actionId}: ${result.pending.prompt}")
+        TODO("ask the user to approve ${result.pending.actionKey}: ${result.pending.prompt}")
     is RunResult.Exhausted -> TODO("hit budget limit ${result.limit}")
     is RunResult.Failed -> TODO("handle ${result.failure}")
     is RunResult.RecoveryRequired ->
-        TODO("resolve ${result.action.actionId} via session.recover(result.action.key, ...)")
+        TODO("resolve ${result.action.key} via session.recover(result.action.key, ...)")
     is RunResult.Busy -> TODO("another run is already active")
 }
 ```
@@ -153,6 +153,15 @@ operation is rejected with `ErrorCodes.UNRESOLVED_WRITE` rather than either repl
 or running it again. See
 [`docs/decisions/0004-operation-identity-and-replay-barriers.md`](docs/decisions/0004-operation-identity-and-replay-barriers.md)
 for the full identity rules and the dedupe/barrier decision table.
+
+This idempotency key is separate from `ActionKey`, the runtime-owned durable identity every
+`ActionRecord` carries so a host's approvals, recoveries and reconciliations address one
+unambiguous record even across runs and provider call-id reuse. A host reads the key it needs to
+act on off the pausing result — `RunResult.AwaitingConfirmation.pending.actionKey` for
+`Approve`/`Reject`, `RunResult.RecoveryRequired.action.key` for `recover()` — never from the model's
+own call id. See
+[Durable action identity](docs/decisions/0004-operation-identity-and-replay-barriers.md#durable-action-identity)
+in ADR 0004.
 
 ## Deadlines
 

@@ -82,7 +82,7 @@ class ReadmeExampleTest {
         // this mirrors the README's `session.recover(result.action.key, ...)` snippet so that
         // expression is compile-checked against the real Session.recover signature.
         session.recover(result.action.key, RecoveryResolution.DidNotHappen("unreachable"))
-        error("recovery required for action ${result.action.actionId}")
+        error("recovery required for action ${result.action.key}")
       }
       is RunResult.Busy -> error("session was busy")
     }
