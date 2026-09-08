@@ -217,9 +217,8 @@ WRITE tool, the barrier takes priority over exhaustion (R-32/R-35): the record b
 `ActionStatus.Uncertain(...)`, the run moves to `RunPhase.RECOVERY_REQUIRED` with
 `recoveryActionKey` set, and the result is `RunResult.RecoveryRequired` — a timed-out WRITE is
 exactly as unresolved as a cancelled or thrown one, and gets the identical barrier treatment. See
-"Usage in checkpoints" below for what this checkpoint persists, and why the persisted `Uncertain`
-message on this specific path is the generic `persistFinalOrFail` reason rather than a
-deadline-specific one (R-44/G4).
+"Usage in checkpoints" below for what this checkpoint persists and why it needs its own bounded
+persist path, distinct from every other WRITE-deadline persist in this file (R-44/G4).
 
 `GenerationLimits.deadline: Duration?` (`model/ModelAdapter.kt`, default `null`) carries
 `tracker.remainingWall()` to the adapter on every `ModelRequest`, so an adapter that wants to bound
@@ -302,23 +301,34 @@ the *new* run, not the one being folded) both pass `null`, keeping the already-p
 — there is no live usage to prefer in either case.
 
 This rule needed a second fix to actually take effect on the WRITE-deadline path specifically:
-`executeAction`'s deadline branch calls `persistAction(record, phase = RECOVERY_REQUIRED, ...)`,
-whose CAS is bounded by `withTimeoutOrNull(tracker.remainingWall())` — but remaining wall is already
-zero at the exact instant a wall-deadline branch is reached, so that specific persist attempt is
-always skipped (`withTimeoutOrNull(Duration.ZERO)` never starts the block) and `persist()` falls
-through to `finish(RunResult.Exhausted(...))` instead. `finish` routes an `Exhausted` result through
-`persistFinalOrFail`, whose own CAS is already bounded by
+`executeAction`'s deadline branch used to call `persistAction(record, phase = RECOVERY_REQUIRED,
+...)`, whose CAS is bounded by `withTimeoutOrNull(tracker.remainingWall())` — but remaining wall is
+already zero at the exact instant a wall-deadline branch is reached, so that specific persist
+attempt was always skipped (`withTimeoutOrNull(Duration.ZERO)` never starts the block) and
+`persist()` fell through to `finish(RunResult.Exhausted(...))` instead. `finish` routes an
+`Exhausted` result through `persistFinalOrFail`, whose own CAS is bounded by
 `withTimeoutOrNull(config.budgets.cleanupDeadline)` — not `remainingWall()` — precisely so a
 just-decided terminal/checkpoint outcome can still be durably written after the wall deadline has
-already elapsed. `persistFinalOrFail` is therefore the call that actually re-normalises the record
-(via `normaliseInterrupted`, now passing `tracker.usage`) and persists the checkpoint on this path;
-no separate checkpoint-persist function was needed. One visible side effect: the deadline branch's
-own specific `Uncertain` message never survives to the durable checkpoint on this path — the generic
-reason `persistFinalOrFail` passes to `normaliseInterrupted` ("run finished before action was
-resolved") does, since that is the CAS attempt that actually succeeds under the always-zero-wall
-condition. The cancellation and host-failure paths build their `RunState` directly (not through
-`persistAction`) and already set `usage = tracker.usage` before this change; this rule only needed
-to reach the `normaliseInterrupted`-mediated paths.
+already elapsed; it would then re-normalise the (still `Started`) record itself and persist a
+checkpoint, but with `persistFinalOrFail`'s own generic reason ("run finished before action was
+resolved") rather than this branch's specific one — silently losing the more useful diagnostic
+message.
+
+`executeAction`'s deadline branch now persists its own checkpoint directly via a dedicated
+`persistCheckpoint` (backed by `persistCheckpointRaw`), bounded by
+`withTimeoutOrNull(config.budgets.cleanupDeadline)` instead of `tracker.remainingWall()` — the same
+bound `persistFinalOrFail` already used, but reached from the branch that actually knows the
+specific message, so `ActionStatus.Uncertain("deadline exceeded during execution")` (with
+`usage = tracker.usage` and `phase = RECOVERY_REQUIRED`) is what's durably written, and `finish`
+returns `RunResult.RecoveryRequired` directly for it without a second, message-changing
+normalisation pass. `stopOnCancellation` and `hostFailure` still route through
+`normaliseInterrupted` (they don't know in advance whether the run they're folding has an unresolved
+WRITE at all, unlike the deadline branch) — their own reasons ("run cancelled", "host callback failed
+before run finished") were already specific before this change; what R-44 needed was for both calls
+to pass `tracker.usage` through to the checkpoint they might produce, alongside `persistFinalOrFail`'s
+own call for the same purpose. `executeAction`'s WRITE-tool `CancellationException` handler is the one
+other case that builds its `RunState` directly (not through `normaliseInterrupted` at all) and
+already set `usage = tracker.usage` before this change.
 
 ### `RunSummary` and `lastRun`
 
@@ -377,7 +387,7 @@ suspend, store, or clock dependency, used by every run-exit path — not just re
   | `VALIDATING` | `Validated` | Rejected as interrupted + paired `Message.ToolResult`; run kept for archival |
   | `VALIDATING` | none | Unchanged |
   | `EXECUTING` | `Started`, READ tool | Rejected as interrupted + paired `Message.ToolResult`; run kept for archival |
-  | `EXECUTING` | `Started`, WRITE tool | `Uncertain(reason)`; phase → `RECOVERY_REQUIRED`, `recoveryActionId` set, run kept (not archived) |
+  | `EXECUTING` | `Started`, WRITE tool | `Uncertain(reason)`; phase → `RECOVERY_REQUIRED`, `recoveryActionKey` set, run kept (not archived) |
   | `EXECUTING` | none | Unchanged |
   | `AWAITING_CONFIRMATION` / `RECOVERY_REQUIRED` | — | Unchanged — a host resolves these explicitly; the orphan pairing below does not run for these phases either, since their own pending/checkpointed action is legitimately unpaired until then |
   | `COMPLETED` / `STOPPED` | — | Unchanged (never persisted as a phase in practice) |

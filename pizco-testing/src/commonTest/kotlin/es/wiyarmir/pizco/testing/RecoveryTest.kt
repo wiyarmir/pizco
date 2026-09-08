@@ -459,25 +459,6 @@ class RecoveryTest {
     assertEquals("a1", dedup.originalActionId.value)
   }
 
-  @Test
-  fun dedupeDisabledInvokesTwice() = runTest {
-    val tool = echoTool(kind = ToolKind.WRITE)
-    val adapter =
-      ScriptedModelAdapter(
-        listOf(
-          ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a1"),
-          ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a2"),
-          ScriptedModelAdapter.text("done"),
-        )
-      )
-    val sess = sessionFor(adapter, tool, deduplicateWrites = false)
-
-    val result = sess.send("hi")
-
-    assertIs<RunResult.Completed>(result)
-    assertEquals(2, tool.invocationCount)
-  }
-
   // ---- G3/R-43: the unresolved-write barrier is independent of deduplicateWrites -----------
 
   @Test

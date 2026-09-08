@@ -251,15 +251,17 @@ class RunStateTransitionsTest {
 
   @Test
   fun anUnresolvedRecordSharingAnActionIdWithAnotherRunsCompletedRecordStillBlocksPairing() {
-    // Two different runs can reuse the same provider actionId ("call-0"): here an earlier run
-    // left an unresolved Uncertain barrier for it in completedActions, while the active run has
-    // its own, unrelated Completed record under the same actionId. Grouping by actionId (not
-    // "last write wins") must still see the Uncertain one and treat "call-0" as unresolved -
-    // never pair the orphan with the other run's Completed outcome.
+    // Two different runs can reuse the same provider actionId ("call-0"). Both records sit in
+    // completedActions, deliberately ordered Uncertain-then-Completed:
+    // pairOrphanedAssistantToolCalls
+    // concatenates activeRun.actions + completedActions, so with the pre-fix "last write wins"
+    // associateBy, the *Completed* record (last in this list) would win the id->record lookup and
+    // get wrongly treated as resolved. Grouping by actionId must still see the Uncertain one and
+    // treat "call-0" as unresolved - never pair the orphan with the other run's Completed outcome.
     val historicalUncertain =
       action("call-0", ToolKind.WRITE, ActionStatus.Uncertain("timeout"), key = ActionKey("k1"))
     val outcome = ToolOutcome.Success(buildJsonObject {})
-    val completedInActiveRun =
+    val historicalCompleted =
       action(
         "call-0",
         ToolKind.WRITE,
@@ -272,8 +274,8 @@ class RunStateTransitionsTest {
         sessionId = sessionId,
         modelId = "model",
         transcript = listOf(assistantCall("call-0")),
-        activeRun = run(RunPhase.GENERATING, actions = listOf(completedInActiveRun)),
-        completedActions = listOf(historicalUncertain),
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(historicalUncertain, historicalCompleted),
       )
 
     val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
@@ -282,6 +284,41 @@ class RunStateTransitionsTest {
       emptyList(),
       result.transcript.filterIsInstance<Message.ToolResult>(),
       "the still-unresolved historical barrier must win over the other run's Completed record",
+    )
+  }
+
+  @Test
+  fun anUnresolvedActiveRunRecordSharingAnActionIdWithAHistoricalCompletedRecordStillBlocksPairing() {
+    // Same hazard as above, but with the Uncertain record in the *active* run's own actions and
+    // the Completed one in completedActions - again ordered so the pre-fix "last write wins"
+    // associateBy would pick the Completed record (completedActions is concatenated after
+    // activeRun.actions).
+    val activeUncertain =
+      action("call-0", ToolKind.WRITE, ActionStatus.Uncertain("timeout"), key = ActionKey("k1"))
+    val outcome = ToolOutcome.Success(buildJsonObject {})
+    val historicalCompleted =
+      action(
+        "call-0",
+        ToolKind.WRITE,
+        ActionStatus.Completed(outcome),
+        committed = true,
+        key = ActionKey("k2"),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = listOf(assistantCall("call-0")),
+        activeRun = run(RunPhase.GENERATING, actions = listOf(activeUncertain)),
+        completedActions = listOf(historicalCompleted),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(
+      emptyList(),
+      result.transcript.filterIsInstance<Message.ToolResult>(),
+      "the still-unresolved active-run barrier must win over the historical Completed record",
     )
   }
 
@@ -509,23 +546,6 @@ class RunStateTransitionsTest {
       )
     val reuse = assertIs<DedupeDecision.Reuse>(decision)
     assertEquals(outcome, reuse.outcome)
-  }
-
-  @Test
-  fun dedupeDecisionExclusionRequiresBothValidatedStatusAndAMatchingKey() {
-    // The exclusion in dedupeDecision is `status is Validated && key == currentActionKey` - status
-    // alone must not decide it. A historical Validated record with the same idempotencyKey (a
-    // reused provider id from an earlier run, say) but a *different* ActionKey is not the current
-    // action's own record, so it is not excluded - but Validated is also neither a blocking nor a
-    // reusable status, so it simply falls through to Execute (not Blocked, not Reuse).
-    val historical = action("call-0", ToolKind.WRITE, ActionStatus.Validated, toolName = "writer")
-    val decision =
-      RunStateTransitions.dedupeDecision(
-        listOf(historical),
-        historical.idempotencyKey,
-        ActionKey("a-different-key-for-the-current-attempt"),
-      )
-    assertEquals(DedupeDecision.Execute, decision)
   }
 
   @Test

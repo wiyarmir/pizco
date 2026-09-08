@@ -1303,8 +1303,22 @@ internal class TurnEngine(
             ActionStatus.Uncertain("deadline exceeded during execution"),
             actionKey,
           )
-        val step =
-          persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionKey = actionKey)
+        // Remaining wall is already zero here (the deadline just fired): persistAction's ordinary
+        // remainingWall()-bounded CAS would never even start (see persistRaw), silently losing
+        // this branch's specific message to persistFinalOrFail's later generic re-normalisation.
+        // persistCheckpoint uses cleanupDeadline instead, so this checkpoint is actually written.
+        val step = persistCheckpoint { s ->
+          val run = s.activeRun!!
+          s.copy(
+            activeRun =
+              run.copy(
+                actions = replaceOrAppendAction(run.actions, record),
+                phase = RunPhase.RECOVERY_REQUIRED,
+                recoveryActionKey = actionKey,
+                usage = tracker.usage,
+              )
+          )
+        }
         if (step is Step.Stop) step
         else finish(RunResult.RecoveryRequired(runId, record, tracker.usage))
       }
@@ -1521,6 +1535,44 @@ internal class TurnEngine(
       }
     if (persisted == null) {
       return finish(RunResult.Exhausted(runId, BudgetLimit.WALL_DEADLINE, tracker.usage))
+    }
+    return Step.Continue
+  }
+
+  /**
+   * Like [persistRaw], but bounded by [es.wiyarmir.pizco.budget.Budgets.cleanupDeadline] instead of
+   * the tracker's remaining wall. Used only for the WRITE-deadline recovery checkpoint in
+   * [executeAction]: by the time that branch runs, remaining wall is (by definition) already zero,
+   * so the ordinary [persistRaw]/[persist] would never even start this CAS (`withTimeoutOrNull`
+   * with a zero duration returns immediately without calling the store), and the specific
+   * `Uncertain("deadline exceeded during execution")` record would never survive to the durable
+   * checkpoint - only [persistFinalOrFail]'s own later, generic re-normalisation would (R-44/G4).
+   */
+  context(_: Raise<StoreFailure>)
+  private suspend fun persistCheckpointRaw(
+    transform: (SessionState) -> SessionState
+  ): SessionState? {
+    val newState = transform(tracked.value)
+    val revision =
+      withTimeoutOrNull(config.budgets.cleanupDeadline) {
+        config.store.compareAndSet(sessionId, tracked.revision, newState)
+      } ?: return null
+    tracked = Versioned(revision, newState)
+    publish()
+    return newState
+  }
+
+  /**
+   * [persistCheckpointRaw] wrapped like [persist]: a store failure goes through [finish] as
+   * [RunResult.Failed]. A `null` (the CAS did not return before [cleanupDeadline][
+   * es.wiyarmir.pizco.budget.Budgets.cleanupDeadline]) is best-effort here, like
+   * [persistBestEffort] - the caller still returns its already-computed
+   * [RunResult.RecoveryRequired] to the immediate caller even if the checkpoint did not durably
+   * persist within the bound.
+   */
+  private suspend fun persistCheckpoint(transform: (SessionState) -> SessionState): Step {
+    recoverError({ persistCheckpointRaw(transform) }) { failure ->
+      return finish(storeFailureResult(runId, failure, tracker.usage))
     }
     return Step.Continue
   }

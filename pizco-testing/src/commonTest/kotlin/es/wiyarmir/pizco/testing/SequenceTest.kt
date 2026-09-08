@@ -56,8 +56,8 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
@@ -896,15 +896,12 @@ class SequenceTest {
 
     val recovery = assertIs<RunResult.RecoveryRequired>(result)
     val status = assertIs<ActionStatus.Uncertain>(recovery.action.status)
-    // With a live (testScheduler-driven) clock, remaining wall is already zero by the time
-    // executeAction's own "deadline exceeded during execution" persistAction attempt runs, so
-    // that attempt's CAS never starts (see persistRaw) and persist() falls through to finish() ->
-    // persistFinalOrFail, which re-normalises the still-Started record with its own generic
-    // reason instead - the specific per-branch message never actually gets persisted on this
-    // zero-wall path (this is the exact G4/R-44 scenario: the checkpoint is written by
-    // persistFinalOrFail, bounded by cleanupDeadline, not by the earlier remainingWall()-bounded
-    // attempt).
-    assertEquals("run finished before action was resolved", status.message)
+    // With a live (testScheduler-driven) clock, remaining wall is already zero by the time this
+    // branch runs, so its checkpoint is written by persistCheckpoint under cleanupDeadline (not
+    // the ordinary remainingWall()-bounded persistAction, which would never even start the CAS -
+    // see persistRaw) - this is the exact G4/R-44 scenario, and the branch's own specific message
+    // now survives to the durable checkpoint instead of persistFinalOrFail's generic fallback.
+    assertEquals("deadline exceeded during execution", status.message)
     val run = session.snapshots.value!!.state.activeRun!!
     assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
     assertEquals(recovery.action.key, run.recoveryActionKey)
@@ -956,24 +953,44 @@ class SequenceTest {
     // time must not be restored - the very next model turn is exhausted, with no further model
     // request and no further tool invocation.
     val output = buildJsonObject { put("echoed", "w") }
-    val freshSession = Session(sessionId, config.copy(adapter = ScriptedModelAdapter(emptyList())))
+    val freshAdapter = ScriptedModelAdapter(emptyList())
+    val freshSession = Session(sessionId, config.copy(adapter = freshAdapter))
     val recovered = freshSession.recover(recovery.action.key, RecoveryResolution.Succeeded(output))
 
     val exhausted = assertIs<RunResult.Exhausted>(recovered)
     assertEquals(BudgetLimit.WALL_DEADLINE, exhausted.limit)
     assertEquals(1, tool.invocationCount, "the spent time must not be restored, letting it re-run")
-    assertEquals(1, adapter.requests.size, "no further model request once the budget is spent")
+    assertTrue(
+      freshAdapter.requests.isEmpty(),
+      "no model request once the budget is spent - the deadline must fire before generation",
+    )
   }
 
   @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun cancellationCheckpointPersistsLiveUsage() = runTest {
     withTimeout(30.seconds) {
-      val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> awaitCancellation() }
+      // The tool itself takes 25ms (virtual) and then returns successfully - the cancellation
+      // below lands *after* the tool call returns, at the CAS that would persist its Completed
+      // record (the F1 shape, mirrored from cancellationAfterWriteToolReturnsDoesNotRewrite-
+      // TheCompletedRecord), so it is caught by send()'s own CancellationException handler
+      // (stopOnCancellation), not executeAction's own tool-call try/catch - with the run still
+      // EXECUTING (a Started record, not yet Completed) at the moment normaliseInterrupted runs.
+      val tool =
+        echoTool(kind = ToolKind.WRITE) { input, _ ->
+          delay(25.milliseconds)
+          EchoOutput(input.text)
+        }
       val adapter =
         ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
       val sessionId = SessionId("cancellation-checkpoint-usage")
-      val store = InMemorySessionStore()
+      val delegate = InMemorySessionStore()
+      val store = BarrierStore(delegate)
+      val barrier = store.beforePersist { state ->
+        (state.activeRun?.actions ?: emptyList()).any {
+          it.actionId.value == "w1" && it.status is ActionStatus.Completed
+        }
+      }
       val session =
         Session(
           sessionId,
@@ -988,17 +1005,20 @@ class SequenceTest {
         )
 
       val job = launch { session.send("hi") }
-      // Let virtual time pass while the WRITE tool is in flight before cancelling, so the live
-      // tracker usage at the moment of cancellation is non-trivial.
-      advanceTimeBy(25.milliseconds)
-      runCurrent()
-      job.cancelAndJoin()
+      barrier.arrived.await()
+      job.cancel()
+      barrier.release()
+      job.join()
 
-      val snapshot = session.snapshots.value!!.state
-      val run = snapshot.activeRun!!
+      assertTrue(job.isCancelled)
+      val persisted = either { delegate.load(sessionId) }.getOrNull()!!.value
+      val run = persisted.activeRun!!
       assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
-      // The checkpoint's persisted usage must match the live tracker usage at the moment of
-      // cancellation - not the last-persisted (pre-execution) usage, which would understate it.
+      val w1 = run.actions.single { it.actionId.value == "w1" }
+      assertIs<ActionStatus.Uncertain>(w1.status)
+      assertEquals(w1.key, run.recoveryActionKey)
+      // The checkpoint's persisted usage must reflect the tool's own 25ms, not the Started-time
+      // usage that was last persisted before the tool ran.
       assertTrue(run.usage.elapsedMillis >= 25)
     }
   }
@@ -1011,12 +1031,13 @@ class SequenceTest {
       ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
     val sessionId = SessionId("host-failure-checkpoint-usage")
     val store = InMemorySessionStore()
-    // Throws right after the WRITE's Started record is persisted (phase EXECUTING) but before the
-    // tool call itself runs: normaliseInterrupted marks that Started WRITE record Uncertain and
-    // moves the run to RECOVERY_REQUIRED - a checkpoint, not a plain archive - so hostFailure()'s
-    // own normalisation call is the one under test here.
+    // Delays 25ms (virtual) right after the WRITE's Started record is persisted (phase EXECUTING,
+    // usage captured at that point) but before throwing - discriminating this from a pre-fix
+    // checkpoint, which would carry that earlier, lower Started-time usage instead of the live
+    // usage at the moment hostFailure()'s own normaliseInterrupted call actually runs.
     val throwingSink = EventSink { event ->
       if (event is RunEvent.ActionStarted) {
+        delay(25.milliseconds)
         throw IllegalStateException("sink boom")
       }
     }
@@ -1045,8 +1066,9 @@ class SequenceTest {
     val w1 = run.actions.single { it.actionId.value == "w1" }
     assertIs<ActionStatus.Uncertain>(w1.status)
     assertEquals(w1.key, run.recoveryActionKey)
-    // The checkpoint's persisted usage must match the live tracker usage at the moment of
-    // failure, threaded through hostFailure()'s normaliseInterrupted call.
+    // The checkpoint's persisted usage must reflect the 25ms delay inside the sink, not the
+    // Started-time usage that was last persisted before the sink ran.
+    assertTrue(run.usage.elapsedMillis >= 25)
     assertEquals(failed.usage, run.usage)
   }
 
