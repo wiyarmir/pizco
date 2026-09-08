@@ -177,7 +177,9 @@ lifts. `Budgets.cleanupDeadline` separately bounds every terminal or best-effort
 after the run has already decided its outcome, so a hung store or sink cannot block your own
 cancellation (or a terminal result) from completing: the best-effort cleanup persist
 (`persistBestEffort`, used on cancellation and host failure), the terminal archive CAS in
-`persistFinalOrFail`, and the two terminal `RunFinished` event emissions.
+`persistFinalOrFail`, and the two terminal `RunFinished` event emissions. Resolving that barrier —
+`recover(Succeeded/DidNotHappen)` — is persisted under `cleanupDeadline` too, regardless of how much
+wall budget remains: it is only *further* model/tool work that the wall deadline still governs.
 
 ## Reconciling unresolved writes
 
@@ -200,6 +202,10 @@ itself is gone.
 `SessionState.lastRun: RunSummary?` retains the outcome (`RunOutcome`, usage, failure code/message)
 of the most recently finished run after `activeRun` is cleared, so a host can read what happened
 without subscribing to events.
+
+Both `recover()` and `reconcile()` durably record a resolution even when the run's wall budget is
+already exhausted (R-46): a WRITE that timed out has, by definition, no remaining wall time left, so
+resolving it must not depend on any being left.
 
 ## Target support
 

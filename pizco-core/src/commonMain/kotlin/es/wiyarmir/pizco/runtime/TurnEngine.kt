@@ -594,31 +594,49 @@ internal class TurnEngine(
    * Records [actionRecord] as Completed with [outcome] (and [committed], per R-29: `Succeeded`
    * commits, `DidNotHappen` does not), clears the recovery checkpoint, and lets the loop continue
    * generating.
+   *
+   * Persisted through the [persistCheckpointRaw]/`cleanupDeadline`-bounded path (R-46), not the
+   * ordinary [persist]/`remainingWall()`-bounded one: by the time a recovery resolution reaches
+   * here, remaining wall is typically already zero (the barrier exists precisely because a prior
+   * WRITE exhausted it), so `persist`'s CAS would never even start - `withTimeoutOrNull` with a
+   * zero duration returns immediately without calling the store - and the verified resolution would
+   * be silently lost, leaving the archived record `Uncertain` (the exact P1 this ruling closes). If
+   * even the bounded checkpoint CAS itself times out (a hung store), the barrier must stay intact
+   * rather than falling through to a later turn's `Exhausted`, which `persistFinalOrFail` would
+   * archive as-is (its `alreadyPaused` branch does not re-check for `RECOVERY_REQUIRED`) - return
+   * [RunResult.RecoveryRequired] directly instead, exactly like [executeAction]'s own
+   * WRITE-deadline checkpoint.
    */
   private suspend fun completeRecovery(
     actionRecord: ActionRecord,
     outcome: ToolOutcome,
     committed: Boolean,
   ): Step {
-    val step = persist { s ->
-      val run = s.activeRun!!
-      s.copy(
-        activeRun =
-          run.copy(
-            actions =
-              replaceOrAppendAction(
-                run.actions,
-                actionRecord.copy(status = ActionStatus.Completed(outcome), committed = committed),
+    val resolved =
+      actionRecord.copy(status = ActionStatus.Completed(outcome), committed = committed)
+    val persisted =
+      recoverError({
+        persistCheckpointRaw { s ->
+          val run = s.activeRun!!
+          s.copy(
+            activeRun =
+              run.copy(
+                actions = replaceOrAppendAction(run.actions, resolved),
+                phase = RunPhase.GENERATING,
+                recoveryActionKey = null,
+                usage = tracker.usage,
               ),
-            phase = RunPhase.GENERATING,
-            recoveryActionKey = null,
-            usage = tracker.usage,
-          ),
-        transcript =
-          s.transcript + Message.ToolResult(actionRecord.actionId, actionRecord.toolName, outcome),
-      )
+            transcript =
+              s.transcript +
+                Message.ToolResult(actionRecord.actionId, actionRecord.toolName, outcome),
+          )
+        }
+      }) { failure ->
+        return finish(storeFailureResult(runId, failure, tracker.usage))
+      }
+    if (persisted == null) {
+      return finish(RunResult.RecoveryRequired(runId, actionRecord, tracker.usage))
     }
-    if (step is Step.Stop) return step
     emit(RunEvent.ActionCompleted(runId, actionRecord.actionId, outcome, actionRecord.key))?.let {
       return it
     }

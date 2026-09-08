@@ -44,6 +44,7 @@ import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ToolRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -964,6 +965,143 @@ class SequenceTest {
       freshAdapter.requests.isEmpty(),
       "no model request once the budget is spent - the deadline must fire before generation",
     )
+
+    // R-46: the verified success must not be lost just because the budget that triggered the
+    // recovery barrier is (by construction) already exhausted by the time recover() resolves it -
+    // completeRecovery must persist the resolution through the cleanupDeadline-bounded checkpoint
+    // path, independent of remainingWall().
+    val archived =
+      either { store.load(sessionId) }
+        .getOrNull()!!
+        .value
+        .completedActions
+        .single { it.actionId.value == "w1" }
+    val status = assertIs<ActionStatus.Completed>(archived.status)
+    assertEquals(ToolOutcome.Success(output), status.outcome)
+    assertTrue(archived.committed)
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun writeTimeoutDidNotHappenResolutionIsPersistedDespiteExhaustedBudget() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> awaitCancellation() }
+    val adapter =
+      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("write-timeout-did-not-happen")
+    val config =
+      SessionConfig(
+        adapter = adapter,
+        tools = ToolRegistry.build { add(tool) },
+        instructions = "be nice",
+        policy = AllowAllPolicy,
+        store = store,
+        budgets = Budgets(wallDeadline = 10.milliseconds),
+        timeSource = testScheduler.timeSource,
+      )
+    val session = Session(sessionId, config)
+
+    val result = session.send("hi")
+    val recovery = assertIs<RunResult.RecoveryRequired>(result)
+
+    // Recover with an exhausted budget (same session/store, same spent budget): the DidNotHappen
+    // resolution must still be persisted (not committed, so the operation is retryable), even
+    // though it does not restore any spent time.
+    val freshAdapter = ScriptedModelAdapter(emptyList())
+    val freshSession = Session(sessionId, config.copy(adapter = freshAdapter))
+    val recovered =
+      freshSession.recover(recovery.action.key, RecoveryResolution.DidNotHappen("verified"))
+
+    val exhausted = assertIs<RunResult.Exhausted>(recovered)
+    assertEquals(BudgetLimit.WALL_DEADLINE, exhausted.limit)
+
+    val archived =
+      either { store.load(sessionId) }
+        .getOrNull()!!
+        .value
+        .completedActions
+        .single { it.actionId.value == "w1" }
+    val status = assertIs<ActionStatus.Completed>(archived.status)
+    val outcome = assertIs<ToolOutcome.Failure>(status.outcome)
+    assertEquals(ErrorCodes.TOOL_ERROR, outcome.code)
+    assertFalse(archived.committed, "DidNotHappen must not commit - the operation is retryable")
+
+    // A fresh run (fresh budget) requesting the same operation must actually execute it again -
+    // proving the operation is retryable, not blocked by the archived (uncommitted) record.
+    val retryAdapter =
+      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2")))
+    val retryTool = echoTool(kind = ToolKind.WRITE) { i, _ -> EchoOutput(i.text) }
+    val retrySession =
+      Session(
+        sessionId,
+        config.copy(
+          adapter = retryAdapter,
+          tools = ToolRegistry.build { add(retryTool) },
+          budgets = Budgets(),
+        ),
+      )
+
+    retrySession.send("hi again")
+
+    assertEquals(1, retryTool.invocationCount, "the retried WRITE must actually execute")
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun recoverWhoseCheckpointCasHangsLeavesTheBarrierIntact() = runTest {
+    // completeRecovery's own cleanupDeadline-bounded checkpoint CAS can itself time out (a hung
+    // store): the barrier must stay intact - recover() returns RecoveryRequired again rather than
+    // falling through to a later Exhausted turn that would (via persistFinalOrFail's
+    // already-paused handling) archive the still-Uncertain record.
+    val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> awaitCancellation() }
+    val adapter =
+      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
+    val delegate = InMemorySessionStore()
+    var hangNextWrite = false
+    val store =
+      object : SessionStore {
+        context(_: Raise<StoreFailure>)
+        override suspend fun load(id: SessionId) = delegate.load(id)
+
+        context(_: Raise<StoreFailure>)
+        override suspend fun compareAndSet(
+          id: SessionId,
+          expectedRevision: Long?,
+          state: SessionState,
+        ): Long {
+          if (hangNextWrite) awaitCancellation()
+          return delegate.compareAndSet(id, expectedRevision, state)
+        }
+      }
+    val sessionId = SessionId("recover-checkpoint-cas-hangs")
+    val config =
+      SessionConfig(
+        adapter = adapter,
+        tools = ToolRegistry.build { add(tool) },
+        instructions = "be nice",
+        policy = AllowAllPolicy,
+        store = store,
+        budgets = Budgets(wallDeadline = 10.milliseconds, cleanupDeadline = 20.milliseconds),
+        timeSource = testScheduler.timeSource,
+      )
+    val session = Session(sessionId, config)
+
+    val recovery = assertIs<RunResult.RecoveryRequired>(session.send("hi"))
+
+    val output = buildJsonObject { put("echoed", "w") }
+    val freshAdapter = ScriptedModelAdapter(emptyList())
+    val freshSession = Session(sessionId, config.copy(adapter = freshAdapter))
+    hangNextWrite = true
+
+    val recovered = freshSession.recover(recovery.action.key, RecoveryResolution.Succeeded(output))
+
+    val stillRequired = assertIs<RunResult.RecoveryRequired>(recovered)
+    assertEquals(recovery.action.key, stillRequired.action.key)
+    assertIs<ActionStatus.Uncertain>(stillRequired.action.status)
+
+    val persistedRun = either { delegate.load(sessionId) }.getOrNull()!!.value.activeRun!!
+    assertEquals(RunPhase.RECOVERY_REQUIRED, persistedRun.phase)
+    assertEquals(recovery.action.key, persistedRun.recoveryActionKey)
   }
 
   @OptIn(ExperimentalCoroutinesApi::class)
