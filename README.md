@@ -134,13 +134,29 @@ for the full decision record, including which exceptions still exist (coroutine 
 
 ### Tool authoring
 
-Never catch `CancellationException` or `Throwable` broadly inside `Tool.execute` or an
-`EventSink`: Arrow's `raise` unwinds through a `RaiseCancellationException` (a
-`CancellationException` subclass), so a broad `catch (e: CancellationException)` or
-`catch (e: Exception)` inside your tool or sink can silently swallow a raise meant for the engine.
-Use Arrow's `catch` (which rethrows non-fatal-but-cancellation-flavoured exceptions correctly) or
-simply let exceptions propagate — the registry already converts an unexpected non-fatal throwable
-from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.
+Cleanup-then-rethrow on cancellation is fine — what you must not do is swallow cancellation, and
+you must resolve your own `Raise<ToolFailure>` scope (with `either`/`recover`/`withError`) before
+any broad `catch` runs, rather than catching around an unresolved `raise` from outside it. Use
+Arrow's `catch` (which has correct non-fatal/cancellation semantics) for unexpected exceptions
+instead of a manual `try`/`catch` that re-raises; the registry already converts an unexpected
+non-fatal throwable from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.
+`EventSink` implementations don't receive a `Raise` context at all, so the only rule that applies
+to a sink is: don't swallow cancellation. See ADR 0003's
+["Design rule: cancellation and typed failures"](docs/decisions/0003-typed-errors-with-arrow.md#design-rule-cancellation-and-typed-failures)
+for the full rule and why it holds regardless of Arrow's internal exception representation.
+
+```kotlin
+context(_: Raise<ToolFailure>)
+override suspend fun execute(input: Input, context: ToolContext): Output {
+  val handle = openHandle(input)
+  try {
+    return handle.run()
+  } catch (e: CancellationException) {
+    handle.close() // local cleanup only — never swallow the cancellation
+    throw e
+  }
+}
+```
 
 ## Operation identity and replay safety
 

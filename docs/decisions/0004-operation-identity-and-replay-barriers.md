@@ -488,10 +488,10 @@ suspend, store, or clock dependency, used by every run-exit path — not just re
     here (G1).
   - `SessionConfig.deduplicateWrites = false` no longer bypasses the unresolved-write barrier — it
     only stops reuse of a *committed* prior outcome (R-43).
-  - Never catch `CancellationException` or `Throwable` broadly inside a `Tool.execute` or
-    `EventSink` implementation (unchanged from ADR 0003, restated here because the new deadline
-    boundaries make a swallowed cancellation easier to trigger accidentally — a tool or sink that
-    catches broadly can turn a runtime-issued deadline timeout into an ordinary return value).
+  - Follow ADR 0003's "Design rule: cancellation and typed failures" inside `Tool.execute` and
+    `EventSink` implementations — the new deadline boundaries make a swallowed cancellation easier
+    to trigger accidentally, since a tool or sink that catches broadly can turn a runtime-issued
+    deadline timeout into an ordinary return value.
 - A deadline can now interrupt a slow tool or host callback mid-flight where it previously could
   only be interrupted between engine steps; this is a documented behaviour change; hosts relying on
   cooperative-only enforcement should verify their tools/policies/sinks honour

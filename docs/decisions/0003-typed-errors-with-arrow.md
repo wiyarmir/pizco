@@ -27,18 +27,18 @@ After the refactor (Tasks 1-5 of this plan), the grep gate
 returns only cancellation handlers:
 
 ```
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:182:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:186:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:241:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:245:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:296:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:300:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:477:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:480:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:649:    } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:655:      throw e
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:1137:      } catch (e: CancellationException) {
-pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:1204:        throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:183:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:187:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:242:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:246:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:297:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:301:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:515:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:518:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:738:    } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:744:      throw e
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:1259:      } catch (e: CancellationException) {
+pizco-core/src/commonMain/kotlin/es/wiyarmir/pizco/runtime/TurnEngine.kt:1333:        throw e
 ```
 
 No `Exception(` construction sites remain in `commonMain` at all; every remaining hit is a plain
@@ -50,6 +50,45 @@ calls (duplicate tool registration) do not match this grep pattern and are cover
 "What stays an exception").
 
 ## Decision
+
+### Design rule: cancellation and typed failures
+
+This is the rule everything else in this ADR follows from — stated up front because it is the
+one readers most often need and most often get wrong by analogy to other Arrow codebases:
+
+- **(a)** Pizco does not require inspecting `RaiseCancellationException` or opting into
+  `DelicateRaiseApi` for ordinary orchestration. If you find yourself reaching for either while
+  writing a tool, a store, or engine code, stop — it means a `Raise` scope is being resolved in
+  the wrong place (see (c)).
+- **(b)** Normal completion and pauses are explicit `Step` values (`Step.Continue`/
+  `Step.Stop(result)`), not something threaded through `Raise`. `Raise` is reserved for typed
+  tool/store/decode failures (`ToolFailure`, `DecodeFailure`, `StoreFailure`) — never for "how
+  does this turn end".
+- **(c)** A typed-failure scope is resolved with `either`/`recover`/`withError` **inside** the
+  surrounding coroutine-cancellation handler, so the runner has already settled its own logical
+  failures before anything reaches `catch (e: CancellationException)`. The nesting shape mirrors
+  `executeAction`'s tool-execution boundary:
+
+  ```kotlin
+  try {
+    recover({ tool.execute(input, context) }) { failure ->
+      // typed ToolFailure already resolved here — ordinary control flow, no cancellation involved
+      recordFailure(failure)
+    }
+  } catch (e: CancellationException) {
+    cleanup() // best-effort, e.g. persistBestEffort under NonCancellable
+    throw e
+  }
+  ```
+
+  Because the `recover`/`either`/`withError` block fully resolves before the `try` block exits
+  normally, the `catch (e: CancellationException)` around it only ever sees a genuine coroutine
+  cancellation — never an in-flight `raise` — regardless of Arrow's internal exception
+  representation.
+- **(d)** Unexpected exceptions are converted with Arrow's non-fatal `catch` helpers (never a
+  manual `try`/`catch` that re-raises). Application cancellation handling must still preserve
+  unresolved writes and propagate cancellation unchanged; it must not depend on how Arrow
+  represents a raise internally.
 
 ### Four error channels
 
@@ -142,30 +181,44 @@ Per R-25, three things remain exceptions rather than typed values:
 
 ## Hazards
 
-**(a) `Raise` unwinds via `RaiseCancellationException` (historical, `TurnEngine` itself no longer
-holds a `Raise` scope across its cancellation handlers).** Arrow's `raise` is implemented by
-throwing `RaiseCancellationException`, which is itself a `CancellationException` subclass. Any
-`catch (e: CancellationException)` block sitting between a `raise` call and its `recover`/`either`
-boundary will intercept it unless it explicitly re-throws. Under the original `Raise<RunResult>`
-design (see "`Raise<RunResult>` replaced by `Step`" above), every cancellation handler in
-`TurnEngine.kt` therefore had to guard with `if (e is RaiseCancellationException) throw e` before
-its genuine-cancellation handling, annotated `@OptIn(DelicateRaiseApi::class)` because inspecting
-`RaiseCancellationException` directly is a delicate/internal Arrow API — this guard, and the
-opt-in, are gone from `TurnEngine.kt` as of ADR 0004: with no `Raise<RunResult>` scope ambient
-during the turn loop, every `catch (e: CancellationException)` there now only ever sees a genuine
-cancellation. The underlying mechanism is unchanged, though, and still applies to (b) below and to
-any code that does keep a `Raise` scope open across a suspending call with its own
-`catch (e: CancellationException)`.
+**Historical note: why `Raise<RunResult>` was replaced.** Arrow's `raise` is implemented by
+throwing `RaiseCancellationException`, itself a `CancellationException` subclass. When the
+engine's own success/pause outcome briefly travelled through `Raise<RunResult>` (see
+"`Raise<RunResult>` replaced by `Step`" above), every cancellation handler in `TurnEngine.kt` had
+to recognise Arrow's internal exception type — guarding with
+`if (e is RaiseCancellationException) throw e`, `@OptIn(DelicateRaiseApi::class)` — before its
+genuine-cancellation handling, or risk silently swallowing an in-flight `raise` meant for the
+engine's own `recover`/`either` boundary. ADR 0004's `Step` result removed the need entirely: with
+no `Raise<RunResult>` scope ambient during the turn loop, every `catch (e: CancellationException)`
+in `TurnEngine.kt` now only ever sees a genuine cancellation, and nothing in engine code needs to
+inspect `RaiseCancellationException` or opt into `DelicateRaiseApi`.
 
-**(b) Broad exception handling inside host-supplied code can swallow a raise.** A `Tool.execute`
-implementation runs under `context(_: Raise<ToolFailure>)`, and a store implementation under
-`context(_: Raise<StoreFailure>)`; a broad `catch (e: CancellationException)` or `catch (e:
-Exception)`/`catch (e: Throwable)` written inside that host code can intercept an in-flight
-`RaiseCancellationException` meant for that ambient `Raise` scope, silently discarding the raise
-instead of letting it propagate. The rule, restated in the README's "Tool authoring"
-section: **never catch `CancellationException` or `Throwable` broadly inside `Tool.execute` or an
-`EventSink`; use `catch` from Arrow (which has correct non-fatal/cancellation semantics) or simply
-let the exception propagate.**
+**The actual rule, precisely scoped.** The design rule above ("cancellation and typed failures")
+distinguishes two things that look similar but are not:
+
+- **Forbidden:**
+  - Swallowing cancellation — catching `CancellationException` (or `Throwable` broadly) without
+    rethrowing.
+  - Intercepting an unresolved `Raise` scope from outside it — a broad `catch` sitting *around* a
+    `raise` call, before that scope's own `either`/`recover`/`withError` has resolved it. Any
+    `catch (e: CancellationException)`/`catch (e: Throwable)` placed between a `raise` and its
+    resolving boundary can intercept the in-flight `RaiseCancellationException` and discard the
+    raise instead of letting it resolve.
+- **Legitimate:**
+  - Local cleanup followed by rethrow — `catch (e: CancellationException) { cleanup(); throw e }`,
+    exactly the shape every `TurnEngine.kt` handler uses (`persistBestEffort`/`stopOnCancellation`
+    under `NonCancellable`, then `throw e`).
+  - Catching after a local typed-failure boundary has already resolved it — once `recover`/
+    `either`/`withError` has returned an ordinary value, nothing Arrow-specific remains in flight,
+    so a `try`/`catch (e: CancellationException)` wrapped around that whole block (as in
+    `RegisteredToolImpl.execute`'s Arrow `catch({ tool.execute(...) }) { ... }`, or
+    `executeAction`'s `recoverError({ ... }) { toolFailure = it }` followed by its own
+    `catch (e: CancellationException)`) is ordinary, correct cleanup-and-rethrow — not a hazard.
+
+**Event sinks do not receive a `Raise` context at all.** An `EventSink` implementation is not
+called under `context(_: Raise<...>)`, so there is no ambient `raise` for a sink's own exception
+handling to accidentally intercept. The only rule that applies to a sink is the cancellation half
+of the rule above: it must not swallow `CancellationException`/`Throwable` without rethrowing.
 
 ## Consequences
 
