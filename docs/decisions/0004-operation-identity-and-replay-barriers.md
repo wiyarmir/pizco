@@ -294,8 +294,9 @@ checkpoint then resumed with spent budget silently restored, letting a run excee
 live usage as an optional fourth input: on the `EXECUTING → RECOVERY_REQUIRED` (`Started` WRITE →
 `Uncertain`) transition it writes `RunState.usage = usage ?: run.usage` instead of always
 `run.usage` (R-44). Every engine caller that holds a live `BudgetTracker` for the run being
-normalised passes `tracker.usage`: the deadline-in-tool path (via `persistFinalOrFail`, below),
-`stopOnCancellation`, `hostFailure`. Reopen normalisation (`normaliseReopenedState`, no tracker
+normalised passes `tracker.usage`: `persistFinalOrFail`, `stopOnCancellation`, `hostFailure` (the
+deadline-in-tool path writes its own checkpoint directly, see below, and does not call
+`normaliseInterrupted`). Reopen normalisation (`normaliseReopenedState`, no tracker
 exists yet at that point) and `startRun`'s stale-run cleanup (the tracker in scope there belongs to
 the *new* run, not the one being folded) both pass `null`, keeping the already-persisted `run.usage`
 — there is no live usage to prefer in either case.
