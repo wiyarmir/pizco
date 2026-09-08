@@ -22,8 +22,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * Compiles and runs the exact usage example published in the project README. Keep this test and the
- * README snippet in sync: if this test changes shape, update README.md to match.
+ * Compiles and runs the usage example linked from the README. Keep this test and
+ * docs/getting-started.md in sync when the example changes.
  */
 class ReadmeExampleTest {
   @Serializable data class GreetInput(val name: String)
