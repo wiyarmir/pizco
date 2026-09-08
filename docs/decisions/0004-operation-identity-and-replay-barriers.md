@@ -331,12 +331,14 @@ own call for the same purpose. `executeAction`'s WRITE-tool `CancellationExcepti
 other case that builds its `RunState` directly (not through `normaliseInterrupted` at all) and
 already set `usage = tracker.usage` before this change.
 
-The M2-readiness review found the same zero-remaining-wall hazard on the other side of the barrier:
+The M2-readiness review found the same zero-remaining-wall hazard on the other side of the barrier,
+and recovery resolutions and resume decisions are now both persisted the same way (R-46):
 `completeRecovery` (which resolves a `RECOVERY_REQUIRED` checkpoint via `recover(Succeeded/
-DidNotHappen)`) also now persists through `persistCheckpointRaw`/`cleanupDeadline` instead of the
-ordinary `remainingWall()`-bounded `persist`, and returns `RunResult.RecoveryRequired` directly (the
-barrier preserved) rather than falling through to `Exhausted` if even that bounded checkpoint CAS
-itself times out (R-46).
+DidNotHappen)`) and `rejectResumeAction` (which resolves an `AWAITING_CONFIRMATION` pause via
+`resume`'s expiry/`Reject`/`Deny` paths) both now persist through `persistCheckpointRaw`/
+`cleanupDeadline` instead of the ordinary `remainingWall()`-bounded `persist`, and return
+`RunResult.RecoveryRequired`/`RunResult.AwaitingConfirmation` directly (the barrier/pause preserved)
+rather than falling through to `Exhausted` if even that bounded checkpoint CAS itself times out.
 
 ### `RunSummary` and `lastRun`
 

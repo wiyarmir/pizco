@@ -380,6 +380,7 @@ internal class TurnEngine(
       val now = config.epochClock.nowMillis()
       if (pending.expiresAtMillis != null && now > pending.expiresAtMillis) {
         return rejectResumeAction(
+          pending,
           actionRecord,
           FailureCodes.CONFIRMATION_EXPIRED,
           "confirmation expired",
@@ -390,6 +391,7 @@ internal class TurnEngine(
       when (decision) {
         is ConfirmationDecision.Reject ->
           return rejectResumeAction(
+            pending,
             actionRecord,
             ErrorCodes.DENIED_BY_USER,
             decision.reason,
@@ -465,6 +467,7 @@ internal class TurnEngine(
           when (redecision) {
             is PolicyDecision.Deny ->
               return rejectResumeAction(
+                pending,
                 actionRecord,
                 ErrorCodes.DENIED,
                 redecision.reason,
@@ -519,9 +522,22 @@ internal class TurnEngine(
 
   /**
    * Clears the pending confirmation, records [actionRecord] as rejected with [code]/[message], and
-   * appends model-facing feedback. Used by [resumeTurn]'s expiry/reject/deny paths.
+   * appends model-facing feedback. Used by [resumeTurn]'s expiry/reject/deny paths (the latter for
+   * both an immediate [PolicyDecision.Deny] on the initial confirmation and a re-decide [Deny] on
+   * `Approve`'s resume-time recheck - both routes end up here).
+   *
+   * Persisted through the [persistCheckpointRaw]/`cleanupDeadline`-bounded path (R-46), not the
+   * ordinary [persist]/`remainingWall()`-bounded one, for the same reason as [completeRecovery]: a
+   * resume() reaching this point may have no wall budget left (the pause it is resolving can itself
+   * have consumed the whole deadline), so `persist`'s CAS would never even start and the rejection
+   * decision - along with its model-facing `ToolResult` feedback - would be silently lost, leaving
+   * the archived record `AwaitingConfirmation`'s stale pending action instead. If even the bounded
+   * checkpoint CAS itself times out (a hung store), the pause must stay intact - return
+   * [RunResult.AwaitingConfirmation] directly (using [pending], unchanged) rather than falling
+   * through to a later `Exhausted` that `persistFinalOrFail` would archive as-is.
    */
   private suspend fun rejectResumeAction(
+    pending: PendingConfirmation,
     actionRecord: ActionRecord,
     code: String,
     message: String,
@@ -529,26 +545,33 @@ internal class TurnEngine(
     retry: RetryHint,
   ): Step {
     val record = actionRecord.copy(status = ActionStatus.Rejected(code, message))
-    val step = persist { s ->
-      val run = s.activeRun!!
-      s.copy(
-        activeRun =
-          run.copy(
-            actions = replaceOrAppendAction(run.actions, record),
-            phase = RunPhase.GENERATING,
-            pendingConfirmation = null,
-            usage = tracker.usage,
-          ),
-        transcript =
-          s.transcript +
-            Message.ToolResult(
-              actionRecord.actionId,
-              actionRecord.toolName,
-              ToolOutcome.Failure(outcomeCode, message, retry),
-            ),
-      )
+    val persisted =
+      recoverError({
+        persistCheckpointRaw { s ->
+          val run = s.activeRun!!
+          s.copy(
+            activeRun =
+              run.copy(
+                actions = replaceOrAppendAction(run.actions, record),
+                phase = RunPhase.GENERATING,
+                pendingConfirmation = null,
+                usage = tracker.usage,
+              ),
+            transcript =
+              s.transcript +
+                Message.ToolResult(
+                  actionRecord.actionId,
+                  actionRecord.toolName,
+                  ToolOutcome.Failure(outcomeCode, message, retry),
+                ),
+          )
+        }
+      }) { failure ->
+        return finish(storeFailureResult(runId, failure, tracker.usage))
+      }
+    if (persisted == null) {
+      return finish(RunResult.AwaitingConfirmation(runId, pending, tracker.usage))
     }
-    if (step is Step.Stop) return step
     emit(
         RunEvent.ActionRejected(
           runId,

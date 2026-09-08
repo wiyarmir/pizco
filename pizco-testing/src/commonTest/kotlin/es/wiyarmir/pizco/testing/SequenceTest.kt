@@ -1104,6 +1104,80 @@ class SequenceTest {
     assertEquals(recovery.action.key, persistedRun.recoveryActionKey)
   }
 
+  // ---- R-46 (resume side): a confirmation Reject/expiry/Deny must persist even with the wall
+  // budget already exhausted, exactly like a recovery resolution. The PolicyDecision.Deny branch
+  // on Approve's resume-time recheck goes through the same rejectResumeAction as ConfirmationDeci-
+  // sion.Reject, so one test covers both routes.
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun rejectOnResumeIsPersistedDespiteExhaustedBudget() = runTest {
+    val policy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision = PolicyDecision.RequireConfirmation("confirm?")
+      }
+    val tool = echoTool()
+    val adapter =
+      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1")))
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("reject-on-resume-exhausted-budget")
+    val config =
+      SessionConfig(
+        adapter = adapter,
+        tools = ToolRegistry.build { add(tool) },
+        instructions = "be nice",
+        policy = policy,
+        store = store,
+        budgets = Budgets(wallDeadline = 10.milliseconds),
+        timeSource = testScheduler.timeSource,
+      )
+    val session = Session(sessionId, config)
+
+    val pending = assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
+
+    // BudgetTracker deliberately excludes pause duration from wall budget (a per-run tracker is
+    // rebuilt from the persisted run.usage on every resume()/recover(), never from wall-clock time
+    // that passed while paused - see ADR 0004's "Deadline semantics"), so advancing this test's
+    // virtual clock between send() and resume() would not reproduce "remaining wall already zero
+    // at resume-entry" the way it does for writeTimeoutPersistsElapsedBudgetForRecovery (there,
+    // the *same* send() call's own tracker lives through the deadline firing). Patching the
+    // persisted usage directly is the faithful way to set up that precondition here: it is
+    // exactly the state a run reaching this pause after several budget-consuming turns would have
+    // left behind.
+    val loaded = either { store.load(sessionId) }.getOrNull()!!
+    val exhaustedState =
+      loaded.value.copy(
+        activeRun =
+          loaded.value.activeRun!!.copy(
+            usage = loaded.value.activeRun!!.usage.copy(elapsedMillis = 20)
+          )
+      )
+    either { store.compareAndSet(sessionId, loaded.revision, exhaustedState) }.getOrNull()!!
+
+    val freshAdapter = ScriptedModelAdapter(emptyList())
+    val freshSession = Session(sessionId, config.copy(adapter = freshAdapter))
+    val result =
+      freshSession.resume(ConfirmationDecision.Reject(pending.pending.actionKey, "no thanks"))
+
+    val exhausted = assertIs<RunResult.Exhausted>(result)
+    assertEquals(BudgetLimit.WALL_DEADLINE, exhausted.limit)
+    assertEquals(0, tool.invocationCount, "a rejected action must never dispatch")
+
+    val archived = either { store.load(sessionId) }.getOrNull()!!.value
+    val record = archived.completedActions.single { it.actionId.value == "a1" }
+    val status = assertIs<ActionStatus.Rejected>(record.status)
+    assertEquals(ErrorCodes.DENIED_BY_USER, status.code)
+    assertEquals("no thanks", status.message)
+    val toolResult =
+      archived.transcript.filterIsInstance<Message.ToolResult>().single {
+        it.actionId.value == "a1"
+      }
+    assertIs<ToolOutcome.Failure>(toolResult.outcome)
+  }
+
   @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun cancellationCheckpointPersistsLiveUsage() = runTest {
