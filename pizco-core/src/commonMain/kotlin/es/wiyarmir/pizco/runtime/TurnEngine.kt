@@ -5,6 +5,7 @@ import arrow.core.raise.catch
 import arrow.core.raise.context.raise
 import arrow.core.raise.recover as recoverError
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
@@ -205,17 +206,17 @@ internal class TurnEngine(
         run?.usage ?: BudgetUsage(),
       )
     }
-    if (decision.actionId != pending.actionId) {
+    if (decision.actionKey != pending.actionKey) {
       return RunResult.Failed(
         run.runId,
         RunFailure(
           FailureCodes.INVALID_RESUME,
-          "decision targets ${decision.actionId.value}, pending is ${pending.actionId.value}",
+          "decision targets ${decision.actionKey.value}, pending is ${pending.actionKey.value}",
         ),
         run.usage,
       )
     }
-    val actionRecord = run.actions.firstOrNull { it.actionId == pending.actionId }
+    val actionRecord = run.actions.firstOrNull { it.key == pending.actionKey }
     if (
       actionRecord == null ||
         actionRecord.toolName != pending.toolName ||
@@ -247,7 +248,7 @@ internal class TurnEngine(
   }
 
   suspend fun recover(
-    actionId: ActionId,
+    actionKey: ActionKey,
     resolution: RecoveryResolution,
     events: EventSink?,
   ): RunResult {
@@ -260,25 +261,25 @@ internal class TurnEngine(
 
     val run = tracked.value.activeRun
     run?.let { onRunIdAssigned(it.runId) }
-    val recoveryActionId = run?.recoveryActionId
-    if (run == null || run.phase != RunPhase.RECOVERY_REQUIRED || recoveryActionId == null) {
+    val recoveryActionKey = run?.recoveryActionKey
+    if (run == null || run.phase != RunPhase.RECOVERY_REQUIRED || recoveryActionKey == null) {
       return RunResult.Failed(
         run?.runId ?: RunId("none"),
         RunFailure(FailureCodes.INVALID_RESUME, "no recovery is pending"),
         run?.usage ?: BudgetUsage(),
       )
     }
-    if (actionId != recoveryActionId) {
+    if (actionKey != recoveryActionKey) {
       return RunResult.Failed(
         run.runId,
         RunFailure(
           FailureCodes.INVALID_RESUME,
-          "decision targets ${actionId.value}, pending is ${recoveryActionId.value}",
+          "decision targets ${actionKey.value}, pending is ${recoveryActionKey.value}",
         ),
         run.usage,
       )
     }
-    val actionRecord = run.actions.firstOrNull { it.actionId == recoveryActionId }
+    val actionRecord = run.actions.firstOrNull { it.key == recoveryActionKey }
     if (actionRecord == null) {
       return RunResult.Failed(
         run.runId,
@@ -452,7 +453,7 @@ internal class TurnEngine(
               action.arguments,
               decodedInput,
             )
-          emit(RunEvent.ActionValidated(runId, validated))?.let {
+          emit(RunEvent.ActionValidated(runId, validated, actionRecord.key))?.let {
             return it
           }
 
@@ -488,6 +489,7 @@ internal class TurnEngine(
                         registered,
                         idempotencyKey,
                         ActionStatus.Validated,
+                        actionRecord.key,
                       ),
                     ),
                   phase = RunPhase.VALIDATING,
@@ -498,7 +500,10 @@ internal class TurnEngine(
           }
           if (step is Step.Stop) return step
           pendingExecution =
-            when (val outcome = dedupeOrExecute(action, registered, decodedInput, idempotencyKey)) {
+            when (
+              val outcome =
+                dedupeOrExecute(action, registered, decodedInput, idempotencyKey, actionRecord.key)
+            ) {
               is PrepareOutcome.Halt -> return outcome.step
               is PrepareOutcome.Execute -> outcome.pending
             }
@@ -545,7 +550,14 @@ internal class TurnEngine(
     }
     if (step is Step.Stop) return step
     emit(
-        RunEvent.ActionRejected(runId, actionRecord.actionId, actionRecord.toolName, code, message)
+        RunEvent.ActionRejected(
+          runId,
+          actionRecord.actionId,
+          actionRecord.toolName,
+          code,
+          message,
+          actionRecord.key,
+        )
       )
       ?.let {
         return it
@@ -599,7 +611,7 @@ internal class TurnEngine(
                 actionRecord.copy(status = ActionStatus.Completed(outcome), committed = committed),
               ),
             phase = RunPhase.GENERATING,
-            recoveryActionId = null,
+            recoveryActionKey = null,
             usage = tracker.usage,
           ),
         transcript =
@@ -607,7 +619,7 @@ internal class TurnEngine(
       )
     }
     if (step is Step.Stop) return step
-    emit(RunEvent.ActionCompleted(runId, actionRecord.actionId, outcome))?.let {
+    emit(RunEvent.ActionCompleted(runId, actionRecord.actionId, outcome, actionRecord.key))?.let {
       return it
     }
     return Step.Continue
@@ -867,6 +879,7 @@ internal class TurnEngine(
     val registered: RegisteredTool,
     val decodedInput: Any?,
     val idempotencyKey: String,
+    val actionKey: ActionKey,
   )
 
   /** Either an action ready to execute, or a step that halts (continues the loop or stops it). */
@@ -881,10 +894,12 @@ internal class TurnEngine(
     registered: RegisteredTool?,
     idempotencyKey: String,
     status: ActionStatus,
+    key: ActionKey,
     committed: Boolean = false,
   ): ActionRecord =
     ActionRecord(
       actionId = action.id,
+      key = key,
       toolName = action.toolName,
       toolVersion = registered?.spec?.version ?: 0,
       kind = registered?.kind ?: ToolKind.READ,
@@ -895,6 +910,10 @@ internal class TurnEngine(
     )
 
   private suspend fun prepareAction(action: ActionRequest, allowed: Set<String>): PrepareOutcome {
+    // Runtime-owned durable identity for this attempt, generated once here (the first point an
+    // ActionRecord is built for it) and threaded through every later status update for the same
+    // record - never regenerated, never derived from the model's own (reusable) call id (R-42).
+    val actionKey = ActionKey(config.idGenerator.next())
     val argsCanonical = action.arguments.canonicalString()
     val argsBytes = argsCanonical.encodeToByteArray().size
     val registeredMaybe = config.tools[action.toolName]
@@ -910,6 +929,7 @@ internal class TurnEngine(
             registeredMaybe,
             preDecodeKey,
             ActionStatus.Rejected(code, message),
+            actionKey,
           ),
           transcriptMessage =
             Message.ToolResult(
@@ -919,9 +939,10 @@ internal class TurnEngine(
             ),
         )
       if (step is Step.Stop) return step
-      emit(RunEvent.ActionRejected(runId, action.id, action.toolName, code, message))?.let {
-        return it
-      }
+      emit(RunEvent.ActionRejected(runId, action.id, action.toolName, code, message, actionKey))
+        ?.let {
+          return it
+        }
       return Step.Continue
     }
 
@@ -977,7 +998,7 @@ internal class TurnEngine(
 
     val validateStep =
       persistAction(
-        buildActionRecord(action, registered, idempotencyKey, ActionStatus.Validated),
+        buildActionRecord(action, registered, idempotencyKey, ActionStatus.Validated, actionKey),
         phase = RunPhase.VALIDATING,
       )
     if (validateStep is Step.Stop) return PrepareOutcome.Halt(validateStep)
@@ -989,7 +1010,7 @@ internal class TurnEngine(
         action.arguments,
         decodedInput,
       )
-    emit(RunEvent.ActionValidated(runId, validated))?.let {
+    emit(RunEvent.ActionValidated(runId, validated, actionKey))?.let {
       return PrepareOutcome.Halt(it)
     }
 
@@ -1007,6 +1028,7 @@ internal class TurnEngine(
         val pending =
           PendingConfirmation(
             actionId = action.id,
+            actionKey = actionKey,
             toolName = action.toolName,
             toolVersion = registered.spec.version,
             arguments = action.arguments,
@@ -1027,6 +1049,7 @@ internal class TurnEngine(
                       registered,
                       idempotencyKey,
                       ActionStatus.AwaitingConfirmation,
+                      actionKey,
                     ),
                   ),
                 phase = RunPhase.AWAITING_CONFIRMATION,
@@ -1046,7 +1069,7 @@ internal class TurnEngine(
       PolicyDecision.Allow -> {}
     }
 
-    return dedupeOrExecute(action, registered, decodedInput, idempotencyKey)
+    return dedupeOrExecute(action, registered, decodedInput, idempotencyKey, actionKey)
   }
 
   /**
@@ -1058,10 +1081,11 @@ internal class TurnEngine(
     registered: RegisteredTool,
     decodedInput: Any?,
     idempotencyKey: String,
+    actionKey: ActionKey,
   ): PrepareOutcome {
     if (config.deduplicateWrites && registered.kind == ToolKind.WRITE) {
       val records = tracked.value.completedActions + tracked.value.activeRun!!.actions
-      when (val decision = RunStateTransitions.dedupeDecision(records, idempotencyKey, action.id)) {
+      when (val decision = RunStateTransitions.dedupeDecision(records, idempotencyKey, actionKey)) {
         is DedupeDecision.Reuse -> {
           val step =
             persistAction(
@@ -1070,15 +1094,24 @@ internal class TurnEngine(
                 registered,
                 idempotencyKey,
                 ActionStatus.Completed(decision.outcome),
+                actionKey,
                 committed = true,
               ),
               transcriptMessage = Message.ToolResult(action.id, action.toolName, decision.outcome),
             )
           if (step is Step.Stop) return PrepareOutcome.Halt(step)
-          emit(RunEvent.ActionDeduplicated(runId, action.id, decision.originalActionId))?.let {
-            return PrepareOutcome.Halt(it)
-          }
-          emit(RunEvent.ActionCompleted(runId, action.id, decision.outcome))?.let {
+          emit(
+              RunEvent.ActionDeduplicated(
+                runId,
+                action.id,
+                decision.originalActionId,
+                actionKey,
+              )
+            )
+            ?.let {
+              return PrepareOutcome.Halt(it)
+            }
+          emit(RunEvent.ActionCompleted(runId, action.id, decision.outcome, actionKey))?.let {
             return PrepareOutcome.Halt(it)
           }
           return PrepareOutcome.Halt(Step.Continue)
@@ -1094,6 +1127,7 @@ internal class TurnEngine(
                 registered,
                 idempotencyKey,
                 ActionStatus.Rejected(ErrorCodes.UNRESOLVED_WRITE, message),
+                actionKey,
               ),
               phase = RunPhase.GENERATING,
               transcriptMessage =
@@ -1111,6 +1145,7 @@ internal class TurnEngine(
                 action.toolName,
                 ErrorCodes.UNRESOLVED_WRITE,
                 message,
+                actionKey,
               )
             )
             ?.let {
@@ -1123,14 +1158,14 @@ internal class TurnEngine(
     }
 
     return PrepareOutcome.Execute(
-      PendingExecution(action, registered, decodedInput, idempotencyKey)
+      PendingExecution(action, registered, decodedInput, idempotencyKey, actionKey)
     )
   }
 
   // ---- step 8: execution ------------------------------------------------------------------
 
   private suspend fun executeAction(pending: PendingExecution): Step {
-    val (action, registered, decodedInput, idempotencyKey) = pending
+    val (action, registered, decodedInput, idempotencyKey, actionKey) = pending
     // Recheck immediately before dispatch: budgets/cancellation may have changed since this
     // action was validated (e.g. across a resume() boundary). Exhaustion here happens before
     // Started is persisted - no record change, zero invocations.
@@ -1141,11 +1176,11 @@ internal class TurnEngine(
     tracker.recordToolCall()
     val startStep =
       persistAction(
-        buildActionRecord(action, registered, idempotencyKey, ActionStatus.Started),
+        buildActionRecord(action, registered, idempotencyKey, ActionStatus.Started, actionKey),
         phase = RunPhase.EXECUTING,
       )
     if (startStep is Step.Stop) return startStep
-    emit(RunEvent.ActionStarted(runId, action.id, action.toolName))?.let {
+    emit(RunEvent.ActionStarted(runId, action.id, action.toolName, actionKey))?.let {
       return it
     }
 
@@ -1180,7 +1215,13 @@ internal class TurnEngine(
                 actions =
                   replaceOrAppendAction(
                     run.actions,
-                    buildActionRecord(action, registered, idempotencyKey, ActionStatus.Cancelled),
+                    buildActionRecord(
+                      action,
+                      registered,
+                      idempotencyKey,
+                      ActionStatus.Cancelled,
+                      actionKey,
+                    ),
                   )
               )
             val normalised =
@@ -1223,9 +1264,10 @@ internal class TurnEngine(
                         registered,
                         idempotencyKey,
                         ActionStatus.Uncertain("cancelled during execution"),
+                        actionKey,
                       ),
                     ),
-                  recoveryActionId = action.id,
+                  recoveryActionKey = actionKey,
                   usage = tracker.usage,
                 )
             )
@@ -1249,9 +1291,10 @@ internal class TurnEngine(
             registered,
             idempotencyKey,
             ActionStatus.Uncertain("deadline exceeded during execution"),
+            actionKey,
           )
         val step =
-          persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionId = action.id)
+          persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionKey = actionKey)
         if (step is Step.Stop) step
         else finish(RunResult.RecoveryRequired(runId, record, tracker.usage))
       }
@@ -1272,9 +1315,10 @@ internal class TurnEngine(
             registered,
             idempotencyKey,
             ActionStatus.Uncertain(failure.message),
+            actionKey,
           )
         val step =
-          persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionId = action.id)
+          persistAction(record, phase = RunPhase.RECOVERY_REQUIRED, recoveryActionKey = actionKey)
         if (step is Step.Stop) step
         else finish(RunResult.RecoveryRequired(runId, record, tracker.usage))
       }
@@ -1289,12 +1333,13 @@ internal class TurnEngine(
               registered,
               idempotencyKey,
               ActionStatus.Completed(outcome),
+              actionKey,
               committed = false,
             ),
             transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
           )
         if (step is Step.Stop) step
-        else emit(RunEvent.ActionCompleted(runId, action.id, outcome)) ?: Step.Continue
+        else emit(RunEvent.ActionCompleted(runId, action.id, outcome, actionKey)) ?: Step.Continue
       }
       null -> {
         val result = value!!
@@ -1319,12 +1364,13 @@ internal class TurnEngine(
               registered,
               idempotencyKey,
               ActionStatus.Completed(outcome),
+              actionKey,
               committed = true,
             ),
             transcriptMessage = Message.ToolResult(action.id, action.toolName, outcome),
           )
         if (step is Step.Stop) step
-        else emit(RunEvent.ActionCompleted(runId, action.id, outcome)) ?: Step.Continue
+        else emit(RunEvent.ActionCompleted(runId, action.id, outcome, actionKey)) ?: Step.Continue
       }
     }
   }
@@ -1480,7 +1526,7 @@ internal class TurnEngine(
     record: ActionRecord,
     phase: RunPhase? = null,
     transcriptMessage: Message? = null,
-    recoveryActionId: ActionId? = null,
+    recoveryActionKey: ActionKey? = null,
   ): Step = persist { s ->
     val run = s.activeRun!!
     s.copy(
@@ -1489,7 +1535,7 @@ internal class TurnEngine(
           actions = replaceOrAppendAction(run.actions, record),
           phase = phase ?: run.phase,
           usage = tracker.usage,
-          recoveryActionId = recoveryActionId ?: run.recoveryActionId,
+          recoveryActionKey = recoveryActionKey ?: run.recoveryActionKey,
         ),
       transcript =
         if (transcriptMessage != null) s.transcript + transcriptMessage else s.transcript,
@@ -1617,7 +1663,7 @@ internal class TurnEngine(
       if (
         !alreadyPaused && normalisedRun != null && normalisedRun.phase == RunPhase.RECOVERY_REQUIRED
       ) {
-        val action = normalisedRun.actions.first { it.actionId == normalisedRun.recoveryActionId }
+        val action = normalisedRun.actions.first { it.key == normalisedRun.recoveryActionKey }
         normalised to RunResult.RecoveryRequired(runId, action, tracker.usage)
       } else {
         RunStateTransitions.archive(normalised, runSummary(result)) to result

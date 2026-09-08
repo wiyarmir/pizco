@@ -10,6 +10,14 @@ import kotlinx.serialization.Serializable
 
 @Serializable @JvmInline public value class ActionId(public val value: String)
 
+/**
+ * Runtime-owned durable identity for an [es.wiyarmir.pizco.session.ActionRecord], distinct from the
+ * model-provided [ActionId]: generated once (`config.idGenerator.next()`) when the record is first
+ * built and never changes, so it scopes approvals, recovery resolutions and reconciliation
+ * unambiguously even across runs and provider id reuse (R-42).
+ */
+@Serializable @JvmInline public value class ActionKey(public val value: String)
+
 public fun interface IdGenerator {
   public fun next(): String
 }

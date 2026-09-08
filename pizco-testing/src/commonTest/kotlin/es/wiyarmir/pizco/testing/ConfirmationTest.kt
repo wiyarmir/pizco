@@ -1,7 +1,7 @@
 package es.wiyarmir.pizco.testing
 
 import arrow.core.raise.either
-import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.SessionId
@@ -132,8 +132,8 @@ class ConfirmationTest {
         policy,
       )
 
-    sess.send("hi")
-    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
+    val awaiting = assertIs<RunResult.AwaitingConfirmation>(sess.send("hi"))
+    val result = sess.resume(ConfirmationDecision.Approve(awaiting.pending.actionKey))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(1, tool.invocationCount)
@@ -155,8 +155,8 @@ class ConfirmationTest {
         policyRequiringConfirmation(),
       )
 
-    sess.send("hi")
-    val result = sess.resume(ConfirmationDecision.Reject(ActionId("a1"), "nope"))
+    val awaiting = assertIs<RunResult.AwaitingConfirmation>(sess.send("hi"))
+    val result = sess.resume(ConfirmationDecision.Reject(awaiting.pending.actionKey, "nope"))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(0, tool.invocationCount)
@@ -184,9 +184,9 @@ class ConfirmationTest {
         epochClock = clock,
       )
 
-    sess.send("hi")
+    val awaiting = assertIs<RunResult.AwaitingConfirmation>(sess.send("hi"))
     clock.advance(6.minutes)
-    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
+    val result = sess.resume(ConfirmationDecision.Approve(awaiting.pending.actionKey))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(0, tool.invocationCount)
@@ -235,7 +235,7 @@ class ConfirmationTest {
           store = store,
         ),
       )
-    val result = freshSession.resume(ConfirmationDecision.Approve(ActionId("a1")))
+    val result = freshSession.resume(ConfirmationDecision.Approve(tamperedPending.actionKey))
 
     val failed = assertIs<RunResult.Failed>(result)
     assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
@@ -268,9 +268,9 @@ class ConfirmationTest {
         policy,
       )
 
-    sess.send("hi")
+    val awaiting = assertIs<RunResult.AwaitingConfirmation>(sess.send("hi"))
     policy.requireConfirmation = false
-    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
+    val result = sess.resume(ConfirmationDecision.Approve(awaiting.pending.actionKey))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(0, tool.invocationCount)
@@ -297,7 +297,7 @@ class ConfirmationTest {
       )
 
     sess.send("hi")
-    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
+    val result = sess.resume(ConfirmationDecision.Approve(ActionKey("nope")))
 
     val failed = assertIs<RunResult.Failed>(result)
     assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
@@ -319,8 +319,8 @@ class ConfirmationTest {
         budgets = Budgets(maxToolCalls = 1),
       )
 
-    sess.send("hi")
-    val result = sess.resume(ConfirmationDecision.Approve(ActionId("a1")))
+    val awaiting = assertIs<RunResult.AwaitingConfirmation>(sess.send("hi"))
+    val result = sess.resume(ConfirmationDecision.Approve(awaiting.pending.actionKey))
 
     assertEquals(1, tool.invocationCount)
     val exhausted = assertIs<RunResult.Exhausted>(result)

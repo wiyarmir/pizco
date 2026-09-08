@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.ToolOutcome
@@ -31,10 +32,14 @@ public sealed interface RunEvent {
     val toolName: String,
     val code: String,
     val message: String,
+    val actionKey: ActionKey,
   ) : RunEvent
 
-  public data class ActionValidated(override val runId: RunId, val action: ValidatedAction) :
-    RunEvent
+  public data class ActionValidated(
+    override val runId: RunId,
+    val action: ValidatedAction,
+    val actionKey: ActionKey,
+  ) : RunEvent
 
   public data class ConfirmationRequired(
     override val runId: RunId,
@@ -45,18 +50,21 @@ public sealed interface RunEvent {
     override val runId: RunId,
     val actionId: ActionId,
     val toolName: String,
+    val actionKey: ActionKey,
   ) : RunEvent
 
   public data class ActionDeduplicated(
     override val runId: RunId,
     val actionId: ActionId,
     val originalActionId: ActionId,
+    val actionKey: ActionKey,
   ) : RunEvent
 
   public data class ActionCompleted(
     override val runId: RunId,
     val actionId: ActionId,
     val outcome: ToolOutcome,
+    val actionKey: ActionKey,
   ) : RunEvent
 
   public data class RunFinished(override val runId: RunId, val result: RunResult) : RunEvent

@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.session
 
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.RetryHint
@@ -23,6 +24,7 @@ class SessionStateTest {
     val pendingAction =
       ActionRecord(
         actionId = ActionId("a1"),
+        key = ActionKey("key-a1"),
         toolName = "send_email",
         toolVersion = 1,
         kind = ToolKind.WRITE,
@@ -33,6 +35,7 @@ class SessionStateTest {
     val completedAction =
       ActionRecord(
         actionId = ActionId("a2"),
+        key = ActionKey("key-a2"),
         toolName = "write_file",
         toolVersion = 2,
         kind = ToolKind.WRITE,
@@ -54,6 +57,7 @@ class SessionStateTest {
         pendingConfirmation =
           PendingConfirmation(
             actionId = ActionId("a1"),
+            actionKey = ActionKey("key-a1"),
             toolName = "send_email",
             toolVersion = 1,
             arguments = buildJsonObject { put("to", JsonPrimitive("a@b.com")) },
@@ -61,7 +65,7 @@ class SessionStateTest {
             createdAtMillis = 1000L,
             expiresAtMillis = 2000L,
           ),
-        recoveryActionId = null,
+        recoveryActionKey = null,
       )
     val original =
       SessionState(

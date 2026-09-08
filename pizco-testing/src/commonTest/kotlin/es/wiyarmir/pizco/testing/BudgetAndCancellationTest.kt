@@ -3,7 +3,6 @@ package es.wiyarmir.pizco.testing
 import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
-import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.ToolOutcome
@@ -314,8 +313,9 @@ class BudgetAndCancellationTest {
     val snapshot = session.snapshots.value!!.state
     val run = snapshot.activeRun!!
     assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
-    assertEquals("action-1", run.recoveryActionId?.value)
-    assertIs<ActionStatus.Uncertain>(run.actions.single { it.actionId.value == "action-1" }.status)
+    val action1 = run.actions.single { it.actionId.value == "action-1" }
+    assertEquals(action1.key, run.recoveryActionKey)
+    assertIs<ActionStatus.Uncertain>(action1.status)
 
     val result = session.send("again")
     val failed = assertIs<RunResult.Failed>(result)
@@ -420,7 +420,8 @@ class BudgetAndCancellationTest {
       assertEquals("a1", run?.pendingConfirmation?.actionId?.value)
 
       val freshSession = Session(sessionId, config)
-      val resumed = freshSession.resume(ConfirmationDecision.Approve(ActionId("a1")))
+      val resumed =
+        freshSession.resume(ConfirmationDecision.Approve(run!!.pendingConfirmation!!.actionKey))
       assertIs<RunResult.Completed>(resumed)
       assertEquals(1, tool.invocationCount)
     }
@@ -466,11 +467,12 @@ class BudgetAndCancellationTest {
       val persisted = either { store.load(sessionId) }.getOrNull()!!.value
       val run = persisted.activeRun
       assertEquals(RunPhase.RECOVERY_REQUIRED, run?.phase)
-      assertEquals("w1", run?.recoveryActionId?.value)
+      val w1 = run?.actions?.single { it.actionId.value == "w1" }
+      assertEquals(w1?.key, run?.recoveryActionKey)
 
       val freshSession = Session(sessionId, config)
       val recovered =
-        freshSession.recover(ActionId("w1"), RecoveryResolution.Succeeded(buildJsonObject {}))
+        freshSession.recover(w1!!.key, RecoveryResolution.Succeeded(buildJsonObject {}))
       assertIs<RunResult.Completed>(recovered)
     }
   }

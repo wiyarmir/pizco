@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.session
 
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.SessionId
@@ -53,6 +54,8 @@ public sealed interface ActionStatus {
 @Serializable
 public data class ActionRecord(
   val actionId: ActionId,
+  /** Runtime-owned durable identity, stable for the record's whole life; see [ActionKey]. */
+  val key: ActionKey,
   val toolName: String,
   val toolVersion: Int,
   val kind: ToolKind,
@@ -71,6 +74,7 @@ public data class ActionRecord(
 @Serializable
 public data class PendingConfirmation(
   val actionId: ActionId,
+  val actionKey: ActionKey,
   val toolName: String,
   val toolVersion: Int,
   val arguments: JsonObject,
@@ -89,7 +93,7 @@ public data class RunState(
   val actions: List<ActionRecord> = emptyList(),
   val pendingConfirmation: PendingConfirmation? = null,
   /** set when phase == RECOVERY_REQUIRED */
-  val recoveryActionId: ActionId? = null,
+  val recoveryActionKey: ActionKey? = null,
 )
 
 @Serializable

@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
@@ -42,9 +43,11 @@ class RunStateTransitionsTest {
     status: ActionStatus,
     toolName: String = "tool",
     committed: Boolean = false,
+    key: ActionKey = ActionKey("key-$id"),
   ): ActionRecord =
     ActionRecord(
       actionId = ActionId(id),
+      key = key,
       toolName = toolName,
       toolVersion = 1,
       kind = kind,
@@ -57,7 +60,7 @@ class RunStateTransitionsTest {
   private fun run(
     phase: RunPhase,
     actions: List<ActionRecord> = emptyList(),
-    recoveryActionId: ActionId? = null,
+    recoveryActionKey: ActionKey? = null,
     pendingConfirmation: PendingConfirmation? = null,
   ): RunState =
     RunState(
@@ -67,7 +70,7 @@ class RunStateTransitionsTest {
       usage = BudgetUsage(turns = 1),
       turn = 1,
       actions = actions,
-      recoveryActionId = recoveryActionId,
+      recoveryActionKey = recoveryActionKey,
       pendingConfirmation = pendingConfirmation,
     )
 
@@ -88,7 +91,7 @@ class RunStateTransitionsTest {
 
     val run = result.activeRun!!
     assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
-    assertEquals(ActionId("a1"), run.recoveryActionId)
+    assertEquals(ActionKey("key-a1"), run.recoveryActionKey)
     val status = assertIs<ActionStatus.Uncertain>(run.actions.single().status)
     assertEquals("interrupted", status.message)
     // No transcript feedback for a WRITE - the barrier itself is the record.
@@ -103,7 +106,7 @@ class RunStateTransitionsTest {
     val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
 
     val run = result.activeRun!!
-    assertNull(run.recoveryActionId)
+    assertNull(run.recoveryActionKey)
     assertEquals(RunPhase.EXECUTING, run.phase) // phase itself only changes for WRITE
     val status = assertIs<ActionStatus.Rejected>(run.actions.single().status)
     assertEquals(ErrorCodes.INTERRUPTED, status.code)
@@ -259,7 +262,7 @@ class RunStateTransitionsTest {
         run(
           RunPhase.RECOVERY_REQUIRED,
           actions = listOf(action("a1", ToolKind.WRITE, ActionStatus.Uncertain("timeout"))),
-          recoveryActionId = ActionId("a1"),
+          recoveryActionKey = ActionKey("key-a1"),
         )
       )
 
@@ -399,7 +402,7 @@ class RunStateTransitionsTest {
       RunStateTransitions.dedupeDecision(
         listOf(existing),
         existing.idempotencyKey,
-        ActionId("a2"),
+        ActionKey("key-a2"),
       )
 
     val reuse = assertIs<DedupeDecision.Reuse>(decision)
@@ -409,7 +412,8 @@ class RunStateTransitionsTest {
 
   @Test
   fun dedupeDecisionExecutesWhenNoMatchingRecordExists() {
-    val decision = RunStateTransitions.dedupeDecision(emptyList(), "writer@1:{}", ActionId("a1"))
+    val decision =
+      RunStateTransitions.dedupeDecision(emptyList(), "writer@1:{}", ActionKey("key-a1"))
     assertEquals(DedupeDecision.Execute, decision)
   }
 
@@ -420,15 +424,17 @@ class RunStateTransitionsTest {
       RunStateTransitions.dedupeDecision(
         listOf(ownRecord),
         ownRecord.idempotencyKey,
-        ActionId("a1"),
+        ownRecord.key,
       )
     assertEquals(DedupeDecision.Execute, decision)
   }
 
   @Test
-  fun dedupeDecisionDoesNotExcludeAHistoricalRecordSharingTheCurrentActionId() {
-    // F7: a reused model call id must not bypass cross-run dedupe - only the current action's own
-    // Validated record (in the active run) is excluded, never a historical record by id alone.
+  fun dedupeDecisionDoesNotExcludeAHistoricalRecordSharingTheCurrentActionKey() {
+    // G1: a reused model call id (or, before this record even exists, a coincidentally reused
+    // durable key value) must not bypass cross-run dedupe - only the current action's own
+    // Validated record (in the active run), identified by its own runtime-owned key, is excluded,
+    // never a historical record by provider call id alone.
     val outcome = ToolOutcome.Success(buildJsonObject {})
     val historical =
       action(
@@ -442,7 +448,7 @@ class RunStateTransitionsTest {
       RunStateTransitions.dedupeDecision(
         listOf(historical),
         historical.idempotencyKey,
-        ActionId("call-0"),
+        ActionKey("a-different-key-for-the-current-attempt"),
       )
     val reuse = assertIs<DedupeDecision.Reuse>(decision)
     assertEquals(outcome, reuse.outcome)
@@ -463,7 +469,7 @@ class RunStateTransitionsTest {
       RunStateTransitions.dedupeDecision(
         listOf(notCommitted),
         notCommitted.idempotencyKey,
-        ActionId("a2"),
+        ActionKey("key-a2"),
       )
     assertEquals(DedupeDecision.Execute, decision)
   }
@@ -477,7 +483,7 @@ class RunStateTransitionsTest {
       RunStateTransitions.dedupeDecision(
         listOf(rejected, cancelled),
         rejected.idempotencyKey,
-        ActionId("a3"),
+        ActionKey("key-a3"),
       )
     assertEquals(DedupeDecision.Execute, decision)
   }
@@ -489,7 +495,7 @@ class RunStateTransitionsTest {
       RunStateTransitions.dedupeDecision(
         listOf(started),
         started.idempotencyKey,
-        ActionId("a2"),
+        ActionKey("key-a2"),
       )
     val blocked = assertIs<DedupeDecision.Blocked>(decision)
     assertSame(started, blocked.record)
@@ -504,7 +510,7 @@ class RunStateTransitionsTest {
       RunStateTransitions.dedupeDecision(
         listOf(uncertain), // as if now sitting in completedActions
         uncertain.idempotencyKey,
-        ActionId("a2"),
+        ActionKey("key-a2"),
       )
     val blocked = assertIs<DedupeDecision.Blocked>(decision)
     assertSame(uncertain, blocked.record)

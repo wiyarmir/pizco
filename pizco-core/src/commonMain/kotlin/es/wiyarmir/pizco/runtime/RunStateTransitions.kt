@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
@@ -104,7 +105,7 @@ internal object RunStateTransitions {
                   run.copy(
                     actions = replaceAction(run.actions, uncertain),
                     phase = RunPhase.RECOVERY_REQUIRED,
-                    recoveryActionId = uncertain.actionId,
+                    recoveryActionKey = uncertain.key,
                   )
               )
             }
@@ -198,10 +199,11 @@ internal object RunStateTransitions {
   /**
    * The dedupe decision for a WRITE tool call with idempotency key [key]: [records] is searched for
    * a matching prior attempt, excluding only the current action's own `Validated` record in the
-   * active run (identified by [currentActionId] - a `Validated` status only ever belongs to the
-   * live active run, never to an archived one). Model call ids never participate otherwise: a
-   * historical record sharing [currentActionId] (e.g. a reused provider call id in a later run)
-   * still counts.
+   * active run (identified by its runtime-owned durable [currentActionKey], never the model call
+   * id - a `Validated` status only ever belongs to the live active run, never to an archived one).
+   * Model call ids never participate: a historical record sharing the current action's provider id
+   * (e.g. a reused call id in a later run) still counts, since its `key` can never equal
+   * [currentActionKey].
    *
    * Priority: any matching record with status `Started`/`Uncertain` is an unresolved
    * barrier - [DedupeDecision.Blocked]. Otherwise, a matching `committed` `Completed` record is
@@ -211,11 +213,11 @@ internal object RunStateTransitions {
   fun dedupeDecision(
     records: List<ActionRecord>,
     key: String,
-    currentActionId: ActionId,
+    currentActionKey: ActionKey,
   ): DedupeDecision {
     val matches = records.filter {
       it.idempotencyKey == key &&
-        !(it.status is ActionStatus.Validated && it.actionId == currentActionId)
+        !(it.status is ActionStatus.Validated && it.key == currentActionKey)
     }
     val blocking = matches.firstOrNull {
       it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain

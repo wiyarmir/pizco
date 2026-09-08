@@ -2,7 +2,6 @@ package es.wiyarmir.pizco.testing
 
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
-import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.ModelResponse
@@ -234,7 +233,8 @@ class HostFailureTest {
     assertEquals(RunPhase.AWAITING_CONFIRMATION, run?.phase)
     assertEquals("a1", run?.pendingConfirmation?.actionId?.value)
 
-    val resumed = session.resume(ConfirmationDecision.Approve(ActionId("a1")))
+    val resumed =
+      session.resume(ConfirmationDecision.Approve(run!!.pendingConfirmation!!.actionKey))
     assertIs<RunResult.Completed>(resumed)
     assertEquals(1, tool.invocationCount)
   }
@@ -279,10 +279,10 @@ class HostFailureTest {
     val persisted = either { store.load(sessionId) }.getOrNull()!!.value
     val run = persisted.activeRun
     assertEquals(RunPhase.RECOVERY_REQUIRED, run?.phase)
-    assertEquals("w1", run?.recoveryActionId?.value)
+    val w1 = run?.actions?.single { it.actionId.value == "w1" }
+    assertEquals(w1?.key, run?.recoveryActionKey)
 
-    val recovered =
-      session.recover(ActionId("w1"), RecoveryResolution.Succeeded(buildJsonObject {}))
+    val recovered = session.recover(w1!!.key, RecoveryResolution.Succeeded(buildJsonObject {}))
     assertIs<RunResult.Completed>(recovered)
   }
 }

@@ -3,7 +3,7 @@ package es.wiyarmir.pizco.testing
 import arrow.core.left
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
-import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.SessionId
@@ -117,19 +117,19 @@ class RecoveryTest {
         )
       )
     val sess = sessionFor(adapter, tool)
-    assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
+    val recovery = assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
 
     val output = buildJsonObject { put("echoed", "w") }
-    val wrongTarget = sess.recover(ActionId("nope"), RecoveryResolution.Succeeded(output))
+    val wrongTarget = sess.recover(ActionKey("nope"), RecoveryResolution.Succeeded(output))
 
     val failed = assertIs<RunResult.Failed>(wrongTarget)
     assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
     assertEquals(1, tool.invocationCount)
     val run = sess.snapshots.value!!.state.activeRun!!
     assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
-    assertEquals("w1", run.recoveryActionId?.value)
+    assertEquals(recovery.action.key, run.recoveryActionKey)
 
-    val result = sess.recover(ActionId("w1"), RecoveryResolution.Succeeded(output))
+    val result = sess.recover(recovery.action.key, RecoveryResolution.Succeeded(output))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(1, tool.invocationCount)
@@ -148,10 +148,10 @@ class RecoveryTest {
         )
       )
     val sess = sessionFor(adapter, tool)
-    sess.send("hi")
+    val recovery = assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
 
     val output = buildJsonObject { put("echoed", "w") }
-    val result = sess.recover(ActionId("w1"), RecoveryResolution.Succeeded(output))
+    val result = sess.recover(recovery.action.key, RecoveryResolution.Succeeded(output))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(1, tool.invocationCount)
@@ -178,10 +178,13 @@ class RecoveryTest {
         )
       )
     val sess = sessionFor(adapter, tool)
-    sess.send("hi")
+    val recovery = assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
 
     val result =
-      sess.recover(ActionId("w1"), RecoveryResolution.DidNotHappen("verified: nothing committed"))
+      sess.recover(
+        recovery.action.key,
+        RecoveryResolution.DidNotHappen("verified: nothing committed"),
+      )
 
     assertIs<RunResult.Completed>(result)
     val toolResult =
@@ -207,10 +210,10 @@ class RecoveryTest {
         )
       )
     val sess = sessionFor(adapter, tool)
-    sess.send("hi")
+    val recovery = assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
     val recorder = EventRecorder()
 
-    val result = sess.recover(ActionId("w1"), RecoveryResolution.Abort, recorder)
+    val result = sess.recover(recovery.action.key, RecoveryResolution.Abort, recorder)
 
     val failed = assertIs<RunResult.Failed>(result)
     assertEquals(FailureCodes.RECOVERY_ABORTED, failed.failure.code)
@@ -390,11 +393,11 @@ class RecoveryTest {
         )
       )
     val sess = sessionFor(adapter, tool)
-    assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
+    val recovery = assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
 
     val output = buildJsonObject { put("echoed", "w") }
     val recorder = EventRecorder()
-    val result = sess.recover(ActionId("w1"), RecoveryResolution.Succeeded(output), recorder)
+    val result = sess.recover(recovery.action.key, RecoveryResolution.Succeeded(output), recorder)
 
     assertIs<RunResult.Completed>(result)
     assertEquals(1, tool.invocationCount)
@@ -535,7 +538,7 @@ class RecoveryTest {
     val reopened = Session(sessionId, config.copy(store = store))
     reopened.open()
     val output = buildJsonObject { put("echoed", "w") }
-    val result = reopened.recover(ActionId("w1"), RecoveryResolution.Succeeded(output))
+    val result = reopened.recover(recoveryRequired.action.key, RecoveryResolution.Succeeded(output))
 
     assertIs<RunResult.Completed>(result)
     assertTrue(

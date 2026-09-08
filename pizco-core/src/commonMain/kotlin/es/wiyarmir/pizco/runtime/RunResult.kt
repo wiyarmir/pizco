@@ -1,6 +1,6 @@
 package es.wiyarmir.pizco.runtime
 
-import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.budget.BudgetLimit
 import es.wiyarmir.pizco.budget.BudgetUsage
@@ -70,22 +70,22 @@ public sealed interface RunResult {
 
 public sealed interface ConfirmationDecision {
   /**
-   * The id of the action this decision targets - the host's copy of
-   * [RunResult.AwaitingConfirmation]'s `pending.actionId`.
+   * The durable key of the action this decision targets - the host's copy of
+   * [RunResult.AwaitingConfirmation]'s `pending.actionKey`.
    */
-  public val actionId: ActionId
+  public val actionKey: ActionKey
 
-  public data class Approve(override val actionId: ActionId) : ConfirmationDecision
+  public data class Approve(override val actionKey: ActionKey) : ConfirmationDecision
 
   public data class Reject(
-    override val actionId: ActionId,
+    override val actionKey: ActionKey,
     val reason: String = "rejected by user",
   ) : ConfirmationDecision
 }
 
 /** Failure modes for [Session.reconcile]. */
 public sealed interface ReconcileFailure {
-  /** No record with the given action id exists in `completedActions`. */
+  /** No record with the given action key exists in `completedActions`. */
   public data object NotFound : ReconcileFailure
 
   /** The record exists but is not an unresolved (`Started`/`Uncertain`) WRITE barrier. */

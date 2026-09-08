@@ -4,6 +4,7 @@ import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
@@ -123,7 +124,14 @@ class SequenceTest {
       assertEquals(1, tool.invocationCount, "the tool must not run again after the crash")
 
       // Abort the recovery: the unresolved-write barrier lands in completedActions.
-      assertIs<RunResult.Failed>(reopened.recover(ActionId("w1"), RecoveryResolution.Abort))
+      val w1Key =
+        reopened.snapshots.value!!
+          .state
+          .activeRun!!
+          .actions
+          .single { it.actionId.value == "w1" }
+          .key
+      assertIs<RunResult.Failed>(reopened.recover(w1Key, RecoveryResolution.Abort))
       assertEquals(null, reopened.snapshots.value!!.state.activeRun)
 
       // A later run whose adapter makes the identical WRITE request (fresh action id) must be
@@ -170,7 +178,9 @@ class SequenceTest {
     val session = Session(sessionId, config(adapter, tool, store))
 
     val recoveryRequired = assertIs<RunResult.RecoveryRequired>(session.send("hi"))
-    assertIs<RunResult.Failed>(session.recover(ActionId("w1"), RecoveryResolution.Abort))
+    assertIs<RunResult.Failed>(
+      session.recover(recoveryRequired.action.key, RecoveryResolution.Abort)
+    )
     assertEquals(null, session.snapshots.value!!.state.activeRun)
 
     // Same WRITE arguments, new run, new action id: must be blocked, not replayed.
@@ -210,7 +220,7 @@ class SequenceTest {
     // Reconcile the barrier away: the same request can now execute.
     val reconciled =
       blockedSession.reconcile(
-        recoveryRequired.action.actionId,
+        recoveryRequired.action.key,
         RecoveryResolution.DidNotHappen("verified: nothing committed"),
       )
     assertIs<arrow.core.Either.Right<*>>(reconciled)
@@ -223,13 +233,14 @@ class SequenceTest {
         )
       )
     val finalSession = Session(sessionId, config(thirdAdapter, tool, store))
-    val finalResult = finalSession.send("again")
-    assertIs<RunResult.RecoveryRequired>(finalResult)
+    val finalResult = assertIs<RunResult.RecoveryRequired>(finalSession.send("again"))
     assertEquals(2, tool.invocationCount, "reconciling DidNotHappen must allow the write to retry")
 
     // Close out w3's own (unrelated) pause so a later run can complete normally and give
     // normaliseInterrupted a chance to sweep the whole transcript.
-    assertIs<RunResult.Failed>(finalSession.recover(ActionId("w3"), RecoveryResolution.Abort))
+    assertIs<RunResult.Failed>(
+      finalSession.recover(finalResult.action.key, RecoveryResolution.Abort)
+    )
 
     val fourthAdapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("all done")))
     val fourthSession = Session(sessionId, config(fourthAdapter, tool, store))
@@ -269,10 +280,10 @@ class SequenceTest {
       )
     val session = Session(SessionId("f6"), config(adapter, tool))
 
-    assertIs<RunResult.RecoveryRequired>(session.send("hi"))
+    val recovery = assertIs<RunResult.RecoveryRequired>(session.send("hi"))
     val result =
       session.recover(
-        ActionId("w1"),
+        recovery.action.key,
         RecoveryResolution.DidNotHappen("verified: nothing committed"),
       )
 
@@ -314,6 +325,186 @@ class SequenceTest {
 
     assertIs<RunResult.Completed>(result)
     assertEquals(1, tool.invocationCount, "reused call-id must not bypass cross-run dedupe")
+  }
+
+  // ---- G1: a runtime-owned ActionKey scopes approvals to the run that issued them ----------
+
+  @Test
+  fun approvalCannotCrossRunsWhenProviderReusesId() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE)
+    val policy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision = PolicyDecision.RequireConfirmation("confirm?")
+      }
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("g1")
+
+    // Run A: call-0 with arguments A - approved and completes.
+    val adapterA =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("A"), id = "call-0"),
+          ScriptedModelAdapter.text("done A"),
+        )
+      )
+    val sessionA = Session(sessionId, config(adapterA, tool, store).copy(policy = policy))
+    val awaitingA = assertIs<RunResult.AwaitingConfirmation>(sessionA.send("hi"))
+    val keyA = awaitingA.pending.actionKey
+    val completedA = sessionA.resume(ConfirmationDecision.Approve(keyA))
+    assertIs<RunResult.Completed>(completedA)
+    assertEquals(1, tool.invocationCount)
+
+    // Run B: the provider reuses call-0 for a distinct operation, arguments B.
+    val adapterB =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("B"), id = "call-0"),
+          ScriptedModelAdapter.text("done B"),
+        )
+      )
+    val sessionB = Session(sessionId, config(adapterB, tool, store).copy(policy = policy))
+    val awaitingB = assertIs<RunResult.AwaitingConfirmation>(sessionB.send("again"))
+    assertEquals("call-0", awaitingB.pending.actionId.value)
+    val keyB = awaitingB.pending.actionKey
+
+    // Redelivering A's stale approval must not approve B: A's key no longer matches B's pending
+    // confirmation, even though both share the provider call id "call-0".
+    val stale = sessionB.resume(ConfirmationDecision.Approve(keyA))
+    val failed = assertIs<RunResult.Failed>(stale)
+    assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
+    assertEquals(1, tool.invocationCount, "B must not execute from a decision targeting A")
+    assertEquals(
+      RunPhase.AWAITING_CONFIRMATION,
+      sessionB.snapshots.value!!.state.activeRun!!.phase,
+      "B must still be pending",
+    )
+
+    // B's own key approves it.
+    val completedB = sessionB.resume(ConfirmationDecision.Approve(keyB))
+    assertIs<RunResult.Completed>(completedB)
+    assertEquals(2, tool.invocationCount)
+  }
+
+  // ---- G2: reconcile touches exactly the matching durable record, never a lookalike -------
+
+  @Test
+  fun reconcilingOneHistoricalIdDoesNotOverwriteAnotherOperation() = runTest {
+    val tool =
+      echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("network timeout")) }
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("g2")
+
+    // Run A: call-0 with arguments A, left Uncertain via recover(Abort).
+    val adapterA =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("A"), id = "call-0"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val sessionA = Session(sessionId, config(adapterA, tool, store))
+    val recoveryA = assertIs<RunResult.RecoveryRequired>(sessionA.send("hi"))
+    assertIs<RunResult.Failed>(sessionA.recover(recoveryA.action.key, RecoveryResolution.Abort))
+
+    // Run B: the provider reuses call-0 for a distinct operation, arguments B, also left
+    // Uncertain via recover(Abort).
+    val adapterB =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("B"), id = "call-0"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val sessionB = Session(sessionId, config(adapterB, tool, store))
+    val recoveryB = assertIs<RunResult.RecoveryRequired>(sessionB.send("again"))
+    assertIs<RunResult.Failed>(sessionB.recover(recoveryB.action.key, RecoveryResolution.Abort))
+
+    val beforeReconcile = either { store.load(sessionId) }.getOrNull()!!.value
+    val recordBBefore = beforeReconcile.completedActions.single { it.key == recoveryB.action.key }
+
+    val reconciled =
+      sessionB.reconcile(recoveryA.action.key, RecoveryResolution.DidNotHappen("verified: A"))
+    assertIs<arrow.core.Either.Right<*>>(reconciled)
+
+    val afterReconcile = either { store.load(sessionId) }.getOrNull()!!.value
+    val recordA = afterReconcile.completedActions.single { it.key == recoveryA.action.key }
+    assertIs<ActionStatus.Completed>(recordA.status)
+
+    val recordBAfter = afterReconcile.completedActions.single { it.key == recoveryB.action.key }
+    assertEquals(recordBBefore, recordBAfter, "B's record must be untouched by reconciling A")
+    assertIs<ActionStatus.Uncertain>(recordBAfter.status)
+
+    // B's own barrier is still unresolved: a fresh request with B's arguments is still Blocked.
+    val thirdAdapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("B"), id = "call-2"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val thirdSession = Session(sessionId, config(thirdAdapter, tool, store))
+    val blockedResult = thirdSession.send("try B again")
+    assertIs<RunResult.Completed>(blockedResult)
+    val rejected =
+      thirdSession.snapshots.value!!
+        .state
+        .transcript
+        .filterIsInstance<Message.ToolResult>()
+        .single { it.actionId.value == "call-2" }
+        .outcome
+    val failure = assertIs<ToolOutcome.Failure>(rejected)
+    assertEquals(ErrorCodes.UNRESOLVED_WRITE, failure.code)
+  }
+
+  // ---- recover()/reconcile() key mismatch cases --------------------------------------------
+
+  @Test
+  fun recoverWithWrongKeyFailsInvalidResumeAndLeavesTheCheckpointUntouched() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("timeout")) }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val session = Session(SessionId("g1-wrong-key"), config(adapter, tool))
+    val recovery = assertIs<RunResult.RecoveryRequired>(session.send("hi"))
+
+    val wrong = session.recover(ActionKey("not-the-key"), RecoveryResolution.Abort)
+
+    val failed = assertIs<RunResult.Failed>(wrong)
+    assertEquals(FailureCodes.INVALID_RESUME, failed.failure.code)
+    assertEquals(RunPhase.RECOVERY_REQUIRED, session.snapshots.value!!.state.activeRun!!.phase)
+
+    val result = session.recover(recovery.action.key, RecoveryResolution.Abort)
+    assertIs<RunResult.Failed>(result)
+    assertEquals(FailureCodes.RECOVERY_ABORTED, result.failure.code)
+  }
+
+  @Test
+  fun reconcileWithWrongKeyFailsNotFound() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("timeout")) }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("g2-wrong-key")
+    val session = Session(sessionId, config(adapter, tool, store))
+    val recovery = assertIs<RunResult.RecoveryRequired>(session.send("hi"))
+    assertIs<RunResult.Failed>(session.recover(recovery.action.key, RecoveryResolution.Abort))
+
+    val result =
+      session.reconcile(ActionKey("not-the-key"), RecoveryResolution.DidNotHappen("nope"))
+
+    assertEquals(ReconcileFailure.NotFound, result.leftOrNull())
   }
 
   // ---- operationKey coverage: a WRITE tool's own identity, in both directions -------------
@@ -487,7 +678,7 @@ class SequenceTest {
 
     val secondPending =
       assertIs<RunResult.AwaitingConfirmation>(
-        session.resume(ConfirmationDecision.Approve(ActionId("action-a")))
+        session.resume(ConfirmationDecision.Approve(firstPending.pending.actionKey))
       )
     assertEquals("action-b", secondPending.pending.actionId.value)
     assertEquals(1, tool.invocationCount, "only action A must have executed so far")
@@ -495,13 +686,15 @@ class SequenceTest {
     // A stale/duplicate approval of the already-executed action A must not approve the now-pending
     // action B.
     val duplicate =
-      assertIs<RunResult.Failed>(session.resume(ConfirmationDecision.Approve(ActionId("action-a"))))
+      assertIs<RunResult.Failed>(
+        session.resume(ConfirmationDecision.Approve(firstPending.pending.actionKey))
+      )
     assertEquals(FailureCodes.INVALID_RESUME, duplicate.failure.code)
     assertEquals(1, tool.invocationCount, "B must not execute from a decision targeting A")
     val stillPending = session.snapshots.value!!.state.activeRun!!.pendingConfirmation
     assertEquals("action-b", stillPending!!.actionId.value, "B must still be pending")
 
-    val result = session.resume(ConfirmationDecision.Approve(ActionId("action-b")))
+    val result = session.resume(ConfirmationDecision.Approve(secondPending.pending.actionKey))
     assertIs<RunResult.Completed>(result)
     assertEquals(2, tool.invocationCount)
   }
@@ -593,7 +786,7 @@ class SequenceTest {
       )
 
     val pending = assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
-    val result = session.resume(ConfirmationDecision.Approve(pending.pending.actionId))
+    val result = session.resume(ConfirmationDecision.Approve(pending.pending.actionKey))
 
     val exhausted = assertIs<RunResult.Exhausted>(result)
     assertEquals(BudgetLimit.WALL_DEADLINE, exhausted.limit)
@@ -661,7 +854,7 @@ class SequenceTest {
         ),
       )
 
-    val result = resumedSession.resume(ConfirmationDecision.Approve(pending.pending.actionId))
+    val result = resumedSession.resume(ConfirmationDecision.Approve(pending.pending.actionKey))
 
     val exhausted = assertIs<RunResult.Exhausted>(result)
     assertEquals(BudgetLimit.TOOL_CALLS, exhausted.limit)
@@ -700,7 +893,7 @@ class SequenceTest {
     assertEquals("deadline exceeded during execution", status.message)
     val run = session.snapshots.value!!.state.activeRun!!
     assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
-    assertEquals("w1", run.recoveryActionId?.value)
+    assertEquals(recovery.action.key, run.recoveryActionKey)
   }
 
   @OptIn(ExperimentalCoroutinesApi::class)
@@ -773,10 +966,13 @@ class SequenceTest {
     val session =
       Session(SessionId("reconcile-active-run"), config(adapter, tool).copy(policy = policy))
 
-    assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
+    val awaiting = assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
 
     val result =
-      session.reconcile(ActionId("a1"), RecoveryResolution.DidNotHappen("verified: nothing"))
+      session.reconcile(
+        awaiting.pending.actionKey,
+        RecoveryResolution.DidNotHappen("verified: nothing"),
+      )
 
     val failure = assertIs<arrow.core.Either.Left<ReconcileFailure>>(result)
     assertIs<ReconcileFailure.NotUnresolved>(failure.value)
@@ -795,9 +991,10 @@ class SequenceTest {
     val session = Session(SessionId("reconcile-read"), config(adapter, tool))
 
     assertIs<RunResult.Completed>(session.send("hi"))
+    val recordKey =
+      session.snapshots.value!!.state.completedActions.single { it.actionId.value == "a1" }.key
 
-    val result =
-      session.reconcile(ActionId("a1"), RecoveryResolution.DidNotHappen("verified: nothing"))
+    val result = session.reconcile(recordKey, RecoveryResolution.DidNotHappen("verified: nothing"))
 
     val failure = assertIs<arrow.core.Either.Left<ReconcileFailure>>(result)
     assertIs<ReconcileFailure.NotUnresolved>(failure.value)
@@ -831,7 +1028,7 @@ class SequenceTest {
         ),
       )
 
-    val result = session.reconcile(ActionId("w1"), RecoveryResolution.DidNotHappen("verified"))
+    val result = session.reconcile(ActionKey("w1"), RecoveryResolution.DidNotHappen("verified"))
 
     val failure = assertIs<arrow.core.Either.Left<ReconcileFailure>>(result)
     val store = assertIs<ReconcileFailure.Store>(failure.value)
@@ -1039,7 +1236,7 @@ class SequenceTest {
     // Simulates the domain state changing while the confirmation was pending.
     applicationStateVersion++
 
-    val result = session.resume(ConfirmationDecision.Approve(pending.pending.actionId))
+    val result = session.resume(ConfirmationDecision.Approve(pending.pending.actionKey))
 
     assertIs<RunResult.Completed>(result)
     assertEquals(
@@ -1237,6 +1434,7 @@ class SequenceTest {
     val staleAction =
       ActionRecord(
         actionId = staleActionId,
+        key = ActionKey("stale-key-a1"),
         toolName = "echo",
         toolVersion = 1,
         kind = ToolKind.READ,

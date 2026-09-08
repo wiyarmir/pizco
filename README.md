@@ -55,7 +55,7 @@ when (val result = session.send("Please greet Ada")) {
     is RunResult.Exhausted -> TODO("hit budget limit ${result.limit}")
     is RunResult.Failed -> TODO("handle ${result.failure}")
     is RunResult.RecoveryRequired ->
-        TODO("resolve ${result.action.actionId} via session.recover(result.action.actionId, ...)")
+        TODO("resolve ${result.action.actionId} via session.recover(result.action.key, ...)")
     is RunResult.Busy -> TODO("another run is already active")
 }
 ```
@@ -177,14 +177,16 @@ never got a chance to resolve, for example because the process restarted first �
 barrier in `SessionState.completedActions` until a host reconciles it, even with no active run:
 
 ```kotlin
-session.reconcile(actionId, RecoveryResolution.Succeeded(verifiedOutput))
-// or: session.reconcile(actionId, RecoveryResolution.DidNotHappen("verified: nothing committed"))
+session.reconcile(actionKey, RecoveryResolution.Succeeded(verifiedOutput))
+// or: session.reconcile(actionKey, RecoveryResolution.DidNotHappen("verified: nothing committed"))
 ```
 
 This returns `Either<ReconcileFailure, SessionSnapshot>` (`NotFound`, `NotUnresolved`, `Busy`, or
-`Store`), rewrites the record without touching the transcript, and unblocks any later request for
-the same operation. Use `Session.recover(actionId, resolution)` instead while the owning run is
-still active or paused; `reconcile()` is for a barrier left behind after the run itself is gone.
+`Store`), rewrites only the one record whose durable `ActionKey` matches — never a lookalike record
+that merely shares a provider call id — without touching the transcript, and unblocks any later
+request for the same operation. Use `Session.recover(actionKey, resolution)` instead while the
+owning run is still active or paused; `reconcile()` is for a barrier left behind after the run
+itself is gone.
 
 `SessionState.lastRun: RunSummary?` retains the outcome (`RunOutcome`, usage, failure code/message)
 of the most recently finished run after `activeRun` is cleared, so a host can read what happened

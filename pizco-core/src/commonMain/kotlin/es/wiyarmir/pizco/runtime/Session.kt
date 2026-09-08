@@ -4,7 +4,7 @@ import arrow.core.Either
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
 import arrow.core.raise.recover as recoverError
-import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.IdGenerator
 import es.wiyarmir.pizco.RandomIdGenerator
@@ -137,11 +137,11 @@ public class Session(public val id: SessionId, private val config: SessionConfig
     }
 
   public suspend fun recover(
-    actionId: ActionId,
+    actionKey: ActionKey,
     resolution: RecoveryResolution,
     events: EventSink? = null,
   ): RunResult = withRunLock { onAssigned ->
-    TurnEngine(id, config, _snapshots, onAssigned).recover(actionId, resolution, events)
+    TurnEngine(id, config, _snapshots, onAssigned).recover(actionKey, resolution, events)
   }
 
   /**
@@ -157,7 +157,7 @@ public class Session(public val id: SessionId, private val config: SessionConfig
    * another `reconcile`.
    */
   public suspend fun reconcile(
-    actionId: ActionId,
+    actionKey: ActionKey,
     resolution: RecoveryResolution,
   ): Either<ReconcileFailure, SessionSnapshot> {
     require(resolution !is RecoveryResolution.Abort) {
@@ -186,12 +186,13 @@ public class Session(public val id: SessionId, private val config: SessionConfig
             )
         val state = loaded.value
         val record =
-          state.completedActions.firstOrNull { it.actionId == actionId }
+          state.completedActions.firstOrNull { it.key == actionKey }
             ?: run {
-              if (state.activeRun?.actions?.any { it.actionId == actionId } == true) {
+              if (state.activeRun?.actions?.any { it.key == actionKey } == true) {
                 raise(
                   ReconcileFailure.NotUnresolved(
-                    "action $actionId belongs to the currently active run; use resume() or recover()"
+                    "action ${actionKey.value} belongs to the currently active run; use resume() " +
+                      "or recover()"
                   )
                 )
               }
@@ -218,7 +219,7 @@ public class Session(public val id: SessionId, private val config: SessionConfig
         val newState =
           state.copy(
             completedActions =
-              state.completedActions.map { if (it.actionId == actionId) updated else it }
+              state.completedActions.map { if (it.key == actionKey) updated else it }
           )
         val revision =
           withTimeoutOrNull<Long>(config.budgets.wallDeadline) {
