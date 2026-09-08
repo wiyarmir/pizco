@@ -83,8 +83,19 @@ internal object RunStateTransitions {
    * its barrier is the record itself, and it is paired later with the record's own outcome once it
    * is resolved (by a later `normaliseInterrupted` call, once `recover()`/`reconcile()` has moved
    * it to `Completed`).
+   *
+   * [usage], when non-null, replaces [RunState.usage] on the [RunPhase.RECOVERY_REQUIRED]
+   * transition above with the live tracker usage at the moment of interruption - the caller's
+   * last-persisted `run.usage` would otherwise understate elapsed time and let a later `recover()`
+   * restore spent budget (R-44/G4). Callers that hold a live
+   * [es.wiyarmir.pizco.budget.BudgetTracker] for the run being normalised pass its `usage`; a
+   * reopen (no tracker exists yet) passes `null`.
    */
-  fun normaliseInterrupted(state: SessionState, reason: String): SessionState {
+  fun normaliseInterrupted(
+    state: SessionState,
+    reason: String,
+    usage: BudgetUsage? = null,
+  ): SessionState {
     val run = state.activeRun ?: return state
     val result =
       when (run.phase) {
@@ -106,6 +117,10 @@ internal object RunStateTransitions {
                     actions = replaceAction(run.actions, uncertain),
                     phase = RunPhase.RECOVERY_REQUIRED,
                     recoveryActionKey = uncertain.key,
+                    // The recovery checkpoint must reflect the live tracker usage at the moment
+                    // this WRITE was interrupted, not the last-persisted (pre-execution) usage -
+                    // otherwise a later recover() would restore spent time (R-44/G4).
+                    usage = usage ?: run.usage,
                   )
               )
             }
@@ -145,15 +160,19 @@ internal object RunStateTransitions {
   private fun pairOrphanedAssistantToolCalls(state: SessionState, reason: String): SessionState {
     val pairedIds =
       state.transcript.filterIsInstance<Message.ToolResult>().map { it.actionId }.toSet()
-    val recordsById =
-      ((state.activeRun?.actions ?: emptyList()) + state.completedActions).associateBy {
-        it.actionId
-      }
+    // Grouped (not associateBy/"last wins"): two different runs can reuse the same provider
+    // actionId (R-42 covers durable identity via ActionRecord.key, not this transcript-pairing
+    // fallback), and a "last wins" map could silently drop an earlier run's still-unresolved
+    // Started/Uncertain record from unresolvedIds below, or pair an orphan with the wrong run's
+    // outcome.
+    val recordsByActionId =
+      ((state.activeRun?.actions ?: emptyList()) + state.completedActions).groupBy { it.actionId }
     val unresolvedIds =
-      recordsById.values
-        .filter { it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain }
-        .map { it.actionId }
-        .toSet()
+      recordsByActionId
+        .filterValues { records ->
+          records.any { it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain }
+        }
+        .keys
     val orphans =
       state.transcript
         .filterIsInstance<Message.Assistant>()
@@ -162,9 +181,15 @@ internal object RunStateTransitions {
         .filter { it.id !in pairedIds && it.id !in unresolvedIds }
     if (orphans.isEmpty()) return state
     val results = orphans.map { call ->
-      when (val status = recordsById[call.id]?.status) {
-        is ActionStatus.Completed -> Message.ToolResult(call.id, call.toolName, status.outcome)
-        else -> interruptedToolResult(call.id, call.toolName, reason)
+      val records = recordsByActionId[call.id]
+      val onlyRecord = records?.singleOrNull()
+      if (onlyRecord != null && onlyRecord.status is ActionStatus.Completed) {
+        Message.ToolResult(call.id, call.toolName, onlyRecord.status.outcome)
+      } else {
+        // Ambiguous (more than one non-unresolved record shares this id, e.g. two archived
+        // Completed/Rejected records from different runs) or no record at all: fabricate the
+        // generic interrupted result rather than guess which run's outcome applies.
+        interruptedToolResult(call.id, call.toolName, reason)
       }
     }
     return state.copy(transcript = state.transcript + results)
@@ -251,7 +276,9 @@ private fun rejectedInterrupted(record: ActionRecord, reason: String): ActionRec
   record.copy(status = ActionStatus.Rejected(ErrorCodes.INTERRUPTED, reason))
 
 private fun replaceAction(actions: List<ActionRecord>, record: ActionRecord): List<ActionRecord> {
-  val index = actions.indexOfFirst { it.actionId == record.actionId }
+  // Matched by the runtime-owned durable key, never the (reusable-across-runs) provider actionId
+  // (R-42).
+  val index = actions.indexOfFirst { it.key == record.key }
   return if (index >= 0) actions.toMutableList().also { it[index] = record } else actions + record
 }
 

@@ -85,6 +85,27 @@ class RecoveryTest {
   }
 
   @Test
+  fun actionValidatedAndActionCompletedShareTheSameActionKeyForOneAction() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE)
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val sess = sessionFor(adapter, tool)
+    val recorder = EventRecorder()
+
+    val result = sess.send("hi", recorder)
+
+    assertIs<RunResult.Completed>(result)
+    val validated = recorder.ofType<RunEvent.ActionValidated>().single()
+    val completed = recorder.ofType<RunEvent.ActionCompleted>().single()
+    assertEquals(validated.actionKey, completed.actionKey)
+  }
+
+  @Test
   fun writeToolThrowingFollowsTheSameRecoveryPath() = runTest {
     val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> throw RuntimeException("boom") }
     val adapter =
@@ -455,6 +476,79 @@ class RecoveryTest {
 
     assertIs<RunResult.Completed>(result)
     assertEquals(2, tool.invocationCount)
+  }
+
+  // ---- G3/R-43: the unresolved-write barrier is independent of deduplicateWrites -----------
+
+  @Test
+  fun disablingMemoizationDoesNotRemoveUnresolvedWriteBarrier() = runTest {
+    val tool =
+      echoTool(kind = ToolKind.WRITE) { _, _ -> raise(ToolFailure.Uncertain("network timeout")) }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("dedupe-flag-does-not-lift-barrier")
+    val sess = sessionFor(adapter, tool, store = store, sessionId = sessionId)
+
+    val recovery = assertIs<RunResult.RecoveryRequired>(sess.send("hi"))
+    assertIs<RunResult.Failed>(sess.recover(recovery.action.key, RecoveryResolution.Abort))
+    assertEquals(null, sess.snapshots.value!!.state.activeRun)
+
+    // Same WRITE arguments, new run, deduplicateWrites disabled: the Blocked barrier must still
+    // fire (it is not gated by the flag), so the tool must not run a second time.
+    val secondAdapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w2"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val blockedSession =
+      sessionFor(
+        secondAdapter,
+        tool,
+        store = store,
+        deduplicateWrites = false,
+        sessionId = sessionId,
+      )
+
+    val blockedResult = blockedSession.send("again")
+
+    assertIs<RunResult.Completed>(blockedResult)
+    assertEquals(1, tool.invocationCount, "the barrier must hold even with deduplicateWrites=false")
+    val rejected =
+      blockedSession.snapshots.value!!
+        .state
+        .transcript
+        .filterIsInstance<Message.ToolResult>()
+        .single { it.actionId.value == "w2" }
+        .outcome
+    val failure = assertIs<ToolOutcome.Failure>(rejected)
+    assertEquals(ErrorCodes.UNRESOLVED_WRITE, failure.code)
+  }
+
+  @Test
+  fun disablingMemoizationReexecutesCommittedWrites() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE)
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a1"),
+          ScriptedModelAdapter.call("echo", echoArgs("same"), id = "a2"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val sess = sessionFor(adapter, tool, deduplicateWrites = false)
+
+    val result = sess.send("hi")
+
+    assertIs<RunResult.Completed>(result)
+    assertEquals(2, tool.invocationCount, "a committed write must be re-executed, not reused")
   }
 
   @Test

@@ -4,6 +4,7 @@ import arrow.core.getOrElse
 import arrow.core.raise.Raise
 import arrow.core.raise.context.ensure
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.runtime.RecoveryResolution
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
@@ -76,8 +77,13 @@ class ReadmeExampleTest {
       is RunResult.AwaitingConfirmation -> error("run paused for confirmation")
       is RunResult.Exhausted -> error("budget exhausted: ${result.limit}")
       is RunResult.Failed -> error("run failed: ${result.failure}")
-      is RunResult.RecoveryRequired ->
+      is RunResult.RecoveryRequired -> {
+        // Never reached by this scripted example (the tool never leaves an unresolved WRITE) -
+        // this mirrors the README's `session.recover(result.action.key, ...)` snippet so that
+        // expression is compile-checked against the real Session.recover signature.
+        session.recover(result.action.key, RecoveryResolution.DidNotHappen("unreachable"))
         error("recovery required for action ${result.action.actionId}")
+      }
       is RunResult.Busy -> error("session was busy")
     }
 

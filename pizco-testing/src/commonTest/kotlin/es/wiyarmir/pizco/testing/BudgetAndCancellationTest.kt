@@ -127,6 +127,9 @@ class BudgetAndCancellationTest {
   fun wallDeadlineExhaustsWithNoFurtherAdapterRequest() = runTest {
     val tool = echoTool()
     val registry = ToolRegistry.build { add(tool) }
+    // Frozen deliberately (not testScheduler.timeSource): the adapter step below jumps the clock
+    // by a specific 61s to simulate the model call itself consuming real wall-clock time,
+    // independent of how much virtual coroutine time this test otherwise takes.
     val timeSource = TestTimeSource()
     val adapter =
       ScriptedModelAdapter(
@@ -510,11 +513,10 @@ class BudgetAndCancellationTest {
 
   // ---- a store hanging on the CAS that commits a WRITE's result must not block forever -------
 
-  @OptIn(ExperimentalTime::class)
+  @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun storeHangingOnWriteCompletionPersistYieldsRecoveryRequiredWithinDeadline() = runTest {
     withTimeout(30.seconds) {
-      val timeSource = TestTimeSource()
       val delegate = InMemorySessionStore()
       val store =
         object : SessionStore {
@@ -546,7 +548,7 @@ class BudgetAndCancellationTest {
             policy = AllowAllPolicy,
             store = store,
             budgets = Budgets(wallDeadline = 10.milliseconds),
-            timeSource = timeSource,
+            timeSource = testScheduler.timeSource,
           ),
         )
 

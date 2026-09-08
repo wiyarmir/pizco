@@ -1083,38 +1083,48 @@ internal class TurnEngine(
     idempotencyKey: String,
     actionKey: ActionKey,
   ): PrepareOutcome {
-    if (config.deduplicateWrites && registered.kind == ToolKind.WRITE) {
+    // The unresolved-write barrier (Blocked, below) is enforced for every WRITE regardless of
+    // config.deduplicateWrites; the flag gates only reuse of a prior *committed* outcome (Reuse) -
+    // disabling memoisation must not also let a replay past an unresolved prior attempt through
+    // (R-43/G3).
+    if (registered.kind == ToolKind.WRITE) {
       val records = tracked.value.completedActions + tracked.value.activeRun!!.actions
       when (val decision = RunStateTransitions.dedupeDecision(records, idempotencyKey, actionKey)) {
         is DedupeDecision.Reuse -> {
-          val step =
-            persistAction(
-              buildActionRecord(
-                action,
-                registered,
-                idempotencyKey,
-                ActionStatus.Completed(decision.outcome),
-                actionKey,
-                committed = true,
-              ),
-              transcriptMessage = Message.ToolResult(action.id, action.toolName, decision.outcome),
-            )
-          if (step is Step.Stop) return PrepareOutcome.Halt(step)
-          emit(
-              RunEvent.ActionDeduplicated(
-                runId,
-                action.id,
-                decision.originalActionId,
-                actionKey,
+          if (!config.deduplicateWrites) {
+            // Fall through to Execute: memoisation is disabled, so a matching committed write
+            // runs again rather than being reused.
+          } else {
+            val step =
+              persistAction(
+                buildActionRecord(
+                  action,
+                  registered,
+                  idempotencyKey,
+                  ActionStatus.Completed(decision.outcome),
+                  actionKey,
+                  committed = true,
+                ),
+                transcriptMessage =
+                  Message.ToolResult(action.id, action.toolName, decision.outcome),
               )
-            )
-            ?.let {
+            if (step is Step.Stop) return PrepareOutcome.Halt(step)
+            emit(
+                RunEvent.ActionDeduplicated(
+                  runId,
+                  action.id,
+                  decision.originalActionId,
+                  actionKey,
+                )
+              )
+              ?.let {
+                return PrepareOutcome.Halt(it)
+              }
+            emit(RunEvent.ActionCompleted(runId, action.id, decision.outcome, actionKey))?.let {
               return PrepareOutcome.Halt(it)
             }
-          emit(RunEvent.ActionCompleted(runId, action.id, decision.outcome, actionKey))?.let {
-            return PrepareOutcome.Halt(it)
+            return PrepareOutcome.Halt(Step.Continue)
           }
-          return PrepareOutcome.Halt(Step.Continue)
         }
         is DedupeDecision.Blocked -> {
           val message =
@@ -1396,7 +1406,9 @@ internal class TurnEngine(
     actions: List<ActionRecord>,
     record: ActionRecord,
   ): List<ActionRecord> {
-    val index = actions.indexOfFirst { it.actionId == record.actionId }
+    // Matched by the runtime-owned durable key, never the (reusable-across-runs) provider
+    // actionId (R-42).
+    val index = actions.indexOfFirst { it.key == record.key }
     return if (index >= 0) actions.toMutableList().also { it[index] = record } else actions + record
   }
 
@@ -1657,7 +1669,11 @@ internal class TurnEngine(
       originalRun.phase == RunPhase.AWAITING_CONFIRMATION ||
         originalRun.phase == RunPhase.RECOVERY_REQUIRED
     val normalised =
-      RunStateTransitions.normaliseInterrupted(current, "run finished before action was resolved")
+      RunStateTransitions.normaliseInterrupted(
+        current,
+        "run finished before action was resolved",
+        tracker.usage,
+      )
     val normalisedRun = normalised.activeRun
     val (newState, finalResult) =
       if (
@@ -1730,7 +1746,11 @@ internal class TurnEngine(
       persistBestEffort { s ->
         if (s.activeRun == null) return@persistBestEffort s
         val normalised =
-          RunStateTransitions.normaliseInterrupted(s, "host callback failed before run finished")
+          RunStateTransitions.normaliseInterrupted(
+            s,
+            "host callback failed before run finished",
+            tracker.usage,
+          )
         val normalisedRun = normalised.activeRun
         if (normalisedRun != null && normalisedRun.phase == RunPhase.RECOVERY_REQUIRED) {
           normalised
@@ -1772,7 +1792,7 @@ internal class TurnEngine(
     }
     persistBestEffort { s ->
       if (s.activeRun == null) return@persistBestEffort s
-      val normalised = RunStateTransitions.normaliseInterrupted(s, "run cancelled")
+      val normalised = RunStateTransitions.normaliseInterrupted(s, "run cancelled", tracker.usage)
       val normalisedRun = normalised.activeRun
       if (normalisedRun != null && normalisedRun.phase == RunPhase.RECOVERY_REQUIRED) {
         normalised

@@ -21,6 +21,7 @@ import es.wiyarmir.pizco.policy.PolicyContext
 import es.wiyarmir.pizco.policy.PolicyDecision
 import es.wiyarmir.pizco.policy.ValidatedAction
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
+import es.wiyarmir.pizco.runtime.EventSink
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.ReconcileFailure
 import es.wiyarmir.pizco.runtime.RecoveryResolution
@@ -56,9 +57,12 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Regression tests for PR #1 findings F1, F2, F6, F7: operation identity independent of model call
@@ -701,14 +705,13 @@ class SequenceTest {
 
   // ---- Task 4 (F4/F5, R-32/R-35): wall deadline enforced during suspension; boundary rechecks --
 
-  @OptIn(ExperimentalTime::class)
+  @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun deadlineInterruptsCooperativelySuspendingAdapter() = runTest {
-    // A fresh, never-advanced TestTimeSource (rather than the default real wall clock) makes the
-    // budgeted 10ms deterministic: real elapsed time between session construction and reaching
-    // this call - JIT warmup, CI scheduling jitter - can otherwise consume part of that budget
-    // before the runtime's own withTimeoutOrNull(remainingWall()) is even entered.
-    val timeSource = TestTimeSource()
+    // testScheduler.timeSource (rather than a real wall clock, or a frozen TestTimeSource that
+    // never reflects the virtual time runTest actually advances) makes the budgeted 10ms
+    // deterministic and keeps the tracked elapsed usage consistent with the coroutine deadline
+    // that actually fires it - both are driven by the same virtual clock.
     val adapter = ScriptedModelAdapter(listOf(ScriptedStep.Hang))
     val session =
       Session(
@@ -720,7 +723,7 @@ class SequenceTest {
           policy = AllowAllPolicy,
           store = InMemorySessionStore(),
           budgets = Budgets(wallDeadline = 10.milliseconds),
-          timeSource = timeSource,
+          timeSource = testScheduler.timeSource,
         ),
       )
 
@@ -745,6 +748,9 @@ class SequenceTest {
   @OptIn(ExperimentalTime::class)
   @Test
   fun exhaustedDeadlinePreventsToolOnResume() = runTest {
+    // Frozen deliberately (not testScheduler.timeSource): the policy below jumps the clock by a
+    // specific 61s during decide() to simulate real wall-clock time passing while the host was
+    // deciding on resume, independent of how much virtual coroutine time this test itself takes.
     val timeSource = TestTimeSource()
     var decideCalls = 0
     val policy =
@@ -861,12 +867,12 @@ class SequenceTest {
     assertEquals(1, tool.invocationCount, "the approved action must have executed once")
   }
 
-  @OptIn(ExperimentalTime::class)
+  @OptIn(ExperimentalCoroutinesApi::class)
   @Test
   fun deadlineDuringWriteToolLeavesRecoveryRequired() = runTest {
-    // See deadlineInterruptsCooperativelySuspendingAdapter: a fresh TestTimeSource removes the
-    // real-wall-clock dependency from the budgeted 10ms.
-    val timeSource = TestTimeSource()
+    // See deadlineInterruptsCooperativelySuspendingAdapter: testScheduler.timeSource removes the
+    // real-wall-clock dependency from the budgeted 10ms and keeps the tracked usage consistent
+    // with the coroutine deadline that fires it.
     val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> awaitCancellation() }
     val adapter =
       ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
@@ -880,7 +886,7 @@ class SequenceTest {
           policy = AllowAllPolicy,
           store = InMemorySessionStore(),
           budgets = Budgets(wallDeadline = 10.milliseconds),
-          timeSource = timeSource,
+          timeSource = testScheduler.timeSource,
         ),
       )
 
@@ -890,10 +896,158 @@ class SequenceTest {
 
     val recovery = assertIs<RunResult.RecoveryRequired>(result)
     val status = assertIs<ActionStatus.Uncertain>(recovery.action.status)
-    assertEquals("deadline exceeded during execution", status.message)
+    // With a live (testScheduler-driven) clock, remaining wall is already zero by the time
+    // executeAction's own "deadline exceeded during execution" persistAction attempt runs, so
+    // that attempt's CAS never starts (see persistRaw) and persist() falls through to finish() ->
+    // persistFinalOrFail, which re-normalises the still-Started record with its own generic
+    // reason instead - the specific per-branch message never actually gets persisted on this
+    // zero-wall path (this is the exact G4/R-44 scenario: the checkpoint is written by
+    // persistFinalOrFail, bounded by cleanupDeadline, not by the earlier remainingWall()-bounded
+    // attempt).
+    assertEquals("run finished before action was resolved", status.message)
     val run = session.snapshots.value!!.state.activeRun!!
     assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
     assertEquals(recovery.action.key, run.recoveryActionKey)
+    assertTrue(
+      recovery.usage.elapsedMillis >= 10,
+      "the reported usage must reflect live elapsed time",
+    )
+    assertTrue(
+      run.usage.elapsedMillis >= 10,
+      "the persisted checkpoint usage must not lag behind it",
+    )
+  }
+
+  // ---- G4/R-44: the recovery checkpoint persists the live tracker usage, not the last-persisted
+  // (pre-execution) RunState.usage - otherwise a later recover() would restore spent budget ------
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun writeTimeoutPersistsElapsedBudgetForRecovery() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> awaitCancellation() }
+    val adapter =
+      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("write-timeout-checkpoint-usage")
+    val config =
+      SessionConfig(
+        adapter = adapter,
+        tools = ToolRegistry.build { add(tool) },
+        instructions = "be nice",
+        policy = AllowAllPolicy,
+        store = store,
+        budgets = Budgets(wallDeadline = 10.milliseconds),
+        timeSource = testScheduler.timeSource,
+      )
+    val session = Session(sessionId, config)
+
+    val result = session.send("hi")
+
+    val recovery = assertIs<RunResult.RecoveryRequired>(result)
+    assertTrue(recovery.usage.elapsedMillis >= 10)
+    val persistedRun = either { store.load(sessionId) }.getOrNull()!!.value.activeRun!!
+    assertTrue(
+      persistedRun.usage.elapsedMillis >= 10,
+      "the persisted checkpoint must not understate the live elapsed time",
+    )
+    assertEquals(1, tool.invocationCount)
+
+    // Recover on a fresh Session over the same store, same (already-exhausted) budget: the spent
+    // time must not be restored - the very next model turn is exhausted, with no further model
+    // request and no further tool invocation.
+    val output = buildJsonObject { put("echoed", "w") }
+    val freshSession = Session(sessionId, config.copy(adapter = ScriptedModelAdapter(emptyList())))
+    val recovered = freshSession.recover(recovery.action.key, RecoveryResolution.Succeeded(output))
+
+    val exhausted = assertIs<RunResult.Exhausted>(recovered)
+    assertEquals(BudgetLimit.WALL_DEADLINE, exhausted.limit)
+    assertEquals(1, tool.invocationCount, "the spent time must not be restored, letting it re-run")
+    assertEquals(1, adapter.requests.size, "no further model request once the budget is spent")
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun cancellationCheckpointPersistsLiveUsage() = runTest {
+    withTimeout(30.seconds) {
+      val tool = echoTool(kind = ToolKind.WRITE) { _, _ -> awaitCancellation() }
+      val adapter =
+        ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
+      val sessionId = SessionId("cancellation-checkpoint-usage")
+      val store = InMemorySessionStore()
+      val session =
+        Session(
+          sessionId,
+          SessionConfig(
+            adapter = adapter,
+            tools = ToolRegistry.build { add(tool) },
+            instructions = "be nice",
+            policy = AllowAllPolicy,
+            store = store,
+            timeSource = testScheduler.timeSource,
+          ),
+        )
+
+      val job = launch { session.send("hi") }
+      // Let virtual time pass while the WRITE tool is in flight before cancelling, so the live
+      // tracker usage at the moment of cancellation is non-trivial.
+      advanceTimeBy(25.milliseconds)
+      runCurrent()
+      job.cancelAndJoin()
+
+      val snapshot = session.snapshots.value!!.state
+      val run = snapshot.activeRun!!
+      assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
+      // The checkpoint's persisted usage must match the live tracker usage at the moment of
+      // cancellation - not the last-persisted (pre-execution) usage, which would understate it.
+      assertTrue(run.usage.elapsedMillis >= 25)
+    }
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun hostFailureCheckpointPersistsLiveUsage() = runTest {
+    val tool = echoTool(kind = ToolKind.WRITE)
+    val adapter =
+      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")))
+    val sessionId = SessionId("host-failure-checkpoint-usage")
+    val store = InMemorySessionStore()
+    // Throws right after the WRITE's Started record is persisted (phase EXECUTING) but before the
+    // tool call itself runs: normaliseInterrupted marks that Started WRITE record Uncertain and
+    // moves the run to RECOVERY_REQUIRED - a checkpoint, not a plain archive - so hostFailure()'s
+    // own normalisation call is the one under test here.
+    val throwingSink = EventSink { event ->
+      if (event is RunEvent.ActionStarted) {
+        throw IllegalStateException("sink boom")
+      }
+    }
+    val session =
+      Session(
+        sessionId,
+        SessionConfig(
+          adapter = adapter,
+          tools = ToolRegistry.build { add(tool) },
+          instructions = "be nice",
+          policy = AllowAllPolicy,
+          store = store,
+          timeSource = testScheduler.timeSource,
+        ),
+      )
+
+    val result = session.send("hi", throwingSink)
+
+    val failed = assertIs<RunResult.Failed>(result)
+    assertEquals(FailureCodes.HOST_ERROR, failed.failure.code)
+    // hostFailure() always returns a terminal Failed, even when it left the run checkpointed
+    // rather than archived - so the live state (not the returned result) is what shows the
+    // checkpoint.
+    val run = session.snapshots.value!!.state.activeRun!!
+    assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
+    val w1 = run.actions.single { it.actionId.value == "w1" }
+    assertIs<ActionStatus.Uncertain>(w1.status)
+    assertEquals(w1.key, run.recoveryActionKey)
+    // The checkpoint's persisted usage must match the live tracker usage at the moment of
+    // failure, threaded through hostFailure()'s normaliseInterrupted call.
+    assertEquals(failed.usage, run.usage)
   }
 
   @OptIn(ExperimentalCoroutinesApi::class)
