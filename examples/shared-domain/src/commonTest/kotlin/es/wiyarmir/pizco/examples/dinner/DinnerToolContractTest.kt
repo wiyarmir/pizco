@@ -1,7 +1,9 @@
 package es.wiyarmir.pizco.examples.dinner
 
+import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.RetryHint
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.budget.EpochClock
@@ -10,13 +12,17 @@ import es.wiyarmir.pizco.policy.PolicyDecision
 import es.wiyarmir.pizco.policy.ValidatedAction
 import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.schema.SchemaValidator
+import es.wiyarmir.pizco.tool.BudgetSnapshot
 import es.wiyarmir.pizco.tool.Tool
+import es.wiyarmir.pizco.tool.ToolContext
+import es.wiyarmir.pizco.tool.ToolFailure
 import es.wiyarmir.pizco.tool.ValidationResult
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.JsonObject
@@ -255,6 +261,48 @@ class DinnerToolContractTest {
       invalid.message.contains(expectedSubstring),
       "expected message to contain '$expectedSubstring' but was '${invalid.message}'",
     )
+  }
+
+  // ---- execute (SavePlanTool) ----
+
+  private fun toolContext(idempotencyKey: String): ToolContext =
+    ToolContext(
+      SessionId("t"),
+      RunId("r"),
+      ActionId("a"),
+      idempotencyKey,
+      BudgetSnapshot(remainingTurns = 8, remainingToolCalls = 8, remainingWall = 60.seconds),
+    )
+
+  @Test
+  fun savePlanRevisionConflictMessageNamesCurrentRevision() = runTest {
+    val repository = InMemoryPlanRepository(seed = listOf(Plan("week-1", 2, vegQuick, 2)))
+    val conflictService = DinnerService(RecipeCatalogues.V1, repository)
+    val tool = SavePlanTool(conflictService, EpochClock { 1L })
+    val input = SavePlanInput("week-1", baseRevision = 0, servings = 2, recipeIds = vegQuickValues)
+
+    val result =
+      either<ToolFailure, SavedPlan> { tool.execute(input, toolContext("save_plan@1:week-1@1")) }
+
+    val failure = assertIs<ToolFailure.Failure>(result.leftOrNull())
+    assertEquals(DinnerErrorCodes.REVISION_CONFLICT, failure.code)
+    assertEquals(RetryHint.ADJUST_ARGUMENTS, failure.retry)
+    assertEquals("plan 'week-1' is at revision 2, expected baseRevision 2", failure.message)
+  }
+
+  @Test
+  fun savePlanExecuteSucceedsAndCommits() = runTest {
+    val repository = InMemoryPlanRepository(seed = listOf(Plan("week-1", 2, vegQuick, 2)))
+    val conflictService = DinnerService(RecipeCatalogues.V1, repository)
+    val tool = SavePlanTool(conflictService, EpochClock { 1L })
+    val input = SavePlanInput("week-1", baseRevision = 2, servings = 3, recipeIds = vegQuickValues)
+
+    val result =
+      either<ToolFailure, SavedPlan> { tool.execute(input, toolContext("save_plan@1:week-1@3")) }
+
+    val saved = result.getOrNull()
+    assertEquals(SavedPlan("week-1", 3, vegQuickValues.size), saved)
+    assertEquals(1, repository.ledger().size)
   }
 
   // ---- operationKey ----

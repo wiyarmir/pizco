@@ -177,7 +177,7 @@ public class SavePlanTool(private val service: DinnerService, private val clock:
               ToolFailure.Failure(
                 DinnerErrorCodes.REVISION_CONFLICT,
                 "plan '${conflict.planId}' is at revision ${conflict.current ?: 0}, " +
-                  "expected baseRevision ${conflict.expected}",
+                  "expected baseRevision ${conflict.current ?: 0}",
                 RetryHint.ADJUST_ARGUMENTS,
               )
             )
