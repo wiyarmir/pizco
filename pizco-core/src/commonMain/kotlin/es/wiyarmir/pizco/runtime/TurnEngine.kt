@@ -528,10 +528,16 @@ internal class TurnEngine(
    *
    * Persisted through the [persistCheckpointRaw]/`cleanupDeadline`-bounded path (R-46), not the
    * ordinary [persist]/`remainingWall()`-bounded one, for the same reason as [completeRecovery]: a
-   * resume() reaching this point may have no wall budget left (the pause it is resolving can itself
-   * have consumed the whole deadline), so `persist`'s CAS would never even start and the rejection
-   * decision - along with its model-facing `ToolResult` feedback - would be silently lost, leaving
-   * the archived record `AwaitingConfirmation`'s stale pending action instead. If even the bounded
+   * resume() reaching this point may have no wall budget left. Pausing itself never spends wall
+   * time - a fresh `BudgetTracker` is rebuilt from the persisted `run.usage` on every
+   * `resume()`/`recover()`, with its own time-source mark taken at that call's own start, so time
+   * spent waiting on a host decision is never counted (see ADR 0004's "Deadline semantics"). The
+   * reachable route to zero here is the run's cumulative elapsed already sitting close to
+   * `wallDeadline` when the pause was persisted, with this `resume()` call's own prologue
+   * (`loadTracked`, the expiry check, ...) consuming whatever last milliseconds remained before
+   * reaching this point - so `persist`'s CAS would never even start and the rejection decision -
+   * along with its model-facing `ToolResult` feedback - would be silently lost, leaving the
+   * archived record `AwaitingConfirmation`'s stale pending action instead. If even the bounded
    * checkpoint CAS itself times out (a hung store), the pause must stay intact - return
    * [RunResult.AwaitingConfirmation] directly (using [pending], unchanged) rather than falling
    * through to a later `Exhausted` that `persistFinalOrFail` would archive as-is.
@@ -1775,7 +1781,21 @@ internal class TurnEngine(
         val action = normalisedRun.actions.first { it.key == normalisedRun.recoveryActionKey }
         normalised to RunResult.RecoveryRequired(runId, action, tracker.usage)
       } else {
-        RunStateTransitions.archive(normalised, runSummary(result)) to result
+        // An AWAITING_CONFIRMATION pause reaching a terminal archival (e.g. Approve's resume-time
+        // recheck hitting Exhausted before the action ever dispatched) is otherwise archived as-is
+        // by normaliseInterrupted's own early return for paused phases - leaving the record
+        // AwaitingConfirmation with no paired ToolResult, an R-41 violation archive()'s own
+        // precondition does not guard against (only Started is guarded).
+        // archivePausedConfirmation converts it to Rejected(INTERRUPTED) with a paired transcript
+        // result first; a RECOVERY_REQUIRED
+        // pause (e.g. recover(Abort)) is untouched by it and keeps its existing Uncertain-as-is
+        // archival.
+        val toArchive =
+          RunStateTransitions.archivePausedConfirmation(
+            normalised,
+            "run finished before action was resolved",
+          )
+        RunStateTransitions.archive(toArchive, runSummary(result)) to result
       }
     // Bounded by cleanupDeadline, not remainingWall (which is typically already zero by the time
     // a terminal result is being persisted): a store that never returns from this CAS must not

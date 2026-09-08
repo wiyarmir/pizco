@@ -222,6 +222,31 @@ internal object RunStateTransitions {
   }
 
   /**
+   * Converts an `AWAITING_CONFIRMATION` pause into an archivable `Rejected(INTERRUPTED)` record
+   * with a paired transcript `ToolResult`, for use ONLY by a terminal archival path
+   * ([TurnEngine.persistFinalOrFail]) - every other exit (reopen, cancellation, host failure) must
+   * leave the pause alone so `resume()` remains usable, which is exactly why [normaliseInterrupted]
+   * itself early-returns unchanged for this phase. Not applied to [RunPhase.RECOVERY_REQUIRED]: an
+   * unresolved WRITE's real outcome is genuinely unknown and must never be fabricated - archiving
+   * it (e.g. via `recover(Abort)`) keeps the record `Uncertain` as-is, a barrier a host resolves
+   * later via `reconcile()`. A no-op if there is no active run, the run isn't paused on a
+   * confirmation, or (defensively) the pending action's record is missing.
+   */
+  fun archivePausedConfirmation(state: SessionState, reason: String): SessionState {
+    val run = state.activeRun ?: return state
+    if (run.phase != RunPhase.AWAITING_CONFIRMATION) return state
+    val pending = run.pendingConfirmation ?: return state
+    val record = run.actions.firstOrNull { it.key == pending.actionKey } ?: return state
+    val rejected = record.copy(status = ActionStatus.Rejected(ErrorCodes.INTERRUPTED, reason))
+    return state.copy(
+      activeRun =
+        run.copy(actions = replaceAction(run.actions, rejected), pendingConfirmation = null),
+      transcript =
+        state.transcript + interruptedToolResult(record.actionId, record.toolName, reason),
+    )
+  }
+
+  /**
    * The dedupe decision for a WRITE tool call with idempotency key [key]: [records] is searched for
    * a matching prior attempt, excluding only the current action's own `Validated` record in the
    * active run (identified by its runtime-owned durable [currentActionKey], never the model call

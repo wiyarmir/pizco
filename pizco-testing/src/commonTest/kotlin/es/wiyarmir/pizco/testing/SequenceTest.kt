@@ -1180,6 +1180,136 @@ class SequenceTest {
 
   @OptIn(ExperimentalCoroutinesApi::class)
   @Test
+  fun rejectOnResumeWhoseCheckpointCasHangsLeavesThePauseIntact() = runTest {
+    // Mirrors recoverWhoseCheckpointCasHangsLeavesTheBarrierIntact: rejectResumeAction's own
+    // cleanupDeadline-bounded checkpoint CAS can itself time out (a hung store); the pause must
+    // stay intact - resume() returns AwaitingConfirmation again rather than falling through to a
+    // later Exhausted that would (via persistFinalOrFail's terminal archival) fabricate a Rejected
+    // record from a pause the host never actually got to durably reject.
+    val policy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision = PolicyDecision.RequireConfirmation("confirm?")
+      }
+    val tool = echoTool()
+    val adapter =
+      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1")))
+    val delegate = InMemorySessionStore()
+    var hangNextWrite = false
+    val store =
+      object : SessionStore {
+        context(_: Raise<StoreFailure>)
+        override suspend fun load(id: SessionId) = delegate.load(id)
+
+        context(_: Raise<StoreFailure>)
+        override suspend fun compareAndSet(
+          id: SessionId,
+          expectedRevision: Long?,
+          state: SessionState,
+        ): Long {
+          if (hangNextWrite) awaitCancellation()
+          return delegate.compareAndSet(id, expectedRevision, state)
+        }
+      }
+    val sessionId = SessionId("reject-checkpoint-cas-hangs")
+    val config =
+      SessionConfig(
+        adapter = adapter,
+        tools = ToolRegistry.build { add(tool) },
+        instructions = "be nice",
+        policy = policy,
+        store = store,
+        budgets = Budgets(wallDeadline = 10.milliseconds, cleanupDeadline = 20.milliseconds),
+        timeSource = testScheduler.timeSource,
+      )
+    val session = Session(sessionId, config)
+
+    val pending = assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
+
+    val freshAdapter = ScriptedModelAdapter(emptyList())
+    val freshSession = Session(sessionId, config.copy(adapter = freshAdapter))
+    hangNextWrite = true
+
+    val result =
+      freshSession.resume(ConfirmationDecision.Reject(pending.pending.actionKey, "no thanks"))
+
+    val stillAwaiting = assertIs<RunResult.AwaitingConfirmation>(result)
+    assertEquals(pending.pending.actionKey, stillAwaiting.pending.actionKey)
+
+    val persistedRun = either { delegate.load(sessionId) }.getOrNull()!!.value.activeRun!!
+    assertEquals(RunPhase.AWAITING_CONFIRMATION, persistedRun.phase)
+    assertEquals(0, tool.invocationCount)
+  }
+
+  // ---- R-46 (Approve side): a run in AWAITING_CONFIRMATION reaching a terminal archival (e.g.
+  // Approve's resume-time recheck hitting Exhausted before the action ever dispatches) must not
+  // archive the record still AwaitingConfirmation with no paired ToolResult - persistFinalOrFail
+  // must convert it to Rejected(INTERRUPTED) with a paired transcript result first (R-41).
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
+  fun approveWithExhaustedBudgetRecordsInterruptedRejectionAndPairsTranscript() = runTest {
+    val policy =
+      object : ExecutionPolicy {
+        override suspend fun decide(
+          action: ValidatedAction,
+          context: PolicyContext,
+        ): PolicyDecision = PolicyDecision.RequireConfirmation("confirm?")
+      }
+    val tool = echoTool()
+    val adapter =
+      ScriptedModelAdapter(listOf(ScriptedModelAdapter.call("echo", echoArgs("x"), id = "a1")))
+    val store = InMemorySessionStore()
+    val sessionId = SessionId("approve-exhausted-budget")
+    val config =
+      SessionConfig(
+        adapter = adapter,
+        tools = ToolRegistry.build { add(tool) },
+        instructions = "be nice",
+        policy = policy,
+        store = store,
+        budgets = Budgets(wallDeadline = 10.milliseconds),
+        timeSource = testScheduler.timeSource,
+      )
+    val session = Session(sessionId, config)
+
+    val pending = assertIs<RunResult.AwaitingConfirmation>(session.send("hi"))
+
+    // See rejectOnResumeIsPersistedDespiteExhaustedBudget for why the persisted usage is patched
+    // directly rather than advancing the virtual clock between calls.
+    val loaded = either { store.load(sessionId) }.getOrNull()!!
+    val exhaustedState =
+      loaded.value.copy(
+        activeRun =
+          loaded.value.activeRun!!.copy(
+            usage = loaded.value.activeRun!!.usage.copy(elapsedMillis = 20)
+          )
+      )
+    either { store.compareAndSet(sessionId, loaded.revision, exhaustedState) }.getOrNull()!!
+
+    val freshAdapter = ScriptedModelAdapter(emptyList())
+    val freshSession = Session(sessionId, config.copy(adapter = freshAdapter))
+    val result = freshSession.resume(ConfirmationDecision.Approve(pending.pending.actionKey))
+
+    val exhausted = assertIs<RunResult.Exhausted>(result)
+    assertEquals(BudgetLimit.WALL_DEADLINE, exhausted.limit)
+    assertEquals(0, tool.invocationCount, "the approved action must never dispatch")
+
+    val archived = either { store.load(sessionId) }.getOrNull()!!.value
+    val record = archived.completedActions.single { it.actionId.value == "a1" }
+    val status = assertIs<ActionStatus.Rejected>(record.status)
+    assertEquals(ErrorCodes.INTERRUPTED, status.code)
+    val toolResults =
+      archived.transcript.filterIsInstance<Message.ToolResult>().filter {
+        it.actionId.value == "a1"
+      }
+    assertEquals(1, toolResults.size, "exactly one paired ToolResult for the action")
+  }
+
+  @OptIn(ExperimentalCoroutinesApi::class)
+  @Test
   fun cancellationCheckpointPersistsLiveUsage() = runTest {
     withTimeout(30.seconds) {
       // The tool itself takes 25ms (virtual) and then returns successfully - the cancellation

@@ -179,7 +179,9 @@ cancellation (or a terminal result) from completing: the best-effort cleanup per
 (`persistBestEffort`, used on cancellation and host failure), the terminal archive CAS in
 `persistFinalOrFail`, and the two terminal `RunFinished` event emissions. Resolving that barrier —
 `recover(Succeeded/DidNotHappen)` — is persisted under `cleanupDeadline` too, regardless of how much
-wall budget remains: it is only *further* model/tool work that the wall deadline still governs.
+wall budget remains: it is only *further* model/tool work that the wall deadline still governs. A
+confirmation rejection on `resume()` (expiry, `Reject`, or a `Deny` from the resume-time policy
+recheck) is persisted the same way, for the same reason.
 
 ## Reconciling unresolved writes
 
