@@ -134,31 +134,52 @@ for the full decision record, including which exceptions still exist (coroutine 
 
 ### Tool authoring
 
-Cleanup-then-rethrow on cancellation is fine — what you must not do is swallow cancellation, and
-you must resolve your own `Raise<ToolFailure>` scope (with `either`/`recover`/`withError`) before
-any broad `catch` runs, rather than catching around an unresolved `raise` from outside it. Catching
-*around* an unresolved `raise` is fine as long as the exception is rethrown unchanged — what is
-forbidden is not rethrowing. Use
-Arrow's `catch` (which has correct non-fatal/cancellation semantics) for unexpected exceptions
-instead of a manual `try`/`catch` that re-raises; the registry already converts an unexpected
-non-fatal throwable from `Tool.execute` into `ToolFailure.Failure`/`ToolFailure.Uncertain` for you.
-`EventSink` implementations don't receive a `Raise` context at all, so the only rule that applies
-to a sink is: don't swallow cancellation. See ADR 0003's
-["Design rule: cancellation and typed failures"](docs/decisions/0003-typed-errors-with-arrow.md#design-rule-cancellation-and-typed-failures)
-for the full rule and why it holds regardless of Arrow's internal exception representation.
+Use `raise`/`ensure` for expected typed failures and Arrow's `catch` to translate unexpected
+non-fatal exceptions when your tool needs a specific error code. `catch` preserves cancellation
+and fatal exceptions automatically; no manual cancellation filter is needed. For example, inside
+`execute`:
 
 ```kotlin
-context(_: Raise<ToolFailure>)
-override suspend fun execute(input: Input, context: ToolContext): Output {
-  val handle = openHandle(input)
-  try {
-    return handle.run()
-  } catch (e: CancellationException) {
-    handle.close() // local cleanup only — never swallow the cancellation
-    throw e
-  }
+import arrow.core.raise.catch
+import arrow.core.raise.context.raise
+
+val response = catch({ client.fetch() }) { error ->
+  raise(ToolFailure.Failure("fetch_failed", error.message.orEmpty()))
 }
 ```
+
+Otherwise, let exceptions propagate: the registry already converts unexpected non-fatal
+exceptions into `ToolFailure.Failure` for READ tools or `ToolFailure.Uncertain` for WRITE tools.
+For a WRITE, only report an ordinary failure when you know the mutation did not commit; an
+exception after dispatch may leave its outcome uncertain.
+
+Resource cleanup belongs in `use` (for a compatible closeable) or `try`/`finally`, so it runs on
+success, typed failure, exception, and cancellation alike:
+
+```kotlin
+val handle = openHandle(input)
+try {
+  return handle.run()
+} finally {
+  handle.close() // non-suspending cleanup
+}
+```
+
+Arrow's `catch` handler is not a cancellation-cleanup hook: cancellation bypasses it. Suspending
+cleanup needs a bounded `NonCancellable` region, as used by the runtime's recovery bookkeeping.
+
+Use `either` to materialize typed failures as values, `recover` to handle them, and `withError`
+to map them into an enclosing `Raise` scope. `withError` does not resolve that outer scope.
+Arrow's safe `catch` composes with `Raise` directly; it does not require an intervening `either`.
+If a manual broad catch is necessary, call `Throwable.nonFatalOrThrow()` before translating the
+exception rather than maintaining your own cancellation/fatal-exception filter.
+
+See [ADR 0003](docs/decisions/0003-typed-errors-with-arrow.md#design-rule-cancellation-and-typed-failures)
+for runtime-specific cancellation handling, and Arrow's
+[`catch`](https://apidocs.arrow-kt.io/arrow-core/arrow.core.raise/catch.html),
+[`nonFatalOrThrow`](https://apidocs.arrow-kt.io/arrow-exception-utils/arrow.core/non-fatal-or-throw.html),
+and [typed-error guide](https://arrow-kt.io/learn/typed-errors/working-with-typed-errors/)
+for the public error-handling APIs.
 
 ## Operation identity and replay safety
 
