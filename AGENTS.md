@@ -23,10 +23,13 @@ conflicts with a tool's default behaviour, this file wins.
   structures or atomics for simple counters and append-only collectors. Coarse-grained confinement
   when state has a natural owner. A coroutine `Mutex` when shared state must be modified
   periodically and has no natural owner, with the critical section around the whole transaction.
-- No JVM blocking locks (`ReentrantLock`, broad `synchronized`) around coroutine-visible state, and
-  never more than one synchronisation mechanism per class. A non-suspending API boundary is not a
-  reason for a blocking lock: make the operation `suspend` instead. OS file locks for process-level
-  ownership are fine. Blocking file I/O runs on `Dispatchers.IO`.
+- No JVM blocking locks (`ReentrantLock`, broad `synchronized`) around coroutine-visible state. One
+  mechanism per protected state or ownership boundary; never stack redundant mechanisms on the same
+  state. Distinct boundaries may each have their own: `FilePlanRepository` deliberately has a
+  coroutine `Mutex` (coroutine-level transaction), an OS file lock (process-level ownership) and a
+  short JVM registry guard (same-JVM duplicate opens), per R-55. A non-suspending API boundary is
+  not a reason for a blocking lock: make the operation `suspend` instead. Blocking file I/O runs on
+  `Dispatchers.IO`.
 
 ## Documentation
 
