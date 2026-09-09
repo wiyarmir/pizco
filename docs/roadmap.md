@@ -12,6 +12,21 @@ Status: living document · started 2026-09-06. Binds the [testing strategy](test
 | **3** | 5 — Swift and Android consumption | `pizco-interop-apple` XCFramework + Swift facade; Android example with caller-owned scope; host-authored tool, cancellation, restart; then embedded inference on named devices | Packaged-artifact consumers pass the consumer subset; device measurements recorded |
 | **4** | 6 — broaden evidence | Generated operation sequences with an independent reference model; browser runner and consumer; held-out 100-task corpus | Brief's release gates have evidence |
 
+## Milestone 2 follow-ups (recorded 2026-09-09, from the PR #2 final review)
+
+Not merge-blocking; each is a small PR or folds into the next touch of the file.
+
+- Transcript growth bounding as its own PR before M2.1 (R-50).
+- `FilePlanRepository`: delete the temp file on a failed write; `list()` ordering should match
+  `InMemoryPlanRepository`; the `open()` registry race between same-JVM threads is closed by the
+  reservation but the loser's channel handling deserves a test that observes the registry.
+- Catalogue supply invariants for the `quick` (scenario 6) and four-vegetarian (scenario 7)
+  scenarios, and pin the ids seeded by scenarios 7 and 8.
+- `when` instead of casts on single-variant sealed types (`SaveConflict`, `DinnerPolicy` input).
+- De-duplicate the search→save→text triple across driver scripts; run the scenario suite once
+  instead of twice in `ScenarioSuiteTest`; share the `scenariosDir` helper across test classes.
+- `MainTest`: empty scenario directory should not exit 0.
+
 ## Decisions taken for this roadmap
 
 - **Scenario format is JSON, not YAML** (R-38): kotlinx.serialization is already a core dependency; adding a YAML parser buys nothing. The strategy's YAML example is illustrative and maps one-to-one.

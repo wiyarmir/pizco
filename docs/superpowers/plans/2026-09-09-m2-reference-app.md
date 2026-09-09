@@ -622,4 +622,17 @@ Record here anything the runtime did that the spec did not anticipate (request s
 
 | Task | Observation | Decision |
 |---|---|---|
-| | | |
+| 3 | `validateSave` per-id messages for a duplicated unknown/unavailable id: brief silent | Emit once per distinct id; duplicates are already reported by "recipeIds must be distinct" |
+| 4 | Closing a second `FileChannel` on the lock file releases the live instance's POSIX lock (reviewer reproduced it); the plan's "close channel and throw" was wrong | JVM-wide registry reserved before any second channel is opened; `OverlappingFileLockException` never closes a channel (R-48) |
+| 4 | `java.class.path` inside the Gradle test worker already carries the full test classpath | `TEST_CLASSPATH` fallback not added |
+| 5 | `fun interface` with a generic method is rejected by Kotlin | `ToolDecorator` is a plain interface (R-54) |
+| 5 | Brief's `revision_conflict` message showed `<current ?: 0>` twice; implementer read it as a typo | Both placeholders are the current revision: the message tells the model what to send next (R-52) |
+| 8 | `BudgetUsage.toolCalls` counts only dispatched actions; rejected and deduped requests never reach `recordToolCall` | Scenario expectations use `saveInvocations` from the counting decorator and `maxToolCalls` on dispatched calls |
+| 8 | `resume`/`recover` return cumulative usage for the same run id; `send` starts a new run | Usage aggregated by distinct run id, latest snapshot per run (R-53) |
+| 8 | `Failed(store_error)` never becomes `RecoveryRequired` inside the failing run; only a reopen normalises it | Runner performs one reopen per scenario on `store_error` when a fault is declared (R-51) |
+| 8 | `PizcoJson` has `encodeDefaults = false`; a report encoded with it drops `pizcoVersion` and zero counters | CLI encodes with `Json(PizcoJson) { encodeDefaults = true; prettyPrint = true }`; null fields stay omitted (`explicitNulls = false`) |
+| 9 | Request counts observed: happy path 3/1 run; CONFIRM 3/1 run (toolCalls 2); `lose_result_persist` 3/1 run (reopen makes no request; `recover(Succeeded)` asks once more); `lose_persistence_ack` with follow-up 4/2 runs | Driver scripts written to these sequences; no `expected` value changed |
+| 9 | One `ScenarioAdapters.adapterFor` cannot return two lying drivers for one scenario id | `ScriptedDrivers.lying.wrongPlan` / `.noSave` (R-54) |
+| 11 | Gradle `run` task cwd is the module dir, so the documented `--scenarios evaluation/scenarios` did not resolve | `workingDir = rootProject.projectDir` on the `run` task |
+| PR review | Non-suspending `AutoCloseable.close()` led to a `ReentrantLock` guard; maintainer rejected it | Suspending `close()` under `NonCancellable` sharing the operations' `Mutex` (R-55) |
+| PR review | Setting `closed = true` before a cancellable `withContext(Dispatchers.IO)` could leak the file lock forever | `NonCancellable` around the whole close; regression `closeReleasesLockEvenWhenCallerIsCancelled` |
