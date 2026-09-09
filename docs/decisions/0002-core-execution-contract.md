@@ -160,6 +160,10 @@ its owner stays unanswered — protected forever, and gaining another fabricated
 later normalisation (reachable through an `Uncertain` WRITE abandoned by `recover(Abort)` and later
 resolved by `reconcile()`, which never touches the transcript). The unresolved-record exclusion (a
 `Started`/`Uncertain` `ActionRecord` blocks fabricating a result for that id) is unchanged (R-57).
+A historical `Completed` record is reused as an orphan's outcome only when it matches that call's
+`(actionId, toolName, arguments)` and is not already accounted for by an earlier occurrence of the
+same triple answered within its own group; otherwise the call is paired with an `interrupted`
+result, since a repeated provider id alone never proves the recorded operation was this call's.
 
 ### Transcript retention
 
