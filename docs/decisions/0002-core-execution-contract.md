@@ -150,8 +150,16 @@ normalisation — it surfaces unchanged as `Either.Left(StoreFailure.Incompatibl
 
 Orphan pairing (`pairOrphanedAssistantToolCalls`, part of this normalisation) decides which
 assistant calls are unanswered from `es.wiyarmir.pizco.session.transcriptGroups` — the same
-group-owned partition transcript retention uses — rather than from a transcript-wide id set; see
-"Transcript retention" below for the resulting behaviour change on repeated provider ids (R-57).
+group-owned partition transcript retention uses (see "Transcript retention" below) — rather than
+from a transcript-wide id set, and it inserts each fabricated result into that call's own group
+rather than at the transcript tail. Both are behaviour fixes, not only retention prerequisites: the
+transcript-wide id set de-duplicated by id, so an earlier resolved call's result could make a later
+unanswered call sharing the same repeated provider id look already paired and reopen would leave it
+unpaired; and a result appended at the tail behind a since-closed group is an ownerless group, so
+its owner stays unanswered — protected forever, and gaining another fabricated result on every
+later normalisation (reachable through an `Uncertain` WRITE abandoned by `recover(Abort)` and later
+resolved by `reconcile()`, which never touches the transcript). The unresolved-record exclusion (a
+`Started`/`Uncertain` `ActionRecord` blocks fabricating a result for that id) is unchanged (R-57).
 
 ### Transcript retention
 
@@ -170,8 +178,10 @@ resolves) a later call that reuses the same id. Trimming removes unprotected gro
 until the transcript is at or under `SessionConfig.maxTranscriptMessages` (default 200, minimum 4)
 or no unprotected group remains, whichever comes first. The bound is therefore soft: `cap` plus
 whatever protected content survives it, and `SessionState.transcript.size` is the observable truth
-— no hard bound is claimed. `SessionState.droppedMessages` counts messages removed across the
-session's lifetime; there is no model-visible marker of a trim.
+— no hard bound is claimed. Protection lasts exactly as long as the call is unresolved, which for
+an `Uncertain` write nobody has reconciled is indefinite: that transcript can sit above the cap
+until the host calls `recover()`/`reconcile()`. `SessionState.droppedMessages` counts messages
+removed across the session's lifetime; there is no model-visible marker of a trim.
 
 Reopen applies the *current* configuration's cap, including a cap lowered since the state was last
 written, and persists the trimmed result. `ContextSelector.select` receives the retained transcript,
@@ -189,15 +199,6 @@ left for its own future ruling rather than folded into this one (see `docs/roadm
 The performance claim is scoped to transcript storage and its serialisation only: `SessionState`'s
 total size and the per-write serialisation cost can still grow with `completedActions`, so R-20's
 quadratic behaviour is reduced, not eliminated.
-
-Reopen normalisation's pairing (`pairOrphanedAssistantToolCalls`) uses this same `transcriptGroups`
-partition: an orphaned call is one with no result in its own group, per group, not per transcript.
-This is a behaviour fix, not only a retention prerequisite — the previous implementation matched
-results against a transcript-wide id set and de-duplicated by id, so an earlier resolved call's
-result could make a later unanswered call sharing the same repeated provider id look already
-paired, and reopen would silently leave it unpaired instead of appending an `interrupted` result
-for it. The unresolved-record exclusion (a `Started`/`Uncertain` `ActionRecord` blocks fabricating
-a result for that id) is unchanged.
 
 Shipped after milestone 2 as its own change (R-50, R-57).
 

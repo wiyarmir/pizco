@@ -39,13 +39,19 @@ is reduced, not eliminated. `completedActions` retention is a separate future po
 
 1. Partition `state.transcript` into groups in order. A `ToolResult` belongs to the nearest
    preceding `Assistant` group whose `actions` contain its `actionId`; a `ToolResult` with no such
-   owner is its own group (defensive; the engine never produces one).
+   owner is its own group. Ownerless results are defensive: the engine does not produce them now
+   that orphan pairing inserts every fabricated result inside its owner's own group.
 2. A group is protected iff one of its `Assistant` actions has no `ToolResult` among the results
    assigned to that group in step 1. Reopen normalisation (`pairOrphanedAssistantToolCalls`) is
    changed in this PR to use this same partition; it previously matched results by a
    transcript-wide id set, which let an earlier result resolve a later repeated provider id. There
-   is one definition of pairing.
-3. While `size > cap`: remove the oldest unprotected group; stop when none remains.
+   is one definition of pairing. Pairing also *inserts* into the partition rather than appending at
+   the transcript tail: a fabricated result for an orphan that is no longer the last message would
+   otherwise be an ownerless group, leaving its owner unanswered and re-paired on every later
+   normalisation.
+3. While `size > cap`: remove the oldest unprotected group; stop when none remains. The kept
+   messages are emitted in their original transcript order (dropped indices are filtered out of the
+   original list), so a defensive ownerless result never moves.
 4. Return `state.copy(transcript = retained, droppedMessages = state.droppedMessages + removed)`;
    return `state` unchanged (same instance) when nothing was removed.
 
@@ -104,7 +110,9 @@ is unchanged. Its KDoc and the README state that selectors see retained history 
   section stating the current rule (groups, protection, soft bound, counter, reopen with current
   config, scope of the performance claim). One-line historical note that it shipped after M2.
 - Rulings: R-57 records this design; R-20 → `superseded by R-57`; R-50 → `implemented`.
-- README: `maxTranscriptMessages` in the configuration table with the soft-bound wording.
+- README: `maxTranscriptMessages` in the configuration table with the soft-bound wording. The
+  README has no configuration table, so the entry lives in the "Stateful sessions" feature bullet
+  instead, with the same soft-bound wording.
 - Roadmap: 1.2, 1.3 and 2 rows read "done (PR #1, 540a87e)" / "done (PR #2, 0618e3a)"; add a
   follow-up row for `completedActions` retention with the committed-history vs barrier distinction.
 
