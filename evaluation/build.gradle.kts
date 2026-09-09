@@ -21,4 +21,7 @@ dependencies {
   testImplementation(libs.kotlinx.coroutines.test)
 }
 
-tasks.test { useJUnitPlatform() }
+tasks.test {
+  useJUnitPlatform()
+  systemProperty("scenarios.dir", layout.projectDirectory.dir("scenarios").asFile.path)
+}

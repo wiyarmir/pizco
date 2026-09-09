@@ -1,0 +1,21 @@
+{
+  "id": "three-vegetarian-dinners",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "conversation": [
+    { "user": "Plan three vegetarian dinners for two people, each under 30 minutes." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "week-1",
+    "recipeCount": 3,
+    "distinctRecipes": true,
+    "servings": 2,
+    "tags": ["vegetarian"],
+    "maxPrepMinutesExclusive": 30,
+    "committedSaveOperations": 1
+  }
+}
