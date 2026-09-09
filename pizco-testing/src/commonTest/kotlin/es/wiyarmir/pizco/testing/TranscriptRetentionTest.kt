@@ -2,8 +2,14 @@ package es.wiyarmir.pizco.testing
 
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.policy.AllowAllPolicy
 import es.wiyarmir.pizco.policy.ExecutionPolicy
@@ -13,10 +19,13 @@ import es.wiyarmir.pizco.policy.ValidatedAction
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RecoveryResolution
+import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.session.InMemorySessionStore
+import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.session.RunState
 import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.session.transcriptGroups
@@ -630,6 +639,11 @@ class TranscriptRetentionTest {
     val next = assertIs<Message.ToolResult>(paired.transcript[callIndex + 1])
     assertEquals("w1", next.actionId.value, "the paired result must sit inside its own group")
     assertEquals(1, resultsFor(paired.transcript, "w1"), "exactly one result for the write")
+    assertEquals(
+      ErrorCodes.INTERRUPTED,
+      assertIs<ToolOutcome.Failure>(next.outcome).code,
+      "the runtime never infers the orphan's outcome from the reconciled record (R-58)",
+    )
     assertPaired(paired.transcript)
     assertEquals(0, protectedMessages(paired), "the reconciled call's group is no longer protected")
 
@@ -639,6 +653,45 @@ class TranscriptRetentionTest {
     assertEquals(1, resultsFor(later.transcript, "w1"), "re-pairing must never repeat")
     assertPaired(later.transcript)
     assertEquals(0, protectedMessages(later))
+
+    // The committed outcome reaches the model the ordinary way: the model retries the same write
+    // and operation-key dedupe answers it from the reconciled record without re-running the tool.
+    val invocationsBeforeRetry = tool.invocationCount
+    val recorder = EventRecorder()
+    val retrySession =
+      Session(
+        id,
+        config(
+          ScriptedModelAdapter(
+            listOf(
+              ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w9"),
+              ScriptedModelAdapter.text("retried"),
+            )
+          ),
+          tool,
+          store,
+          cap = 200,
+        ),
+      )
+    assertIs<RunResult.Completed>(retrySession.send("retry the write", recorder))
+    val dedup = recorder.ofType<RunEvent.ActionDeduplicated>().single()
+    assertEquals("w9", dedup.actionId.value)
+    assertEquals("w1", dedup.originalActionId.value)
+    assertEquals(
+      invocationsBeforeRetry,
+      tool.invocationCount,
+      "the retry must be deduplicated, never re-executed",
+    )
+    val retried = persisted(store, id)
+    val retryOutcome =
+      retried.transcript.filterIsInstance<Message.ToolResult>().single { it.actionId.value == "w9" }
+    assertEquals(
+      ToolOutcome.Success(echoArgs("w")),
+      retryOutcome.outcome,
+      "the retry carries the committed outcome the host reconciled",
+    )
+    assertEquals(1, resultsFor(retried.transcript, "w1"), "still exactly one result for w1")
+    assertPaired(retried.transcript)
 
     // Unprotected at last: a small cap drops the old group like any other resolved one.
     val trimmed =
@@ -657,6 +710,126 @@ class TranscriptRetentionTest {
       "the reconciled call group must be droppable once paired",
     )
     assertPaired(small.transcript)
+  }
+
+  @Test
+  fun trimmedAnsweredOccurrenceDoesNotLendItsOutcomeToARepeatedOrphan() = runTest {
+    // The reviewer's residual case, settled by R-58: run A's answered call is trimmed away while
+    // its committed record survives in completedActions, then a new run reuses the same provider
+    // id, tool and arguments and crashes in GENERATING before any record exists. No transcript-side
+    // accounting can prove the record belongs to the new call, so the orphan is interrupted; the
+    // committed outcome reaches the model only through dedupe, on a retry.
+    val store = InMemorySessionStore()
+    val id = SessionId("retention-12")
+    val tool = echoTool(kind = ToolKind.WRITE)
+
+    // Run A: the write executes and is answered in its own group.
+    val runA =
+      Session(
+        id,
+        config(
+          ScriptedModelAdapter(
+            listOf(
+              ScriptedModelAdapter.call("echo", echoArgs("a"), id = "x"),
+              ScriptedModelAdapter.text("done"),
+            )
+          ),
+          tool,
+          store,
+          cap = 4,
+        ),
+      )
+    assertIs<RunResult.Completed>(runA.send("write it"))
+    assertEquals(1, tool.invocationCount)
+    val committedOutcome =
+      persisted(store, id).transcript.filterIsInstance<Message.ToolResult>().single().outcome
+    assertIs<ToolOutcome.Success>(committedOutcome)
+
+    // A text-only turn under the small cap trims run A's whole group away; its ActionRecord stays.
+    val trimming =
+      Session(
+        id,
+        config(
+          ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("nothing to do"))),
+          tool,
+          store,
+          cap = 4,
+        ),
+      )
+    assertIs<RunResult.Completed>(trimming.send("just chat"))
+    val trimmed = persisted(store, id)
+    assertTrue(
+      trimmed.transcript.none {
+        it is Message.Assistant && it.actions.any { a -> a.id.value == "x" }
+      },
+      "run A's answered occurrence must be trimmed for this regression to mean anything",
+    )
+    assertTrue(
+      trimmed.completedActions.any { it.actionId.value == "x" && it.committed },
+      "run A's committed record must survive the trim",
+    )
+
+    // Model the crash: a new assistant call reusing id "x" (same tool, same arguments) persisted in
+    // GENERATING with no ActionRecord of its own.
+    val crashed =
+      trimmed.copy(
+        transcript =
+          trimmed.transcript +
+            listOf(
+              Message.User("write it again"),
+              Message.Assistant(
+                "calling",
+                listOf(ActionRequest(ActionId("x"), "echo", echoArgs("a"))),
+              ),
+            ),
+        activeRun =
+          RunState(
+            runId = RunId("crashed"),
+            phase = RunPhase.GENERATING,
+            budgets = Budgets(maxTurns = 60, maxToolCalls = 60),
+            usage = BudgetUsage(turns = 1),
+            turn = 1,
+          ),
+      )
+    val revision = assertNotNull(either { store.load(id) }.getOrNull()).revision
+    either { store.compareAndSet(id, revision, crashed) }.getOrNull()
+      ?: throw AssertionError("could not persist the crashed state")
+
+    // Reopen: the orphan is paired with an interrupted result, never run A's success.
+    val recorder = EventRecorder()
+    val reopened =
+      Session(
+        id,
+        config(
+          ScriptedModelAdapter(
+            listOf(
+              ScriptedModelAdapter.call("echo", echoArgs("a"), id = "x2"),
+              ScriptedModelAdapter.text("retried"),
+            )
+          ),
+          tool,
+          store,
+          cap = 200,
+        ),
+      )
+    assertIs<RunResult.Completed>(reopened.send("retry the write", recorder))
+    val after = persisted(store, id)
+    val orphanResult =
+      after.transcript.filterIsInstance<Message.ToolResult>().single { it.actionId.value == "x" }
+    assertEquals(
+      ErrorCodes.INTERRUPTED,
+      assertIs<ToolOutcome.Failure>(orphanResult.outcome).code,
+      "the trimmed occurrence's record must never be lent to the repeated call",
+    )
+
+    // The retry gets the committed outcome through dedupe, and the tool never runs a second time.
+    val dedup = recorder.ofType<RunEvent.ActionDeduplicated>().single()
+    assertEquals("x2", dedup.actionId.value)
+    val retryOutcome =
+      after.transcript.filterIsInstance<Message.ToolResult>().single { it.actionId.value == "x2" }
+    assertEquals(committedOutcome, retryOutcome.outcome)
+    assertEquals(1, tool.invocationCount, "the write must execute exactly once in this test")
+    assertPaired(after.transcript)
   }
 
   private fun resultsFor(transcript: List<Message>, actionId: String): Int =

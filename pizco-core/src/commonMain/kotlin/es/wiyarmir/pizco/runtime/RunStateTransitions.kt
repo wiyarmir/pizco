@@ -2,7 +2,6 @@ package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionKey
-import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
@@ -15,12 +14,10 @@ import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.RunState
 import es.wiyarmir.pizco.session.RunSummary
 import es.wiyarmir.pizco.session.SessionState
-import es.wiyarmir.pizco.session.answeredActions
 import es.wiyarmir.pizco.session.indexedTranscriptGroups
 import es.wiyarmir.pizco.session.transcriptGroups
 import es.wiyarmir.pizco.session.unansweredActions
 import es.wiyarmir.pizco.tool.ToolKind
-import kotlinx.serialization.json.JsonObject
 
 /** The pure decision made by [RunStateTransitions.dedupeDecision] for a WRITE tool call. */
 internal sealed interface DedupeDecision {
@@ -150,24 +147,23 @@ internal object RunStateTransitions {
    * definition of pairing, shared with transcript retention. Two calls in different groups that
    * reuse the same provider action id are therefore paired independently - e.g. a tool call whose
    * assistant message was persisted and then the run was interrupted before [Session]/[TurnEngine]
-   * ever created an [ActionRecord] for it at all (still [RunPhase.GENERATING]). An orphan with no
-   * matching record at all - or one whose record is unresolved (`Started`/`Uncertain`) - gets
-   * [interruptedToolResult]: the `Started`/`Uncertain` exclusion covers both the run this very call
-   * just checkpointed (belt-and-braces with the `RECOVERY_REQUIRED` skip in [normaliseInterrupted])
-   * and a *historical* unresolved WRITE left in `completedActions` by an earlier `recover(Abort)` -
-   * such a barrier's real outcome is still unknown, so a later, unrelated normalisation (e.g. of a
-   * plain `Completed` run) must not fabricate an `interrupted` result for it.
+   * ever created an [ActionRecord] for it at all (still [RunPhase.GENERATING]).
    *
-   * A `Completed` record is reused for an orphan (e.g. after `reconcile()`, which resolves the
-   * record without ever touching the transcript) only when it belongs to *that call occurrence*:
-   * its `(actionId, toolName, arguments)` triple must equal the call's, and it must not already be
-   * accounted for by an earlier occurrence of the same triple that is answered within its own
-   * group. Provider ids repeat across runs, so an id-only lookup could otherwise hand a brand-new
-   * call the success of an earlier, already-paired one - telling the model an operation succeeded
-   * that never executed. Orphans are resolved earliest-first and take the oldest record not already
-   * accounted for, since a record is created when its call is dispatched; every reuse is accounted
-   * for, so no record answers two calls. When ownership cannot be established - no matching record,
-   * or more than one that could be the source - the orphan gets [interruptedToolResult].
+   * Two rules, kept separate (R-58):
+   * 1. An action with an unresolved (`Started`/`Uncertain`) [ActionRecord] is never paired here.
+   *    Its barrier *is* the record, and its group stays protected until a host resolves it. This
+   *    covers both the run this very call just checkpointed (belt-and-braces with the
+   *    `RECOVERY_REQUIRED` skip in [normaliseInterrupted]) and a *historical* unresolved WRITE left
+   *    in `completedActions` by an earlier `recover(Abort)`, whose real outcome is still unknown.
+   * 2. Every other orphan is paired with [interruptedToolResult] - always. The runtime never infers
+   *    an orphan's outcome from an [ActionRecord], not even a `Completed` one whose `actionId`,
+   *    tool and arguments match: provider ids repeat across runs, and once retention has trimmed an
+   *    answered occurrence the transcript can no longer establish which occurrence a record belongs
+   *    to, so any inference risks telling the model an operation succeeded that never executed. A
+   *    model that retries the operation gets the committed outcome through ordinary operation-key
+   *    dedupe ([DedupeDecision.Reuse]) without re-running the tool; the extra model turn after a
+   *    `reconcile()` is the accepted cost.
+   *
    * Idempotent: an action id that already has a paired result (including one just appended by the
    * phase-specific rule above) is never paired twice.
    *
@@ -193,54 +189,17 @@ internal object RunStateTransitions {
           records.any { it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain }
         }
         .keys
-    // Completed records that could account for a call occurrence, keyed by the (actionId, toolName,
-    // arguments) triple of the call they were built from and ordered oldest-first (archived runs,
-    // then the active run): occurrences consume them oldest-first, in the order they were created.
-    val candidates =
-      (state.completedActions + activeActions)
-        .filter { it.status is ActionStatus.Completed }
-        .groupBy { CallTriple(it.actionId, it.toolName, it.arguments) }
-    // Occurrences of each triple that already have a result in their own group: those consumed a
-    // record each, and what they consumed can never answer a later orphan.
     val groups = transcriptGroups(state.transcript)
-    val accounted = mutableMapOf<CallTriple, Int>()
-    for (group in groups) {
-      for (call in group.answeredActions()) {
-        val triple = CallTriple(call.id, call.toolName, call.arguments)
-        accounted[triple] = (accounted[triple] ?: 0) + 1
-      }
-    }
     val orphansByGroup = groups.map { group ->
       group.unansweredActions().filter { it.id !in unresolvedIds }
     }
     if (orphansByGroup.all { it.isEmpty() }) return state
-    // Earliest orphan first: a record is created when its call is dispatched, so the oldest
-    // unaccounted record belongs to the oldest unaccounted occurrence of that triple. Each reuse is
-    // accounted for, so a later orphan of the same triple cannot reuse the same record.
-    fun resultFor(call: ActionRequest): Message.ToolResult {
-      val triple = CallTriple(call.id, call.toolName, call.arguments)
-      val records = candidates[triple] ?: emptyList()
-      val used = accounted[triple] ?: 0
-      // Exactly one unaccounted record can be this call's: reuse its real outcome. None, or more
-      // than one (two archived runs' completions could each be the source), and the call may never
-      // have run - the model is told it was interrupted rather than handed a guess.
-      if (records.size - used != 1) return interruptedToolResult(call.id, call.toolName, reason)
-      accounted[triple] = used + 1
-      val status = records[used].status as ActionStatus.Completed
-      return Message.ToolResult(call.id, call.toolName, status.outcome)
-    }
     val transcript = groups.flatMapIndexed { index, group ->
-      group.messages + orphansByGroup[index].map(::resultFor)
+      group.messages +
+        orphansByGroup[index].map { interruptedToolResult(it.id, it.toolName, reason) }
     }
     return state.copy(transcript = transcript)
   }
-
-  /** The identity an orphaned call and an [ActionRecord] must share for the record to answer it. */
-  private data class CallTriple(
-    val actionId: ActionId,
-    val toolName: String,
-    val arguments: JsonObject,
-  )
 
   /**
    * Drops unprotected transcript groups (see [es.wiyarmir.pizco.session.transcriptGroups])
