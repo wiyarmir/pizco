@@ -83,14 +83,31 @@ internal fun indexedTranscriptGroups(transcript: List<Message>): List<IndexedTra
 }
 
 /**
- * The assistant actions of [group] that no result in the same group answers - the calls that make
- * it [TranscriptGroup.protected], in transcript order. Empty for a user or ownerless-result group.
+ * The assistant actions of this group that no result in the same group answers - the calls that
+ * make it [TranscriptGroup.protected], in transcript order. Empty for a user or ownerless-result
+ * group.
  */
-internal fun TranscriptGroup.unansweredActions(): List<ActionRequest> {
-  val assistant = messages.firstOrNull() as? Message.Assistant ?: return emptyList()
-  val answered =
+internal fun TranscriptGroup.unansweredActions(): List<ActionRequest> = partitionActions().second
+
+/**
+ * The assistant actions of this group that a result in the same group answers, in transcript order
+ * - the complement of [unansweredActions]. Orphan pairing counts these to decide whether a
+ *   historical `Completed` record is already accounted for by an answered call occurrence.
+ */
+internal fun TranscriptGroup.answeredActions(): List<ActionRequest> = partitionActions().first
+
+/** Splits the group's assistant actions into (answered, unanswered), both in transcript order. */
+private fun TranscriptGroup.partitionActions(): Pair<List<ActionRequest>, List<ActionRequest>> {
+  val assistant =
+    messages.firstOrNull() as? Message.Assistant ?: return emptyList<ActionRequest>() to emptyList()
+  val results =
     messages.filterIsInstance<Message.ToolResult>().mapTo(mutableListOf()) { it.actionId }
-  return assistant.actions.filter { !answered.remove(it.id) }
+  val answered = mutableListOf<ActionRequest>()
+  val unanswered = mutableListOf<ActionRequest>()
+  for (action in assistant.actions) {
+    if (results.remove(action.id)) answered += action else unanswered += action
+  }
+  return answered to unanswered
 }
 
 private class MutableGroup(

@@ -40,6 +40,9 @@ class RunStateTransitionsTest {
   private val args: JsonObject = buildJsonObject {
     put("x", kotlinx.serialization.json.JsonPrimitive(1))
   }
+  private val otherArgs: JsonObject = buildJsonObject {
+    put("x", kotlinx.serialization.json.JsonPrimitive(2))
+  }
 
   private fun action(
     id: String,
@@ -83,6 +86,32 @@ class RunStateTransitionsTest {
 
   private fun assistantCall(id: String, toolName: String = "tool"): Message.Assistant =
     Message.Assistant("calling", listOf(ActionRequest(ActionId(id), toolName, args)))
+
+  private fun assistantCallWith(
+    id: String,
+    toolName: String,
+    arguments: JsonObject,
+  ): Message.Assistant =
+    Message.Assistant("calling", listOf(ActionRequest(ActionId(id), toolName, arguments)))
+
+  private fun completedRecord(
+    id: String,
+    toolName: String,
+    arguments: JsonObject,
+    outcome: ToolOutcome,
+    key: String = "key-$id",
+  ): ActionRecord =
+    ActionRecord(
+      actionId = ActionId(id),
+      key = ActionKey(key),
+      toolName = toolName,
+      toolVersion = 1,
+      kind = ToolKind.WRITE,
+      arguments = arguments,
+      idempotencyKey = "$toolName@1:{}",
+      status = ActionStatus.Completed(outcome),
+      committed = true,
+    )
 
   private fun toolResult(id: String, toolName: String = "tool"): Message.ToolResult =
     Message.ToolResult(ActionId(id), toolName, ToolOutcome.Success(buildJsonObject {}))
@@ -355,6 +384,145 @@ class RunStateTransitionsTest {
     // Idempotent: normalising the already-normalised state appends nothing more.
     val again = RunStateTransitions.normaliseInterrupted(result, "interrupted")
     assertEquals(result.transcript, again.transcript)
+  }
+
+  @Test
+  fun reviewNewOrphanMustNotInheritHistoricalSuccess() {
+    // Archived run A completed "x"/echo/argsA and its group is already paired. Run B persisted a
+    // new assistant call reusing id "x" for a *different* tool and crashed in GENERATING before any
+    // ActionRecord existed. A's record must never answer B's call.
+    val success = ToolOutcome.Success(buildJsonObject {})
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCallWith("x", "echo", args),
+        toolResult("x", "echo"),
+        Message.User("second"),
+        assistantCallWith("x", "other", args),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, success)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(transcript, result.transcript.take(transcript.size), "the first pair is untouched")
+    val paired = assertIs<Message.ToolResult>(result.transcript.drop(transcript.size).single())
+    assertEquals(ActionId("x"), paired.actionId)
+    assertEquals("other", paired.toolName)
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(paired.outcome).code)
+  }
+
+  @Test
+  fun newOrphanWithSameToolDifferentArgumentsIsInterrupted() {
+    val success = ToolOutcome.Success(buildJsonObject {})
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCallWith("x", "echo", args),
+        toolResult("x", "echo"),
+        Message.User("second"),
+        assistantCallWith("x", "echo", otherArgs),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, success)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val paired = assertIs<Message.ToolResult>(result.transcript.drop(transcript.size).single())
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(paired.outcome).code)
+  }
+
+  @Test
+  fun newOrphanWithSameTripleAfterAPairedOccurrenceIsInterrupted() {
+    // Same triple this time, but the single record is already accounted for by the earlier,
+    // answered occurrence - the new call never executed.
+    val success = ToolOutcome.Success(buildJsonObject {})
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCallWith("x", "echo", args),
+        toolResult("x", "echo"),
+        Message.User("second"),
+        assistantCallWith("x", "echo", args),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, success)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val paired = assertIs<Message.ToolResult>(result.transcript.drop(transcript.size).single())
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(paired.outcome).code)
+  }
+
+  @Test
+  fun soleOccurrenceWithMatchingRecordReusesItsOutcome() {
+    // The reconciled-historical-write shape at the pure level: one occurrence of the triple, one
+    // matching Completed record, nothing answered - the real outcome is known and must be reused.
+    val out = buildJsonObject { put("ok", kotlinx.serialization.json.JsonPrimitive(true)) }
+    val success = ToolOutcome.Success(out)
+    val transcript = listOf(Message.User("first"), assistantCallWith("x", "echo", args))
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, success)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val paired = assertIs<Message.ToolResult>(result.transcript.drop(transcript.size).single())
+    assertEquals(success, paired.outcome)
+  }
+
+  @Test
+  fun twoOrphansSameTripleOneRecordReuseOnce() {
+    // Two unanswered occurrences of one triple, a single spare record: the *later* orphan takes it
+    // (the most recent record belongs to the most recent occurrence), the earlier one is
+    // interrupted.
+    val out = buildJsonObject { put("ok", kotlinx.serialization.json.JsonPrimitive(true)) }
+    val success = ToolOutcome.Success(out)
+    val transcript =
+      listOf(
+        assistantCallWith("x", "echo", args),
+        Message.User("second"),
+        assistantCallWith("x", "echo", args),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, success)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(5, result.transcript.size)
+    val first = assertIs<Message.ToolResult>(result.transcript[1])
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(first.outcome).code)
+    val second = assertIs<Message.ToolResult>(result.transcript[4])
+    assertEquals(success, second.outcome)
   }
 
   @Test

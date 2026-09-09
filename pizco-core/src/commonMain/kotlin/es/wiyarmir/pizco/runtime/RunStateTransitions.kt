@@ -2,7 +2,6 @@ package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionKey
-import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
@@ -15,10 +14,12 @@ import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.RunState
 import es.wiyarmir.pizco.session.RunSummary
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.answeredActions
 import es.wiyarmir.pizco.session.indexedTranscriptGroups
 import es.wiyarmir.pizco.session.transcriptGroups
 import es.wiyarmir.pizco.session.unansweredActions
 import es.wiyarmir.pizco.tool.ToolKind
+import kotlinx.serialization.json.JsonObject
 
 /** The pure decision made by [RunStateTransitions.dedupeDecision] for a WRITE tool call. */
 internal sealed interface DedupeDecision {
@@ -154,12 +155,19 @@ internal object RunStateTransitions {
    * just checkpointed (belt-and-braces with the `RECOVERY_REQUIRED` skip in [normaliseInterrupted])
    * and a *historical* unresolved WRITE left in `completedActions` by an earlier `recover(Abort)` -
    * such a barrier's real outcome is still unknown, so a later, unrelated normalisation (e.g. of a
-   * plain `Completed` run) must not fabricate an `interrupted` result for it. An orphan whose
-   * record is already `Completed` (e.g. `reconcile()`, which resolves the record without ever
-   * touching the transcript) is instead paired with that record's own `outcome` - never a
-   * fabricated `interrupted` failure, since the real outcome is already known. Idempotent: an
-   * action id that already has a paired result (including one just appended by the phase-specific
-   * rule above) is never paired twice.
+   * plain `Completed` run) must not fabricate an `interrupted` result for it.
+   *
+   * A `Completed` record is reused for an orphan (e.g. after `reconcile()`, which resolves the
+   * record without ever touching the transcript) only when it belongs to *that call occurrence*:
+   * its `(actionId, toolName, arguments)` triple must equal the call's, and it must not already be
+   * accounted for by an earlier occurrence of the same triple that is answered within its own
+   * group. Provider ids repeat across runs, so an id-only lookup could otherwise hand a brand-new
+   * call the success of an earlier, already-paired one - telling the model an operation succeeded
+   * that never executed. When several spare records match, the most recent orphan takes the most
+   * recent record, and every reuse is accounted for so no record answers two calls; when ownership
+   * cannot be established the orphan gets [interruptedToolResult]. Idempotent: an action id that
+   * already has a paired result (including one just appended by the phase-specific rule above) is
+   * never paired twice.
    *
    * Each fabricated result is inserted into its *own group*, directly after the group's existing
    * messages - never at the transcript tail. A result appended after its owner's group has closed
@@ -171,41 +179,73 @@ internal object RunStateTransitions {
    * a host resolves it.
    */
   private fun pairOrphanedAssistantToolCalls(state: SessionState, reason: String): SessionState {
+    val activeActions = state.activeRun?.actions ?: emptyList()
     // Grouped (not associateBy/"last wins"): two different runs can reuse the same provider
     // actionId (R-42 covers durable identity via ActionRecord.key, not this transcript-pairing
     // fallback), and a "last wins" map could silently drop an earlier run's still-unresolved
-    // Started/Uncertain record from unresolvedIds below, or pair an orphan with the wrong run's
-    // outcome.
-    val recordsByActionId =
-      ((state.activeRun?.actions ?: emptyList()) + state.completedActions).groupBy { it.actionId }
+    // Started/Uncertain record from unresolvedIds below.
     val unresolvedIds =
-      recordsByActionId
+      (activeActions + state.completedActions)
+        .groupBy { it.actionId }
         .filterValues { records ->
           records.any { it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain }
         }
         .keys
-    fun resultFor(call: ActionRequest): Message.ToolResult {
-      val records = recordsByActionId[call.id]
-      val onlyRecord = records?.singleOrNull()
-      return if (onlyRecord != null && onlyRecord.status is ActionStatus.Completed) {
-        Message.ToolResult(call.id, call.toolName, onlyRecord.status.outcome)
-      } else {
-        // Ambiguous (more than one non-unresolved record shares this id, e.g. two archived
-        // Completed/Rejected records from different runs) or no record at all: fabricate the
-        // generic interrupted result rather than guess which run's outcome applies.
-        interruptedToolResult(call.id, call.toolName, reason)
+    // Completed records that could account for a call occurrence, keyed by the (actionId, toolName,
+    // arguments) triple of the call they were built from and ordered oldest-first (archived runs,
+    // then the active run) so "the last candidate" is the most recent record.
+    val candidates =
+      (state.completedActions + activeActions)
+        .filter { it.status is ActionStatus.Completed }
+        .groupBy { CallTriple(it.actionId, it.toolName, it.arguments) }
+    // Occurrences of each triple that already have a result in their own group: those consumed a
+    // record each, and what they consumed can never answer a later orphan.
+    val groups = transcriptGroups(state.transcript)
+    val accounted = mutableMapOf<CallTriple, Int>()
+    for (group in groups) {
+      for (call in group.answeredActions()) {
+        val triple = CallTriple(call.id, call.toolName, call.arguments)
+        accounted[triple] = (accounted[triple] ?: 0) + 1
       }
     }
-    val groups = transcriptGroups(state.transcript)
     val orphansByGroup = groups.map { group ->
       group.unansweredActions().filter { it.id !in unresolvedIds }
     }
     if (orphansByGroup.all { it.isEmpty() }) return state
+    val orphans = orphansByGroup.flatten()
+    // Most recent orphan first, so the most recent spare record pairs with the most recent
+    // occurrence of its triple; each reuse is then accounted for, so an earlier orphan of the same
+    // triple cannot reuse the same record.
+    val fabricated = mutableMapOf<Int, Message.ToolResult>()
+    for (index in orphans.indices.reversed()) {
+      val call = orphans[index]
+      val triple = CallTriple(call.id, call.toolName, call.arguments)
+      val records = candidates[triple] ?: emptyList()
+      val used = accounted[triple] ?: 0
+      fabricated[index] =
+        if (records.size - used > 0) {
+          accounted[triple] = used + 1
+          val status = records[records.size - used - 1].status as ActionStatus.Completed
+          Message.ToolResult(call.id, call.toolName, status.outcome)
+        } else {
+          // No record this occurrence can own: the tool may never have run, so the model is told
+          // the call was interrupted rather than handed another occurrence's outcome.
+          interruptedToolResult(call.id, call.toolName, reason)
+        }
+    }
+    var cursor = 0
     val transcript = groups.flatMapIndexed { index, group ->
-      group.messages + orphansByGroup[index].map(::resultFor)
+      group.messages + orphansByGroup[index].map { fabricated.getValue(cursor++) }
     }
     return state.copy(transcript = transcript)
   }
+
+  /** The identity an orphaned call and an [ActionRecord] must share for the record to answer it. */
+  private data class CallTriple(
+    val actionId: ActionId,
+    val toolName: String,
+    val arguments: JsonObject,
+  )
 
   /**
    * Drops unprotected transcript groups (see [es.wiyarmir.pizco.session.transcriptGroups])
