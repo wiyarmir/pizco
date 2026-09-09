@@ -9,8 +9,10 @@ or approval. Your application owns the tools, state, and UI.
 Built in the spirit of [Pi](https://github.com/earendil-works/pi), with Android and iOS as the
 first delivery targets and a shared Kotlin core for JVM and JavaScript too.
 
-**Early alpha.** The core runtime and deterministic testing tools are implemented. Model-provider
-adapters, a Swift facade, and example apps are still ahead. See the [roadmap](docs/roadmap.md).
+**Early alpha, milestone 2.** The core runtime, the deterministic testing tools, and a reference
+application with a scenario runner that grades runs from application state are implemented. There
+are no remote or local model adapters yet; a Swift facade and example apps are still ahead. See the
+[roadmap](docs/roadmap.md).
 
 ## What it does
 
@@ -32,12 +34,14 @@ Real-model reliability and on-device performance still need evaluation.
 
 ## Try it
 
-The repository currently ships two modules:
+The repository currently ships four modules:
 
 | Module | Purpose |
 | --- | --- |
 | `pizco-core` | Sessions, tools, policies, and the model-adapter contract |
 | `pizco-testing` | Scripted model responses and runtime test fixtures |
+| `examples/shared-domain` | The dinner-planner reference domain: recipe catalogue, four tools, plan repositories with a committed-operation ledger |
+| `evaluation` | JSON scenarios, Kotlin grading predicates, scripted drivers, and the runner CLI (JVM only) |
 
 Start with the [greeting example](docs/getting-started.md): define a tool, register it, and send a
 message through a session. It uses `ScriptedModelAdapter`, which emits predefined responses so
@@ -53,9 +57,30 @@ A live model requires an implementation of `ModelAdapter`; none is bundled yet. 
 [getting-started guide](docs/getting-started.md) shows the current API, including the results your
 application must handle when a session pauses or fails.
 
+## Reference application and scenarios
+
+`examples/shared-domain` is a dinner planner built the way an application would use Pizco: a Kotlin
+recipe catalogue, a plan repository that commits the plan and a ledger entry in one atomic step, and
+four tools (`search_recipes`, `get_recipe`, `save_plan`, `get_plan`) behind a policy that can allow,
+confirm, or deny saving.
+
+`evaluation` runs eleven scenarios against it with the scripted adapter and grades each one from the
+repository and the ledger — never from what the model said it did. A model that saves the wrong plan
+and announces success fails; so does one that announces success without saving.
+
+```sh
+./gradlew :evaluation:run --args="--scenarios evaluation/scenarios"
+```
+
+The runner exits 0 only when every scenario passed. `--only <id>` narrows the set and
+`--report <file>` writes the reports as JSON. The design and the grading rules are in
+[ADR 0005](docs/decisions/0005-reference-application-and-scenario-runner.md); the full specification
+is in [the milestone 2 design](docs/superpowers/specs/2026-09-09-m2-reference-app-design.md).
+
 ## Platforms
 
-Both modules share the same target matrix:
+`pizco-core`, `pizco-testing` and `examples/shared-domain` share the same target matrix
+(`evaluation` is a JVM-only harness):
 
 | Target | Current verification |
 | --- | --- |
@@ -77,6 +102,8 @@ These checks do not establish mobile process-death recovery. Wasm is deferred.
 - [Testing strategy](docs/testing-strategy.md) — what the tests establish and what remains to measure.
 - [Roadmap](docs/roadmap.md) — upcoming work and milestone criteria.
 - [Design decisions](docs/decisions/0002-core-execution-contract.md) — execution contract and rationale.
+- [ADR 0005](docs/decisions/0005-reference-application-and-scenario-runner.md) — the reference
+  application, the scenario format, and how runs are graded.
 
 ## Inspiration
 

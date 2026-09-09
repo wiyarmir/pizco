@@ -186,8 +186,8 @@ normalisation — it surfaces unchanged as `Either.Left(StoreFailure.Incompatibl
 The following are explicitly out of scope for milestone 1 and are not implied by anything above:
 
 - Bounding `SessionState.transcript` growth separately from per-turn context (guide §8) — the
-  transcript currently grows without limit and is re-encoded on every store write; a cap lands in
-  M2.
+  transcript currently grows without limit and is re-encoded on every store write; a cap lands in a
+  dedicated PR between M2 and M2.1 (R-50).
 - Sequential batch mode (multiple actions per turn).
 - Parallel tool execution.
 - A coalescing/backpressure-managing `EventSink` implementation shipped by the core.
