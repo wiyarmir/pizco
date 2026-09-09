@@ -15,9 +15,16 @@ public class InMemoryPlanRepository(seed: List<Plan> = emptyList()) : PlanReposi
     }
   private val committed = mutableListOf<CommittedOperation>()
 
-  override suspend fun get(planId: String): Plan? = mutex.withLock { plans[planId] }
+  // Detached copies on the way out too: a caller must not be able to corrupt stored evidence by
+  // mutating the recipeIds list of a value this repository handed back.
+  private fun Plan.detached(): Plan = copy(recipeIds = recipeIds.toList())
 
-  override suspend fun list(): List<Plan> = mutex.withLock { plans.values.toList() }
+  private fun CommittedOperation.detached(): CommittedOperation =
+    copy(recipeIds = recipeIds.toList())
+
+  override suspend fun get(planId: String): Plan? = mutex.withLock { plans[planId]?.detached() }
+
+  override suspend fun list(): List<Plan> = mutex.withLock { plans.values.map { it.detached() } }
 
   override suspend fun commit(
     op: SaveOperation,
@@ -43,8 +50,10 @@ public class InMemoryPlanRepository(seed: List<Plan> = emptyList()) : PlanReposi
         nowMillis,
       )
     committed.add(entry)
-    Either.Right(entry)
+    Either.Right(entry.detached())
   }
 
-  override suspend fun ledger(): List<CommittedOperation> = mutex.withLock { committed.toList() }
+  override suspend fun ledger(): List<CommittedOperation> = mutex.withLock {
+    committed.map { it.detached() }
+  }
 }

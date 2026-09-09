@@ -159,6 +159,28 @@ class FilePlanRepositoryTest {
   }
 
   @Test
+  fun returnedPlanCannotRewriteCommittedEvidence() = runTest {
+    val dir = Files.createTempDirectory("file-plan-repo")
+    FilePlanRepository.open(dir).use { repository ->
+      val result =
+        repository.commit(
+          SaveOperation("week", 0, 2, listOf(RecipeId("a"), RecipeId("b"))),
+          idempotencyKey = null,
+          nowMillis = 1L,
+        )
+      val committed = assertIs<Either.Right<CommittedOperation>>(result).value
+      val expected = listOf(RecipeId("a"), RecipeId("b"))
+
+      // A ClassCastException here means toList() already returned an immutable list on this
+      // target - isolation holds regardless.
+      runCatching { (committed.recipeIds as MutableList<RecipeId>).clear() }
+
+      assertEquals(expected, repository.ledger().single().recipeIds)
+      assertEquals(expected, assertNotNull(repository.get("week")).recipeIds)
+    }
+  }
+
+  @Test
   fun missingFileIsEmpty() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo")
     FilePlanRepository.open(dir).use { repository ->

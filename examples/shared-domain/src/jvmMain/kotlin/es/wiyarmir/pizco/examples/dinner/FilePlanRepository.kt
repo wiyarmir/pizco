@@ -119,7 +119,9 @@ private constructor(
     val newPlans = document.plans.filterNot { it.planId == op.planId } + newPlan
     val newLedger = document.ledger + entry
     writeDocument(Document(newPlans, newLedger))
-    Either.Right(entry)
+    // Detached copy: the returned entry must not alias the list also placed into newPlan/
+    // newLedger above.
+    Either.Right(entry.copy(recipeIds = entry.recipeIds.toList()))
   }
 
   override suspend fun ledger(): List<CommittedOperation> = guarded { readDocument().ledger }

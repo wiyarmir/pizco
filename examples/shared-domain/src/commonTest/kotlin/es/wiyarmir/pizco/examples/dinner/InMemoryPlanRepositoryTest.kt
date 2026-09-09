@@ -69,6 +69,34 @@ class InMemoryPlanRepositoryTest {
   }
 
   @Test
+  fun returnedPlanCannotRewriteCommittedEvidence() = runTest {
+    val repository = InMemoryPlanRepository()
+    val result =
+      repository.commit(
+        SaveOperation("week", 0, 2, listOf(RecipeId("a"), RecipeId("b"))),
+        idempotencyKey = null,
+        nowMillis = 1L,
+      )
+    val committed = assertIs<Either.Right<CommittedOperation>>(result).value
+    val expected = listOf(RecipeId("a"), RecipeId("b"))
+
+    // Attempt to corrupt the stored evidence via every returned recipeIds list. A
+    // ClassCastException
+    // means toList() returned an already-immutable list on this target - isolation holds
+    // regardless.
+    runCatching { (committed.recipeIds as MutableList<RecipeId>).clear() }
+    runCatching {
+      (assertNotNull(repository.get("week")).recipeIds as MutableList<RecipeId>).clear()
+    }
+    runCatching { (repository.list().single().recipeIds as MutableList<RecipeId>).clear() }
+    runCatching { (repository.ledger().single().recipeIds as MutableList<RecipeId>).clear() }
+
+    assertEquals(expected, repository.ledger().single().recipeIds)
+    assertEquals(expected, assertNotNull(repository.get("week")).recipeIds)
+    assertEquals(expected, repository.list().single().recipeIds)
+  }
+
+  @Test
   fun concurrentCommitsAtSameBaseYieldOneSuccess() = runTest {
     val repository = InMemoryPlanRepository()
     val results =
