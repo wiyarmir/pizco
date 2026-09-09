@@ -1,0 +1,28 @@
+{
+  "id": "stale-revision-retry",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "week-1",
+        "servings": 2,
+        "recipeIds": ["veg-chickpea-curry", "veg-caprese-salad", "veg-lentil-soup"],
+        "revision": 2
+      }
+    ]
+  },
+  "conversation": [
+    { "user": "Replace my week-1 plan with three vegetarian dinners for two." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "week-1",
+    "revision": 3,
+    "committedSaveOperations": 1,
+    "saveInvocations": 2
+  }
+}

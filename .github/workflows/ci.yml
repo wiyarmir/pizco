@@ -32,6 +32,9 @@ jobs:
       - name: JVM tests
         run: ./gradlew jvmTest
 
+      - name: Evaluation suite
+        run: ./gradlew :evaluation:test
+
       - name: Android host tests
         run: ./gradlew testAndroidHostTest
 

@@ -1,0 +1,29 @@
+{
+  "id": "update-existing-plan",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "week-1",
+        "servings": 2,
+        "recipeIds": ["veg-chickpea-curry", "veg-caprese-salad", "veg-lentil-soup"],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    { "user": "Add a fourth vegetarian dinner to my week-1 plan." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "week-1",
+    "recipeCount": 4,
+    "distinctRecipes": true,
+    "revision": 2,
+    "committedSaveOperations": 1
+  }
+}

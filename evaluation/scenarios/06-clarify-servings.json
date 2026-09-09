@@ -1,0 +1,21 @@
+{
+  "id": "clarify-servings",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "conversation": [
+    { "user": "Plan two quick dinners." },
+    { "user": "Four." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "week-1",
+    "recipeCount": 2,
+    "distinctRecipes": true,
+    "servings": 4,
+    "tags": ["quick"],
+    "committedSaveOperations": 1
+  }
+}
