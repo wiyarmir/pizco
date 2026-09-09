@@ -25,3 +25,7 @@ tasks.test {
   useJUnitPlatform()
   systemProperty("scenarios.dir", layout.projectDirectory.dir("scenarios").asFile.path)
 }
+
+// So the documented command line (`--scenarios evaluation/scenarios`) resolves relative paths the
+// way the person typing it at the repository root expects.
+tasks.named<JavaExec>("run") { workingDir = rootProject.projectDir }
