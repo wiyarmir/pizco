@@ -10,6 +10,7 @@ import es.wiyarmir.pizco.tool.ToolContext
 import es.wiyarmir.pizco.tool.ToolFailure
 import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ValidationResult
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
@@ -26,9 +27,9 @@ class CountingTool<I, O>(private val delegate: Tool<I, O>) : Tool<I, O> {
   data class Invocation(val runId: RunId, val actionId: ActionId, val idempotencyKey: String)
 
   private val mutex = Mutex()
-  private val recorded = mutableListOf<Invocation>()
+  private val recorded = CopyOnWriteArrayList<Invocation>()
 
-  /** A copy taken outside the mutex; safe to iterate while further executions record. */
+  /** Backed by a [CopyOnWriteArrayList]; safe to iterate while further executions record. */
   val invocations: List<Invocation>
     get() = recorded.toList()
 

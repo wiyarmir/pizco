@@ -250,6 +250,74 @@ class ScenarioRunnerTest {
   }
 
   @Test
+  fun strandedAwaitingInputFailsConversationConsumed() = runTest {
+    val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.askUser("How many?")))
+    val report =
+      runner(adapter)
+        .run(
+          scenario(
+            conversation = listOf("plan dinner"),
+            expected = Expectation(ExpectedOutcome.awaiting_input),
+          )
+        )
+
+    assertEquals("awaiting_input", report.terminal)
+    val outcome = report.predicates.single { it.name == "outcome" }
+    assertTrue(outcome.passed)
+    val consumed = report.predicates.single { it.name == "conversation_consumed" }
+    assertTrue(!consumed.passed)
+    assertEquals(ScenarioStatus.FAILED, report.status)
+  }
+
+  @Test
+  fun emptyConversationFailsWithoutThrowing() = runTest {
+    val report = runner(ScriptedModelAdapter(emptyList())).run(scenario(conversation = emptyList()))
+
+    assertEquals(ScenarioStatus.FAILED, report.status)
+    assertEquals(null, report.terminal)
+    val outcome = report.predicates.single { it.name == "outcome" }
+    assertTrue(!outcome.passed)
+    assertEquals("no terminal result", outcome.detail)
+    val consumed = report.predicates.single { it.name == "conversation_consumed" }
+    assertTrue(!consumed.passed)
+    assertEquals("conversation is empty", consumed.detail)
+  }
+
+  @Test
+  fun repeatedStoreErrorAfterReopenTripsLoopBound() = runTest {
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, saveArgs(), id = "a1"),
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SAVE_PLAN,
+            saveArgs(planId = "week-2"),
+            id = "a2",
+          ),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val report =
+      runner(adapter)
+        .run(
+          scenario(
+            policy = ScenarioPolicy(recovery = RecoveryAnswer.reconcile_from_ledger),
+            faults =
+              listOf(
+                Fault(FaultKind.lose_result_persist, DinnerToolNames.SAVE_PLAN),
+                Fault(FaultKind.lose_result_persist, DinnerToolNames.SAVE_PLAN),
+              ),
+            expected = Expectation(ExpectedOutcome.failed),
+          )
+        )
+
+    assertEquals(ScenarioStatus.FAILED, report.status)
+    val bound = report.predicates.single { it.name == "runner_loop_bound" }
+    assertTrue(!bound.passed)
+    assertContains(bound.detail, "loop bound")
+  }
+
+  @Test
   fun loopBoundTrips() = runTest {
     val adapter = ScriptedModelAdapter(List(30) { ScriptedModelAdapter.askUser("anything else?") })
     val report =

@@ -13,11 +13,12 @@ import kotlinx.serialization.json.Json
 private const val USAGE = "Usage: evaluation --scenarios <dir> [--only <id>]... [--report <file>]"
 
 /**
- * The report is written with [Json] built from [PizcoJson] but with `encodeDefaults = true`: the
- * wire format drops defaults, which would silently omit `pizcoVersion`, `commit` and every
- * zero-valued counter from a report whose whole purpose is to be read later.
+ * The report is written with [Json] built from [PizcoJson] but with `encodeDefaults = true`, which
+ * keeps defaulted non-null fields such as `pizcoVersion` and every zero-valued counter from a
+ * report whose whole purpose is to be read later. Null fields such as `commit` and `skipReason` are
+ * still omitted, since [PizcoJson] sets `explicitNulls = false`.
  */
-private val reportJson =
+internal val ReportJson =
   Json(PizcoJson) {
     prettyPrint = true
     encodeDefaults = true
@@ -113,7 +114,7 @@ fun main(argv: Array<String>) {
     reportFile.parent?.let { Files.createDirectories(it) }
     Files.writeString(
       reportFile,
-      reportJson.encodeToString(ListSerializer(ScenarioReport.serializer()), reports),
+      ReportJson.encodeToString(ListSerializer(ScenarioReport.serializer()), reports),
     )
     println("report: $reportFile")
   }

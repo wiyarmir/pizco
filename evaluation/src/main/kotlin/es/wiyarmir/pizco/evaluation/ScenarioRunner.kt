@@ -148,12 +148,31 @@ class ScenarioRunner(
         }
       }
 
+    if (scenario.conversation.isEmpty()) {
+      return ScenarioReport(
+        scenarioId = scenario.id,
+        scenarioVersion = scenario.version,
+        catalogue = scenario.catalogue,
+        adapter = adapterId,
+        status = ScenarioStatus.FAILED,
+        terminal = null,
+        predicates =
+          listOf(
+            PredicateResult("outcome", false, "no terminal result"),
+            PredicateResult("conversation_consumed", false, "conversation is empty"),
+          ),
+        driverViolations = violations.all,
+        wallMillis = mark.elapsedNow().inWholeMilliseconds,
+      )
+    }
+
     // 4. first turn
     var idx = 1
     var reopened = false
     val usage = LinkedHashMap<RunId, BudgetUsage>()
     var steps = 0
     var loopBound = false
+    var strandedAwaitingInput = false
     var result = session.send(scenario.conversation[0].user, events)
 
     // 5. drive
@@ -168,7 +187,10 @@ class ScenarioRunner(
         is RunResult.AwaitingInput ->
           if (idx < scenario.conversation.size) {
             result = session.send(scenario.conversation[idx++].user, events)
-          } else break@loop
+          } else {
+            strandedAwaitingInput = true
+            break@loop
+          }
         is RunResult.AwaitingConfirmation ->
           result =
             session.resume(
@@ -193,7 +215,12 @@ class ScenarioRunner(
             } else if (idx < scenario.conversation.size) {
               result = session.send(scenario.conversation[idx++].user, events)
             } else break@loop
-          } else break@loop
+          } else {
+            if (current.failure.code == FailureCodes.STORE_ERROR && scenario.faults.isNotEmpty()) {
+              loopBound = true
+            }
+            break@loop
+          }
         }
         else -> break@loop
       }
@@ -229,7 +256,7 @@ class ScenarioRunner(
         totalUsage = totalUsage,
         saveInvocations = counter.count(DinnerToolNames.SAVE_PLAN),
         committedSaveRecords = committedSaveRecords,
-        conversationConsumed = idx == scenario.conversation.size,
+        conversationConsumed = idx == scenario.conversation.size && !strandedAwaitingInput,
         runnerLoopBound = loopBound,
       )
 
