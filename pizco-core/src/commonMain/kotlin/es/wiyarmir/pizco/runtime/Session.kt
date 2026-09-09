@@ -113,6 +113,7 @@ public class Session(public val id: SessionId, private val config: SessionConfig
             id,
             config.adapter.identity.id,
             config.epochClock,
+            config.maxTranscriptMessages,
           )
         } ?: raise(StoreFailure.Io("store did not respond within the wall deadline"))
       val snapshot = SessionSnapshot(id, loaded.revision, loaded.value)
@@ -184,6 +185,7 @@ public class Session(public val id: SessionId, private val config: SessionConfig
                 id,
                 config.adapter.identity.id,
                 config.epochClock,
+                config.maxTranscriptMessages,
               )
             }) { failure ->
               raise(ReconcileFailure.Store(failure))
@@ -226,10 +228,15 @@ public class Session(public val id: SessionId, private val config: SessionConfig
             RecoveryResolution.Abort -> error("unreachable: guarded by require above")
           }
         val updated = record.copy(status = newStatus, committed = committed)
+        // Like every engine CAS, the state written here is the retained one (this path does not
+        // touch the transcript itself, but a cap lowered since the last write must still apply).
         val newState =
-          state.copy(
-            completedActions =
-              state.completedActions.map { if (it.key == actionKey) updated else it }
+          RunStateTransitions.retainTranscript(
+            state.copy(
+              completedActions =
+                state.completedActions.map { if (it.key == actionKey) updated else it }
+            ),
+            config.maxTranscriptMessages,
           )
         val revision =
           withTimeoutOrNull<Long>(config.budgets.wallDeadline) {
