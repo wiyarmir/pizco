@@ -11,6 +11,7 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -128,19 +129,26 @@ private constructor(
 
   override suspend fun ledger(): List<CommittedOperation> = guarded { readDocument().ledger }
 
-  /** Idempotent: closing an already-closed repository is a no-op. */
-  public suspend fun close(): Unit = mutex.withLock {
-    if (closed) return@withLock
-    closed = true
-    withContext(Dispatchers.IO) {
-      try {
-        lock.release()
-        lockChannel.close()
-      } finally {
-        synchronized(registryLock) { openDirectories.remove(dir) }
+  /**
+   * Idempotent: closing an already-closed repository is a no-op. Runs under [NonCancellable]: a
+   * close, once requested (typically from a `finally` in a scope that is already cancelled), must
+   * release the OS lock and registry entry rather than leave them held forever.
+   */
+  public suspend fun close(): Unit =
+    withContext(NonCancellable) {
+      mutex.withLock {
+        if (closed) return@withLock
+        closed = true
+        withContext(Dispatchers.IO) {
+          try {
+            lock.release()
+            lockChannel.close()
+          } finally {
+            synchronized(registryLock) { openDirectories.remove(dir) }
+          }
+        }
       }
     }
-  }
 
   public companion object {
     public const val STATE_FILE: String = "dinner-state.json"

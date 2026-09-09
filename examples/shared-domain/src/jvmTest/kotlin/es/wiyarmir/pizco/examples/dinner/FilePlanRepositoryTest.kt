@@ -15,8 +15,12 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.yield
 
 class FilePlanRepositoryTest {
   private fun op(base: Int = 0) =
@@ -253,4 +257,30 @@ class FilePlanRepositoryTest {
         repository.commit(op(base = 1), idempotencyKey = null, nowMillis = 2L)
       }
     }
+
+  @Test
+  fun closeReleasesLockEvenWhenCallerIsCancelled(): Unit = runBlocking {
+    val dir = Files.createTempDirectory("file-plan-repo")
+    val repository = FilePlanRepository.open(dir)
+
+    val job = launch {
+      try {
+        awaitCancellation()
+      } finally {
+        repository.close()
+      }
+    }
+    yield()
+    job.cancelAndJoin()
+
+    // The OS lock and the JVM-wide registry entry were released, so a fresh open succeeds.
+    val reopened = FilePlanRepository.open(dir)
+    try {
+      assertFailsWith<IllegalStateException> {
+        repository.commit(op(), idempotencyKey = null, nowMillis = 1L)
+      }
+    } finally {
+      reopened.close()
+    }
+  }
 }
