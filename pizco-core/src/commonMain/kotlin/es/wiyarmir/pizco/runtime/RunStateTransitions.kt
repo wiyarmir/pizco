@@ -83,9 +83,10 @@ internal object RunStateTransitions {
    * message was persisted and then the run was interrupted before any `ActionRecord` for it existed
    * at all (still [RunPhase.GENERATING]), so the model context stays valid after reopening even for
    * that window. An action with an unresolved `Started`/`Uncertain` record is never paired here -
-   * its barrier is the record itself, and it is paired later with the record's own outcome once it
-   * is resolved (by a later `normaliseInterrupted` call, once `recover()`/`reconcile()` has moved
-   * it to `Completed`).
+   * its barrier is the record itself. Once `recover()`/`reconcile()` moves the record to
+   * `Completed`, a later `normaliseInterrupted` pairs the call with an `interrupted` result, never
+   * with the record's outcome (R-58); the committed outcome reaches the model through operation-key
+   * dedupe when it retries.
    *
    * [usage], when non-null, replaces [RunState.usage] on the [RunPhase.RECOVERY_REQUIRED]
    * transition above with the live tracker usage at the moment of interruption - the caller's
