@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionKey
+import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
@@ -163,11 +164,12 @@ internal object RunStateTransitions {
    * accounted for by an earlier occurrence of the same triple that is answered within its own
    * group. Provider ids repeat across runs, so an id-only lookup could otherwise hand a brand-new
    * call the success of an earlier, already-paired one - telling the model an operation succeeded
-   * that never executed. When several spare records match, the most recent orphan takes the most
-   * recent record, and every reuse is accounted for so no record answers two calls; when ownership
-   * cannot be established the orphan gets [interruptedToolResult]. Idempotent: an action id that
-   * already has a paired result (including one just appended by the phase-specific rule above) is
-   * never paired twice.
+   * that never executed. Orphans are resolved earliest-first and take the oldest record not already
+   * accounted for, since a record is created when its call is dispatched; every reuse is accounted
+   * for, so no record answers two calls. When ownership cannot be established - no matching record,
+   * or more than one that could be the source - the orphan gets [interruptedToolResult].
+   * Idempotent: an action id that already has a paired result (including one just appended by the
+   * phase-specific rule above) is never paired twice.
    *
    * Each fabricated result is inserted into its *own group*, directly after the group's existing
    * messages - never at the transcript tail. A result appended after its owner's group has closed
@@ -193,7 +195,7 @@ internal object RunStateTransitions {
         .keys
     // Completed records that could account for a call occurrence, keyed by the (actionId, toolName,
     // arguments) triple of the call they were built from and ordered oldest-first (archived runs,
-    // then the active run) so "the last candidate" is the most recent record.
+    // then the active run): occurrences consume them oldest-first, in the order they were created.
     val candidates =
       (state.completedActions + activeActions)
         .filter { it.status is ActionStatus.Completed }
@@ -212,30 +214,23 @@ internal object RunStateTransitions {
       group.unansweredActions().filter { it.id !in unresolvedIds }
     }
     if (orphansByGroup.all { it.isEmpty() }) return state
-    val orphans = orphansByGroup.flatten()
-    // Most recent orphan first, so the most recent spare record pairs with the most recent
-    // occurrence of its triple; each reuse is then accounted for, so an earlier orphan of the same
-    // triple cannot reuse the same record.
-    val fabricated = mutableMapOf<Int, Message.ToolResult>()
-    for (index in orphans.indices.reversed()) {
-      val call = orphans[index]
+    // Earliest orphan first: a record is created when its call is dispatched, so the oldest
+    // unaccounted record belongs to the oldest unaccounted occurrence of that triple. Each reuse is
+    // accounted for, so a later orphan of the same triple cannot reuse the same record.
+    fun resultFor(call: ActionRequest): Message.ToolResult {
       val triple = CallTriple(call.id, call.toolName, call.arguments)
       val records = candidates[triple] ?: emptyList()
       val used = accounted[triple] ?: 0
-      fabricated[index] =
-        if (records.size - used > 0) {
-          accounted[triple] = used + 1
-          val status = records[records.size - used - 1].status as ActionStatus.Completed
-          Message.ToolResult(call.id, call.toolName, status.outcome)
-        } else {
-          // No record this occurrence can own: the tool may never have run, so the model is told
-          // the call was interrupted rather than handed another occurrence's outcome.
-          interruptedToolResult(call.id, call.toolName, reason)
-        }
+      // Exactly one unaccounted record can be this call's: reuse its real outcome. None, or more
+      // than one (two archived runs' completions could each be the source), and the call may never
+      // have run - the model is told it was interrupted rather than handed a guess.
+      if (records.size - used != 1) return interruptedToolResult(call.id, call.toolName, reason)
+      accounted[triple] = used + 1
+      val status = records[used].status as ActionStatus.Completed
+      return Message.ToolResult(call.id, call.toolName, status.outcome)
     }
-    var cursor = 0
     val transcript = groups.flatMapIndexed { index, group ->
-      group.messages + orphansByGroup[index].map { fabricated.getValue(cursor++) }
+      group.messages + orphansByGroup[index].map(::resultFor)
     }
     return state.copy(transcript = transcript)
   }
