@@ -7,7 +7,12 @@ import kotlinx.coroutines.sync.withLock
 /** Mutex-guarded map; seed writes plans only, not the ledger. */
 public class InMemoryPlanRepository(seed: List<Plan> = emptyList()) : PlanRepository {
   private val mutex = Mutex()
-  private val plans = LinkedHashMap<String, Plan>().apply { seed.forEach { put(it.planId, it) } }
+  // Copies of the caller's lists throughout: a plan or ledger entry handed out (or seeded in)
+  // must never alias a collection the caller can still mutate.
+  private val plans =
+    LinkedHashMap<String, Plan>().apply {
+      seed.forEach { put(it.planId, it.copy(recipeIds = it.recipeIds.toList())) }
+    }
   private val committed = mutableListOf<CommittedOperation>()
 
   override suspend fun get(planId: String): Plan? = mutex.withLock { plans[planId] }
@@ -25,14 +30,15 @@ public class InMemoryPlanRepository(seed: List<Plan> = emptyList()) : PlanReposi
         SaveConflict.RevisionMismatch(op.planId, current, op.baseRevision)
       )
     }
-    plans[op.planId] = Plan(op.planId, op.servings, op.recipeIds, op.revision)
+    val recipeIds = op.recipeIds.toList()
+    plans[op.planId] = Plan(op.planId, op.servings, recipeIds, op.revision)
     val entry =
       CommittedOperation(
         op.operationId,
         op.planId,
         op.revision,
         op.servings,
-        op.recipeIds,
+        recipeIds,
         idempotencyKey,
         nowMillis,
       )

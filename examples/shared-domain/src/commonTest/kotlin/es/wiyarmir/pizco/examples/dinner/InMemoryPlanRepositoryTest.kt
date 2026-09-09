@@ -4,6 +4,7 @@ import arrow.core.Either
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -44,6 +45,27 @@ class InMemoryPlanRepositoryTest {
     val repository = InMemoryPlanRepository(seed = listOf(Plan("week-1", 2, vegQuick, 1)))
     assertEquals(Plan("week-1", 2, vegQuick, 1), repository.get("week-1"))
     assertTrue(repository.ledger().isEmpty())
+  }
+
+  @Test
+  fun committedLedgerDoesNotChangeWhenCallerMutatesInput() = runTest {
+    val repository = InMemoryPlanRepository()
+    val ids = mutableListOf(RecipeId("a"))
+    repository.commit(op(ids = ids), idempotencyKey = null, nowMillis = 1L)
+    ids.clear()
+
+    assertEquals(listOf(RecipeId("a")), repository.ledger().single().recipeIds)
+    assertEquals(listOf(RecipeId("a")), assertNotNull(repository.get("week-1")).recipeIds)
+  }
+
+  @Test
+  fun seededPlanDoesNotChangeWhenCallerMutatesInput() = runTest {
+    val ids = mutableListOf(RecipeId("a"))
+    val repository = InMemoryPlanRepository(seed = listOf(Plan("week-1", 2, ids, 1)))
+    ids.clear()
+
+    assertEquals(listOf(RecipeId("a")), assertNotNull(repository.get("week-1")).recipeIds)
+    assertEquals(listOf(RecipeId("a")), repository.list().single().recipeIds)
   }
 
   @Test

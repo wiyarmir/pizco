@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.examples.dinner
 
 import arrow.core.Either
 import es.wiyarmir.pizco.PizcoJson
+import java.io.IOException
 import java.nio.channels.FileChannel
 import java.nio.channels.FileLock
 import java.nio.channels.OverlappingFileLockException
@@ -9,11 +10,12 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
 
 public class RepositoryLockedException(dir: Path) :
   IllegalStateException("plan repository at $dir is locked by another instance")
@@ -25,7 +27,9 @@ private constructor(
   private val lock: FileLock,
 ) : PlanRepository, AutoCloseable {
 
-  private val mutex = Mutex()
+  // A blocking lock rather than a coroutine Mutex: close() is AutoCloseable.close(), which cannot
+  // suspend, and it must be able to fence in-flight operations with the same guard they use.
+  private val guard = ReentrantLock()
   private var closed = false
 
   @Serializable
@@ -36,12 +40,27 @@ private constructor(
 
   private val stateFile: Path = dir.resolve(STATE_FILE)
 
+  /** Runs [block] under the instance guard, refusing to touch a closed repository. */
+  private suspend fun <T> guarded(block: () -> T): T =
+    withContext(Dispatchers.IO) {
+      guard.withLock {
+        check(!closed) { "plan repository at $dir is closed" }
+        block()
+      }
+    }
+
   private fun readDocument(): Document {
     if (!Files.exists(stateFile)) return Document()
-    val text = Files.readString(stateFile)
     return try {
-      PizcoJson.decodeFromString(Document.serializer(), text)
-    } catch (e: Exception) {
+      PizcoJson.decodeFromString(Document.serializer(), Files.readString(stateFile))
+    } catch (e: SerializationException) {
+      // Malformed JSON, or JSON that does not match the schema.
+      throw IllegalStateException("corrupt $STATE_FILE: ${e.message}", e)
+    } catch (e: IllegalArgumentException) {
+      // kotlinx.serialization surfaces some decoding problems as IllegalArgumentException.
+      throw IllegalStateException("corrupt $STATE_FILE: ${e.message}", e)
+    } catch (e: IOException) {
+      // Files.readString throws MalformedInputException (an IOException) for invalid UTF-8.
       throw IllegalStateException("corrupt $STATE_FILE: ${e.message}", e)
     }
   }
@@ -67,57 +86,54 @@ private constructor(
     )
   }
 
-  override suspend fun get(planId: String): Plan? =
-    withContext(Dispatchers.IO) {
-      mutex.withLock { readDocument().plans.firstOrNull { it.planId == planId } }
-    }
+  override suspend fun get(planId: String): Plan? = guarded {
+    readDocument().plans.firstOrNull { it.planId == planId }
+  }
 
-  override suspend fun list(): List<Plan> =
-    withContext(Dispatchers.IO) { mutex.withLock { readDocument().plans } }
+  override suspend fun list(): List<Plan> = guarded { readDocument().plans }
 
   override suspend fun commit(
     op: SaveOperation,
     idempotencyKey: String?,
     nowMillis: Long,
-  ): Either<SaveConflict, CommittedOperation> =
-    withContext(Dispatchers.IO) {
-      mutex.withLock {
-        val document = readDocument()
-        val current = document.plans.firstOrNull { it.planId == op.planId }?.revision
-        if ((current ?: 0) != op.baseRevision) {
-          return@withLock Either.Left(
-            SaveConflict.RevisionMismatch(op.planId, current, op.baseRevision)
-          )
-        }
-        val entry =
-          CommittedOperation(
-            op.operationId,
-            op.planId,
-            op.revision,
-            op.servings,
-            op.recipeIds,
-            idempotencyKey,
-            nowMillis,
-          )
-        val newPlan = Plan(op.planId, op.servings, op.recipeIds, op.revision)
-        val newPlans = document.plans.filterNot { it.planId == op.planId } + newPlan
-        val newLedger = document.ledger + entry
-        writeDocument(Document(newPlans, newLedger))
-        Either.Right(entry)
-      }
+  ): Either<SaveConflict, CommittedOperation> = guarded {
+    val document = readDocument()
+    val current = document.plans.firstOrNull { it.planId == op.planId }?.revision
+    if ((current ?: 0) != op.baseRevision) {
+      return@guarded Either.Left(SaveConflict.RevisionMismatch(op.planId, current, op.baseRevision))
     }
+    // Copy the caller's list: the returned entry and plan must not alias a collection the caller
+    // can still mutate.
+    val recipeIds = op.recipeIds.toList()
+    val entry =
+      CommittedOperation(
+        op.operationId,
+        op.planId,
+        op.revision,
+        op.servings,
+        recipeIds,
+        idempotencyKey,
+        nowMillis,
+      )
+    val newPlan = Plan(op.planId, op.servings, recipeIds, op.revision)
+    val newPlans = document.plans.filterNot { it.planId == op.planId } + newPlan
+    val newLedger = document.ledger + entry
+    writeDocument(Document(newPlans, newLedger))
+    Either.Right(entry)
+  }
 
-  override suspend fun ledger(): List<CommittedOperation> =
-    withContext(Dispatchers.IO) { mutex.withLock { readDocument().ledger } }
+  override suspend fun ledger(): List<CommittedOperation> = guarded { readDocument().ledger }
 
   override fun close() {
-    if (closed) return
-    closed = true
-    try {
-      lock.release()
-      lockChannel.close()
-    } finally {
-      synchronized(registryLock) { openDirectories.remove(dir) }
+    guard.withLock {
+      if (closed) return
+      closed = true
+      try {
+        lock.release()
+        lockChannel.close()
+      } finally {
+        synchronized(registryLock) { openDirectories.remove(dir) }
+      }
     }
   }
 
@@ -128,7 +144,8 @@ private constructor(
     // JVM-wide guard: FileLock is scoped to the JVM and the underlying file, not to the
     // channel that acquired it, so closing a *second* channel on the same lock file (e.g.
     // after a same-JVM duplicate open fails) would release the *first* instance's lock too.
-    // Consulting this registry before opening a second channel avoids ever creating one.
+    // Reserving the directory in this registry before opening a second channel avoids ever
+    // creating one.
     private val registryLock = Any()
     private val openDirectories = mutableSetOf<Path>()
 
@@ -139,29 +156,40 @@ private constructor(
     public fun open(dir: Path): FilePlanRepository {
       Files.createDirectories(dir)
       val realDir = dir.toRealPath()
+      // Check-and-reserve in ONE critical section: two same-JVM threads must not both get past
+      // the check and both open a channel on the lock file.
       synchronized(registryLock) {
-        if (realDir in openDirectories) throw RepositoryLockedException(dir)
+        if (!openDirectories.add(realDir)) throw RepositoryLockedException(dir)
       }
-      val channel =
-        FileChannel.open(
-          realDir.resolve(LOCK_FILE),
-          StandardOpenOption.CREATE,
-          StandardOpenOption.WRITE,
-        )
-      val lock =
-        try {
-          channel.tryLock()
-        } catch (e: OverlappingFileLockException) {
-          // Safety net only: do NOT close the channel here. Closing it would release every
-          // lock this JVM holds on the underlying file, including the first instance's.
-          throw RepositoryLockedException(dir)
-        }
-      if (lock == null) {
-        channel.close()
-        throw RepositoryLockedException(dir)
+      var channel: FileChannel? = null
+      try {
+        channel =
+          FileChannel.open(
+            realDir.resolve(LOCK_FILE),
+            StandardOpenOption.CREATE,
+            StandardOpenOption.WRITE,
+          )
+        val lock =
+          try {
+            channel.tryLock()
+          } catch (e: OverlappingFileLockException) {
+            // Unreachable with the reservation above: only one thread per JVM can reach tryLock
+            // for a given directory, so this JVM never holds an overlapping lock here. Kept as a
+            // safety net, and deliberately WITHOUT closing the channel: closing any channel to
+            // this file would release every lock this JVM holds on it, including a live one.
+            channel = null
+            throw RepositoryLockedException(dir)
+          }
+        // Only this thread's channel is closed, and only because it holds no lock on the file.
+        if (lock == null) throw RepositoryLockedException(dir)
+        val repository = FilePlanRepository(realDir, channel, lock)
+        channel = null
+        return repository
+      } catch (e: Throwable) {
+        synchronized(registryLock) { openDirectories.remove(realDir) }
+        channel?.close()
+        throw e
       }
-      synchronized(registryLock) { openDirectories.add(realDir) }
-      return FilePlanRepository(realDir, channel, lock)
     }
   }
 }

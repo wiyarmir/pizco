@@ -201,12 +201,14 @@ generic method and Kotlin does not allow a SAM conversion for one (R-54).
 
 - **One writer per directory.** `open(dir)` takes an exclusive OS lock (`FileChannel.tryLock`) on
   `dinner-state.lock` and holds it for the instance's lifetime; a second `open`, from this or
-  another process, throws `RepositoryLockedException`. A JVM-wide registry of open directories
-  catches the same-JVM case *before* a second channel exists, because closing a second channel to
-  the same file would release the live lock. The OS lock is what makes the in-process mutex
-  sufficient.
-- **Commit** re-reads under the mutex, checks the revision, writes `dinner-state.json.tmp`, calls
-  `FileChannel.force(true)` on it, then `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`. The rename is
+  another process, throws `RepositoryLockedException`. `open()` reserves the directory in a JVM-wide
+  registry of open directories in one critical section, *before* a second channel exists, because
+  closing a second channel to the same file would release the live lock; a failed open rolls the
+  reservation back. The OS lock is what makes the in-process guard sufficient.
+- **Close fences the instance.** `close()` takes the same instance guard the operations take, so it
+  never overlaps an in-flight commit, and every later call throws `IllegalStateException`.
+- **Commit** re-reads under the instance guard, checks the revision, writes
+  `dinner-state.json.tmp`, calls `FileChannel.force(true)` on it, then `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`. The rename is
   atomic, so no reader ever sees a partial document, and the lock prevents lost updates.
 - **The directory itself is not fsynced.** Power-loss durability is therefore **not** claimed. What
   is claimed is that a committed document survives the process that wrote it.

@@ -2,6 +2,8 @@ package es.wiyarmir.pizco.examples.dinner
 
 import arrow.core.Either
 import java.nio.file.Files
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -78,6 +80,82 @@ class FilePlanRepositoryTest {
     val dir = Files.createTempDirectory("file-plan-repo")
     FilePlanRepository.open(dir).close()
     FilePlanRepository.open(dir).close()
+  }
+
+  @Test
+  fun closedRepositoryCannotWriteUnderAnotherOwnersLock() = runTest {
+    val dir = Files.createTempDirectory("file-plan-repo")
+    val a = FilePlanRepository.open(dir)
+    a.commit(op(), idempotencyKey = null, nowMillis = 1L)
+    a.close()
+
+    FilePlanRepository.open(dir).use { b ->
+      val failure =
+        assertFailsWith<IllegalStateException> {
+          a.commit(op(base = 1), idempotencyKey = null, nowMillis = 2L)
+        }
+      assertTrue(failure.message!!.endsWith("is closed"), failure.message!!)
+      assertFailsWith<IllegalStateException> { a.get("week-1") }
+      assertFailsWith<IllegalStateException> { a.list() }
+      assertFailsWith<IllegalStateException> { a.ledger() }
+
+      assertEquals(1, b.ledger().size)
+      assertEquals(1, assertNotNull(b.get("week-1")).revision)
+    }
+  }
+
+  @Test
+  fun concurrentSameJvmOpensYieldExactlyOneInstance() {
+    val dir = Files.createTempDirectory("file-plan-repo")
+    val threads = 8
+    val pool = Executors.newFixedThreadPool(threads)
+    val gate = CountDownLatch(1)
+    try {
+      val futures =
+        (1..threads).map {
+          pool.submit<Result<FilePlanRepository>> {
+            gate.await()
+            runCatching { FilePlanRepository.open(dir) }
+          }
+        }
+      gate.countDown()
+      val results = futures.map { it.get() }
+      val opened = results.mapNotNull { it.getOrNull() }
+      assertEquals(1, opened.size, results.map { it.exceptionOrNull() }.toString())
+      assertTrue(
+        results.filter { it.isFailure }.all { it.exceptionOrNull() is RepositoryLockedException },
+        results.map { it.exceptionOrNull() }.toString(),
+      )
+      opened.single().close()
+      // The losers rolled their reservation back, so the directory is free again.
+      FilePlanRepository.open(dir).close()
+    } finally {
+      pool.shutdownNow()
+    }
+  }
+
+  @Test
+  fun corruptDocumentIsIllegalState() = runTest {
+    val malformed = Files.createTempDirectory("file-plan-repo")
+    Files.writeString(malformed.resolve(FilePlanRepository.STATE_FILE), "{not json")
+    FilePlanRepository.open(malformed).use { repository ->
+      val failure = assertFailsWith<IllegalStateException> { repository.list() }
+      assertTrue(
+        failure.message!!.startsWith("corrupt ${FilePlanRepository.STATE_FILE}"),
+        failure.message!!,
+      )
+    }
+
+    val invalidUtf8 = Files.createTempDirectory("file-plan-repo")
+    val state = invalidUtf8.resolve(FilePlanRepository.STATE_FILE)
+    Files.write(state, byteArrayOf(0xFF.toByte(), 0xFE.toByte()))
+    FilePlanRepository.open(invalidUtf8).use { repository ->
+      val failure = assertFailsWith<IllegalStateException> { repository.list() }
+      assertTrue(
+        failure.message!!.startsWith("corrupt ${FilePlanRepository.STATE_FILE}"),
+        failure.message!!,
+      )
+    }
   }
 
   @Test
