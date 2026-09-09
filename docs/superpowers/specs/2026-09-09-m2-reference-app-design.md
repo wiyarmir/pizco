@@ -104,7 +104,7 @@ a failure may lose).
   `{ "plans": [...], "ledger": [...] }`, encoded with `PizcoJson`.
   - **One writer per directory.** `FilePlanRepository.open(dir): FilePlanRepository` acquires an
     exclusive OS file lock (`FileChannel.tryLock`) on `dinner-state.lock` and holds it for the
-    instance's lifetime; the instance is `AutoCloseable` and `close()` releases the lock. A second
+    instance's lifetime; a suspending `close()`, run to completion under `NonCancellable`, releases it. A second
     `open` on the same directory, from the same or another process, fails with
     `RepositoryLockedException` (not a model-facing failure). This is what makes the in-process
     mutex sufficient: no two live instances ever write the same document.
