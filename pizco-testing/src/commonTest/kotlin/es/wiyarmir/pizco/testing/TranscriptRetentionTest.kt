@@ -565,4 +565,100 @@ class TranscriptRetentionTest {
     assertEquals(2, tool.invocationCount)
     assertPaired(persisted(store, id).transcript)
   }
+
+  // ---- 11: a reconciled historical write is paired once, inside its own group -----------------
+
+  /**
+   * The non-tail orphan: an `Uncertain` WRITE aborted out of by `recover(Abort)`, left unpaired in
+   * the transcript while more turns pile up behind it, then resolved by `reconcile()` (which never
+   * touches the transcript). The next run's normalisation must pair it *inside its own group* - a
+   * result appended at the tail would be ownerless, leaving the call unanswered, its group
+   * protected forever, and every later normalisation appending yet another result.
+   */
+  @Test
+  fun reconciledHistoricalWriteIsPairedOnceAndBecomesDroppable() = runTest {
+    val store = InMemorySessionStore()
+    val id = SessionId("retention-11")
+    val tool =
+      echoTool(kind = ToolKind.WRITE) { input, _ ->
+        if (input.text == "w") raise(ToolFailure.Uncertain("network timeout"))
+        EchoOutput(input.text)
+      }
+    val reads = (1..5).flatMap { callThenTextSteps(1, "r$it") }
+    val session =
+      Session(
+        id,
+        config(
+          ScriptedModelAdapter(
+            listOf(ScriptedModelAdapter.call("echo", echoArgs("w"), id = "w1")) + reads
+          ),
+          tool,
+          store,
+          cap = 200,
+        ),
+      )
+
+    val recovery = assertIs<RunResult.RecoveryRequired>(session.send("write it"))
+    assertEquals("w1", recovery.action.actionId.value)
+    val aborted =
+      assertIs<RunResult.Failed>(session.recover(recovery.action.key, RecoveryResolution.Abort))
+    assertEquals(FailureCodes.RECOVERY_ABORTED, aborted.failure.code)
+
+    // Two more turns pile up behind the unpaired call, so it is no longer at the tail.
+    repeat(2) { assertIs<RunResult.Completed>(session.send("read $it")) }
+    val piled = persisted(store, id)
+    assertEquals(
+      1,
+      transcriptGroups(piled.transcript).count { it.protected },
+      "the unresolved write's group is the only protected one while it is a barrier",
+    )
+
+    // The host verifies the write did commit; reconcile resolves the record only.
+    val reconciled =
+      session
+        .reconcile(recovery.action.key, RecoveryResolution.Succeeded(echoArgs("w")))
+        .getOrNull()
+    assertNotNull(reconciled, "reconcile must succeed on the archived Uncertain record")
+
+    assertIs<RunResult.Completed>(session.send("read after reconcile"))
+    val paired = persisted(store, id)
+    val callIndex =
+      paired.transcript.indexOfFirst {
+        it is Message.Assistant && it.actions.any { a -> a.id.value == "w1" }
+      }
+    assertTrue(callIndex >= 0, "the write's assistant call must still be retained")
+    val next = assertIs<Message.ToolResult>(paired.transcript[callIndex + 1])
+    assertEquals("w1", next.actionId.value, "the paired result must sit inside its own group")
+    assertEquals(1, resultsFor(paired.transcript, "w1"), "exactly one result for the write")
+    assertPaired(paired.transcript)
+    assertEquals(0, protectedMessages(paired), "the reconciled call's group is no longer protected")
+
+    // Two further turns must not append another result for the same action id.
+    repeat(2) { assertIs<RunResult.Completed>(session.send("later $it")) }
+    val later = persisted(store, id)
+    assertEquals(1, resultsFor(later.transcript, "w1"), "re-pairing must never repeat")
+    assertPaired(later.transcript)
+    assertEquals(0, protectedMessages(later))
+
+    // Unprotected at last: a small cap drops the old group like any other resolved one.
+    val trimmed =
+      Session(
+        id,
+        config(ScriptedModelAdapter(callThenTextSteps(1, "t")), tool, store, cap = 4),
+      )
+    assertIs<RunResult.Completed>(trimmed.send("trim me"))
+    val small = persisted(store, id)
+    assertTrue(small.transcript.size <= 4, "transcript ${small.transcript.size} exceeds cap 4")
+    assertEquals(0, resultsFor(small.transcript, "w1"))
+    assertTrue(
+      small.transcript.none {
+        it is Message.Assistant && it.actions.any { a -> a.id.value == "w1" }
+      },
+      "the reconciled call group must be droppable once paired",
+    )
+    assertPaired(small.transcript)
+  }
+
+  private fun resultsFor(transcript: List<Message>, actionId: String): Int =
+    transcript.filterIsInstance<Message.ToolResult>().count { it.actionId.value == actionId }
 }

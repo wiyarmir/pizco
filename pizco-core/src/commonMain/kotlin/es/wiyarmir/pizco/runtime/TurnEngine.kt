@@ -78,13 +78,14 @@ internal suspend fun loadOrCreateSessionState(
 /**
  * Loads (or creates) a session's state, applies [normaliseReopenedState] to any dangling active run
  * and then [RunStateTransitions.retainTranscript] with the *current* configuration's
- * [maxTranscriptMessages] (a cap lowered since the state was written therefore trims on reopen),
- * persisting the result via CAS. Shared by [Session.open] and every [TurnEngine] entry point so a
- * host that skips `open()` sees identical behaviour.
+ * [maxTranscriptMessages], persisting the result via CAS. Shared by [Session.open] and every
+ * [TurnEngine] entry point so a host that skips `open()` sees identical behaviour.
  *
- * If a concurrent writer wins the CAS race, the original (un-normalised) snapshot is returned
- * unchanged rather than retried - the caller's own next write against that stale revision will then
- * fail with a store conflict, which is a simple and sufficient way to surface the race.
+ * A cap lowered since the state was written therefore trims on reopen - unless a concurrent writer
+ * wins the CAS race, in which case this call returns the original (un-normalised) snapshot
+ * unchanged rather than retrying, and the trim happens at the next write that does land (every
+ * engine CAS retains at the current cap). The caller's own next write against that stale revision
+ * will then fail with a store conflict, which is a simple and sufficient way to surface the race.
  */
 context(_: Raise<StoreFailure>)
 internal suspend fun loadNormalisedSessionState(
@@ -1553,18 +1554,10 @@ internal class TurnEngine(
   }
 
   /**
-   * The one commit point for transcript retention: every state this engine writes is the caller's
-   * [transform] followed by [RunStateTransitions.retainTranscript] at the configured cap. Wrapping
-   * the transform (rather than trimming at each call site) keeps `newState` - the value CAS'd, made
-   * `tracked`, and published - always the retained one.
-   */
-  private fun retained(transform: (SessionState) -> SessionState): (SessionState) -> SessionState =
-    { s ->
-      retained(transform(s))
-    }
-
-  /**
-   * The value form of [retained], for [finish]'s CAS, which computes its state without a lambda.
+   * The one commit point for transcript retention: every state this engine writes passes through
+   * [RunStateTransitions.retainTranscript] at the configured cap here, so `newState` - the value
+   * CAS'd, made `tracked`, and published - is always the retained one, and the cap lives in exactly
+   * one place.
    */
   private fun retained(state: SessionState): SessionState =
     RunStateTransitions.retainTranscript(state, config.maxTranscriptMessages)
@@ -1579,7 +1572,7 @@ internal class TurnEngine(
    */
   context(_: Raise<StoreFailure>)
   private suspend fun persistRaw(transform: (SessionState) -> SessionState): SessionState? {
-    val newState = retained(transform)(tracked.value)
+    val newState = retained(transform(tracked.value))
     // Bounded like every other suspending host boundary (generation, policy, sink, tool): a store
     // that never returns from this CAS must not hold the run (and the session lock) forever.
     val revision =
@@ -1624,7 +1617,7 @@ internal class TurnEngine(
   private suspend fun persistCheckpointRaw(
     transform: (SessionState) -> SessionState
   ): SessionState? {
-    val newState = retained(transform)(tracked.value)
+    val newState = retained(transform(tracked.value))
     val revision =
       withTimeoutOrNull(config.budgets.cleanupDeadline) {
         config.store.compareAndSet(sessionId, tracked.revision, newState)
@@ -1695,7 +1688,7 @@ internal class TurnEngine(
         // caller (executeAction's cancellation handler, stopOnCancellation, hostFailure).
         val result: Pair<Long, SessionState>? =
           catch<Pair<Long, SessionState>?>({
-            val newState = retained(transform)(tracked.value)
+            val newState = retained(transform(tracked.value))
             val revision: Long? =
               recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) {
                 null

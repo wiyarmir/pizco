@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.runtime
 
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionKey
+import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
@@ -14,6 +15,7 @@ import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.RunState
 import es.wiyarmir.pizco.session.RunSummary
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.indexedTranscriptGroups
 import es.wiyarmir.pizco.session.transcriptGroups
 import es.wiyarmir.pizco.session.unansweredActions
 import es.wiyarmir.pizco.tool.ToolKind
@@ -157,10 +159,16 @@ internal object RunStateTransitions {
    * touching the transcript) is instead paired with that record's own `outcome` - never a
    * fabricated `interrupted` failure, since the real outcome is already known. Idempotent: an
    * action id that already has a paired result (including one just appended by the phase-specific
-   * rule above) is never paired twice. Not run for
-   * [RunPhase.AWAITING_CONFIRMATION]/[RunPhase.RECOVERY_REQUIRED] (the caller returns before
-   * reaching here) - those phases' own pending action is legitimately unpaired until a host
-   * resolves it.
+   * rule above) is never paired twice.
+   *
+   * Each fabricated result is inserted into its *own group*, directly after the group's existing
+   * messages - never at the transcript tail. A result appended after its owner's group has closed
+   * (an orphan with later turns behind it, e.g. an `Uncertain` WRITE abandoned by `recover(Abort)`
+   * and later resolved by `reconcile()`) would be an ownerless group: the owner would stay
+   * unanswered, its group protected forever, and every later normalisation would append yet another
+   * result. Not run for [RunPhase.AWAITING_CONFIRMATION]/[RunPhase.RECOVERY_REQUIRED] (the caller
+   * returns before reaching here) - those phases' own pending action is legitimately unpaired until
+   * a host resolves it.
    */
   private fun pairOrphanedAssistantToolCalls(state: SessionState, reason: String): SessionState {
     // Grouped (not associateBy/"last wins"): two different runs can reuse the same provider
@@ -176,15 +184,10 @@ internal object RunStateTransitions {
           records.any { it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain }
         }
         .keys
-    val orphans =
-      transcriptGroups(state.transcript).flatMap { group ->
-        group.unansweredActions().filter { it.id !in unresolvedIds }
-      }
-    if (orphans.isEmpty()) return state
-    val results = orphans.map { call ->
+    fun resultFor(call: ActionRequest): Message.ToolResult {
       val records = recordsByActionId[call.id]
       val onlyRecord = records?.singleOrNull()
-      if (onlyRecord != null && onlyRecord.status is ActionStatus.Completed) {
+      return if (onlyRecord != null && onlyRecord.status is ActionStatus.Completed) {
         Message.ToolResult(call.id, call.toolName, onlyRecord.status.outcome)
       } else {
         // Ambiguous (more than one non-unresolved record shares this id, e.g. two archived
@@ -193,7 +196,15 @@ internal object RunStateTransitions {
         interruptedToolResult(call.id, call.toolName, reason)
       }
     }
-    return state.copy(transcript = state.transcript + results)
+    val groups = transcriptGroups(state.transcript)
+    val orphansByGroup = groups.map { group ->
+      group.unansweredActions().filter { it.id !in unresolvedIds }
+    }
+    if (orphansByGroup.all { it.isEmpty() }) return state
+    val transcript = groups.flatMapIndexed { index, group ->
+      group.messages + orphansByGroup[index].map(::resultFor)
+    }
+    return state.copy(transcript = transcript)
   }
 
   /**
@@ -203,22 +214,27 @@ internal object RunStateTransitions {
    * assistant tool call is never dropped, so the retained transcript may still exceed [cap] once no
    * unprotected group remains - the bound is soft. Deterministic and idempotent; returns the same
    * instance when nothing is dropped.
+   *
+   * The kept messages are emitted in their original transcript order: the rebuild marks the dropped
+   * groups' indices and filters the original list, rather than concatenating the surviving groups'
+   * messages, which would reorder a defensive ownerless [Message.ToolResult] sitting between an
+   * assistant call and its own result. Ownerless results are defensive; the engine does not produce
+   * them now that orphan pairing inserts every fabricated result inside its owner's group.
    */
   internal fun retainTranscript(state: SessionState, cap: Int): SessionState {
     if (state.transcript.size <= cap) return state
-    val groups = transcriptGroups(state.transcript)
-    val dropped = BooleanArray(groups.size)
+    val groups = indexedTranscriptGroups(state.transcript)
+    val dropped = mutableSetOf<Int>()
     var size = state.transcript.size
-    for (index in groups.indices) {
+    for (group in groups) {
       if (size <= cap) break
-      val group = groups[index]
-      if (group.protected) continue
-      dropped[index] = true
-      size -= group.messages.size
+      if (group.group.protected) continue
+      dropped += group.indices
+      size -= group.group.messages.size
     }
     val removed = state.transcript.size - size
     if (removed == 0) return state
-    val kept = groups.filterIndexed { index, _ -> !dropped[index] }.flatMap { it.messages }
+    val kept = state.transcript.filterIndexed { index, _ -> index !in dropped }
     return state.copy(transcript = kept, droppedMessages = state.droppedMessages + removed)
   }
 

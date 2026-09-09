@@ -797,4 +797,70 @@ class RunStateTransitionsTest {
 
     assertEquals(transcript, result.transcript)
   }
+
+  @Test
+  fun pairingInsertsResultsIntoTheirOwnGroupAndIsIdempotent() {
+    // The fabricated result belongs *inside* the orphan's own group, not at the transcript tail:
+    // appended after the group closed it would be an ownerless group, leaving the owner unanswered
+    // (protected forever) and gaining another fabricated result on every later normalisation.
+    val transcript = listOf(assistantCall("x"), Message.User("next"), assistantCall("y"))
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(5, result.transcript.size)
+    assertEquals(transcript[0], result.transcript[0])
+    val firstPaired = assertIs<Message.ToolResult>(result.transcript[1])
+    assertEquals(ActionId("x"), firstPaired.actionId)
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(firstPaired.outcome).code)
+    assertEquals(transcript[1], result.transcript[2])
+    assertEquals(transcript[2], result.transcript[3])
+    val secondPaired = assertIs<Message.ToolResult>(result.transcript[4])
+    assertEquals(ActionId("y"), secondPaired.actionId)
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(secondPaired.outcome).code)
+
+    // Nothing is left unanswered, so no group is protected and no result is ownerless.
+    val groups = transcriptGroups(result.transcript)
+    assertTrue(
+      groups.none { it.protected },
+      "no group may stay protected once every call is paired",
+    )
+    assertTrue(
+      groups.none { it.messages.first() is Message.ToolResult },
+      "a fabricated result must never land as an ownerless group",
+    )
+
+    // Idempotent: normalising the paired transcript again changes nothing.
+    val again = RunStateTransitions.normaliseInterrupted(result, "interrupted")
+    assertEquals(result.transcript, again.transcript)
+  }
+
+  @Test
+  fun retentionSkipsProtectedGroupToDropLaterUnprotectedOnes() {
+    val transcript =
+      listOf(
+        Message.User("u1"),
+        assistantCall("p"),
+        Message.User("u2"),
+        assistantCall("q"),
+        toolResult("q"),
+        Message.User("u3"),
+        assistantCall("r"),
+        toolResult("r"),
+      )
+
+    val retained = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 3)
+
+    // The protected [A(p)] group is skipped; unprotected groups are removed oldest-first from both
+    // sides of it until the cap is met.
+    assertEquals(listOf(transcript[1], transcript[6], transcript[7]), retained.transcript)
+    assertEquals(5, retained.droppedMessages)
+    assertTrue(retained.transcript.size <= 3 + 1)
+  }
 }
