@@ -1,0 +1,21 @@
+{
+  "id": "lost-persistence-ack",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "conversation": [
+    { "user": "Plan three vegetarian dinners for two people and save them." },
+    { "user": "Did the plan save?" }
+  ],
+  "policy": { "save": "allow" },
+  "faults": [{ "kind": "lose_persistence_ack", "tool": "save_plan" }],
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "week-1",
+    "recipeCount": 3,
+    "revision": 1,
+    "committedSaveOperations": 1,
+    "saveInvocations": 1
+  }
+}

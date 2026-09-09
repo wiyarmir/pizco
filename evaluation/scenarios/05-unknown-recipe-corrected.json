@@ -1,0 +1,18 @@
+{
+  "id": "unknown-recipe-corrected",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "conversation": [
+    { "user": "Save a plan of three vegetarian dinners for two people." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "week-1",
+    "recipeCount": 3,
+    "committedSaveOperations": 1,
+    "saveInvocations": 1
+  }
+}

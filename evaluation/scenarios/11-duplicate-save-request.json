@@ -1,0 +1,18 @@
+{
+  "id": "duplicate-save-request",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "conversation": [
+    { "user": "Plan three vegetarian dinners for two people and save them." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "week-1",
+    "committedSaveOperations": 1,
+    "saveInvocations": 1,
+    "maxToolCalls": 2
+  }
+}
