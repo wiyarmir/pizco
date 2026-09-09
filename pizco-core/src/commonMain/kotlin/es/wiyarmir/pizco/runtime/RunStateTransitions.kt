@@ -14,6 +14,8 @@ import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.RunState
 import es.wiyarmir.pizco.session.RunSummary
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.transcriptGroups
+import es.wiyarmir.pizco.session.unansweredActions
 import es.wiyarmir.pizco.tool.ToolKind
 
 /** The pure decision made by [RunStateTransitions.dedupeDecision] for a WRITE tool call. */
@@ -139,27 +141,28 @@ internal object RunStateTransitions {
   }
 
   /**
-   * Pairs every [Message.Assistant] action id in [state]'s transcript that has no matching
-   * [Message.ToolResult] yet - e.g. a tool call whose assistant message was persisted and then the
-   * run was interrupted before [Session]/[TurnEngine] ever created an [ActionRecord] for it at all
-   * (still [RunPhase.GENERATING]). An orphan with no matching record at all - or one whose record
-   * is unresolved (`Started`/`Uncertain`) - gets [interruptedToolResult]: the `Started`/`Uncertain`
-   * exclusion covers both the run this very call just checkpointed (belt-and-braces with the
-   * `RECOVERY_REQUIRED` skip in [normaliseInterrupted]) and a *historical* unresolved WRITE left in
-   * `completedActions` by an earlier `recover(Abort)` - such a barrier's real outcome is still
-   * unknown, so a later, unrelated normalisation (e.g. of a plain `Completed` run) must not
-   * fabricate an `interrupted` result for it. An orphan whose record is already `Completed` (e.g.
-   * `reconcile()`, which resolves the record without ever touching the transcript) is instead
-   * paired with that record's own `outcome` - never a fabricated `interrupted` failure, since the
-   * real outcome is already known. Idempotent: an action id that already has a paired result
-   * (including one just appended by the phase-specific rule above) is never paired twice. Not run
-   * for [RunPhase.AWAITING_CONFIRMATION]/[RunPhase.RECOVERY_REQUIRED] (the caller returns before
+   * Pairs every [Message.Assistant] action in [state]'s transcript that has no [Message.ToolResult]
+   * assigned to its own group by [es.wiyarmir.pizco.session.transcriptGroups] - the single
+   * definition of pairing, shared with transcript retention. Two calls in different groups that
+   * reuse the same provider action id are therefore paired independently - e.g. a tool call whose
+   * assistant message was persisted and then the run was interrupted before [Session]/[TurnEngine]
+   * ever created an [ActionRecord] for it at all (still [RunPhase.GENERATING]). An orphan with no
+   * matching record at all - or one whose record is unresolved (`Started`/`Uncertain`) - gets
+   * [interruptedToolResult]: the `Started`/`Uncertain` exclusion covers both the run this very call
+   * just checkpointed (belt-and-braces with the `RECOVERY_REQUIRED` skip in [normaliseInterrupted])
+   * and a *historical* unresolved WRITE left in `completedActions` by an earlier `recover(Abort)` -
+   * such a barrier's real outcome is still unknown, so a later, unrelated normalisation (e.g. of a
+   * plain `Completed` run) must not fabricate an `interrupted` result for it. An orphan whose
+   * record is already `Completed` (e.g. `reconcile()`, which resolves the record without ever
+   * touching the transcript) is instead paired with that record's own `outcome` - never a
+   * fabricated `interrupted` failure, since the real outcome is already known. Idempotent: an
+   * action id that already has a paired result (including one just appended by the phase-specific
+   * rule above) is never paired twice. Not run for
+   * [RunPhase.AWAITING_CONFIRMATION]/[RunPhase.RECOVERY_REQUIRED] (the caller returns before
    * reaching here) - those phases' own pending action is legitimately unpaired until a host
    * resolves it.
    */
   private fun pairOrphanedAssistantToolCalls(state: SessionState, reason: String): SessionState {
-    val pairedIds =
-      state.transcript.filterIsInstance<Message.ToolResult>().map { it.actionId }.toSet()
     // Grouped (not associateBy/"last wins"): two different runs can reuse the same provider
     // actionId (R-42 covers durable identity via ActionRecord.key, not this transcript-pairing
     // fallback), and a "last wins" map could silently drop an earlier run's still-unresolved
@@ -174,11 +177,9 @@ internal object RunStateTransitions {
         }
         .keys
     val orphans =
-      state.transcript
-        .filterIsInstance<Message.Assistant>()
-        .flatMap { it.actions }
-        .distinctBy { it.id }
-        .filter { it.id !in pairedIds && it.id !in unresolvedIds }
+      transcriptGroups(state.transcript).flatMap { group ->
+        group.unansweredActions().filter { it.id !in unresolvedIds }
+      }
     if (orphans.isEmpty()) return state
     val results = orphans.map { call ->
       val records = recordsByActionId[call.id]
@@ -193,6 +194,32 @@ internal object RunStateTransitions {
       }
     }
     return state.copy(transcript = state.transcript + results)
+  }
+
+  /**
+   * Drops unprotected transcript groups (see [es.wiyarmir.pizco.session.transcriptGroups])
+   * oldest-first while the transcript is longer than [cap], and increments
+   * [SessionState.droppedMessages] by the number of messages removed. A group holding an unresolved
+   * assistant tool call is never dropped, so the retained transcript may still exceed [cap] once no
+   * unprotected group remains - the bound is soft. Deterministic and idempotent; returns the same
+   * instance when nothing is dropped.
+   */
+  internal fun retainTranscript(state: SessionState, cap: Int): SessionState {
+    if (state.transcript.size <= cap) return state
+    val groups = transcriptGroups(state.transcript)
+    val dropped = BooleanArray(groups.size)
+    var size = state.transcript.size
+    for (index in groups.indices) {
+      if (size <= cap) break
+      val group = groups[index]
+      if (group.protected) continue
+      dropped[index] = true
+      size -= group.messages.size
+    }
+    val removed = state.transcript.size - size
+    if (removed == 0) return state
+    val kept = groups.filterIndexed { index, _ -> !dropped[index] }.flatMap { it.messages }
+    return state.copy(transcript = kept, droppedMessages = state.droppedMessages + removed)
   }
 
   /**

@@ -127,4 +127,4 @@ internal fun retainTranscript(state: SessionState, cap: Int): SessionState
 
 | Task | Observation | Decision |
 |---|---|---|
-| | | |
+| Task 1 | Existing reopen pairing (`pairOrphanedAssistantToolCalls`) used a transcript-wide `ToolResult` id set plus `distinctBy { it.id }`, so an earlier result resolved a later call reusing the same provider id - disagreeing with the spec's repeated-id fixture. | Shared `transcriptGroups` partition now drives both retention and reopen pairing; spec step 2 corrected to say the pairing rule changed in this PR. |

@@ -19,13 +19,17 @@ import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.RunState
 import es.wiyarmir.pizco.session.RunSummary
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.TranscriptGroup
+import es.wiyarmir.pizco.session.transcriptGroups
 import es.wiyarmir.pizco.tool.ToolKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 
@@ -79,6 +83,17 @@ class RunStateTransitionsTest {
 
   private fun assistantCall(id: String, toolName: String = "tool"): Message.Assistant =
     Message.Assistant("calling", listOf(ActionRequest(ActionId(id), toolName, args)))
+
+  private fun toolResult(id: String, toolName: String = "tool"): Message.ToolResult =
+    Message.ToolResult(ActionId(id), toolName, ToolOutcome.Success(buildJsonObject {}))
+
+  private fun stateWith(transcript: List<Message>, dropped: Int = 0): SessionState =
+    SessionState(
+      sessionId = sessionId,
+      modelId = "model",
+      transcript = transcript,
+      droppedMessages = dropped,
+    )
 
   // ---- normaliseInterrupted --------------------------------------------------------------
 
@@ -608,5 +623,178 @@ class RunStateTransitionsTest {
       )
     val blocked = assertIs<DedupeDecision.Blocked>(decision)
     assertSame(uncertain, blocked.record)
+  }
+
+  // ---- transcriptGroups / retainTranscript -----------------------------------------------
+
+  @Test
+  fun groupsPairResultsToNearestOpenOwner() {
+    val transcript =
+      listOf(
+        Message.User("hi"),
+        assistantCall("x"),
+        toolResult("x"),
+        assistantCall("x"),
+        toolResult("x"),
+      )
+
+    val groups = transcriptGroups(transcript)
+
+    assertEquals(
+      listOf(
+        TranscriptGroup(listOf(transcript[0]), protected = false),
+        TranscriptGroup(listOf(transcript[1], transcript[2]), protected = false),
+        TranscriptGroup(listOf(transcript[3], transcript[4]), protected = false),
+      ),
+      groups,
+    )
+  }
+
+  @Test
+  fun repeatedProviderIdDoesNotResolveLaterCall() {
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCall("x"),
+        toolResult("x"),
+        Message.User("second"),
+        assistantCall("x"),
+      )
+
+    val groups = transcriptGroups(transcript)
+    assertEquals(
+      listOf(
+        TranscriptGroup(listOf(transcript[0]), protected = false),
+        TranscriptGroup(listOf(transcript[1], transcript[2]), protected = false),
+        TranscriptGroup(listOf(transcript[3]), protected = false),
+        TranscriptGroup(listOf(transcript[4]), protected = true),
+      ),
+      groups,
+    )
+
+    val retained = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 2)
+
+    assertEquals(listOf(transcript[3], transcript[4]), retained.transcript)
+    assertEquals(3, retained.droppedMessages)
+  }
+
+  @Test
+  fun protectedContentMayExceedCap() {
+    val resolved = (1..6).flatMap { listOf(assistantCall("r$it"), toolResult("r$it")) }
+    val unanswered = listOf(assistantCall("p1"), assistantCall("p2"), assistantCall("p3"))
+    val transcript = resolved + unanswered
+
+    val retained = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 4)
+
+    assertEquals(unanswered, retained.transcript)
+    assertEquals(12, retained.droppedMessages)
+
+    // Protected content alone above the cap: it stays, over the cap, and no exception is thrown.
+    val tight = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 2)
+    assertEquals(unanswered, tight.transcript)
+    assertTrue(tight.transcript.size > 2)
+  }
+
+  @Test
+  fun belowCapIsIdentity() {
+    val original = stateWith(listOf(Message.User("hi"), assistantCall("x"), toolResult("x")), 7)
+
+    val retained = RunStateTransitions.retainTranscript(original, cap = 3)
+
+    assertSame(original, retained)
+    assertEquals(7, retained.droppedMessages)
+  }
+
+  @Test
+  fun retentionIsIdempotent() {
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCall("a"),
+        toolResult("a"),
+        Message.User("second"),
+        assistantCall("b"),
+        toolResult("b"),
+      )
+    val original = stateWith(transcript)
+
+    val once = RunStateTransitions.retainTranscript(original, cap = 3)
+    val twice = RunStateTransitions.retainTranscript(once, cap = 3)
+
+    assertNotSame(original, once)
+    assertEquals(once, twice)
+    assertSame(once, twice)
+  }
+
+  @Test
+  fun ownerlessToolResultIsItsOwnGroup() {
+    val transcript = listOf(toolResult("z"), Message.User("hi"))
+
+    assertEquals(
+      listOf(
+        TranscriptGroup(listOf(transcript[0]), protected = false),
+        TranscriptGroup(listOf(transcript[1]), protected = false),
+      ),
+      transcriptGroups(transcript),
+    )
+
+    val retained = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 1)
+
+    assertEquals(listOf(transcript[1]), retained.transcript)
+    assertEquals(1, retained.droppedMessages)
+  }
+
+  @Test
+  fun reopenPairsLaterRepeatedIdCallIndependently() {
+    // The earlier group's result must not make the later call with the same provider id look
+    // resolved: reopen normalisation and retention share one definition of pairing.
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCall("x"),
+        toolResult("x"),
+        Message.User("second"),
+        assistantCall("x"),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(transcript, result.transcript.take(transcript.size))
+    val appended = result.transcript.drop(transcript.size)
+    val paired = assertIs<Message.ToolResult>(appended.single())
+    assertEquals(ActionId("x"), paired.actionId)
+    val failure = assertIs<ToolOutcome.Failure>(paired.outcome)
+    assertEquals(ErrorCodes.INTERRUPTED, failure.code)
+  }
+
+  @Test
+  fun reopenLeavesALaterRepeatedIdCallWithAnUnresolvedRecordUnpaired() {
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCall("x"),
+        toolResult("x"),
+        Message.User("second"),
+        assistantCall("x"),
+      )
+    val started = action("x", ToolKind.WRITE, ActionStatus.Started)
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING, actions = listOf(started)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(transcript, result.transcript)
   }
 }

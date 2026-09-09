@@ -55,7 +55,17 @@ public data class SessionConfig(
   val idGenerator: IdGenerator = RandomIdGenerator(),
   val timeSource: TimeSource = TimeSource.Monotonic,
   val epochClock: EpochClock = systemEpochClock(),
-)
+  /**
+   * Soft bound on [es.wiyarmir.pizco.session.SessionState.transcript]: unprotected transcript
+   * groups are dropped oldest-first before every persist. Groups holding an unresolved assistant
+   * tool call are never dropped, so the transcript may exceed this bound by protected content.
+   */
+  val maxTranscriptMessages: Int = 200,
+) {
+  init {
+    require(maxTranscriptMessages >= 4) { "maxTranscriptMessages must be at least 4" }
+  }
+}
 
 public data class SessionSnapshot(
   val sessionId: SessionId,

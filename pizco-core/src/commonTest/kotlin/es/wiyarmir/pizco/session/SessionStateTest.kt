@@ -86,4 +86,25 @@ class SessionStateTest {
 
     assertEquals(original, decoded)
   }
+
+  @Test
+  fun decodesFormatOneWithoutDroppedMessages() {
+    val formatOne =
+      """
+      {"sessionId":"s1","modelId":"gpt-test",
+       "transcript":[{"type":"user","text":"hello"}]}
+      """
+        .trimIndent()
+
+    val decoded = PizcoJson.decodeFromString<SessionState>(formatOne)
+
+    assertEquals(0, decoded.droppedMessages)
+    assertEquals(listOf(Message.User("hello")), decoded.transcript)
+    // encodeDefaults = false: a zero counter is omitted, so old readers are unaffected.
+    assertEquals(false, PizcoJson.encodeToString(decoded).contains("droppedMessages"))
+    assertEquals(
+      true,
+      PizcoJson.encodeToString(decoded.copy(droppedMessages = 3)).contains("droppedMessages"),
+    )
+  }
 }

@@ -41,9 +41,10 @@ is reduced, not eliminated. `completedActions` retention is a separate future po
    preceding `Assistant` group whose `actions` contain its `actionId`; a `ToolResult` with no such
    owner is its own group (defensive; the engine never produces one).
 2. A group is protected iff one of its `Assistant` actions has no `ToolResult` among the results
-   assigned to that group in step 1. This is the same nearest-preceding-owner rule reopen
-   normalisation uses for pairing; retention introduces no second definition of pairing, and a
-   repeated provider id in an earlier, complete group never resolves a later unanswered call.
+   assigned to that group in step 1. Reopen normalisation (`pairOrphanedAssistantToolCalls`) is
+   changed in this PR to use this same partition; it previously matched results by a
+   transcript-wide id set, which let an earlier result resolve a later repeated provider id. There
+   is one definition of pairing.
 3. While `size > cap`: remove the oldest unprotected group; stop when none remains.
 4. Return `state.copy(transcript = retained, droppedMessages = state.droppedMessages + removed)`;
    return `state` unchanged (same instance) when nothing was removed.

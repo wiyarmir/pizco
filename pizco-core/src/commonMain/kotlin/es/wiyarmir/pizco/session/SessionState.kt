@@ -130,4 +130,5 @@ public data class SessionState(
   val activeRun: RunState? = null,
   val completedActions: List<ActionRecord> = emptyList(),
   val lastRun: RunSummary? = null,
+  val droppedMessages: Int = 0,
 )
