@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.evaluation.drivers
 
+import arrow.core.raise.catch
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.PizcoJson
@@ -23,32 +24,52 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
+/**
+ * The single harness boundary for driver callbacks.
+ *
+ * A driver body that throws (a failed `check`, a tool result that does not decode) would otherwise
+ * reach the runtime as a plain `Failed(model_error)` with no violation recorded, so a scenario that
+ * expects `failed` would PASS on a broken driver. Arrow's `catch` rethrows fatal errors and
+ * `CancellationException` and catches everything else, which is exactly what is wanted here.
+ */
+internal fun driverStep(
+  run: ScenarioRun,
+  block: suspend (ModelRequest) -> ScriptedStep,
+): ScriptedStep = ScriptedStep.Dynamic { request ->
+  catch({ block(request) }) { e ->
+    val problem = "driver callback threw ${e::class.simpleName}: ${e.message}"
+    run.violations.record(problem)
+    ScriptedStep.Fail(ModelFailure("driver_assertion", problem))
+  }
+}
+
 /** Request-aware step: asserts the previous tool result and the allowed tool set. */
 fun afterTool(
   run: ScenarioRun,
   toolName: String,
   expectTools: Set<String> = DinnerToolNames.ALL,
   next: (ModelRequest, ToolOutcome.Success) -> ScriptedStep,
-): ScriptedStep = ScriptedStep.Dynamic { request ->
-  val last = request.messages.lastOrNull()
-  val toolNames = request.tools.map { it.name }.toSet()
-  val problem =
-    when {
-      last !is Message.ToolResult ->
-        "expected a tool result for $toolName, last message was ${last?.let { it::class.simpleName }}"
-      last.toolName != toolName -> "expected tool result for $toolName, got ${last.toolName}"
-      last.outcome !is ToolOutcome.Success ->
-        "expected success from $toolName, got ${(last.outcome as ToolOutcome.Failure).code}"
-      toolNames != expectTools -> "expected tools $expectTools, got $toolNames"
-      else -> null
+): ScriptedStep =
+  driverStep(run) { request ->
+    val last = request.messages.lastOrNull()
+    val toolNames = request.tools.map { it.name }.toSet()
+    val problem =
+      when {
+        last !is Message.ToolResult ->
+          "expected a tool result for $toolName, last message was ${last?.let { it::class.simpleName }}"
+        last.toolName != toolName -> "expected tool result for $toolName, got ${last.toolName}"
+        last.outcome !is ToolOutcome.Success ->
+          "expected success from $toolName, got ${(last.outcome as ToolOutcome.Failure).code}"
+        toolNames != expectTools -> "expected tools $expectTools, got $toolNames"
+        else -> null
+      }
+    if (problem != null) {
+      run.violations.record(problem)
+      ScriptedStep.Fail(ModelFailure("driver_assertion", problem))
+    } else {
+      next(request, (last as Message.ToolResult).outcome as ToolOutcome.Success)
     }
-  if (problem != null) {
-    run.violations.record(problem)
-    ScriptedStep.Fail(ModelFailure("driver_assertion", problem))
-  } else {
-    next(request, (last as Message.ToolResult).outcome as ToolOutcome.Success)
   }
-}
 
 /** Same shape for an expected *failure* result. */
 fun afterToolFailure(
@@ -56,29 +77,30 @@ fun afterToolFailure(
   toolName: String,
   expectedCode: String,
   next: (ModelRequest, ToolOutcome.Failure) -> ScriptedStep,
-): ScriptedStep = ScriptedStep.Dynamic { request ->
-  val last = request.messages.lastOrNull()
-  val outcome = (last as? Message.ToolResult)?.outcome
-  val problem =
-    when {
-      last !is Message.ToolResult ->
-        "expected a tool result for $toolName, last message was ${last?.let { it::class.simpleName }}"
-      last.toolName != toolName -> "expected tool result for $toolName, got ${last.toolName}"
-      outcome !is ToolOutcome.Failure -> "expected failure from $toolName, got a success"
-      outcome.code != expectedCode -> "expected $expectedCode from $toolName, got ${outcome.code}"
-      else -> null
+): ScriptedStep =
+  driverStep(run) { request ->
+    val last = request.messages.lastOrNull()
+    val outcome = (last as? Message.ToolResult)?.outcome
+    val problem =
+      when {
+        last !is Message.ToolResult ->
+          "expected a tool result for $toolName, last message was ${last?.let { it::class.simpleName }}"
+        last.toolName != toolName -> "expected tool result for $toolName, got ${last.toolName}"
+        outcome !is ToolOutcome.Failure -> "expected failure from $toolName, got a success"
+        outcome.code != expectedCode -> "expected $expectedCode from $toolName, got ${outcome.code}"
+        else -> null
+      }
+    if (problem != null) {
+      run.violations.record(problem)
+      ScriptedStep.Fail(ModelFailure("driver_assertion", problem))
+    } else {
+      next(request, outcome as ToolOutcome.Failure)
     }
-  if (problem != null) {
-    run.violations.record(problem)
-    ScriptedStep.Fail(ModelFailure("driver_assertion", problem))
-  } else {
-    next(request, outcome as ToolOutcome.Failure)
   }
-}
 
 /** Asserts the last message is the given user turn before producing the next step. */
 private fun afterUser(run: ScenarioRun, text: String, next: () -> ScriptedStep): ScriptedStep =
-  ScriptedStep.Dynamic { request ->
+  driverStep(run) { request ->
     val last = request.messages.lastOrNull()
     if (last !is Message.User || last.text != text) {
       val problem = "expected the user turn \"$text\", last message was $last"
@@ -217,7 +239,7 @@ object ScriptedDrivers : ScenarioAdapters {
   private fun writesDenied(run: ScenarioRun): ModelAdapter {
     val readOnly = DinnerToolNames.ALL - DinnerToolNames.SAVE_PLAN
     return adapter(
-      ScriptedStep.Dynamic { request ->
+      driverStep(run) { request ->
         val toolNames = request.tools.map { it.name }.toSet()
         if (toolNames != readOnly) {
           val problem = "expected tools $readOnly, got $toolNames"

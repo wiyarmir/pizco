@@ -88,4 +88,30 @@ class ExitEvidenceTest {
     assertEquals(ScenarioStatus.FAILED, report.status)
     assertContains(report.driverViolations.single(), "expected tool result for get_plan")
   }
+
+  @Test
+  fun throwingDriverAssertionCannotPassExpectedFailure() = runTest {
+    val base = scenario("01-three-vegetarian-dinners.json")
+    val expectingFailure = base.copy(expected = Expectation(outcome = ExpectedOutcome.failed))
+
+    val adapters = ScenarioAdapters { run ->
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SEARCH,
+            searchArgs(listOf(RecipeTags.VEGETARIAN), maxPrepMinutes = 29),
+          ),
+          afterTool(run, DinnerToolNames.SEARCH) { _, _ ->
+            check(false) { "driver context assertion failed" }
+            ScriptedModelAdapter.text("unreachable")
+          },
+        )
+      )
+    }
+    val report = ScenarioRunner(adapters).run(expectingFailure)
+
+    assertEquals("failed(model_error)", report.terminal)
+    assertEquals(ScenarioStatus.FAILED, report.status)
+    assertContains(report.driverViolations.single(), "driver context assertion failed")
+  }
 }
