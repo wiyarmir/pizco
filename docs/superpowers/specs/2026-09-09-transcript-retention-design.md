@@ -24,7 +24,7 @@ is reduced, not eliminated. `completedActions` retention is a separate future po
 | Decision | Choice |
 |---|---|
 | Unit of trimming | Tool-call/result groups, not whole user turns: a `User` message is a group of one; an `Assistant` message forms a group with the `ToolResult`s that answer its actions; an `Assistant` without actions is a group of one. |
-| Protection | A group is protected while it contains an assistant action whose `actionId` has no `ToolResult` in the transcript (an unresolved call: awaiting confirmation, started, uncertain, or not yet answered). Nothing else is protected. |
+| Protection | A group is protected while any of its assistant actions has no `ToolResult` **assigned to that group** (an unresolved call: awaiting confirmation, started, uncertain, or not yet answered). Provider action ids repeat across runs, so a result that belongs to an earlier group never resolves a later call with the same id. Nothing else is protected. |
 | When protected content prevents meeting the cap | Trimming removes unprotected groups oldest-first, skipping protected ones; if the transcript still exceeds the cap once no unprotected group remains, it stays over the cap. The bound is therefore `cap` plus protected content, and `transcript.size` is the observable truth; no hard bound is claimed. |
 | Counter | `SessionState.droppedMessages: Int = 0`, incremented by the number of messages removed; no model-visible marker. |
 | Where the cap lives | `SessionConfig.maxTranscriptMessages: Int = 200`; `require(maxTranscriptMessages >= 4)` (one user message, one assistant call, one result, one final answer). Not tied to any context selector window: selectors operate on retained history, whatever their own bound. |
@@ -40,8 +40,10 @@ is reduced, not eliminated. `completedActions` retention is a separate future po
 1. Partition `state.transcript` into groups in order. A `ToolResult` belongs to the nearest
    preceding `Assistant` group whose `actions` contain its `actionId`; a `ToolResult` with no such
    owner is its own group (defensive; the engine never produces one).
-2. A group is protected iff it holds an `Assistant` action with no matching `ToolResult` anywhere
-   in the transcript.
+2. A group is protected iff one of its `Assistant` actions has no `ToolResult` among the results
+   assigned to that group in step 1. This is the same nearest-preceding-owner rule reopen
+   normalisation uses for pairing; retention introduces no second definition of pairing, and a
+   repeated provider id in an earlier, complete group never resolves a later unanswered call.
 3. While `size > cap`: remove the oldest unprotected group; stop when none remains.
 4. Return `state.copy(transcript = retained, droppedMessages = state.droppedMessages + removed)`;
    return `state` unchanged (same instance) when nothing was removed.
@@ -89,6 +91,11 @@ is unchanged. Its KDoc and the README state that selectors see retained history 
   from the reloaded state yields the same counter as a single success).
 - Unresolved calls (pending confirmation, uncertain WRITE) survive a cap smaller than the
   surrounding content; the transcript may exceed the cap in that case and the test asserts both.
+- Repeated provider ids: a fixture with an earlier complete group and a later unanswered group that
+  share an action id classifies the later group as protected and the earlier one as droppable.
+- Lost acknowledgement: a successful CAS whose acknowledgement is lost, followed by a reload, does
+  not increment the persisted counter again for messages already removed (the other side of the
+  failed-CAS retry case).
 
 ## Documentation
 
