@@ -10,9 +10,9 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.nio.file.StandardOpenOption
-import java.util.concurrent.locks.ReentrantLock
-import kotlin.concurrent.withLock
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
@@ -25,11 +25,12 @@ private constructor(
   private val dir: Path,
   private val lockChannel: FileChannel,
   private val lock: FileLock,
-) : PlanRepository, AutoCloseable {
+) : PlanRepository {
 
-  // A blocking lock rather than a coroutine Mutex: close() is AutoCloseable.close(), which cannot
-  // suspend, and it must be able to fence in-flight operations with the same guard they use.
-  private val guard = ReentrantLock()
+  // A coroutine mutex, not a java.util.concurrent lock: it serialises operations and close()
+  // (held across the IO block so a commit and a close cannot interleave) while letting a
+  // cancelled caller give up waiting instead of blocking a thread.
+  private val mutex = Mutex()
   private var closed = false
 
   @Serializable
@@ -40,14 +41,15 @@ private constructor(
 
   private val stateFile: Path = dir.resolve(STATE_FILE)
 
-  /** Runs [block] under the instance guard, refusing to touch a closed repository. */
-  private suspend fun <T> guarded(block: () -> T): T =
-    withContext(Dispatchers.IO) {
-      guard.withLock {
-        check(!closed) { "plan repository at $dir is closed" }
-        block()
-      }
-    }
+  /**
+   * Runs [block] under the instance mutex, refusing to touch a closed repository. The mutex is held
+   * across the switch to [Dispatchers.IO] so a commit and a close cannot interleave; only [block]
+   * itself is blocking file I/O.
+   */
+  private suspend fun <T> guarded(block: () -> T): T = mutex.withLock {
+    check(!closed) { "plan repository at $dir is closed" }
+    withContext(Dispatchers.IO) { block() }
+  }
 
   private fun readDocument(): Document {
     if (!Files.exists(stateFile)) return Document()
@@ -126,10 +128,11 @@ private constructor(
 
   override suspend fun ledger(): List<CommittedOperation> = guarded { readDocument().ledger }
 
-  override fun close() {
-    guard.withLock {
-      if (closed) return
-      closed = true
+  /** Idempotent: closing an already-closed repository is a no-op. */
+  public suspend fun close(): Unit = mutex.withLock {
+    if (closed) return@withLock
+    closed = true
+    withContext(Dispatchers.IO) {
       try {
         lock.release()
         lockChannel.close()

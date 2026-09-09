@@ -11,8 +11,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 
 class FilePlanRepositoryTest {
@@ -22,31 +25,43 @@ class FilePlanRepositoryTest {
   @Test
   fun createUpdateConflict() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo")
-    FilePlanRepository.open(dir).use { repository ->
+    val repository = FilePlanRepository.open(dir)
+    try {
       repository.commit(op(), idempotencyKey = null, nowMillis = 1L)
       val result = repository.commit(op(base = 0), idempotencyKey = null, nowMillis = 2L)
       val conflict = assertIs<Either.Left<SaveConflict>>(result).value
       assertEquals(SaveConflict.RevisionMismatch("week-1", current = 1, expected = 0), conflict)
+    } finally {
+      repository.close()
     }
   }
 
   @Test
   fun freshInstanceSeesCommittedState() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo")
-    FilePlanRepository.open(dir).use { repository ->
-      repository.commit(op(), idempotencyKey = null, nowMillis = 1L)
+    val first = FilePlanRepository.open(dir)
+    try {
+      first.commit(op(), idempotencyKey = null, nowMillis = 1L)
+    } finally {
+      first.close()
     }
-    FilePlanRepository.open(dir).use { repository ->
-      assertNotNull(repository.get("week-1"))
-      assertEquals(1, repository.ledger().size)
+    val second = FilePlanRepository.open(dir)
+    try {
+      assertNotNull(second.get("week-1"))
+      assertEquals(1, second.ledger().size)
+    } finally {
+      second.close()
     }
   }
 
   @Test
   fun noTempFileAfterCommit() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo")
-    FilePlanRepository.open(dir).use { repository ->
+    val repository = FilePlanRepository.open(dir)
+    try {
       repository.commit(op(), idempotencyKey = null, nowMillis = 1L)
+    } finally {
+      repository.close()
     }
     assertFalse(Files.exists(dir.resolve("${FilePlanRepository.STATE_FILE}.tmp")))
   }
@@ -54,7 +69,8 @@ class FilePlanRepositoryTest {
   @Test
   fun concurrentCommitsSerialise() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo")
-    FilePlanRepository.open(dir).use { repository ->
+    val repository = FilePlanRepository.open(dir)
+    try {
       val results =
         (1..10)
           .map { i ->
@@ -64,14 +80,19 @@ class FilePlanRepositoryTest {
       assertEquals(1, results.count { it is Either.Right })
       assertEquals(9, results.count { it is Either.Left })
       assertEquals(1, repository.ledger().size)
+    } finally {
+      repository.close()
     }
   }
 
   @Test
   fun secondOpenWhileLockedThrows() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo")
-    FilePlanRepository.open(dir).use {
+    val repository = FilePlanRepository.open(dir)
+    try {
       assertFailsWith<RepositoryLockedException> { FilePlanRepository.open(dir) }
+    } finally {
+      repository.close()
     }
   }
 
@@ -89,7 +110,8 @@ class FilePlanRepositoryTest {
     a.commit(op(), idempotencyKey = null, nowMillis = 1L)
     a.close()
 
-    FilePlanRepository.open(dir).use { b ->
+    val b = FilePlanRepository.open(dir)
+    try {
       val failure =
         assertFailsWith<IllegalStateException> {
           a.commit(op(base = 1), idempotencyKey = null, nowMillis = 2L)
@@ -101,11 +123,13 @@ class FilePlanRepositoryTest {
 
       assertEquals(1, b.ledger().size)
       assertEquals(1, assertNotNull(b.get("week-1")).revision)
+    } finally {
+      b.close()
     }
   }
 
   @Test
-  fun concurrentSameJvmOpensYieldExactlyOneInstance() {
+  fun concurrentSameJvmOpensYieldExactlyOneInstance() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo")
     val threads = 8
     val pool = Executors.newFixedThreadPool(threads)
@@ -138,30 +162,37 @@ class FilePlanRepositoryTest {
   fun corruptDocumentIsIllegalState() = runTest {
     val malformed = Files.createTempDirectory("file-plan-repo")
     Files.writeString(malformed.resolve(FilePlanRepository.STATE_FILE), "{not json")
-    FilePlanRepository.open(malformed).use { repository ->
-      val failure = assertFailsWith<IllegalStateException> { repository.list() }
+    val malformedRepository = FilePlanRepository.open(malformed)
+    try {
+      val failure = assertFailsWith<IllegalStateException> { malformedRepository.list() }
       assertTrue(
         failure.message!!.startsWith("corrupt ${FilePlanRepository.STATE_FILE}"),
         failure.message!!,
       )
+    } finally {
+      malformedRepository.close()
     }
 
     val invalidUtf8 = Files.createTempDirectory("file-plan-repo")
     val state = invalidUtf8.resolve(FilePlanRepository.STATE_FILE)
     Files.write(state, byteArrayOf(0xFF.toByte(), 0xFE.toByte()))
-    FilePlanRepository.open(invalidUtf8).use { repository ->
-      val failure = assertFailsWith<IllegalStateException> { repository.list() }
+    val invalidUtf8Repository = FilePlanRepository.open(invalidUtf8)
+    try {
+      val failure = assertFailsWith<IllegalStateException> { invalidUtf8Repository.list() }
       assertTrue(
         failure.message!!.startsWith("corrupt ${FilePlanRepository.STATE_FILE}"),
         failure.message!!,
       )
+    } finally {
+      invalidUtf8Repository.close()
     }
   }
 
   @Test
   fun returnedPlanCannotRewriteCommittedEvidence() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo")
-    FilePlanRepository.open(dir).use { repository ->
+    val repository = FilePlanRepository.open(dir)
+    try {
       val result =
         repository.commit(
           SaveOperation("week", 0, 2, listOf(RecipeId("a"), RecipeId("b"))),
@@ -177,15 +208,49 @@ class FilePlanRepositoryTest {
 
       assertEquals(expected, repository.ledger().single().recipeIds)
       assertEquals(expected, assertNotNull(repository.get("week")).recipeIds)
+    } finally {
+      repository.close()
     }
   }
 
   @Test
   fun missingFileIsEmpty() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo")
-    FilePlanRepository.open(dir).use { repository ->
+    val repository = FilePlanRepository.open(dir)
+    try {
       assertTrue(repository.list().isEmpty())
       assertTrue(repository.ledger().isEmpty())
+    } finally {
+      repository.close()
     }
   }
+
+  @Test
+  fun closeWaitsForInFlightCommit(): Unit =
+    runBlocking(Dispatchers.Default) {
+      val dir = Files.createTempDirectory("file-plan-repo")
+      val repository = FilePlanRepository.open(dir)
+      val largeOp = SaveOperation("week-1", 0, 2, (1..2000).map { RecipeId("recipe-$it") })
+
+      // CoroutineStart.UNDISPATCHED runs the commit body synchronously, on this thread, up to its
+      // first real suspension - the switch to Dispatchers.IO - so by the time control returns here
+      // the commit has already acquired the repository mutex and is mid-write. close(), launched
+      // after, must then queue behind it.
+      val commitResult =
+        async(start = CoroutineStart.UNDISPATCHED) {
+          repository.commit(largeOp, idempotencyKey = null, nowMillis = 1L)
+        }
+      val closeResult = async { repository.close() }
+
+      val result = commitResult.await()
+      closeResult.await()
+
+      assertIs<Either.Right<CommittedOperation>>(result)
+      val contents = Files.readString(dir.resolve(FilePlanRepository.STATE_FILE))
+      assertTrue(contents.contains("week-1"), contents)
+
+      assertFailsWith<IllegalStateException> {
+        repository.commit(op(base = 1), idempotencyKey = null, nowMillis = 2L)
+      }
+    }
 }

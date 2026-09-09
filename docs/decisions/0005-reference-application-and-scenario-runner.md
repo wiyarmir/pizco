@@ -205,9 +205,11 @@ generic method and Kotlin does not allow a SAM conversion for one (R-54).
   registry of open directories in one critical section, *before* a second channel exists, because
   closing a second channel to the same file would release the live lock; a failed open rolls the
   reservation back. The OS lock is what makes the in-process guard sufficient.
-- **Close fences the instance.** `close()` takes the same instance guard the operations take, so it
-  never overlaps an in-flight commit, and every later call throws `IllegalStateException`.
-- **Commit** re-reads under the instance guard, checks the revision, writes
+- **One coroutine mutex serialises everything.** Operations and `close()` all take the same
+  `kotlinx.coroutines.sync.Mutex`, held across the switch to `Dispatchers.IO` where the blocking
+  file work runs, so `close()` never overlaps an in-flight commit, and every later call throws
+  `IllegalStateException`.
+- **Commit** re-reads under the mutex, checks the revision, writes
   `dinner-state.json.tmp`, calls `FileChannel.force(true)` on it, then `Files.move(ATOMIC_MOVE, REPLACE_EXISTING)`. The rename is
   atomic, so no reader ever sees a partial document, and the lock prevents lost updates.
 - **The directory itself is not fsynced.** Power-loss durability is therefore **not** claimed. What

@@ -11,8 +11,6 @@ import es.wiyarmir.pizco.tool.ToolFailure
 import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ValidationResult
 import java.util.concurrent.CopyOnWriteArrayList
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
 
 /**
@@ -26,7 +24,6 @@ import kotlinx.serialization.KSerializer
 class CountingTool<I, O>(private val delegate: Tool<I, O>) : Tool<I, O> {
   data class Invocation(val runId: RunId, val actionId: ActionId, val idempotencyKey: String)
 
-  private val mutex = Mutex()
   private val recorded = CopyOnWriteArrayList<Invocation>()
 
   /** Backed by a [CopyOnWriteArrayList]; safe to iterate while further executions record. */
@@ -47,9 +44,7 @@ class CountingTool<I, O>(private val delegate: Tool<I, O>) : Tool<I, O> {
 
   context(_: Raise<ToolFailure>)
   override suspend fun execute(input: I, context: ToolContext): O {
-    mutex.withLock {
-      recorded.add(Invocation(context.runId, context.actionId, context.idempotencyKey))
-    }
+    recorded.add(Invocation(context.runId, context.actionId, context.idempotencyKey))
     return delegate.execute(input, context)
   }
 }

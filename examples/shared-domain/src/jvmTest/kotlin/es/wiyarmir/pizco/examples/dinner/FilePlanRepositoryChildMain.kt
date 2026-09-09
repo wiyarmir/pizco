@@ -11,20 +11,24 @@ object FilePlanRepositoryChildMain {
     val mode = args[1]
     when (mode) {
       "commit" -> {
-        FilePlanRepository.open(dir).use { repository ->
-          runBlocking {
+        val repository = FilePlanRepository.open(dir)
+        runBlocking {
+          try {
             repository.commit(
               SaveOperation("child-plan", 0, 3, listOf(RecipeId("veg-chickpea-curry"))),
               "child-key",
               42L,
             )
+          } finally {
+            repository.close()
           }
         }
         exitProcess(0)
       }
       "open-only" -> {
         try {
-          FilePlanRepository.open(dir).close()
+          val repository = FilePlanRepository.open(dir)
+          runBlocking { repository.close() }
         } catch (e: RepositoryLockedException) {
           System.err.println(e::class.java.name)
           exitProcess(3)

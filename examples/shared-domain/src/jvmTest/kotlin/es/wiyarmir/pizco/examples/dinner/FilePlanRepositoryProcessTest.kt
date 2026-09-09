@@ -49,31 +49,38 @@ class FilePlanRepositoryProcessTest {
     val exitCode = awaitChild(process, stderrFile)
     assertEquals(0, exitCode, "child stderr: ${stderrFile.readText()}")
 
-    FilePlanRepository.open(dir).use { repository ->
+    val repository = FilePlanRepository.open(dir)
+    try {
       val plan = repository.get("child-plan")
       assertEquals(1, plan?.revision)
       assertEquals(1, repository.ledger().size)
       assertEquals("child-key", repository.ledger().single().idempotencyKey)
+    } finally {
+      repository.close()
     }
   }
 
   @Test
   fun childCannotOpenWhileParentHoldsLock() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo-process")
-    FilePlanRepository.open(dir).use {
+    val repository = FilePlanRepository.open(dir)
+    try {
       val stderrFile = Files.createTempFile("child-stderr", ".log").toFile()
       val process = launchChild(dir.toString(), "open-only", stderrFile)
       val exitCode = awaitChild(process, stderrFile)
       val stderr = stderrFile.readText()
       assertEquals(3, exitCode)
       assertTrue(stderr.contains("RepositoryLockedException"), "stderr was: $stderr")
+    } finally {
+      repository.close()
     }
   }
 
   @Test
   fun secondSameJvmOpenLeavesFirstLockIntact() = runTest {
     val dir = Files.createTempDirectory("file-plan-repo-process")
-    FilePlanRepository.open(dir).use {
+    val repository = FilePlanRepository.open(dir)
+    try {
       assertFailsWith<RepositoryLockedException> { FilePlanRepository.open(dir) }
 
       val stderrFile = Files.createTempFile("child-stderr", ".log").toFile()
@@ -82,6 +89,8 @@ class FilePlanRepositoryProcessTest {
       val stderr = stderrFile.readText()
       assertEquals(3, exitCode, "stderr was: $stderr")
       assertTrue(stderr.contains("RepositoryLockedException"), "stderr was: $stderr")
+    } finally {
+      repository.close()
     }
   }
 }
