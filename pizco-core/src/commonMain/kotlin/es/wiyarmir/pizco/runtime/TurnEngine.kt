@@ -76,13 +76,16 @@ internal suspend fun loadOrCreateSessionState(
 }
 
 /**
- * Loads (or creates) a session's state and applies [normaliseReopenedState] to any dangling active
- * run, persisting the result via CAS. Shared by [Session.open] and every [TurnEngine] entry point
- * so a host that skips `open()` sees identical behaviour.
+ * Loads (or creates) a session's state, applies [normaliseReopenedState] to any dangling active run
+ * and then [RunStateTransitions.retainTranscript] with the *current* configuration's
+ * [maxTranscriptMessages], persisting the result via CAS. Shared by [Session.open] and every
+ * [TurnEngine] entry point so a host that skips `open()` sees identical behaviour.
  *
- * If a concurrent writer wins the CAS race, the original (un-normalised) snapshot is returned
- * unchanged rather than retried - the caller's own next write against that stale revision will then
- * fail with a store conflict, which is a simple and sufficient way to surface the race.
+ * A cap lowered since the state was written therefore trims on reopen - unless a concurrent writer
+ * wins the CAS race, in which case this call returns the original (un-normalised) snapshot
+ * unchanged rather than retrying, and the trim happens at the next write that does land (every
+ * engine CAS retains at the current cap). The caller's own next write against that stale revision
+ * will then fail with a store conflict, which is a simple and sufficient way to surface the race.
  */
 context(_: Raise<StoreFailure>)
 internal suspend fun loadNormalisedSessionState(
@@ -90,9 +93,14 @@ internal suspend fun loadNormalisedSessionState(
   sessionId: SessionId,
   modelId: String,
   epochClock: EpochClock,
+  maxTranscriptMessages: Int,
 ): Versioned<SessionState> {
   val loaded = loadOrCreateSessionState(store, sessionId, modelId)
-  val normalised = normaliseReopenedState(loaded.value, epochClock.nowMillis())
+  val normalised =
+    RunStateTransitions.retainTranscript(
+      normaliseReopenedState(loaded.value, epochClock.nowMillis()),
+      maxTranscriptMessages,
+    )
   if (normalised == loaded.value) return loaded
   val revision =
     recoverError({ store.compareAndSet(sessionId, loaded.revision, normalised) }) { failure ->
@@ -1529,6 +1537,7 @@ internal class TurnEngine(
             sessionId,
             config.adapter.identity.id,
             config.epochClock,
+            config.maxTranscriptMessages,
           )
         }
           ?: return RunResult.Failed(
@@ -1545,6 +1554,15 @@ internal class TurnEngine(
   }
 
   /**
+   * The one commit point for transcript retention: every state this engine writes passes through
+   * [RunStateTransitions.retainTranscript] at the configured cap here, so `newState` - the value
+   * CAS'd, made `tracked`, and published - is always the retained one, and the cap lives in exactly
+   * one place.
+   */
+  private fun retained(state: SessionState): SessionState =
+    RunStateTransitions.retainTranscript(state, config.maxTranscriptMessages)
+
+  /**
    * `null` means [persistRaw]'s CAS did not return before the wall deadline elapsed - `tracked` is
    * left untouched in that case, so a caller mapping this to a result via [finish] sees the same
    * pre-persist state [persistFinalOrFail] already knows how to fold safely. When no wall time
@@ -1554,7 +1572,7 @@ internal class TurnEngine(
    */
   context(_: Raise<StoreFailure>)
   private suspend fun persistRaw(transform: (SessionState) -> SessionState): SessionState? {
-    val newState = transform(tracked.value)
+    val newState = retained(transform(tracked.value))
     // Bounded like every other suspending host boundary (generation, policy, sink, tool): a store
     // that never returns from this CAS must not hold the run (and the session lock) forever.
     val revision =
@@ -1599,7 +1617,7 @@ internal class TurnEngine(
   private suspend fun persistCheckpointRaw(
     transform: (SessionState) -> SessionState
   ): SessionState? {
-    val newState = transform(tracked.value)
+    val newState = retained(transform(tracked.value))
     val revision =
       withTimeoutOrNull(config.budgets.cleanupDeadline) {
         config.store.compareAndSet(sessionId, tracked.revision, newState)
@@ -1670,7 +1688,7 @@ internal class TurnEngine(
         // caller (executeAction's cancellation handler, stopOnCancellation, hostFailure).
         val result: Pair<Long, SessionState>? =
           catch<Pair<Long, SessionState>?>({
-            val newState = transform(tracked.value)
+            val newState = retained(transform(tracked.value))
             val revision: Long? =
               recoverError({ config.store.compareAndSet(sessionId, tracked.revision, newState) }) {
                 null
@@ -1774,7 +1792,7 @@ internal class TurnEngine(
         tracker.usage,
       )
     val normalisedRun = normalised.activeRun
-    val (newState, finalResult) =
+    val (foldedState, finalResult) =
       if (
         !alreadyPaused && normalisedRun != null && normalisedRun.phase == RunPhase.RECOVERY_REQUIRED
       ) {
@@ -1797,6 +1815,7 @@ internal class TurnEngine(
           )
         RunStateTransitions.archive(toArchive, runSummary(result)) to result
       }
+    val newState = retained(foldedState)
     // Bounded by cleanupDeadline, not remainingWall (which is typically already zero by the time
     // a terminal result is being persisted): a store that never returns from this CAS must not
     // hold the run forever either. On timeout, `tracked` is left untouched (best-effort, like

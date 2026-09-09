@@ -55,7 +55,17 @@ public data class SessionConfig(
   val idGenerator: IdGenerator = RandomIdGenerator(),
   val timeSource: TimeSource = TimeSource.Monotonic,
   val epochClock: EpochClock = systemEpochClock(),
-)
+  /**
+   * Soft bound on [es.wiyarmir.pizco.session.SessionState.transcript]: unprotected transcript
+   * groups are dropped oldest-first before every persist. Groups holding an unresolved assistant
+   * tool call are never dropped, so the transcript may exceed this bound by protected content.
+   */
+  val maxTranscriptMessages: Int = 200,
+) {
+  init {
+    require(maxTranscriptMessages >= 4) { "maxTranscriptMessages must be at least 4" }
+  }
+}
 
 public data class SessionSnapshot(
   val sessionId: SessionId,
@@ -103,6 +113,7 @@ public class Session(public val id: SessionId, private val config: SessionConfig
             id,
             config.adapter.identity.id,
             config.epochClock,
+            config.maxTranscriptMessages,
           )
         } ?: raise(StoreFailure.Io("store did not respond within the wall deadline"))
       val snapshot = SessionSnapshot(id, loaded.revision, loaded.value)
@@ -174,6 +185,7 @@ public class Session(public val id: SessionId, private val config: SessionConfig
                 id,
                 config.adapter.identity.id,
                 config.epochClock,
+                config.maxTranscriptMessages,
               )
             }) { failure ->
               raise(ReconcileFailure.Store(failure))
@@ -216,10 +228,15 @@ public class Session(public val id: SessionId, private val config: SessionConfig
             RecoveryResolution.Abort -> error("unreachable: guarded by require above")
           }
         val updated = record.copy(status = newStatus, committed = committed)
+        // Like every engine CAS, the state written here is the retained one (this path does not
+        // touch the transcript itself, but a cap lowered since the last write must still apply).
         val newState =
-          state.copy(
-            completedActions =
-              state.completedActions.map { if (it.key == actionKey) updated else it }
+          RunStateTransitions.retainTranscript(
+            state.copy(
+              completedActions =
+                state.completedActions.map { if (it.key == actionKey) updated else it }
+            ),
+            config.maxTranscriptMessages,
           )
         val revision =
           withTimeoutOrNull<Long>(config.budgets.wallDeadline) {

@@ -3,6 +3,11 @@ package es.wiyarmir.pizco.session
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.budget.Budgets
 
+/**
+ * Chooses the messages sent to the model for one turn. Receives the retained transcript (see
+ * `SessionConfig.maxTranscriptMessages`); a selector bounds model context, retention bounds
+ * storage.
+ */
 public fun interface ContextSelector {
   public fun select(transcript: List<Message>, budgets: Budgets): List<Message>
 }

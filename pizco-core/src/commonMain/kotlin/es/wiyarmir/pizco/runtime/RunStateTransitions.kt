@@ -14,6 +14,9 @@ import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.RunState
 import es.wiyarmir.pizco.session.RunSummary
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.indexedTranscriptGroups
+import es.wiyarmir.pizco.session.transcriptGroups
+import es.wiyarmir.pizco.session.unansweredActions
 import es.wiyarmir.pizco.tool.ToolKind
 
 /** The pure decision made by [RunStateTransitions.dedupeDecision] for a WRITE tool call. */
@@ -80,9 +83,10 @@ internal object RunStateTransitions {
    * message was persisted and then the run was interrupted before any `ActionRecord` for it existed
    * at all (still [RunPhase.GENERATING]), so the model context stays valid after reopening even for
    * that window. An action with an unresolved `Started`/`Uncertain` record is never paired here -
-   * its barrier is the record itself, and it is paired later with the record's own outcome once it
-   * is resolved (by a later `normaliseInterrupted` call, once `recover()`/`reconcile()` has moved
-   * it to `Completed`).
+   * its barrier is the record itself. Once `recover()`/`reconcile()` moves the record to
+   * `Completed`, a later `normaliseInterrupted` pairs the call with an `interrupted` result, never
+   * with the record's outcome (R-58); the committed outcome reaches the model through operation-key
+   * dedupe when it retries.
    *
    * [usage], when non-null, replaces [RunState.usage] on the [RunPhase.RECOVERY_REQUIRED]
    * transition above with the live tracker usage at the moment of interruption - the caller's
@@ -139,60 +143,94 @@ internal object RunStateTransitions {
   }
 
   /**
-   * Pairs every [Message.Assistant] action id in [state]'s transcript that has no matching
-   * [Message.ToolResult] yet - e.g. a tool call whose assistant message was persisted and then the
-   * run was interrupted before [Session]/[TurnEngine] ever created an [ActionRecord] for it at all
-   * (still [RunPhase.GENERATING]). An orphan with no matching record at all - or one whose record
-   * is unresolved (`Started`/`Uncertain`) - gets [interruptedToolResult]: the `Started`/`Uncertain`
-   * exclusion covers both the run this very call just checkpointed (belt-and-braces with the
-   * `RECOVERY_REQUIRED` skip in [normaliseInterrupted]) and a *historical* unresolved WRITE left in
-   * `completedActions` by an earlier `recover(Abort)` - such a barrier's real outcome is still
-   * unknown, so a later, unrelated normalisation (e.g. of a plain `Completed` run) must not
-   * fabricate an `interrupted` result for it. An orphan whose record is already `Completed` (e.g.
-   * `reconcile()`, which resolves the record without ever touching the transcript) is instead
-   * paired with that record's own `outcome` - never a fabricated `interrupted` failure, since the
-   * real outcome is already known. Idempotent: an action id that already has a paired result
-   * (including one just appended by the phase-specific rule above) is never paired twice. Not run
-   * for [RunPhase.AWAITING_CONFIRMATION]/[RunPhase.RECOVERY_REQUIRED] (the caller returns before
-   * reaching here) - those phases' own pending action is legitimately unpaired until a host
-   * resolves it.
+   * Pairs every [Message.Assistant] action in [state]'s transcript that has no [Message.ToolResult]
+   * assigned to its own group by [es.wiyarmir.pizco.session.transcriptGroups] - the single
+   * definition of pairing, shared with transcript retention. Two calls in different groups that
+   * reuse the same provider action id are therefore paired independently - e.g. a tool call whose
+   * assistant message was persisted and then the run was interrupted before [Session]/[TurnEngine]
+   * ever created an [ActionRecord] for it at all (still [RunPhase.GENERATING]).
+   *
+   * Two rules, kept separate (R-58):
+   * 1. An action with an unresolved (`Started`/`Uncertain`) [ActionRecord] is never paired here.
+   *    Its barrier *is* the record, and its group stays protected until a host resolves it. This
+   *    covers both the run this very call just checkpointed (belt-and-braces with the
+   *    `RECOVERY_REQUIRED` skip in [normaliseInterrupted]) and a *historical* unresolved WRITE left
+   *    in `completedActions` by an earlier `recover(Abort)`, whose real outcome is still unknown.
+   * 2. Every other orphan is paired with [interruptedToolResult] - always. The runtime never infers
+   *    an orphan's outcome from an [ActionRecord], not even a `Completed` one whose `actionId`,
+   *    tool and arguments match: provider ids repeat across runs, and once retention has trimmed an
+   *    answered occurrence the transcript can no longer establish which occurrence a record belongs
+   *    to, so any inference risks telling the model an operation succeeded that never executed. A
+   *    model that retries the operation gets the committed outcome through ordinary operation-key
+   *    dedupe ([DedupeDecision.Reuse]) without re-running the tool; the extra model turn after a
+   *    `reconcile()` is the accepted cost.
+   *
+   * Idempotent: an action id that already has a paired result (including one just appended by the
+   * phase-specific rule above) is never paired twice.
+   *
+   * Each fabricated result is inserted into its *own group*, directly after the group's existing
+   * messages - never at the transcript tail. A result appended after its owner's group has closed
+   * (an orphan with later turns behind it, e.g. an `Uncertain` WRITE abandoned by `recover(Abort)`
+   * and later resolved by `reconcile()`) would be an ownerless group: the owner would stay
+   * unanswered, its group protected forever, and every later normalisation would append yet another
+   * result. Not run for [RunPhase.AWAITING_CONFIRMATION]/[RunPhase.RECOVERY_REQUIRED] (the caller
+   * returns before reaching here) - those phases' own pending action is legitimately unpaired until
+   * a host resolves it.
    */
   private fun pairOrphanedAssistantToolCalls(state: SessionState, reason: String): SessionState {
-    val pairedIds =
-      state.transcript.filterIsInstance<Message.ToolResult>().map { it.actionId }.toSet()
+    val activeActions = state.activeRun?.actions ?: emptyList()
     // Grouped (not associateBy/"last wins"): two different runs can reuse the same provider
     // actionId (R-42 covers durable identity via ActionRecord.key, not this transcript-pairing
     // fallback), and a "last wins" map could silently drop an earlier run's still-unresolved
-    // Started/Uncertain record from unresolvedIds below, or pair an orphan with the wrong run's
-    // outcome.
-    val recordsByActionId =
-      ((state.activeRun?.actions ?: emptyList()) + state.completedActions).groupBy { it.actionId }
+    // Started/Uncertain record from unresolvedIds below.
     val unresolvedIds =
-      recordsByActionId
+      (activeActions + state.completedActions)
+        .groupBy { it.actionId }
         .filterValues { records ->
           records.any { it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain }
         }
         .keys
-    val orphans =
-      state.transcript
-        .filterIsInstance<Message.Assistant>()
-        .flatMap { it.actions }
-        .distinctBy { it.id }
-        .filter { it.id !in pairedIds && it.id !in unresolvedIds }
-    if (orphans.isEmpty()) return state
-    val results = orphans.map { call ->
-      val records = recordsByActionId[call.id]
-      val onlyRecord = records?.singleOrNull()
-      if (onlyRecord != null && onlyRecord.status is ActionStatus.Completed) {
-        Message.ToolResult(call.id, call.toolName, onlyRecord.status.outcome)
-      } else {
-        // Ambiguous (more than one non-unresolved record shares this id, e.g. two archived
-        // Completed/Rejected records from different runs) or no record at all: fabricate the
-        // generic interrupted result rather than guess which run's outcome applies.
-        interruptedToolResult(call.id, call.toolName, reason)
-      }
+    val groups = transcriptGroups(state.transcript)
+    val orphansByGroup = groups.map { group ->
+      group.unansweredActions().filter { it.id !in unresolvedIds }
     }
-    return state.copy(transcript = state.transcript + results)
+    if (orphansByGroup.all { it.isEmpty() }) return state
+    val transcript = groups.flatMapIndexed { index, group ->
+      group.messages +
+        orphansByGroup[index].map { interruptedToolResult(it.id, it.toolName, reason) }
+    }
+    return state.copy(transcript = transcript)
+  }
+
+  /**
+   * Drops unprotected transcript groups (see [es.wiyarmir.pizco.session.transcriptGroups])
+   * oldest-first while the transcript is longer than [cap], and increments
+   * [SessionState.droppedMessages] by the number of messages removed. A group holding an unresolved
+   * assistant tool call is never dropped, so the retained transcript may still exceed [cap] once no
+   * unprotected group remains - the bound is soft. Deterministic and idempotent; returns the same
+   * instance when nothing is dropped.
+   *
+   * The kept messages are emitted in their original transcript order: the rebuild marks the dropped
+   * groups' indices and filters the original list, rather than concatenating the surviving groups'
+   * messages, which would reorder a defensive ownerless [Message.ToolResult] sitting between an
+   * assistant call and its own result. Ownerless results are defensive; the engine does not produce
+   * them now that orphan pairing inserts every fabricated result inside its owner's group.
+   */
+  internal fun retainTranscript(state: SessionState, cap: Int): SessionState {
+    if (state.transcript.size <= cap) return state
+    val groups = indexedTranscriptGroups(state.transcript)
+    val dropped = mutableSetOf<Int>()
+    var size = state.transcript.size
+    for (group in groups) {
+      if (size <= cap) break
+      if (group.group.protected) continue
+      dropped += group.indices
+      size -= group.group.messages.size
+    }
+    val removed = state.transcript.size - size
+    if (removed == 0) return state
+    val kept = state.transcript.filterIndexed { index, _ -> index !in dropped }
+    return state.copy(transcript = kept, droppedMessages = state.droppedMessages + removed)
   }
 
   /**

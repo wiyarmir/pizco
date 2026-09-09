@@ -19,14 +19,19 @@ import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.RunState
 import es.wiyarmir.pizco.session.RunSummary
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.TranscriptGroup
+import es.wiyarmir.pizco.session.transcriptGroups
 import es.wiyarmir.pizco.tool.ToolKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
 class RunStateTransitionsTest {
@@ -35,6 +40,9 @@ class RunStateTransitionsTest {
   private val runId = RunId("r1")
   private val args: JsonObject = buildJsonObject {
     put("x", kotlinx.serialization.json.JsonPrimitive(1))
+  }
+  private val otherArgs: JsonObject = buildJsonObject {
+    put("x", kotlinx.serialization.json.JsonPrimitive(2))
   }
 
   private fun action(
@@ -79,6 +87,43 @@ class RunStateTransitionsTest {
 
   private fun assistantCall(id: String, toolName: String = "tool"): Message.Assistant =
     Message.Assistant("calling", listOf(ActionRequest(ActionId(id), toolName, args)))
+
+  private fun assistantCallWith(
+    id: String,
+    toolName: String,
+    arguments: JsonObject,
+  ): Message.Assistant =
+    Message.Assistant("calling", listOf(ActionRequest(ActionId(id), toolName, arguments)))
+
+  private fun completedRecord(
+    id: String,
+    toolName: String,
+    arguments: JsonObject,
+    outcome: ToolOutcome,
+    key: String = "key-$id",
+  ): ActionRecord =
+    ActionRecord(
+      actionId = ActionId(id),
+      key = ActionKey(key),
+      toolName = toolName,
+      toolVersion = 1,
+      kind = ToolKind.WRITE,
+      arguments = arguments,
+      idempotencyKey = "$toolName@1:{}",
+      status = ActionStatus.Completed(outcome),
+      committed = true,
+    )
+
+  private fun toolResult(id: String, toolName: String = "tool"): Message.ToolResult =
+    Message.ToolResult(ActionId(id), toolName, ToolOutcome.Success(buildJsonObject {}))
+
+  private fun stateWith(transcript: List<Message>, dropped: Int = 0): SessionState =
+    SessionState(
+      sessionId = sessionId,
+      modelId = "model",
+      transcript = transcript,
+      droppedMessages = dropped,
+    )
 
   // ---- normaliseInterrupted --------------------------------------------------------------
 
@@ -219,10 +264,11 @@ class RunStateTransitionsTest {
   }
 
   @Test
-  fun reconciledWriteInCompletedActionsIsPairedWithItsOwnOutcomeNotAFabricatedInterruption() {
+  fun reconciledWriteInCompletedActionsIsStillPairedWithAnInterruptedResult() {
     // reconcile() resolves the record to Completed but deliberately never touches the transcript
-    // (per ADR 0004) - a later, unrelated normalisation must pair the still-orphaned assistant call
-    // with the record's own outcome, not a fabricated "interrupted" failure.
+    // (per ADR 0004). The runtime never infers an orphan's outcome from a record (R-58): the call
+    // is paired with an interrupted result, and a model retry reaches the committed outcome through
+    // operation-key dedupe instead.
     val out = buildJsonObject { put("ok", kotlinx.serialization.json.JsonPrimitive(true)) }
     val reconciled =
       action(
@@ -242,11 +288,9 @@ class RunStateTransitionsTest {
 
     val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
 
-    val toolResults = result.transcript.filterIsInstance<Message.ToolResult>()
-    assertEquals(1, toolResults.size)
-    val toolResult = toolResults.single()
+    val toolResult = result.transcript.filterIsInstance<Message.ToolResult>().single()
     assertEquals(ActionId("w1"), toolResult.actionId)
-    assertEquals(ToolOutcome.Success(out), toolResult.outcome)
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(toolResult.outcome).code)
   }
 
   @Test
@@ -340,6 +384,176 @@ class RunStateTransitionsTest {
     // Idempotent: normalising the already-normalised state appends nothing more.
     val again = RunStateTransitions.normaliseInterrupted(result, "interrupted")
     assertEquals(result.transcript, again.transcript)
+  }
+
+  @Test
+  fun reviewNewOrphanMustNotInheritHistoricalSuccess() {
+    // Archived run A completed "x"/echo/argsA and its group is already paired. Run B persisted a
+    // new assistant call reusing id "x" for a *different* tool and crashed in GENERATING before any
+    // ActionRecord existed. A's record must never answer B's call.
+    val success = ToolOutcome.Success(buildJsonObject {})
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCallWith("x", "echo", args),
+        toolResult("x", "echo"),
+        Message.User("second"),
+        assistantCallWith("x", "other", args),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, success)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(transcript, result.transcript.take(transcript.size), "the first pair is untouched")
+    val paired = assertIs<Message.ToolResult>(result.transcript.drop(transcript.size).single())
+    assertEquals(ActionId("x"), paired.actionId)
+    assertEquals("other", paired.toolName)
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(paired.outcome).code)
+  }
+
+  @Test
+  fun newOrphanWithSameToolDifferentArgumentsIsInterrupted() {
+    val success = ToolOutcome.Success(buildJsonObject {})
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCallWith("x", "echo", args),
+        toolResult("x", "echo"),
+        Message.User("second"),
+        assistantCallWith("x", "echo", otherArgs),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, success)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val paired = assertIs<Message.ToolResult>(result.transcript.drop(transcript.size).single())
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(paired.outcome).code)
+  }
+
+  @Test
+  fun newOrphanWithSameTripleAfterAPairedOccurrenceIsInterrupted() {
+    // Same triple this time, but the single record is already accounted for by the earlier,
+    // answered occurrence - the new call never executed.
+    val success = ToolOutcome.Success(buildJsonObject {})
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCallWith("x", "echo", args),
+        toolResult("x", "echo"),
+        Message.User("second"),
+        assistantCallWith("x", "echo", args),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, success)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val paired = assertIs<Message.ToolResult>(result.transcript.drop(transcript.size).single())
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(paired.outcome).code)
+  }
+
+  @Test
+  fun soleOccurrenceWithAMatchingRecordIsStillInterrupted() {
+    // Even the unambiguous shape - one occurrence of the call, one matching Completed record - is
+    // paired with an interrupted result: the runtime never infers an orphan's outcome (R-58).
+    val out = buildJsonObject { put("ok", JsonPrimitive(true)) }
+    val transcript = listOf(Message.User("first"), assistantCallWith("x", "echo", args))
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, ToolOutcome.Success(out))),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    val paired = assertIs<Message.ToolResult>(result.transcript.drop(transcript.size).single())
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(paired.outcome).code)
+  }
+
+  @Test
+  fun everyOrphanSharingATripleWithARecordIsInterrupted() {
+    // Two unanswered occurrences of one triple and a matching record: both are interrupted, no
+    // record is consumed by either.
+    val out = buildJsonObject { put("ok", JsonPrimitive(true)) }
+    val transcript =
+      listOf(
+        assistantCallWith("x", "echo", args),
+        Message.User("second"),
+        assistantCallWith("x", "echo", args),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions = listOf(completedRecord("x", "echo", args, ToolOutcome.Success(out))),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(5, result.transcript.size)
+    for (index in listOf(1, 4)) {
+      val paired = assertIs<Message.ToolResult>(result.transcript[index])
+      assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(paired.outcome).code)
+    }
+  }
+
+  @Test
+  fun anOrphanAfterAnAnsweredOccurrenceOfTheSameTripleIsInterrupted() {
+    // The shape retention can strip down to "record with no answered occurrence in sight": with no
+    // outcome inference at all, trimming the earlier group cannot change the orphan's result.
+    val older = ToolOutcome.Success(buildJsonObject { put("n", JsonPrimitive("first")) })
+    val newer = ToolOutcome.Success(buildJsonObject { put("n", JsonPrimitive("second")) })
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCallWith("x", "echo", args),
+        toolResult("x", "echo"),
+        Message.User("second"),
+        assistantCallWith("x", "echo", args),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+        completedActions =
+          listOf(
+            completedRecord("x", "echo", args, older, key = "k1"),
+            completedRecord("x", "echo", args, newer, key = "k2"),
+          ),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(transcript, result.transcript.take(transcript.size), "the first pair is untouched")
+    val paired = assertIs<Message.ToolResult>(result.transcript.drop(transcript.size).single())
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(paired.outcome).code)
   }
 
   @Test
@@ -608,5 +822,244 @@ class RunStateTransitionsTest {
       )
     val blocked = assertIs<DedupeDecision.Blocked>(decision)
     assertSame(uncertain, blocked.record)
+  }
+
+  // ---- transcriptGroups / retainTranscript -----------------------------------------------
+
+  @Test
+  fun groupsPairResultsToNearestOpenOwner() {
+    val transcript =
+      listOf(
+        Message.User("hi"),
+        assistantCall("x"),
+        toolResult("x"),
+        assistantCall("x"),
+        toolResult("x"),
+      )
+
+    val groups = transcriptGroups(transcript)
+
+    assertEquals(
+      listOf(
+        TranscriptGroup(listOf(transcript[0]), protected = false),
+        TranscriptGroup(listOf(transcript[1], transcript[2]), protected = false),
+        TranscriptGroup(listOf(transcript[3], transcript[4]), protected = false),
+      ),
+      groups,
+    )
+  }
+
+  @Test
+  fun repeatedProviderIdDoesNotResolveLaterCall() {
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCall("x"),
+        toolResult("x"),
+        Message.User("second"),
+        assistantCall("x"),
+      )
+
+    val groups = transcriptGroups(transcript)
+    assertEquals(
+      listOf(
+        TranscriptGroup(listOf(transcript[0]), protected = false),
+        TranscriptGroup(listOf(transcript[1], transcript[2]), protected = false),
+        TranscriptGroup(listOf(transcript[3]), protected = false),
+        TranscriptGroup(listOf(transcript[4]), protected = true),
+      ),
+      groups,
+    )
+
+    val retained = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 2)
+
+    assertEquals(listOf(transcript[3], transcript[4]), retained.transcript)
+    assertEquals(3, retained.droppedMessages)
+  }
+
+  @Test
+  fun protectedContentMayExceedCap() {
+    val resolved = (1..6).flatMap { listOf(assistantCall("r$it"), toolResult("r$it")) }
+    val unanswered = listOf(assistantCall("p1"), assistantCall("p2"), assistantCall("p3"))
+    val transcript = resolved + unanswered
+
+    val retained = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 4)
+
+    assertEquals(unanswered, retained.transcript)
+    assertEquals(12, retained.droppedMessages)
+
+    // Protected content alone above the cap: it stays, over the cap, and no exception is thrown.
+    val tight = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 2)
+    assertEquals(unanswered, tight.transcript)
+    assertTrue(tight.transcript.size > 2)
+  }
+
+  @Test
+  fun belowCapIsIdentity() {
+    val original = stateWith(listOf(Message.User("hi"), assistantCall("x"), toolResult("x")), 7)
+
+    val retained = RunStateTransitions.retainTranscript(original, cap = 3)
+
+    assertSame(original, retained)
+    assertEquals(7, retained.droppedMessages)
+  }
+
+  @Test
+  fun retentionIsIdempotent() {
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCall("a"),
+        toolResult("a"),
+        Message.User("second"),
+        assistantCall("b"),
+        toolResult("b"),
+      )
+    val original = stateWith(transcript)
+
+    val once = RunStateTransitions.retainTranscript(original, cap = 3)
+    val twice = RunStateTransitions.retainTranscript(once, cap = 3)
+
+    assertNotSame(original, once)
+    assertEquals(once, twice)
+    assertSame(once, twice)
+  }
+
+  @Test
+  fun ownerlessToolResultIsItsOwnGroup() {
+    val transcript = listOf(toolResult("z"), Message.User("hi"))
+
+    assertEquals(
+      listOf(
+        TranscriptGroup(listOf(transcript[0]), protected = false),
+        TranscriptGroup(listOf(transcript[1]), protected = false),
+      ),
+      transcriptGroups(transcript),
+    )
+
+    val retained = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 1)
+
+    assertEquals(listOf(transcript[1]), retained.transcript)
+    assertEquals(1, retained.droppedMessages)
+  }
+
+  @Test
+  fun reopenPairsLaterRepeatedIdCallIndependently() {
+    // The earlier group's result must not make the later call with the same provider id look
+    // resolved: reopen normalisation and retention share one definition of pairing.
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCall("x"),
+        toolResult("x"),
+        Message.User("second"),
+        assistantCall("x"),
+      )
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(transcript, result.transcript.take(transcript.size))
+    val appended = result.transcript.drop(transcript.size)
+    val paired = assertIs<Message.ToolResult>(appended.single())
+    assertEquals(ActionId("x"), paired.actionId)
+    val failure = assertIs<ToolOutcome.Failure>(paired.outcome)
+    assertEquals(ErrorCodes.INTERRUPTED, failure.code)
+  }
+
+  @Test
+  fun reopenLeavesALaterRepeatedIdCallWithAnUnresolvedRecordUnpaired() {
+    val transcript =
+      listOf(
+        Message.User("first"),
+        assistantCall("x"),
+        toolResult("x"),
+        Message.User("second"),
+        assistantCall("x"),
+      )
+    val started = action("x", ToolKind.WRITE, ActionStatus.Started)
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING, actions = listOf(started)),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(transcript, result.transcript)
+  }
+
+  @Test
+  fun pairingInsertsResultsIntoTheirOwnGroupAndIsIdempotent() {
+    // The fabricated result belongs *inside* the orphan's own group, not at the transcript tail:
+    // appended after the group closed it would be an ownerless group, leaving the owner unanswered
+    // (protected forever) and gaining another fabricated result on every later normalisation.
+    val transcript = listOf(assistantCall("x"), Message.User("next"), assistantCall("y"))
+    val original =
+      SessionState(
+        sessionId = sessionId,
+        modelId = "model",
+        transcript = transcript,
+        activeRun = run(RunPhase.GENERATING),
+      )
+
+    val result = RunStateTransitions.normaliseInterrupted(original, "interrupted")
+
+    assertEquals(5, result.transcript.size)
+    assertEquals(transcript[0], result.transcript[0])
+    val firstPaired = assertIs<Message.ToolResult>(result.transcript[1])
+    assertEquals(ActionId("x"), firstPaired.actionId)
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(firstPaired.outcome).code)
+    assertEquals(transcript[1], result.transcript[2])
+    assertEquals(transcript[2], result.transcript[3])
+    val secondPaired = assertIs<Message.ToolResult>(result.transcript[4])
+    assertEquals(ActionId("y"), secondPaired.actionId)
+    assertEquals(ErrorCodes.INTERRUPTED, assertIs<ToolOutcome.Failure>(secondPaired.outcome).code)
+
+    // Nothing is left unanswered, so no group is protected and no result is ownerless.
+    val groups = transcriptGroups(result.transcript)
+    assertTrue(
+      groups.none { it.protected },
+      "no group may stay protected once every call is paired",
+    )
+    assertTrue(
+      groups.none { it.messages.first() is Message.ToolResult },
+      "a fabricated result must never land as an ownerless group",
+    )
+
+    // Idempotent: normalising the paired transcript again changes nothing.
+    val again = RunStateTransitions.normaliseInterrupted(result, "interrupted")
+    assertEquals(result.transcript, again.transcript)
+  }
+
+  @Test
+  fun retentionSkipsProtectedGroupToDropLaterUnprotectedOnes() {
+    val transcript =
+      listOf(
+        Message.User("u1"),
+        assistantCall("p"),
+        Message.User("u2"),
+        assistantCall("q"),
+        toolResult("q"),
+        Message.User("u3"),
+        assistantCall("r"),
+        toolResult("r"),
+      )
+
+    val retained = RunStateTransitions.retainTranscript(stateWith(transcript), cap = 3)
+
+    // The protected [A(p)] group is skipped; unprotected groups are removed oldest-first from both
+    // sides of it until the cap is met.
+    assertEquals(listOf(transcript[1], transcript[6], transcript[7]), retained.transcript)
+    assertEquals(5, retained.droppedMessages)
+    assertTrue(retained.transcript.size <= 3 + 1)
   }
 }

@@ -26,7 +26,9 @@ Pizco provides:
 - **Execution policies** that control which tools are available and when approval is required.
 - **Bounded runs** with limits on turns, tool calls, payloads, and elapsed time.
 - **Stateful sessions** with tool results, confirmation, and recovery for writes whose outcome
-  is uncertain.
+  is uncertain. The transcript is soft-bounded by `SessionConfig.maxTranscriptMessages` (default
+  200, minimum 4): unresolved tool calls are always kept, trimmed messages are counted in
+  `droppedMessages`, and context selectors that build model requests see this retained history.
 - **Deterministic testing tools** to script model responses and exercise failures and cancellation.
 
 The aim is to make small, focused AI features practical, including those powered by local models.
