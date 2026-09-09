@@ -72,7 +72,10 @@ Every write of `SessionState` goes through the transition before the compare-and
 
 Pairing is preserved on every path because protection is decided from the transcript itself, not
 from engine memory: an interrupted call is paired by normalisation first, then trimmed like any
-other resolved group; an unresolved call keeps its group.
+other resolved group; an unresolved call keeps its group. Per R-58 an orphan is always paired with
+an `interrupted` result — never an outcome read off an `ActionRecord` — because a trimmed occurrence
+can no longer prove which call a record belongs to; a model retry gets the committed outcome through
+operation-key dedupe.
 
 ### Model context
 

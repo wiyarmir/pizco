@@ -158,13 +158,20 @@ unanswered call sharing the same repeated provider id look already paired and re
 unpaired; and a result appended at the tail behind a since-closed group is an ownerless group, so
 its owner stays unanswered — protected forever, and gaining another fabricated result on every
 later normalisation (reachable through an `Uncertain` WRITE abandoned by `recover(Abort)` and later
-resolved by `reconcile()`, which never touches the transcript). The unresolved-record exclusion (a
-`Started`/`Uncertain` `ActionRecord` blocks fabricating a result for that id) is unchanged (R-57).
-A historical `Completed` record is reused as an orphan's outcome only when it matches that call's
-`(actionId, toolName, arguments)`: orphans are resolved earliest-first and take the oldest record
-not already accounted for by an earlier occurrence of the same triple, and if more than one record
-could be the source the call is paired with an `interrupted` result instead — a repeated provider id
-alone never proves the recorded operation was this call's.
+resolved by `reconcile()`, which never touches the transcript).
+
+Two rules govern what an unanswered call gets, and they are kept separate (R-57, R-58):
+
+- An action with an unresolved (`Started`/`Uncertain`) `ActionRecord` is not paired at all. Its
+  barrier is the record, its group stays protected, and only `recover()`/`reconcile()` may resolve
+  it.
+- Every other orphan is paired with an `interrupted` result — always. The runtime never infers an
+  orphan's outcome from an `ActionRecord`, not even a `Completed` one whose action id, tool and
+  arguments match the call: provider ids repeat across runs, and once retention has trimmed an
+  answered occurrence the transcript can no longer establish which occurrence a record belongs to.
+  A model that retries the operation receives the committed outcome through ordinary operation-key
+  dedupe, without re-running the tool; the extra model turn after a `reconcile()` is the accepted
+  cost of never claiming an unperformed operation succeeded.
 
 ### Transcript retention
 
