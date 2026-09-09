@@ -148,6 +148,72 @@ normalisation — it surfaces unchanged as `Either.Left(StoreFailure.Incompatibl
 `Session.open()`, and as `RunResult.Failed(FailureCodes.STORE_INCOMPATIBLE_FORMAT)` from
 `send`/`resume`/`recover`.
 
+Orphan pairing (`pairOrphanedAssistantToolCalls`, part of this normalisation) decides which
+assistant calls are unanswered from `es.wiyarmir.pizco.session.transcriptGroups` — the same
+group-owned partition transcript retention uses (see "Transcript retention" below) — rather than
+from a transcript-wide id set, and it inserts each fabricated result into that call's own group
+rather than at the transcript tail. Both are behaviour fixes, not only retention prerequisites: the
+transcript-wide id set de-duplicated by id, so an earlier resolved call's result could make a later
+unanswered call sharing the same repeated provider id look already paired and reopen would leave it
+unpaired; and a result appended at the tail behind a since-closed group is an ownerless group, so
+its owner stays unanswered — protected forever, and gaining another fabricated result on every
+later normalisation (reachable through an `Uncertain` WRITE abandoned by `recover(Abort)` and later
+resolved by `reconcile()`, which never touches the transcript).
+
+Two rules govern what an unanswered call gets, and they are kept separate (R-57, R-58):
+
+- An action with an unresolved (`Started`/`Uncertain`) `ActionRecord` is not paired at all. Its
+  barrier is the record, its group stays protected, and only `recover()`/`reconcile()` may resolve
+  it.
+- Every other orphan is paired with an `interrupted` result — always. The runtime never infers an
+  orphan's outcome from an `ActionRecord`, not even a `Completed` one whose action id, tool and
+  arguments match the call: provider ids repeat across runs, and once retention has trimmed an
+  answered occurrence the transcript can no longer establish which occurrence a record belongs to.
+  A model that retries the operation receives the committed outcome through ordinary operation-key
+  dedupe, without re-running the tool; the extra model turn after a `reconcile()` is the accepted
+  cost of never claiming an unperformed operation succeeded.
+
+### Transcript retention
+
+`SessionState.transcript` is bounded by `RunStateTransitions.retainTranscript(state, cap)`, applied
+at every compare-and-set that writes `SessionState` — every `TurnEngine` persist helper, reopen
+(`loadNormalisedSessionState`, shared by `Session.open()` and every engine entry point), and
+`Session.reconcile`. There is one commit point; hosts never need to call it themselves.
+
+The unit of trimming is a tool-call/result group, not a whole user turn (see
+`es.wiyarmir.pizco.session.transcriptGroups`): a `User` message is a group of one; an `Assistant`
+message forms a group with the `Message.ToolResult`s assigned to it; an `Assistant` with no actions
+is a group of one. A group is protected while any of its assistant actions has no result assigned
+to *that* group — an unresolved call, awaiting confirmation, started, or uncertain. Provider action
+ids repeat across runs, so a result belonging to an earlier, complete group never protects (or
+resolves) a later call that reuses the same id. Trimming removes unprotected groups oldest-first
+until the transcript is at or under `SessionConfig.maxTranscriptMessages` (default 200, minimum 4)
+or no unprotected group remains, whichever comes first. The bound is therefore soft: `cap` plus
+whatever protected content survives it, and `SessionState.transcript.size` is the observable truth
+— no hard bound is claimed. Protection lasts exactly as long as the call is unresolved, which for
+an `Uncertain` write nobody has reconciled is indefinite: that transcript can sit above the cap
+until the host calls `recover()`/`reconcile()`. `SessionState.droppedMessages` counts messages
+removed across the session's lifetime; there is no model-visible marker of a trim.
+
+Reopen applies the *current* configuration's cap, including a cap lowered since the state was last
+written, and persists the trimmed result. `ContextSelector.select` receives the retained transcript,
+whatever its own window; a selector bounds model context, retention bounds storage, and the two are
+independent.
+
+`SessionState.completedActions` is explicitly not bounded by this mechanism. It is the dedupe and
+replay-barrier history (ADR 0004): a committed WRITE's record can be safely forgotten once its
+outcome no longer needs to be findable for dedupe (permits eventual re-execution of an old,
+already-forgotten operation — an acceptable, bounded staleness), but an unresolved write barrier
+(`Started`/`Uncertain`) must never expire, because dropping it permits replaying a mutation whose
+outcome is unknown. Those two need different retention rules, so `completedActions` retention is
+left for its own future ruling rather than folded into this one (see `docs/roadmap.md`).
+
+The performance claim is scoped to transcript storage and its serialisation only: `SessionState`'s
+total size and the per-write serialisation cost can still grow with `completedActions`, so R-20's
+quadratic behaviour is reduced, not eliminated.
+
+Shipped after milestone 2 as its own change (R-50, R-57).
+
 ## Consequences
 
 - Hosts get a small, closed set of terminal/paused `RunResult` values to switch on, each with a
@@ -185,9 +251,6 @@ normalisation — it surfaces unchanged as `Either.Left(StoreFailure.Incompatibl
 
 The following are explicitly out of scope for milestone 1 and are not implied by anything above:
 
-- Bounding `SessionState.transcript` growth separately from per-turn context (guide §8) — the
-  transcript currently grows without limit and is re-encoded on every store write; a cap lands in a
-  dedicated PR between M2 and M2.1 (R-50).
 - Sequential batch mode (multiple actions per turn).
 - Parallel tool execution.
 - A coalescing/backpressure-managing `EventSink` implementation shipped by the core.

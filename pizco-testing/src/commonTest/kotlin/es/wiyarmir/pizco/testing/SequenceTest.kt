@@ -252,8 +252,10 @@ class SequenceTest {
     assertIs<RunResult.Completed>(fourthSession.send("wrap up"))
 
     // w1's barrier is now resolved (reconcile(DidNotHappen) above): once a run actually completes
-    // and normaliseInterrupted sweeps the transcript, w1's long-orphaned assistant call must be
-    // paired with the record's own reconciled outcome - never a fabricated "interrupted" failure.
+    // and normaliseInterrupted sweeps the transcript, w1's long-orphaned assistant call is paired -
+    // always with an `interrupted` result, never with the record's outcome (R-58): the runtime does
+    // not infer an orphan's outcome from an ActionRecord, and a model retry reaches the committed
+    // outcome through operation-key dedupe instead.
     val w1Results =
       fourthSession.snapshots.value!!
         .state
@@ -262,7 +264,7 @@ class SequenceTest {
         .filter { it.actionId.value == "w1" }
     assertEquals(1, w1Results.size, "w1 must gain exactly one ToolResult")
     val w1Outcome = assertIs<ToolOutcome.Failure>(w1Results.single().outcome)
-    assertEquals(ErrorCodes.TOOL_ERROR, w1Outcome.code)
+    assertEquals(ErrorCodes.INTERRUPTED, w1Outcome.code)
   }
 
   // ---- F6: an unresolved write resolved as DidNotHappen (not committed) can be retried -----

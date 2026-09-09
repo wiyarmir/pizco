@@ -409,17 +409,24 @@ suspend, store, or clock dependency, used by every run-exit path — not just re
 
   For every phase except `AWAITING_CONFIRMATION`/`RECOVERY_REQUIRED`/`COMPLETED`/`STOPPED` - and
   except a run this very call just checkpointed as `RECOVERY_REQUIRED` (the `EXECUTING`/WRITE row
-  above) - `normaliseInterrupted` finishes with an orphan-pairing pass over the whole transcript:
-  any `Message.Assistant` action id with no matching `Message.ToolResult` yet gets paired. An orphan
-  with no matching record at all, or one whose record is `Started`/`Uncertain` in `activeRun.actions`
-  or `completedActions`, gets `interruptedToolResult` appended; an orphan whose record is already
-  `Completed` instead gets `Message.ToolResult(actionId, toolName, completed.outcome)` - the
-  record's own outcome, never a fabricated `interrupted` failure, since the real outcome is already
-  known (this is the `reconcile()` case: it resolves the record without ever touching the
-  transcript - see below - so the pairing happens here, on some later normalisation, instead). This
-  is what covers `GENERATING` (a tool call whose assistant message was persisted and then the run
-  was interrupted before any `ActionRecord` for it was ever created - e.g. cancellation landing on
-  the `RunEvent.AssistantMessage` emission itself). The `Started`/`Uncertain` exclusion matters
+  above) - `normaliseInterrupted` finishes with an orphan-pairing pass over the transcript's groups
+  (`es.wiyarmir.pizco.session.transcriptGroups`): any `Message.Assistant` action with no
+  `Message.ToolResult` assigned to its own group gets paired, and the fabricated result is inserted
+  inside that group. Two rules govern it (R-58, ADR 0002):
+
+  - An action whose record is `Started`/`Uncertain` in `activeRun.actions` or `completedActions` is
+    not paired at all - its barrier is the record.
+  - Every other orphan gets `interruptedToolResult` - always. The runtime never reads an outcome off
+    an `ActionRecord` here, not even a `Completed` one: provider action ids repeat across runs and
+    retention may already have trimmed the occurrence a record belonged to, so no transcript-side
+    accounting can prove a record is *this* call's. A model that retries the operation receives the
+    committed outcome through ordinary operation-key dedupe instead, without re-running the tool.
+    (Earlier revisions of this ADR described reusing a matching record's own outcome here; R-58
+    removed that inference.)
+
+  This is what covers `GENERATING` (a tool call whose assistant message was persisted and then the
+  run was interrupted before any `ActionRecord` for it was ever created - e.g. cancellation landing
+  on the `RunEvent.AssistantMessage` emission itself). The `Started`/`Uncertain` exclusion matters
   twice over: it keeps this pass from immediately fabricating a result for the WRITE the phase rule
   *just* checkpointed (belt-and-braces with the `RECOVERY_REQUIRED` skip above), and it keeps a
   later, unrelated normalisation (e.g. of a plain `Completed` run) from fabricating one for a
@@ -430,10 +437,12 @@ suspend, store, or clock dependency, used by every run-exit path — not just re
 
   Together, the phase rule and the orphan pass guarantee that after `normaliseInterrupted` runs,
   every `Message.Assistant` action in the transcript has a matching `Message.ToolResult` - **except**
-  an action whose record is `Started` or `Uncertain`: its barrier is the record itself, and it is
-  paired later with the record's own outcome once it is resolved (`reconcile()` in particular never
-  touches the transcript at all - see below - so such an action can stay permanently unpaired until
-  reconciled, and only then gets paired by a later `normaliseInterrupted` call). So a reopened
+  an action whose record is `Started` or `Uncertain`: its barrier is the record itself, and it stays
+  unpaired until a host resolves it (`reconcile()` in particular never touches the transcript at all
+  - see below - so such an action can stay permanently unpaired until reconciled). Once
+  `recover()`/`reconcile()` has moved the record to `Completed`, a later `normaliseInterrupted`
+  pairs the call with an `interrupted` result, never with the record's outcome (R-58); the committed
+  outcome reaches the model through dedupe when it retries the operation. So a reopened
   session's next `ModelRequest.messages` is always a valid model context for every *resolved*
   action; an unresolved WRITE's assistant call remains legitimately unpaired, exactly like a
   still-`AwaitingConfirmation`/`RecoveryRequired` action's would be.
