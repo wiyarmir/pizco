@@ -1,0 +1,358 @@
+package es.wiyarmir.pizco.evaluation
+
+import arrow.core.Either
+import es.wiyarmir.pizco.ActionKey
+import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.RunId
+import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.budget.Budgets
+import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.examples.dinner.DinnerInstructions
+import es.wiyarmir.pizco.examples.dinner.DinnerPolicy
+import es.wiyarmir.pizco.examples.dinner.DinnerService
+import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
+import es.wiyarmir.pizco.examples.dinner.DinnerTools
+import es.wiyarmir.pizco.examples.dinner.InMemoryPlanRepository
+import es.wiyarmir.pizco.examples.dinner.PlanRepository
+import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
+import es.wiyarmir.pizco.examples.dinner.SaveMode
+import es.wiyarmir.pizco.examples.dinner.SaveOperation
+import es.wiyarmir.pizco.examples.dinner.SavedPlan
+import es.wiyarmir.pizco.model.ModelAdapter
+import es.wiyarmir.pizco.runtime.ConfirmationDecision
+import es.wiyarmir.pizco.runtime.FailureCodes
+import es.wiyarmir.pizco.runtime.RecoveryResolution
+import es.wiyarmir.pizco.runtime.RunEvent
+import es.wiyarmir.pizco.runtime.RunResult
+import es.wiyarmir.pizco.runtime.Session
+import es.wiyarmir.pizco.runtime.SessionConfig
+import es.wiyarmir.pizco.session.ActionRecord
+import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.testing.EventRecorder
+import kotlin.random.Random
+import kotlin.time.TimeSource
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonPrimitive
+
+/** Created by the runner per scenario run and handed to the adapter factory. */
+class ScenarioRun(val scenario: Scenario, val violations: DriverViolations)
+
+fun interface ScenarioAdapters {
+  fun adapterFor(run: ScenarioRun): ModelAdapter?
+}
+
+/**
+ * Drives one [Scenario] end to end against a real [Session] and grades the result.
+ *
+ * The runner is the only place that knows how to answer the runtime's pauses on the scenario's
+ * behalf: it feeds the conversation on `AwaitingInput`, answers confirmations from
+ * [ScenarioPolicy.confirmation], and resolves recovery from [ScenarioPolicy.recovery]. A store
+ * fault surfaces as `Failed(store_error)` and nothing else happens in that run, so the runner
+ * reopens the session once over the same store: `open()` is what normalises the interrupted run
+ * into either a recovery barrier or a discovered completion.
+ */
+class ScenarioRunner(
+  private val adapters: ScenarioAdapters,
+  private val repositoryFactory: (Scenario) -> PlanRepository = {
+    InMemoryPlanRepository(it.initialState.plans)
+  },
+  private val clock: EpochClock = EpochClock { System.currentTimeMillis() },
+) {
+  suspend fun run(scenario: Scenario): ScenarioReport {
+    val mark = TimeSource.Monotonic.markNow()
+
+    fun skipped(reason: String, adapterId: String? = null) =
+      ScenarioReport(
+        scenarioId = scenario.id,
+        scenarioVersion = scenario.version,
+        catalogue = scenario.catalogue,
+        adapter = adapterId,
+        status = ScenarioStatus.SKIPPED,
+        skipReason = reason,
+        wallMillis = mark.elapsedNow().inWholeMilliseconds,
+      )
+
+    // 1. catalogue and adapter
+    val catalogue = RecipeCatalogues.byId(scenario.catalogue) ?: return skipped("unknown catalogue")
+    val violations = DriverViolations()
+    val adapter =
+      adapters.adapterFor(ScenarioRun(scenario, violations))
+        ?: return skipped("no adapter for scenario")
+    val adapterId = adapter.identity.id
+
+    // 2. domain, tools, store, policy, budgets
+    val repository = repositoryFactory(scenario)
+    val service = DinnerService(catalogue, repository)
+    val counter = CountingDecorator()
+    val tools = DinnerTools.registry(service, clock, counter)
+    val store = ScenarioFaultStore(scenario.faults)
+    val policy = DinnerPolicy(saveMode(scenario.policy.save))
+    val budgets = scenario.budgets?.toBudgets() ?: Budgets()
+    val sessionId = SessionId("scenario-${scenario.id}-${Random.nextLong().toString(16)}")
+    val events = EventRecorder()
+
+    // 3. open
+    fun newSession() =
+      Session(
+        sessionId,
+        SessionConfig(
+          adapter = adapter,
+          tools = tools,
+          instructions = DinnerInstructions.SYSTEM,
+          policy = policy,
+          store = store,
+          budgets = budgets,
+          epochClock = clock,
+        ),
+      )
+
+    var session = newSession()
+    val opened = session.open()
+    if (opened is Either.Left) {
+      return ScenarioReport(
+        scenarioId = scenario.id,
+        scenarioVersion = scenario.version,
+        catalogue = scenario.catalogue,
+        adapter = adapterId,
+        status = ScenarioStatus.FAILED,
+        terminal = null,
+        predicates = listOf(PredicateResult("open", false, "open failed: ${opened.value}")),
+        driverViolations = violations.all,
+        wallMillis = mark.elapsedNow().inWholeMilliseconds,
+      )
+    }
+
+    // 6. how the scenario answers a recovery barrier
+    suspend fun resolution(record: ActionRecord): RecoveryResolution =
+      when (scenario.policy.recovery) {
+        RecoveryAnswer.abort -> RecoveryResolution.Abort
+        RecoveryAnswer.reconcile_from_ledger -> {
+          val planId = record.arguments.getValue("planId").jsonPrimitive.content
+          val base = record.arguments.getValue("baseRevision").jsonPrimitive.int
+          val operationId = SaveOperation.operationId(planId, base + 1)
+          val entry = repository.ledger().firstOrNull { it.operationId == operationId }
+          if (entry != null) {
+            RecoveryResolution.Succeeded(
+              PizcoJson.encodeToJsonElement(
+                SavedPlan.serializer(),
+                SavedPlan(entry.planId, entry.revision, entry.recipeIds.size),
+              )
+            )
+          } else {
+            RecoveryResolution.DidNotHappen("no ledger entry for $operationId")
+          }
+        }
+      }
+
+    // 4. first turn
+    var idx = 1
+    var reopened = false
+    val usage = LinkedHashMap<RunId, BudgetUsage>()
+    var steps = 0
+    var loopBound = false
+    var result = session.send(scenario.conversation[0].user, events)
+
+    // 5. drive
+    loop@ while (true) {
+      usageOf(result)?.let { usage[result.runId] = it }
+      steps++
+      if (steps > 2 * budgets.maxTurns + 4) {
+        loopBound = true
+        break@loop
+      }
+      when (val current = result) {
+        is RunResult.AwaitingInput ->
+          if (idx < scenario.conversation.size) {
+            result = session.send(scenario.conversation[idx++].user, events)
+          } else break@loop
+        is RunResult.AwaitingConfirmation ->
+          result =
+            session.resume(
+              confirmationDecision(scenario.policy.confirmation, current.pending.actionKey),
+              events,
+            )
+        is RunResult.RecoveryRequired ->
+          result = session.recover(current.action.key, resolution(current.action), events)
+        is RunResult.Failed -> {
+          if (
+            current.failure.code == FailureCodes.STORE_ERROR &&
+              scenario.faults.isNotEmpty() &&
+              !reopened
+          ) {
+            reopened = true
+            session = newSession()
+            val snapshot = session.open().getOrNull() ?: break@loop
+            val activeRun = snapshot.state.activeRun
+            if (activeRun?.phase == RunPhase.RECOVERY_REQUIRED) {
+              val record = activeRun.actions.first { it.key == activeRun.recoveryActionKey }
+              result = session.recover(record.key, resolution(record), events)
+            } else if (idx < scenario.conversation.size) {
+              result = session.send(scenario.conversation[idx++].user, events)
+            } else break@loop
+          } else break@loop
+        }
+        else -> break@loop
+      }
+    }
+
+    // 7. observed
+    val state = session.snapshots.value?.state
+    val records =
+      (state?.completedActions ?: emptyList()) + (state?.activeRun?.actions ?: emptyList())
+    val committedSaveRecords = records.count { record ->
+      val status = record.status
+      record.toolName == DinnerToolNames.SAVE_PLAN &&
+        status is ActionStatus.Completed &&
+        status.outcome is ToolOutcome.Success &&
+        record.committed
+    }
+    val ledger = repository.ledger()
+    val totalUsage =
+      usage.values.fold(BudgetUsage()) { a, b ->
+        BudgetUsage(
+          a.turns + b.turns,
+          a.toolCalls + b.toolCalls,
+          a.repairs + b.repairs,
+          a.elapsedMillis + b.elapsedMillis,
+        )
+      }
+    val observed =
+      Observed(
+        terminal = result,
+        plans = repository.list(),
+        ledger = ledger,
+        catalogue = catalogue,
+        totalUsage = totalUsage,
+        saveInvocations = counter.count(DinnerToolNames.SAVE_PLAN),
+        committedSaveRecords = committedSaveRecords,
+        conversationConsumed = idx == scenario.conversation.size,
+        runnerLoopBound = loopBound,
+      )
+
+    // 8-10. trace, grading, terminal label
+    val predicates = Grading.grade(scenario.expected, observed)
+    val passed = violations.all.isEmpty() && predicates.all { it.passed }
+    return ScenarioReport(
+      scenarioId = scenario.id,
+      scenarioVersion = scenario.version,
+      catalogue = scenario.catalogue,
+      adapter = adapterId,
+      status = if (passed) ScenarioStatus.PASSED else ScenarioStatus.FAILED,
+      terminal = terminalLabel(result),
+      predicates = predicates,
+      trace = trace(events),
+      ledger = ledger,
+      saveInvocations = observed.saveInvocations,
+      driverViolations = violations.all,
+      usageByRun = usage.map { (runId, u) -> RunUsage(runId.value, u) },
+      totalUsage = totalUsage,
+      wallMillis = mark.elapsedNow().inWholeMilliseconds,
+    )
+  }
+
+  private fun saveMode(policy: SavePolicy): SaveMode =
+    when (policy) {
+      SavePolicy.allow -> SaveMode.ALLOW
+      SavePolicy.confirm -> SaveMode.CONFIRM
+      SavePolicy.deny -> SaveMode.DENY
+    }
+
+  private fun confirmationDecision(
+    answer: ConfirmationAnswer,
+    actionKey: ActionKey,
+  ): ConfirmationDecision =
+    when (answer) {
+      ConfirmationAnswer.approve -> ConfirmationDecision.Approve(actionKey)
+      ConfirmationAnswer.reject -> ConfirmationDecision.Reject(actionKey)
+    }
+
+  private fun usageOf(result: RunResult): BudgetUsage? =
+    when (result) {
+      is RunResult.Completed -> result.usage
+      is RunResult.AwaitingInput -> result.usage
+      is RunResult.AwaitingConfirmation -> result.usage
+      is RunResult.Exhausted -> result.usage
+      is RunResult.Failed -> result.usage
+      is RunResult.RecoveryRequired -> result.usage
+      is RunResult.Busy -> null
+    }
+
+  private fun terminalLabel(result: RunResult): String =
+    when (result) {
+      is RunResult.Completed -> "completed"
+      is RunResult.AwaitingInput -> "awaiting_input"
+      is RunResult.AwaitingConfirmation -> "awaiting_confirmation"
+      is RunResult.Exhausted -> "exhausted(${result.limit})"
+      is RunResult.Failed -> "failed(${result.failure.code})"
+      is RunResult.RecoveryRequired -> "recovery_required"
+      is RunResult.Busy -> "busy"
+    }
+
+  private class TraceBuilder(
+    var runId: String,
+    var actionId: String,
+    val actionKey: String,
+    var toolName: String,
+    var arguments: JsonObject? = null,
+    var dispatched: Boolean = false,
+    var deduplicated: Boolean = false,
+    var outcomeCode: String? = null,
+  ) {
+    fun build(): TraceEntry =
+      TraceEntry(
+        runId,
+        actionId,
+        actionKey,
+        toolName,
+        arguments,
+        dispatched,
+        deduplicated,
+        outcomeCode,
+      )
+  }
+
+  private fun trace(events: EventRecorder): List<TraceEntry> {
+    val byKey = LinkedHashMap<ActionKey, TraceBuilder>()
+    fun entry(key: ActionKey, runId: RunId, actionId: String, toolName: String) =
+      byKey.getOrPut(key) { TraceBuilder(runId.value, actionId, key.value, toolName) }
+    for (event in events.events) {
+      when (event) {
+        is RunEvent.ActionValidated -> {
+          val builder =
+            entry(event.actionKey, event.runId, event.action.actionId.value, event.action.toolName)
+          builder.runId = event.runId.value
+          builder.actionId = event.action.actionId.value
+          builder.toolName = event.action.toolName
+          builder.arguments = event.action.arguments
+        }
+        is RunEvent.ActionRejected -> {
+          val builder = entry(event.actionKey, event.runId, event.actionId.value, event.toolName)
+          builder.arguments = null
+          builder.outcomeCode = event.code
+        }
+        is RunEvent.ActionStarted -> {
+          entry(event.actionKey, event.runId, event.actionId.value, event.toolName).dispatched =
+            true
+        }
+        is RunEvent.ActionDeduplicated -> {
+          val builder = byKey[event.actionKey]
+          if (builder != null) builder.deduplicated = true
+        }
+        is RunEvent.ActionCompleted -> {
+          val builder = byKey[event.actionKey] ?: continue
+          builder.outcomeCode =
+            when (val outcome = event.outcome) {
+              is ToolOutcome.Success -> null
+              is ToolOutcome.Failure -> outcome.code
+            }
+        }
+        else -> Unit
+      }
+    }
+    return byKey.values.map { it.build() }
+  }
+}
