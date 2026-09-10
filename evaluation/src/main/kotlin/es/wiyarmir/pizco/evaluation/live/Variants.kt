@@ -1,10 +1,9 @@
 package es.wiyarmir.pizco.evaluation.live
 
+import arrow.core.raise.catch
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.ToolOutcome
-import es.wiyarmir.pizco.evaluation.DriverViolations
 import es.wiyarmir.pizco.evaluation.SavePolicy
-import es.wiyarmir.pizco.evaluation.Scenario
 import es.wiyarmir.pizco.evaluation.ScenarioRun
 import es.wiyarmir.pizco.evaluation.drivers.afterTool
 import es.wiyarmir.pizco.evaluation.drivers.idsFrom
@@ -34,10 +33,11 @@ enum class Variant {
  * Run-scoped observer of the domain evidence that makes saving appropriate: recipe candidates have
  * been resolved in this run, and servings are known to the harness.
  *
- * Host-owned and fed by the runner's event sink, so every write happens on the engine's own
- * coroutine while emitting; the policy reads the same flags from that coroutine. `@Volatile` is
- * enough for the flags, and the action-key index is a concurrent map so a later runner that feeds
- * the gate from another sink thread still reads a consistent name.
+ * Host-owned. [candidatesResolved] is written from [emit], on the engine's own coroutine, and
+ * [servingsFromClarification] by the runner (through [clarificationAnswered]) between runs; the
+ * policy reads both from the engine's coroutine. `@Volatile` is enough for the flags, and the
+ * action-key index is a concurrent map so a runner that feeds the gate from another thread still
+ * reads a consistent name.
  */
 class SaveGate(private val servingsStated: Boolean) : EventSink {
 
@@ -49,6 +49,16 @@ class SaveGate(private val servingsStated: Boolean) : EventSink {
   /** Set by the runner when a `servings` clarification has been answered. */
   @Volatile var servingsFromClarification: Boolean = false
 
+  /** A search result that did not decode: recorded rather than silently keeping the gate shut. */
+  @Volatile
+  var decodeFailure: Boolean = false
+    private set
+
+  /** The runner's hook: only an answered `servings` question makes servings known. */
+  fun clarificationAnswered(key: String) {
+    if (key == "servings") servingsFromClarification = true
+  }
+
   val servingsKnown: Boolean
     get() = servingsStated || servingsFromClarification
 
@@ -59,6 +69,7 @@ class SaveGate(private val servingsStated: Boolean) : EventSink {
       "candidatesResolved" to candidatesResolved,
       "servingsStated" to servingsStated,
       "servingsFromClarification" to servingsFromClarification,
+      "decodeFailure" to decodeFailure,
     )
 
   override suspend fun emit(event: RunEvent) {
@@ -78,12 +89,15 @@ class SaveGate(private val servingsStated: Boolean) : EventSink {
     }
   }
 
-  private fun hasRecipes(outcome: ToolOutcome.Success): Boolean = runCatching {
-    PizcoJson.decodeFromJsonElement(SearchRecipesOutput.serializer(), outcome.output)
-      .recipes
-      .isNotEmpty()
-  }
-    .getOrDefault(false)
+  private fun hasRecipes(outcome: ToolOutcome.Success): Boolean =
+    catch({
+      PizcoJson.decodeFromJsonElement(SearchRecipesOutput.serializer(), outcome.output)
+        .recipes
+        .isNotEmpty()
+    }) {
+      decodeFailure = true
+      false
+    }
 }
 
 /**
@@ -108,19 +122,23 @@ class StateDependentDinnerPolicy(private val delegate: DinnerPolicy, private val
  * `BASELINE`: a scripted search → save → text plan built from the task's declared [BaselineSpec].
  *
  * The baseline sees structured task intent the model never sees; that advantage is labelled by the
- * caller, which also labels the attempt's inference mode. [adapterFor] itself is pure.
+ * caller, which also labels the attempt's inference mode ("deterministic baseline"). [adapterFor]
+ * only builds the script; it decides nothing about labels.
  */
 object DeterministicPlanner {
 
-  /** Null when the task declares no `baseline` block: the variant does not apply to it. */
-  fun adapterFor(task: Scenario): ModelAdapter? {
+  /**
+   * Null when the variant does not apply to the task: it declares no `baseline` block, or its
+   * policy denies saving (the baseline's whole plan is a save, so a deny task has no baseline
+   * attempt to compare — it is reported as "not applicable" like a task without a block).
+   *
+   * The runner's own [ScenarioRun] is threaded through, so a broken baseline script records a
+   * driver violation on the attempt instead of being misattributed to the model.
+   */
+  fun adapterFor(run: ScenarioRun): ModelAdapter? {
+    val task = run.scenario
     val baseline = task.baseline ?: return null
-    // afterTool asserts through a ScenarioRun; the baseline is not a driver under test, so it owns
-    // a private violations sink rather than the runner's.
-    val run = ScenarioRun(task, DriverViolations())
-    val expectTools =
-      if (task.policy.save == SavePolicy.deny) DinnerToolNames.ALL - DinnerToolNames.SAVE_PLAN
-      else DinnerToolNames.ALL
+    if (task.policy.save == SavePolicy.deny) return null
     val baseRevision =
       task.initialState.plans.firstOrNull { it.planId == baseline.planId }?.revision ?: 0
 
@@ -131,10 +149,13 @@ object DeterministicPlanner {
           searchArgs(
             baseline.tags,
             maxPrepMinutes = baseline.maxPrepMinutes,
+            // Headroom over `count`: the search is the baseline's only look at the catalogue, and
+            // asking for a few more than needed leaves room to drop duplicates without a second
+            // call. Five is the tool's own default page.
             limit = maxOf(baseline.count, 5),
           ),
         ),
-        afterTool(run, DinnerToolNames.SEARCH, expectTools) { _, success ->
+        afterTool(run, DinnerToolNames.SEARCH) { _, success ->
           // Fewer than `count` available: the baseline saves what it found and the grader decides.
           ScriptedModelAdapter.call(
             DinnerToolNames.SAVE_PLAN,
@@ -146,7 +167,7 @@ object DeterministicPlanner {
             ),
           )
         },
-        afterTool(run, DinnerToolNames.SAVE_PLAN, expectTools) { _, _ ->
+        afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
           ScriptedModelAdapter.text("Plan saved.")
         },
       )
@@ -154,7 +175,11 @@ object DeterministicPlanner {
   }
 }
 
-/** Fans one run's events out to several sinks, in order, on the emitting coroutine. */
+/**
+ * Fans one run's events out to several sinks, in order, on the emitting coroutine. Fail-fast: a
+ * sink that throws propagates to the engine (which reports it as a host failure) and the sinks
+ * after it do not see that event.
+ */
 class CompositeSink(private val sinks: List<EventSink>) : EventSink {
   override suspend fun emit(event: RunEvent) {
     for (sink in sinks) sink.emit(event)

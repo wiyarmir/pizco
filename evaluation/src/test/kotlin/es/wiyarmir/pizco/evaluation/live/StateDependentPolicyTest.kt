@@ -104,6 +104,7 @@ class StateDependentPolicyTest {
         "candidatesResolved" to false,
         "servingsStated" to true,
         "servingsFromClarification" to false,
+        "decodeFailure" to false,
       ),
       evidence[0],
     )
@@ -113,6 +114,7 @@ class StateDependentPolicyTest {
         "candidatesResolved" to true,
         "servingsStated" to true,
         "servingsFromClarification" to false,
+        "decodeFailure" to false,
       ),
       evidence[1],
     )
@@ -148,7 +150,7 @@ class StateDependentPolicyTest {
     assertEquals(0, fixture.repository.ledger().size)
 
     // What the runner does once a `servings` clarification has been answered.
-    fixture.gate.servingsFromClarification = true
+    fixture.gate.clarificationAnswered("servings")
 
     val second = session.send("Four.", fixture.sink)
 
@@ -159,6 +161,7 @@ class StateDependentPolicyTest {
         "candidatesResolved" to true,
         "servingsStated" to false,
         "servingsFromClarification" to true,
+        "decodeFailure" to false,
       ),
       fixture.gate.evidence(),
     )
