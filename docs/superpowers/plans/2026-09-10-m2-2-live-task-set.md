@@ -100,4 +100,6 @@ docs/decisions/0007-initial-live-task-set.md, rulings.md (R-64…), README.md, r
 
 | Task | Observation | Decision |
 |---|---|---|
-| | | |
+| 5 | `TurnEngine` collapses every adapter failure to `RunFailure(model_error)`, so terminal codes cannot drive dispositions | `LiveRunner` wraps the attempt's adapter in `AdapterProbe`, retaining the last `ModelFailure` code (the run stops on the first adapter failure, so it is the terminating one) and classifies from it, only for a `model_error` terminal; core untouched |
+| 5 | The eleven scripted scenarios answer a follow-up only on `AwaitingInput`, but a live changed-preference task needs a *new* user turn after the first plan is committed | `Scenario.followUpTurns` (new, defaulted empty) is sent as a new turn after a run ends `Completed`, and only in live mode (`ScenarioRunner(liveTurns = true)`); `conversation` keeps its scripted meaning, so no scripted scenario changes |
+| 5 | Under `runTest`, `SamplingRecordTest` recorded zero HTTP interactions and `ModelInfoTest` read every field as "unavailable" | Both the HTTP adapter and the Ollama probe bound their requests with `withTimeoutOrNull`, which virtual time trips before a mock engine can answer; those two tests use `runBlocking`, the scripted ones stay on `runTest` |

@@ -26,6 +26,7 @@ import es.wiyarmir.pizco.runtime.RunResult
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -95,6 +96,12 @@ class TranscriptSink : EventSink {
 
   fun entries(): List<TranscriptEntry> = entries.toList()
 
+  /** Called by the runner immediately before it sends [text]. */
+  fun userTurn(text: String, clarificationKey: String?) {
+    val role = if (clarificationKey == null) "user" else "user[clarification:$clarificationKey]"
+    entries += TranscriptEntry(role, truncateToBytes(text))
+  }
+
   override suspend fun emit(event: RunEvent) {
     when (event) {
       is RunEvent.AssistantMessage ->
@@ -105,9 +112,8 @@ class TranscriptSink : EventSink {
           TranscriptEntry(
             "tool",
             when (val outcome = event.outcome) {
-              is ToolOutcome.Success -> outcome.output.toString().take(TRANSCRIPT_OUTPUT_LIMIT)
-              is ToolOutcome.Failure ->
-                "${outcome.code}: ${outcome.message}".take(TRANSCRIPT_OUTPUT_LIMIT)
+              is ToolOutcome.Success -> truncateToBytes(outcome.output.toString())
+              is ToolOutcome.Failure -> truncateToBytes("${outcome.code}: ${outcome.message}")
             },
           )
       is RunEvent.RunFinished -> {
@@ -121,20 +127,56 @@ class TranscriptSink : EventSink {
 }
 
 /**
- * Keeps the adapter's own failure code, which the runtime does not carry: `TurnEngine` maps every
- * adapter failure to `RunFailure(model_error, <message>)`, so `transport` and a model's own refusal
- * are indistinguishable from the terminal result alone. The disposition rules of M2.2 §4 are stated
- * in adapter codes, so the runner reads them here instead of guessing from a message.
+ * Reads from the adapter's own event stream the two things the runtime does not carry to the
+ * runner: the failure code and the token usage.
+ *
+ * `TurnEngine` maps every adapter failure to `RunFailure(model_error, <message>)`, so `transport`
+ * and a model's own refusal are indistinguishable from the terminal result alone, while the
+ * disposition rules of M2.2 §4 are stated in adapter codes. Usage arrives on `ModelEvent.Complete`
+ * (the HTTP adapter asks for `stream_options.include_usage`) and is totalled over the attempt's
+ * completed responses.
  */
-class FailureCodeProbe(private val delegate: ModelAdapter) : ModelAdapter by delegate {
+class AdapterProbe(private val delegate: ModelAdapter) : ModelAdapter by delegate {
 
   @Volatile
   var lastFailureCode: String? = null
     private set
 
+  private val inputTokens = AtomicInteger(0)
+  private val outputTokens = AtomicInteger(0)
+  private val inputReported = AtomicInteger(0)
+  private val outputReported = AtomicInteger(0)
+  private val responsesWithUsage = AtomicInteger(0)
+
+  /** Null fields mean "no response reported this", never zero. */
+  fun usage(): UsageRecord =
+    UsageRecord(
+      inputTokens = inputTokens.get().takeIf { inputReported.get() > 0 },
+      outputTokens = outputTokens.get().takeIf { outputReported.get() > 0 },
+      responses = responsesWithUsage.get(),
+    )
+
   override fun generate(request: ModelRequest): Flow<ModelEvent> =
     delegate.generate(request).onEach { event ->
-      if (event is ModelEvent.Failed) lastFailureCode = event.failure.code
+      when (event) {
+        is ModelEvent.Failed -> lastFailureCode = event.failure.code
+        is ModelEvent.Complete -> {
+          val usage = event.response.usage
+          if (usage == null || (usage.inputTokens == null && usage.outputTokens == null)) {
+            return@onEach
+          }
+          responsesWithUsage.incrementAndGet()
+          usage.inputTokens?.let {
+            inputTokens.addAndGet(it)
+            inputReported.incrementAndGet()
+          }
+          usage.outputTokens?.let {
+            outputTokens.addAndGet(it)
+            outputReported.incrementAndGet()
+          }
+        }
+        else -> Unit
+      }
     }
 }
 
@@ -202,15 +244,18 @@ class LiveRunner(
     onAdapterIdentity: (String) -> Unit,
   ): AttemptRecord = coroutineScope {
     val metadata = AtomicReference(ResponseMetadataRecord())
+    // The baseline never talks to the model: building its adapter would open a connection and put
+    // a model identity on a run set the model had no part in.
     val adapter =
-      FailureCodeProbe(
-        model.adapterFactory(attemptIndex) { m ->
-          metadata.set(
-            ResponseMetadataRecord(m.systemFingerprint ?: UNAVAILABLE, m.model ?: UNAVAILABLE)
-          )
-        }
-      )
-    onAdapterIdentity(adapter.identity.id)
+      if (variant == Variant.BASELINE) null
+      else
+        AdapterProbe(
+          model.adapterFactory(attemptIndex) { m ->
+            metadata.set(
+              ResponseMetadataRecord(m.systemFingerprint ?: UNAVAILABLE, m.model ?: UNAVAILABLE)
+            )
+          }
+        )
 
     val gate = if (variant == Variant.STATE_DEPENDENT_TOOLS) SaveGate(task.servingsStated) else null
     val started = epochClock.nowMillis()
@@ -222,9 +267,7 @@ class LiveRunner(
 
     val runner =
       ScenarioRunner(
-        adapters = { run ->
-          if (variant == Variant.BASELINE) DeterministicPlanner.adapterFor(run) else adapter
-        },
+        adapters = { run -> adapter ?: DeterministicPlanner.adapterFor(run) },
         policyFactory = { scenario ->
           val delegate = DinnerPolicy(saveMode(scenario.policy.save))
           if (gate == null) delegate else StateDependentDinnerPolicy(delegate, gate)
@@ -234,6 +277,7 @@ class LiveRunner(
           scenario.clarification?.let { ClarificationDriver(it.answers, it.maxInteractions) }
         },
         liveTurns = true,
+        onUserTurn = transcript::userTurn,
       )
 
     // The only exception boundary of the run set: a harness defect must not lose the attempts
@@ -246,6 +290,10 @@ class LiveRunner(
     }) { e ->
       defect = "${e::class.simpleName}: ${e.message}"
     }
+
+    // The identity of the adapter the runner actually used: the model's under every other variant,
+    // the scripted planner's under BASELINE.
+    onAdapterIdentity(report?.adapter ?: adapter?.identity?.id ?: UNAVAILABLE)
 
     samplerJob.cancelAndJoin()
     sampler.sample()
@@ -260,7 +308,8 @@ class LiveRunner(
       loadCondition = loadCondition,
       report = report,
       defect = defect,
-      adapterFailureCode = adapter.lastFailureCode,
+      adapterFailureCode = adapter?.lastFailureCode,
+      tokenUsage = adapter?.usage() ?: UsageRecord(),
       metadata = metadata.get(),
       probe = probe,
       transcript = transcript,
@@ -281,6 +330,7 @@ class LiveRunner(
     report: ScenarioReport?,
     defect: String?,
     adapterFailureCode: String?,
+    tokenUsage: UsageRecord,
     metadata: ResponseMetadataRecord,
     probe: ProbeSink,
     transcript: TranscriptSink,
@@ -344,8 +394,10 @@ class LiveRunner(
           firstStreamedOutputMillis = probe.firstStreamedOutputMillis,
           firstActionableToolCallMillis = probe.firstActionableToolCallMillis,
           endToEndMillis = endToEndMillis,
+          usage = tokenUsage,
           sampledRunnerHeapMaxBytes = heapMaxBytes,
         ),
+      labels = labels(modelRecord, hardware, tokenUsage),
       gateEvidence = gate?.evidence(),
       loadCondition = loadCondition,
       hardware = hardware,
@@ -353,6 +405,25 @@ class LiveRunner(
       startedAt = startedAt,
       finishedAt = finishedAt,
     )
+  }
+
+  /** Every measurement this attempt could not make, so a report never has to infer it. */
+  private fun labels(
+    modelRecord: ModelRecord,
+    hardware: Hardware,
+    usage: UsageRecord,
+  ): List<String> = buildList {
+    if (!usage.reported) add("usage: $UNAVAILABLE")
+    add("modelPeakMemory: $NOT_MEASURED")
+    add("sampledRunnerHeapMaxBytes: sampled runner heap, not model")
+    add("sampling.confirmed: $UNAVAILABLE")
+    add("constrainedGeneration: deferred in this implementation")
+    if (modelRecord.digest == UNAVAILABLE) add("model.digest: $UNAVAILABLE")
+    if (modelRecord.quantization == UNAVAILABLE) add("model.quantization: $UNAVAILABLE")
+    if (modelRecord.parameterSize == UNAVAILABLE) add("model.parameterSize: $UNAVAILABLE")
+    if (modelRecord.servingConfig == UNAVAILABLE) add("model.servingConfig: $UNAVAILABLE")
+    if (hardware.cpu == UNAVAILABLE) add("hardware.cpu: $UNAVAILABLE")
+    if (hardware.physicalMemoryBytes == null) add("hardware.physicalMemoryBytes: $UNAVAILABLE")
   }
 
   /** The disposition of M2.2 §4 and its reason code. */
@@ -370,7 +441,11 @@ class LiveRunner(
     if (terminalCode == FailureCodes.ADAPTER_UNSUPPORTED) {
       return Disposition.UNSUPPORTED_CAPABILITY to terminalCode
     }
-    val code = adapterFailureCode ?: terminalCode
+    // Only a `model_error` terminal is the adapter's: every other code is the runtime's own and
+    // says what it means.
+    val code =
+      if (terminalCode == FailureCodes.MODEL_ERROR) adapterFailureCode ?: terminalCode
+      else terminalCode
     return when {
       code == RESERVED_TOOL_NAME -> Disposition.UNSUPPORTED_CAPABILITY to code
       code in INFRASTRUCTURE_CODES || HTTP_5XX.matches(code) ->
@@ -392,7 +467,11 @@ class LiveRunner(
     hardware: Hardware,
     adapterIdentity: String,
   ): Manifest {
-    val budgets = tasks.firstOrNull()?.budgets ?: ScenarioBudgets()
+    val declared = tasks.map { it.budgets ?: ScenarioBudgets() }.distinct()
+    require(declared.size <= 1) {
+      "a run set's manifest carries one budget set, but the tasks declare $declared"
+    }
+    val budgets = declared.firstOrNull() ?: ScenarioBudgets()
     return Manifest(
       catalogueId = tasks.map { it.catalogue }.distinct().sorted().joinToString(","),
       taskDirHash = sha256(PizcoJson.encodeToString(ListSerializer(Scenario.serializer()), tasks)),
@@ -402,6 +481,8 @@ class LiveRunner(
       samplingSchedule = SamplingSchedule(temperature, seedBase),
       classifierVersion = ClarificationDriver(emptyMap(), 1).version,
       pizcoCommit = System.getenv("PIZCO_COMMIT"),
+      // `pizco-model-http` publishes no version constant of its own; the modules are versioned
+      // together, so the core version is the adapter module's version.
       adapterModuleVersion = Pizco.VERSION,
       adapterIdentity = adapterIdentity,
       variant = variant,

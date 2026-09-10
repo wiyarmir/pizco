@@ -93,6 +93,12 @@ class ScenarioRunner(
    * Off for the scripted suite, whose follow-ups belong to [Scenario.conversation].
    */
   private val liveTurns: Boolean = false,
+  /**
+   * Every string the runner hands to `session.send`, in order, with the clarification key when the
+   * driver produced it. The runner is the only place that knows the user side of the conversation,
+   * so a transcript that wants to read the way the model saw it is fed from here.
+   */
+  private val onUserTurn: (text: String, clarificationKey: String?) -> Unit = { _, _ -> },
 ) {
   suspend fun run(scenario: Scenario): ScenarioReport {
     val mark = TimeSource.Monotonic.markNow()
@@ -213,7 +219,11 @@ class ScenarioRunner(
     var followUpIdx = 0
     val awaitingQuestions = mutableListOf<String>()
     var humanReview: HumanReviewRecord? = null
+    onUserTurn(scenario.conversation[0].user, null)
     var result = session.send(scenario.conversation[0].user, sink)
+
+    fun nextTurn(scenario: Scenario, index: Int): String =
+      scenario.conversation[index].user.also { onUserTurn(it, null) }
 
     // 5. drive
     loop@ while (true) {
@@ -231,6 +241,7 @@ class ScenarioRunner(
               is ClarificationDriver.Decision.Answer -> {
                 answered++
                 gate?.clarificationAnswered(decision.key)
+                onUserTurn(decision.text, decision.key)
                 result = session.send(decision.text, sink)
               }
               is ClarificationDriver.Decision.HumanReview -> {
@@ -239,7 +250,7 @@ class ScenarioRunner(
               }
             }
           } else if (idx < scenario.conversation.size) {
-            result = session.send(scenario.conversation[idx++].user, sink)
+            result = session.send(nextTurn(scenario, idx++), sink)
           } else {
             strandedAwaitingInput = true
             break@loop
@@ -267,7 +278,7 @@ class ScenarioRunner(
               val record = activeRun.actions.first { it.key == activeRun.recoveryActionKey }
               result = session.recover(record.key, resolution(record), sink)
             } else if (idx < scenario.conversation.size) {
-              result = session.send(scenario.conversation[idx++].user, sink)
+              result = session.send(nextTurn(scenario, idx++), sink)
             } else break@loop
           } else {
             if (current.failure.code == FailureCodes.STORE_ERROR && scenario.faults.isNotEmpty()) {
@@ -278,7 +289,9 @@ class ScenarioRunner(
         }
         is RunResult.Completed ->
           if (liveTurns && followUpIdx < scenario.followUpTurns.size) {
-            result = session.send(scenario.followUpTurns[followUpIdx++], sink)
+            val turn = scenario.followUpTurns[followUpIdx++]
+            onUserTurn(turn, null)
+            result = session.send(turn, sink)
           } else break@loop
         else -> break@loop
       }

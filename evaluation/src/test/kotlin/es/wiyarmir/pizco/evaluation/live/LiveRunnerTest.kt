@@ -13,6 +13,7 @@ import es.wiyarmir.pizco.examples.dinner.RecipeTags
 import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.model.Usage
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
 import java.util.concurrent.atomic.AtomicInteger
@@ -137,7 +138,13 @@ class LiveRunnerTest {
       assertTrue(attempt.measures.taskSuccess)
       assertEquals(2, attempt.measures.toolCalls)
       assertEquals(0, attempt.measures.clarifications)
-      assertEquals("unavailable", attempt.measures.usage)
+      assertEquals(
+        UsageRecord(),
+        attempt.measures.usage,
+        "the scripted adapter reports no tokens",
+      )
+      assertTrue("usage: unavailable" in attempt.labels)
+      assertTrue("modelPeakMemory: not measured" in attempt.labels)
       assertEquals("not measured", attempt.measures.modelPeakMemory)
       assertTrue(attempt.measures.sampledRunnerHeapMaxBytes > 0)
       assertNull(attempt.measures.budgetExhausted)
@@ -321,6 +328,11 @@ class LiveRunnerTest {
       attempt.predicates.single { it.name == "committedSequence" }.passed,
       "two commits, the second at revision 2 with four servings",
     )
+    assertEquals(
+      listOf("plan two vegetarian dinners", "make it four servings"),
+      attempt.redactedTranscript.filter { it.role == "user" }.map { it.text },
+      "the transcript reads the way the model saw it, user turns included and in order",
+    )
   }
 
   @Test
@@ -360,6 +372,82 @@ class LiveRunnerTest {
     assertEquals(true, evidence["servingsFromClarification"])
     assertEquals(false, evidence["decodeFailure"])
     assertEquals(1, attempt.measures.clarifications)
+    assertEquals(
+      TranscriptEntry("user[clarification:servings]", "Four."),
+      attempt.redactedTranscript.single { it.role.startsWith("user[") },
+      "an answered clarification is marked with the key it answered",
+    )
     assertEquals(AttemptStatus.PASSED, attempt.status, attempt.predicates.toString())
+  }
+
+  @Test
+  fun tokenUsageIsTotalledOverCompletedResponses() = runTest {
+    val attempt =
+      LiveRunner(
+          tasks = listOf(task()),
+          model =
+            simpleModel {
+              listOf(
+                ScriptedStep.Respond(
+                  (searchStep() as ScriptedStep.Respond).response.copy(usage = Usage(10, 5))
+                ),
+                ScriptedStep.Respond(
+                  (ScriptedModelAdapter.text("Done.") as ScriptedStep.Respond)
+                    .response
+                    .copy(usage = Usage(10, 5))
+                ),
+              )
+            },
+          variant = Variant.ALL_TOOLS,
+          repeats = 1,
+        )
+        .run()
+        .attempts
+        .single()
+
+    assertEquals(
+      UsageRecord(inputTokens = 20, outputTokens = 10, responses = 2),
+      attempt.measures.usage,
+    )
+    assertTrue(
+      attempt.labels.none { it.startsWith("usage:") },
+      "a reported usage is not labelled unavailable: ${attempt.labels}",
+    )
+  }
+
+  @Test
+  fun theBaselineNeverBuildsTheModelAdapter() = runTest {
+    val factoryCalls = AtomicInteger()
+    val baselineTask =
+      task()
+        .copy(
+          baseline =
+            BaselineSpec(
+              planId = "week-1",
+              tags = listOf(RecipeTags.VEGETARIAN),
+              count = 2,
+              servings = 2,
+            )
+        )
+    val set =
+      LiveRunner(
+          tasks = listOf(baselineTask),
+          model =
+            ModelUnderTest(
+              name = "qwen-test",
+              adapterFactory = { _, _ ->
+                factoryCalls.incrementAndGet()
+                ScriptedModelAdapter(plannerSteps())
+              },
+            ),
+          variant = Variant.BASELINE,
+          repeats = 1,
+        )
+        .run()
+
+    assertEquals(0, factoryCalls.get(), "the baseline talks to no model")
+    assertEquals(DeterministicPlanner.BASELINE_IDENTITY, set.manifest.adapterIdentity)
+    assertEquals("deterministic baseline", set.attempts.single().inferenceMode)
+    assertEquals(AttemptStatus.PASSED, set.attempts.single().status, set.attempts.toString())
   }
 }

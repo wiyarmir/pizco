@@ -97,18 +97,51 @@ data class BudgetRecord(
 /** One model-visible message. Tool outputs are truncated to [TRANSCRIPT_OUTPUT_LIMIT] bytes. */
 @Serializable data class TranscriptEntry(val role: String, val text: String)
 
+/** 2 KiB of UTF-8, counted in bytes: a transcript bound must not depend on the alphabet. */
 const val TRANSCRIPT_OUTPUT_LIMIT: Int = 2 * 1024
+
+/** Truncates [text] to at most [limit] bytes of UTF-8 without splitting a character. */
+fun truncateToBytes(text: String, limit: Int = TRANSCRIPT_OUTPUT_LIMIT): String {
+  if (text.encodeToByteArray().size <= limit) return text
+  var end = 0
+  var bytes = 0
+  while (end < text.length) {
+    val next = text.offsetByCodePoints(end, 1)
+    val width = text.substring(end, next).encodeToByteArray().size
+    if (bytes + width > limit) break
+    bytes += width
+    end = next
+  }
+  return text.substring(0, end)
+}
+
+/**
+ * Token usage totalled over the attempt's completed responses.
+ *
+ * A field is null when no response reported it — never zero, which would read as "the model used no
+ * tokens". [responses] counts the completed responses that carried usage at all.
+ */
+@Serializable
+data class UsageRecord(
+  val inputTokens: Int? = null,
+  val outputTokens: Int? = null,
+  val responses: Int = 0,
+) {
+  val reported: Boolean
+    get() = inputTokens != null || outputTokens != null
+}
 
 @Serializable data class HumanReviewRecord(val reason: String, val question: String)
 
 /**
  * The measures of M2.2 §4.
  *
- * [usage] is a token count when the adapter reports one and [UNAVAILABLE] otherwise; the runtime's
- * own turn/tool/repair counters are carried separately in [AttemptRecord.usage].
- * [sampledRunnerHeapMaxBytes] is the harness process's heap, not the model's, hence
- * [sampledRunnerHeapLabel]; the model's own peak memory is [NOT_MEASURED]. No ordering is assumed
- * between [firstStreamedOutputMillis] and [firstActionableToolCallMillis]; either may be absent.
+ * [usage] totals the tokens the adapter reported; when nothing reported any, its fields stay null
+ * and [AttemptRecord.labels] carries `usage: unavailable`. The runtime's own turn/tool/repair
+ * counters are carried separately in [AttemptRecord.usage]. [sampledRunnerHeapMaxBytes] is the
+ * harness process's heap, not the model's, hence [sampledRunnerHeapLabel]; the model's own peak
+ * memory is [NOT_MEASURED]. No ordering is assumed between [firstStreamedOutputMillis] and
+ * [firstActionableToolCallMillis]; either may be absent.
  */
 @Serializable
 data class Measures(
@@ -125,7 +158,7 @@ data class Measures(
   val firstStreamedOutputMillis: Long? = null,
   val firstActionableToolCallMillis: Long? = null,
   val endToEndMillis: Long,
-  val usage: String = UNAVAILABLE,
+  val usage: UsageRecord = UsageRecord(),
   val sampledRunnerHeapMaxBytes: Long = 0,
   val sampledRunnerHeapLabel: String = "sampled runner heap, not model",
   val modelPeakMemory: String = NOT_MEASURED,
@@ -158,6 +191,11 @@ data class AttemptRecord(
   val redactedTranscript: List<TranscriptEntry> = emptyList(),
   val usage: BudgetUsage = BudgetUsage(),
   val measures: Measures,
+  /**
+   * Every measurement this attempt could not make, as `<field>: <label>` lines. The report's
+   * "Measurement labels" section is built from these, so an unavailable measure is never a zero.
+   */
+  val labels: List<String> = emptyList(),
   /** [SaveGate.evidence] under `STATE_DEPENDENT_TOOLS`; null when the variant has no gate. */
   val gateEvidence: Map<String, Boolean>? = null,
   val loadCondition: String,

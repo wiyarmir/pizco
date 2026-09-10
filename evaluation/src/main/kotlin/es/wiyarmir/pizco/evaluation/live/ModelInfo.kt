@@ -7,6 +7,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.isSuccess
 import java.lang.management.ManagementFactory
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -135,18 +136,20 @@ object HardwareProbe {
  *
  * This is the runner's heap, not the model's: the model is a separate process reached over HTTP.
  * The sampler is a coroutine on its own dispatcher (a heap sample must follow wall time, not a
- * test's virtual time) and the maximum is a `@Volatile` field written only by it.
+ * test's virtual time); the maximum is an [AtomicLong] because the attempt boundary takes a final
+ * sample of its own after cancelling the sampler.
  */
 class HeapSampler(private val interval: Duration = 100.milliseconds) {
 
-  @Volatile
-  var maxObserved: Long = 0L
-    private set
+  private val max = AtomicLong(0)
+
+  val maxObserved: Long
+    get() = max.get()
 
   fun sample() {
     val runtime = Runtime.getRuntime()
     val used = runtime.totalMemory() - runtime.freeMemory()
-    if (used > maxObserved) maxObserved = used
+    max.updateAndGet { seen -> maxOf(seen, used) }
   }
 
   /** Samples until the returned job is cancelled. */

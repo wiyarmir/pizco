@@ -13,6 +13,7 @@ import es.wiyarmir.pizco.examples.dinner.DinnerPolicy
 import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
 import es.wiyarmir.pizco.examples.dinner.SearchRecipesOutput
 import es.wiyarmir.pizco.model.ModelAdapter
+import es.wiyarmir.pizco.model.ModelIdentity
 import es.wiyarmir.pizco.policy.ExecutionPolicy
 import es.wiyarmir.pizco.policy.PolicyContext
 import es.wiyarmir.pizco.policy.PolicyDecision
@@ -127,6 +128,9 @@ class StateDependentDinnerPolicy(private val delegate: DinnerPolicy, private val
  */
 object DeterministicPlanner {
 
+  /** Identity of the scripted baseline adapter, recorded as the run set's adapter identity. */
+  const val BASELINE_IDENTITY: String = "deterministic-baseline"
+
   /**
    * Null when the variant does not apply to the task: it declares no `baseline` block, or its
    * policy denies saving (the baseline's whole plan is a save, so a deny task has no baseline
@@ -143,34 +147,37 @@ object DeterministicPlanner {
       task.initialState.plans.firstOrNull { it.planId == baseline.planId }?.revision ?: 0
 
     return ScriptedModelAdapter(
-      listOf(
-        ScriptedModelAdapter.call(
-          DinnerToolNames.SEARCH,
-          searchArgs(
-            baseline.tags,
-            maxPrepMinutes = baseline.maxPrepMinutes,
-            // Headroom over `count`: the search is the baseline's only look at the catalogue, and
-            // asking for a few more than needed leaves room to drop duplicates without a second
-            // call. Five is the tool's own default page.
-            limit = maxOf(baseline.count, 5),
-          ),
-        ),
-        afterTool(run, DinnerToolNames.SEARCH) { _, success ->
-          // Fewer than `count` available: the baseline saves what it found and the grader decides.
+      identity = ModelIdentity(BASELINE_IDENTITY),
+      steps =
+        listOf(
           ScriptedModelAdapter.call(
-            DinnerToolNames.SAVE_PLAN,
-            saveArgs(
-              baseline.planId,
-              base = baseRevision,
-              servings = baseline.servings,
-              ids = idsFrom(success).distinct().take(baseline.count),
+            DinnerToolNames.SEARCH,
+            searchArgs(
+              baseline.tags,
+              maxPrepMinutes = baseline.maxPrepMinutes,
+              // Headroom over `count`: the search is the baseline's only look at the catalogue, and
+              // asking for a few more than needed leaves room to drop duplicates without a second
+              // call. Five is the tool's own default page.
+              limit = maxOf(baseline.count, 5),
             ),
-          )
-        },
-        afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
-          ScriptedModelAdapter.text("Plan saved.")
-        },
-      )
+          ),
+          afterTool(run, DinnerToolNames.SEARCH) { _, success ->
+            // Fewer than `count` available: the baseline saves what it found and the grader
+            // decides.
+            ScriptedModelAdapter.call(
+              DinnerToolNames.SAVE_PLAN,
+              saveArgs(
+                baseline.planId,
+                base = baseRevision,
+                servings = baseline.servings,
+                ids = idsFrom(success).distinct().take(baseline.count),
+              ),
+            )
+          },
+          afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
+            ScriptedModelAdapter.text("Plan saved.")
+          },
+        ),
     )
   }
 }
