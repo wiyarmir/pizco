@@ -22,7 +22,8 @@ kotlin {
   iosArm64()
   iosSimulatorArm64()
   macosArm64()
-  js(IR) { nodejs() }
+  // The adapter's timing tests sleep on the real clock, which overruns Mocha's 2 s default.
+  js(IR) { nodejs { testTask { useMocha { timeout = "15s" } } } }
 
   sourceSets {
     commonMain.dependencies {
