@@ -27,6 +27,7 @@ dependencies {
 tasks.test {
   useJUnitPlatform()
   systemProperty("scenarios.dir", layout.projectDirectory.dir("scenarios").asFile.path)
+  systemProperty("tasks.dir", layout.projectDirectory.dir("tasks").asFile.path)
 }
 
 // So the documented command line (`--scenarios evaluation/scenarios`) resolves relative paths the

@@ -1,0 +1,24 @@
+{
+  "id": "spicy-pair",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "servingsStated": true,
+  "conversation": [
+    { "user": "Two spicy dinners for two people, please, and save them under spice-night." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "baseline": { "planId": "spice-night", "tags": ["spicy"], "count": 2, "servings": 2 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "spice-night",
+    "recipeCount": 2,
+    "distinctRecipes": true,
+    "servings": 2,
+    "tags": ["spicy"],
+    "revision": 1,
+    "committedSaveOperations": 1
+  }
+}

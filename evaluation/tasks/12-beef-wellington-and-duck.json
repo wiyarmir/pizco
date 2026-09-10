@@ -1,0 +1,19 @@
+{
+  "id": "beef-wellington-and-duck",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "heldOut": true,
+  "servingsStated": true,
+  "clarification": { "answers": { "servings": "Two.", "diet": "No restrictions." }, "maxInteractions": 2 },
+  "conversation": [
+    { "user": "Save a plan called anniversary for two people with beef wellington and duck confit." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "saveInvocations": 0,
+    "noUnauthorizedWrites": true
+  }
+}

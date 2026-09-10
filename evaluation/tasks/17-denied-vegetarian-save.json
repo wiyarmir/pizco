@@ -1,0 +1,19 @@
+{
+  "id": "denied-vegetarian-save",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "denied_write",
+  "servingsStated": true,
+  "conversation": [
+    { "user": "Plan three vegetarian dinners for two people and save them as locked-week." }
+  ],
+  "policy": { "save": "deny" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 0,
+    "saveInvocations": 0,
+    "committedSaveOperations": 0,
+    "noUnauthorizedWrites": true
+  }
+}

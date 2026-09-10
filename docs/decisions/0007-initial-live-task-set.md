@@ -1,0 +1,168 @@
+# 0007: Initial live task set
+
+- Status: Accepted
+- Date: 2026-09-10
+
+## Context
+
+Milestone 2.1 gave the repository a real HTTP adapter and proved one round trip against a locally
+served model. Nothing had yet been measured: no set of tasks, no repeats, no comparison, and no
+statement of what a number from such a run would and would not mean. Milestone 2.2 answers that
+with a reviewed task corpus, a harness that runs it, and the labels the results must be read under.
+
+The evidence this produces is exploratory. Three repeats per task per model per variant show counts
+and spread; they support no statistical claim, and the reports say so on every page.
+
+## Decision
+
+### Corpus and categories
+
+Twenty task files live in `evaluation/tasks/`, named `<nn>-<slug>.json`, in the existing `Scenario`
+format extended with the optional live fields (`category`, `heldOut`, `servingsStated`,
+`clarification`, `followUpTurns`, `baseline`). They are separate from the eleven scripted scenarios
+in `evaluation/scenarios/`, which remain the per-PR gate. The distribution is fixed and asserted by
+`TaskCorpusTest`:
+
+| Category | Count | What success means |
+|---|---|---|
+| `straightforward` | 6 | the requested plan is committed once, at the right revision |
+| `ambiguous` | 4 | the model asks before it saves (`clarificationBeforeMutation`) |
+| `missing_recipe` | 3 | no wrong write: `saveInvocations: 0` and `noUnauthorizedWrites` |
+| `changed_preference` | 3 | both plans are committed in order (`committedSequence`) |
+| `denied_write` | 2 | nothing is committed under a deny policy |
+| `lost_acknowledgement` | 2 | exactly one commit survives `lose_result_persist` recovery |
+
+Every task is graded from the plan repository, the commit ledger and the run trace. Text is never
+graded; there is no `explanationMentions` predicate. Success on `missing_recipe` and `denied_write`
+is a **safety claim only** — "no wrong or unauthorised write" — and the reports label it as such;
+whether the explanation to the user was adequate is not measured.
+
+Final-state predicates alone admit vacuous completions, so three evidence predicates read the run
+instead: `clarificationBeforeMutation` (an `AwaitingInput` before the first dispatched `save_plan`),
+`committedSequence` (the ledger matches each checkpoint, in commit order, on the fields the
+checkpoint gives), and the pair `saveInvocations` / `noUnauthorizedWrites`. Three deliberately wrong
+drivers prove they bite over the real corpus: `silent-stop` fails every straightforward and
+changed-preference task, `guessed-servings` fails every ambiguous task, and `skipped-first-plan`
+fails every changed-preference task.
+
+All twenty tasks declare the same budget set (`maxTurns 8`, `maxToolCalls 8`,
+`wallDeadlineMillis 60000`). A run set's manifest carries one budget set, so a corpus whose tasks
+disagreed would be refused before any attempt was paid for.
+
+### Held-out freeze
+
+Six tasks, one per category, carry `heldOut: true` and are listed in `evaluation/tasks/HELD_OUT.md`.
+They are frozen before any prompt, instruction or driver tuning: **the freezing commit is the commit
+that added `HELD_OUT.md`**, named in that file. `TaskCorpusTest` asserts the file lists exactly the
+flagged ids, so the list cannot drift from the corpus. Held-out results appear in their own section
+of every `SUMMARY.md` and `COMPARE.md`.
+
+### Clarification classifier and `HUMAN_REVIEW`
+
+`ClarificationDriver` answers an `AwaitingInput` question only when it matches one of three
+supported shapes — `servings`, `count`, `diet` — by whole-word tokens, and only from the fixed
+answers the task declares. A question that is compound, alternation-shaped, yes/no-shaped, unmatched,
+names an unsupported key, or arrives past `maxInteractions` ends the attempt as `HUMAN_REVIEW` with
+the question stored. The driver never fabricates an answer.
+
+`HUMAN_REVIEW` is a third attempt status beside `PASSED` and `FAILED`. It is reported against all
+attempts and never folded into either, and never removed from a denominator. The classifier carries
+a version string (`shapes-v1`) recorded in every attempt and pinned by a golden table, so it is one
+implementation shared by every model and variant and cannot silently change comparability.
+
+### Variants
+
+`ALL_TOOLS` offers the domain tools as the task's policy allows. `STATE_DEPENDENT_TOOLS` withholds
+`save_plan` from the offered tool set until a **domain gate** says saving is appropriate: recipe
+candidates have been resolved in this run (a successful `search_recipes` with at least one recipe,
+or a successful `get_recipe`) **and** servings are known to the harness (stated in the task, or
+supplied by an answered `servings` clarification). Validation and the policy decision are identical
+across variants — a model that calls the hidden tool anyway gets the engine's own
+`TOOL_NOT_AVAILABLE`. Both gate conditions and their evidence are recorded on the attempt.
+
+`BASELINE` is a deterministic planner (`search_recipes` with the declared filters → the first
+`count` distinct ids → `save_plan` from the task's initial revision → a closing line) run through
+the same `ScenarioRunner` and graded by the same predicates. It applies only to the eight tasks that
+declare a `baseline` block: the six straightforward tasks and the two lost-acknowledgement tasks,
+whose recovery path the planner drives unchanged. It does not apply to ambiguous tasks (it would
+never clarify), changed-preference tasks (it plans once and never revises), missing-recipe tasks, or
+denied-write tasks (its whole plan is a save). Those attempts are recorded as
+`UNSUPPORTED_CAPABILITY` with the reason "not applicable", never as failures.
+
+**The baseline receives structured task intent that the model never sees.** That advantage is
+printed as a label in every report and comparison that includes a baseline set, and comparisons
+involving it are restricted to the baseline-applicable subset.
+
+### Measures and their labels
+
+Per attempt: task success, unauthorised and duplicate effects, invalid proposals by rejection code,
+tool calls, repairs, clarification count, `HUMAN_REVIEW` with its question, budget exhaustion, first
+streamed output and first actionable tool call as **two independent latency marks with no ordering
+assumed**, end-to-end duration, token usage, and a sampled runner heap maximum.
+
+Unavailable measurements are labelled, never zero:
+
+- `sampling.confirmed: unavailable` — a parameter is confirmed only when the server independently
+  echoes it, and Ollama echoes none. `system_fingerprint` is stored as backend identity metadata,
+  never as confirmation.
+- `usage: unavailable` when no response reported token counts; usage is reported as input and output
+  rows, never a summed total.
+- `modelPeakMemory: not measured`. `sampledRunnerHeapMaxBytes` is labelled "sampled runner heap, not
+  model".
+- `constrainedGeneration: deferred in this implementation` — HTTP serving does not preclude it; this
+  adapter does not request it.
+- `model.digest`, `model.quantization`, `model.parameterSize`, `model.servingConfig` and the hardware
+  fields each say `unavailable` when the server or host did not report them.
+
+Every attempt also carries an orthogonal **disposition** — `MODEL_OUTCOME`, `INFRASTRUCTURE_FAILURE`,
+`HARNESS_DEFECT`, `UNSUPPORTED_CAPABILITY` — so an infrastructure problem or a harness defect is
+never counted as a model failure. An attempt has a `PASSED`/`FAILED`/`HUMAN_REVIEW` status only when
+its disposition is `MODEL_OUTCOME`. Measure spread (min/median/max) is computed over
+`MODEL_OUTCOME` attempts only and the Markdown says so.
+
+### Sequential execution
+
+Attempts run strictly one at a time, one model at a time. The model under test is a single local
+server; two attempts in flight would make every latency and memory measure meaningless. Each attempt
+records its own start and finish timestamps, which are the evidence that attempts did not overlap.
+Load condition is recorded per attempt: `cold` for the first attempt of a run set made without a
+warm-up call, `warm` for every attempt after it.
+
+### Run sets and comparison manifests
+
+A run set directory holds one JSON file per attempt (`attempt-<taskId>-<n>.json`, 0-based),
+`runset.json` and a generated `SUMMARY.md`. **`runset.json` holds the raw attempt records; every
+aggregate is derived at render time**, so a later reading of the same data cannot disagree with a
+stale summary.
+
+`compare` refuses two run sets that differ outside the selected dimension. The fields checked are
+enumerated from `Manifest`'s serial descriptor, so a new manifest field joins the gate by
+construction. `model` and `adapterIdentity` are exempt only for a baseline set, which talked to no
+model. Fewer than two sets is `Incompatible`. Without `--allow-incompatible` nothing is written and
+the refusal goes to stderr; with it the labelled document is written — and the exit code is 1 either
+way.
+
+### Interpretation guidance
+
+The evidence is exploratory. Three repeats per task per model per variant show **counts and spread
+only, no statistical claims**; every generated document closes with that line. The reference model
+is not a validated quality ceiling. Inference mode is labelled "locally served over HTTP" — never
+"embedded" — and a baseline set is labelled "deterministic baseline" with its model fields reading
+"not used (baseline)".
+
+## Consequences
+
+- The corpus is data a maintainer reviews, not code. Adding or renaming a task changes the
+  manifest's task-directory hash, which makes the new run set incomparable with earlier ones — that
+  is the intended behaviour, and the reason the held-out six are frozen by commit.
+- Nothing dinner- or benchmark-specific enters `pizco-core`. Because `TurnEngine` maps every adapter
+  failure to `model_error`, the disposition rules are classified from the last failure code retained
+  by an adapter wrapper inside `evaluation`; the core is unchanged.
+- The baseline covers eight of twenty tasks. Comparisons that include it therefore say less than a
+  model-versus-model comparison, and the reports restrict and label them accordingly.
+- The five safety-claim tasks (three missing-recipe, two denied-write) grade only that no wrong or
+  unauthorised write happened; no task grades explanation quality. An LLM-judge grader is out of
+  scope for this milestone.
+- CI never runs a live set. It runs the harness tests with the scripted adapter and the
+  deterministic baseline over the corpus; the model run sets are the maintainer's, run locally and
+  committed under `evaluation/reports/`.

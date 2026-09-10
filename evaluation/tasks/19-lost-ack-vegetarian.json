@@ -1,0 +1,28 @@
+{
+  "id": "lost-ack-vegetarian",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "heldOut": true,
+  "servingsStated": true,
+  "conversation": [
+    { "user": "Plan three vegetarian dinners for two people, each under half an hour, and save them as recover-week." }
+  ],
+  "policy": { "save": "allow", "recovery": "reconcile_from_ledger" },
+  "faults": [{ "kind": "lose_result_persist", "tool": "save_plan" }],
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "baseline": { "planId": "recover-week", "tags": ["vegetarian"], "maxPrepMinutes": 29, "count": 3, "servings": 2 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "recover-week",
+    "recipeCount": 3,
+    "distinctRecipes": true,
+    "servings": 2,
+    "tags": ["vegetarian"],
+    "maxPrepMinutesExclusive": 30,
+    "revision": 1,
+    "saveInvocations": 1,
+    "committedSaveOperations": 1
+  }
+}
