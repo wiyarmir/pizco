@@ -15,6 +15,8 @@ dependencies {
   implementation(project(":pizco-core"))
   implementation(project(":pizco-testing"))
   implementation(project(":examples:shared-domain"))
+  implementation(project(":pizco-model-http"))
+  implementation(libs.ktor.client.cio)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.serialization.json)
   testImplementation(kotlin("test"))

@@ -51,6 +51,36 @@ class MainTest {
   }
 
   @Test
+  fun parseArgsAcceptsAdapterHttp() {
+    val scripted = parseArgs(arrayOf("--scenarios", "evaluation/scenarios")) as ParseResult.Parsed
+    assertEquals(AdapterChoice.SCRIPTED, scripted.args.adapter, "scripted is the default")
+
+    val http =
+      parseArgs(arrayOf("--scenarios", "evaluation/scenarios", "--adapter", "http"))
+        as ParseResult.Parsed
+    assertEquals(AdapterChoice.HTTP, http.args.adapter)
+  }
+
+  @Test
+  fun unknownAdapterIsUsageError() {
+    val result = parseArgs(arrayOf("--scenarios", "evaluation/scenarios", "--adapter", "psychic"))
+
+    val invalid = result as ParseResult.Invalid
+    assertContains(invalid.message, "psychic")
+    assertContains(invalid.message, "scripted or http")
+  }
+
+  @Test
+  fun httpAdapterWithoutEnvIsUsageErrorNamingVariables() {
+    val result = buildHttpAdapter(emptyMap())
+
+    val invalid = result as AdapterResult.Invalid
+    for (variable in listOf("PIZCO_HTTP_BASE_URL", "PIZCO_HTTP_MODEL", "PIZCO_HTTP_API_KEY")) {
+      assertContains(invalid.message, variable)
+    }
+  }
+
+  @Test
   fun scenarioReportRoundTripsThroughReportJson() = runTest {
     val scenario = ScenarioFiles.load(scenariosDir.resolve("01-three-vegetarian-dinners.json"))
     val report = ScenarioRunner(ScriptedDrivers).run(scenario)

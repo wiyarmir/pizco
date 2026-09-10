@@ -2,6 +2,10 @@ package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.evaluation.drivers.ScriptedDrivers
+import es.wiyarmir.pizco.model.http.OpenAiChatAdapter
+import es.wiyarmir.pizco.model.http.OpenAiChatConfig
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.cio.CIO
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -10,7 +14,11 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-private const val USAGE = "Usage: evaluation --scenarios <dir> [--only <id>]... [--report <file>]"
+private const val USAGE =
+  "Usage: evaluation --scenarios <dir> [--only <id>]... [--report <file>] " +
+    "[--adapter scripted|http]\n" +
+    "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +
+    "PIZCO_HTTP_API_KEY."
 
 /**
  * The report is written with [Json] built from [PizcoJson] but with `encodeDefaults = true`, which
@@ -24,10 +32,17 @@ internal val ReportJson =
     encodeDefaults = true
   }
 
+/** Which model the scenarios talk to. */
+internal enum class AdapterChoice {
+  SCRIPTED,
+  HTTP,
+}
+
 internal data class CliArgs(
   val scenarios: Path,
   val only: Set<String>,
   val report: Path?,
+  val adapter: AdapterChoice = AdapterChoice.SCRIPTED,
 )
 
 internal sealed interface ParseResult {
@@ -40,6 +55,7 @@ internal fun parseArgs(argv: Array<String>): ParseResult {
   var scenarios: String? = null
   val only = LinkedHashSet<String>()
   var report: String? = null
+  var adapter = AdapterChoice.SCRIPTED
   var i = 0
   while (i < argv.size) {
     val flag = argv[i]
@@ -60,11 +76,62 @@ internal fun parseArgs(argv: Array<String>): ParseResult {
         report = value
         i += 2
       }
+      "--adapter" -> {
+        adapter =
+          when (value) {
+            "scripted" -> AdapterChoice.SCRIPTED
+            "http" -> AdapterChoice.HTTP
+            null -> return ParseResult.Invalid("--adapter needs scripted or http")
+            else ->
+              return ParseResult.Invalid("unknown adapter '$value': expected scripted or http")
+          }
+        i += 2
+      }
       else -> return ParseResult.Invalid("unknown argument '$flag'")
     }
   }
   if (scenarios == null) return ParseResult.Invalid("--scenarios is required")
-  return ParseResult.Parsed(CliArgs(Paths.get(scenarios), only, report?.let(Paths::get)))
+  return ParseResult.Parsed(CliArgs(Paths.get(scenarios), only, report?.let(Paths::get), adapter))
+}
+
+/**
+ * The outcome of building the HTTP adapter: either a client the caller must close together with the
+ * adapter that uses it, or the usage error to print.
+ */
+internal sealed interface AdapterResult {
+  data class Built(val client: HttpClient, val adapter: OpenAiChatAdapter) : AdapterResult
+
+  data class Invalid(val message: String) : AdapterResult
+}
+
+/**
+ * Builds the HTTP adapter from [env] — taken as a parameter rather than read from the process so
+ * the missing-configuration path is testable without an environment.
+ *
+ * Nothing is constructed unless every required variable is present: an unconfigured HTTP run must
+ * leave no client to close.
+ */
+internal fun buildHttpAdapter(env: Map<String, String>): AdapterResult {
+  val baseUrl = env["PIZCO_HTTP_BASE_URL"]?.takeIf { it.isNotBlank() }
+  val model = env["PIZCO_HTTP_MODEL"]?.takeIf { it.isNotBlank() }
+  if (baseUrl == null || model == null) {
+    return AdapterResult.Invalid(
+      "--adapter http needs PIZCO_HTTP_BASE_URL and PIZCO_HTTP_MODEL " +
+        "(PIZCO_HTTP_API_KEY is optional)"
+    )
+  }
+  val client = HttpClient(CIO)
+  return AdapterResult.Built(
+    client,
+    OpenAiChatAdapter(
+      client,
+      OpenAiChatConfig(
+        baseUrl = baseUrl,
+        model = model,
+        apiKey = env["PIZCO_HTTP_API_KEY"]?.takeIf { it.isNotBlank() },
+      ),
+    ),
+  )
 }
 
 fun main(argv: Array<String>) {
@@ -90,8 +157,31 @@ fun main(argv: Array<String>) {
     exitProcess(2)
   }
 
-  val runner = ScenarioRunner(ScriptedDrivers)
-  val reports = runBlocking { selected.map { runner.run(it) } }
+  // One client and one adapter for every scenario, closed once the whole suite is done.
+  var httpClient: HttpClient? = null
+  val adapters =
+    when (args.adapter) {
+      AdapterChoice.SCRIPTED -> ScriptedDrivers
+      AdapterChoice.HTTP ->
+        when (val built = buildHttpAdapter(System.getenv())) {
+          is AdapterResult.Invalid -> {
+            System.err.println("${built.message}\n$USAGE")
+            exitProcess(2)
+          }
+          is AdapterResult.Built -> {
+            httpClient = built.client
+            ScenarioAdapters { built.adapter }
+          }
+        }
+    }
+
+  val runner = ScenarioRunner(adapters)
+  val reports =
+    try {
+      runBlocking { selected.map { runner.run(it) } }
+    } finally {
+      httpClient?.close()
+    }
 
   for (report in reports) {
     println(
