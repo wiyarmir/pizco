@@ -57,7 +57,12 @@ set -e
 echo "==> type-checking the direct-export probe (failures expected; the log is the artefact)"
 swiftc -typecheck -swift-version 6 \
   -F "$framework_dir" -framework PizcoProbe \
-  "$spike/swift/Direct.swift" 2> "$spike/direct-probe.log" || true
+  "$spike/swift/Direct.swift" 2> "$spike/direct-probe.log.raw" || true
+
+# swiftc prints absolute paths for the framework headers; rewrite them relative to the repository
+# root so the committed log is identical wherever it was produced.
+sed "s|$root/||g" "$spike/direct-probe.log.raw" > "$spike/direct-probe.log"
+rm -f "$spike/direct-probe.log.raw"
 
 errors=$(grep -c '^spikes/.*: error: ' "$spike/direct-probe.log" || true)
 echo

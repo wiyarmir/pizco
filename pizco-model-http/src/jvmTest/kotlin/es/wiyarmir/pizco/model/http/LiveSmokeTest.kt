@@ -124,7 +124,9 @@ class LiveSmokeTest {
     } finally {
       client.close()
       // In the `finally`: a live run that fails is exactly the run whose fixture is worth having.
-      writeRecording(recording, config)
+      // A write failure must not replace the assertion failure that brought us here.
+      runCatching { writeRecording(recording, config) }
+        .onFailure { System.err.println("could not write the live recording: $it") }
     }
   }
 
