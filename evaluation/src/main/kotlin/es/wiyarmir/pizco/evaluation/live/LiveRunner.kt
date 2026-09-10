@@ -208,9 +208,14 @@ class LiveRunner(
 ) {
 
   suspend fun run(): RunSet {
+    // Fail fast: a run set whose tasks disagree about budgets has no single manifest to compare
+    // against, and discovering that after every attempt has been paid for helps nobody.
+    val budgets = singleBudget()
     val hardware = hardwareProbe()
-    val modelRecord = model.infoProbe()
-    val warmUpMillis = model.warmUp()
+    // The baseline never reaches a model server, so probing one would attach a model identity and
+    // a warm-up latency to a run set the model had no part in.
+    val modelRecord = if (variant == Variant.BASELINE) BASELINE_MODEL else model.infoProbe()
+    val warmUpMillis = if (variant == Variant.BASELINE) null else model.warmUp()
     val attempts = mutableListOf<AttemptRecord>()
     var adapterIdentity = UNAVAILABLE
     var everWarm = warmUpMillis != null
@@ -220,7 +225,9 @@ class LiveRunner(
         val loadCondition = if (everWarm) "warm" else "cold"
         val attempt =
           attempt(task, attemptIndex, modelRecord, hardware, loadCondition) { identity ->
-            adapterIdentity = identity
+            // First identity wins: a later attempt that never reached the adapter reports
+            // `unavailable`, and that must not erase the identity the run set actually used.
+            if (adapterIdentity == UNAVAILABLE) adapterIdentity = identity
           }
         everWarm = true
         attempts += attempt
@@ -229,7 +236,7 @@ class LiveRunner(
     }
 
     return RunSet(
-      manifest = manifest(modelRecord, hardware, adapterIdentity),
+      manifest = manifest(budgets, modelRecord, hardware, adapterIdentity),
       attempts = attempts,
       warmUpMillis = warmUpMillis,
     )
@@ -462,16 +469,21 @@ class LiveRunner(
     EXHAUSTED.matchEntire(it)?.groupValues?.get(1)
   }
 
-  private fun manifest(
-    modelRecord: ModelRecord,
-    hardware: Hardware,
-    adapterIdentity: String,
-  ): Manifest {
+  /** The one budget set of the run set, or a fail-fast refusal when the tasks disagree. */
+  private fun singleBudget(): ScenarioBudgets {
     val declared = tasks.map { it.budgets ?: ScenarioBudgets() }.distinct()
     require(declared.size <= 1) {
       "a run set's manifest carries one budget set, but the tasks declare $declared"
     }
-    val budgets = declared.firstOrNull() ?: ScenarioBudgets()
+    return declared.firstOrNull() ?: ScenarioBudgets()
+  }
+
+  private fun manifest(
+    budgets: ScenarioBudgets,
+    modelRecord: ModelRecord,
+    hardware: Hardware,
+    adapterIdentity: String,
+  ): Manifest {
     return Manifest(
       catalogueId = tasks.map { it.catalogue }.distinct().sorted().joinToString(","),
       taskDirHash = sha256(PizcoJson.encodeToString(ListSerializer(Scenario.serializer()), tasks)),
@@ -500,6 +512,17 @@ class LiveRunner(
 
   private companion object {
     const val BASELINE_MODE = "deterministic baseline"
+    const val NOT_USED_BASELINE = "not used (baseline)"
+
+    /** No model served this run set, and every field says so rather than reading as unknown. */
+    val BASELINE_MODEL =
+      ModelRecord(
+        name = NOT_USED_BASELINE,
+        digest = NOT_USED_BASELINE,
+        quantization = NOT_USED_BASELINE,
+        parameterSize = NOT_USED_BASELINE,
+        servingConfig = NOT_USED_BASELINE,
+      )
     const val RESERVED_TOOL_NAME = "reserved_tool_name"
     val INFRASTRUCTURE_CODES = setOf("transport", "timeout", "http_429", "stream_truncated")
     val HTTP_5XX = Regex("http_5\\d\\d")

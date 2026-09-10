@@ -120,6 +120,10 @@ fun truncateToBytes(text: String, limit: Int = TRANSCRIPT_OUTPUT_LIMIT): String 
  *
  * A field is null when no response reported it — never zero, which would read as "the model used no
  * tokens". [responses] counts the completed responses that carried usage at all.
+ *
+ * Usage from a response the engine later repaired away is still counted: the tokens were spent, and
+ * a token total that hid them would understate what the run cost. [Measures.repairs] records how
+ * many responses were repaired, so a reader can tell the two apart.
  */
 @Serializable
 data class UsageRecord(
