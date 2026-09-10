@@ -60,6 +60,8 @@ public data class OpenAiChatConfig(
   val temperature: Double? = null,
   val askUserToolName: String = "ask_user",
   val requestTimeout: Duration? = null,      // adapter-level bound; GenerationLimits.deadline still applies
+  val maxEventBytes: Int = 1_048_576,        // one SSE event; exceeding → stream_too_large
+  val maxToolArgumentBytes: Int = 262_144,   // accumulated arguments per tool call; exceeding → stream_too_large
 )
 
 public class OpenAiChatAdapter(
@@ -103,19 +105,31 @@ Two layers, each independently testable:
      concatenated `function.arguments`); nothing is emitted for them until the stream completes.
    - `choices[0].finish_reason` is remembered; a usage-only chunk (`choices: []`, `usage{…}`)
      sets `Usage(prompt_tokens, completion_tokens)`.
-   - On `[DONE]` (or the HTTP body ending after a `finish_reason` was seen) the assembler emits
-     exactly one `Complete(ModelResponse)`.
+   - Completion precondition: `Complete` is released only when exactly one supported
+     `finish_reason` (`stop`, `tool_calls`, `length`, `content_filter`) was seen on choice index 0.
+     `[DONE]` (or the body ending) after that precondition holds emits exactly one
+     `Complete(ModelResponse)`; buffered tool calls are released only at that point.
+   - After the first `finish_reason`: at most one usage-only chunk is accepted; any further
+     `content` or `tool_calls` delta, any second `finish_reason` (identical or different), or a
+     duplicate of the terminal chunk is `stream_malformed`. After `[DONE]` no further bytes are
+     consumed. A chunk whose choice has `index != 0` is `stream_malformed` (`n > 1` is never
+     requested).
 
 ### Finish and failure semantics (binding)
 
 | Situation | Result |
 |---|---|
 | `finish_reason = stop`, no tool calls | `Complete(text, actions = [], STOP)` |
-| `finish_reason = tool_calls` (or `stop` with tool calls present), all arguments parse as JSON objects | one domain call → `Complete(text, [ActionRequest(id, name, args)], TOOL_CALLS)`; one `ask_user` call → `Complete(question, [], ASK_USER)`; several domain calls → `Complete(text, all calls, TOOL_CALLS)` (the engine rejects the batch and repairs); `ask_user` mixed with any other call, or repeated → `Complete(text, [], ERROR)` |
+| `finish_reason = tool_calls` (or `stop` with tool calls present), every call well-formed (see below) | one domain call → `Complete(text, [ActionRequest(id, name, args)], TOOL_CALLS)`; one `ask_user` call → `Complete(question, [], ASK_USER)`; several domain calls → `Complete(text, all calls, TOOL_CALLS)` (the engine rejects the batch and repairs); `ask_user` mixed with any other call, or repeated → `Complete(text, [], ERROR)` |
+| A tool call with an empty or missing `id`, or an empty or missing `function.name` | `Complete(text, [], ERROR)` — no `ActionRequest` is constructed |
+| `ask_user` arguments not exactly `{ "question": <non-blank string> }` (missing key, non-string, blank after trim, longer than 2 000 characters, or any extra property) | `Complete(text, [], ERROR)` — never `ASK_USER`, never a thrown decoder exception. The synthetic tool bypasses the core registry, so the adapter validates it itself, as strictly as `additionalProperties: false` |
 | Any tool call whose accumulated arguments are not a complete JSON object (truncated, malformed, empty) | `Complete(text, [], ERROR)` — never an executable call from incomplete arguments |
 | `finish_reason = length` | `Complete(text, [], LENGTH)` (tool-call fragments discarded) |
 | `finish_reason = content_filter` or unknown | `Complete(text, [], ERROR)` |
 | Body ends without `[DONE]` and without any `finish_reason` (premature EOF) | `Failed(ModelFailure("stream_truncated", retryable = true))` |
+| `[DONE]` arrives with no `finish_reason` seen | `Failed(ModelFailure("stream_malformed", retryable = false))` — the server ended a stream it never finished |
+| Second `finish_reason`, duplicate terminal chunk, or content/tool deltas after `finish_reason` | `Failed(ModelFailure("stream_malformed", retryable = false))`; nothing buffered is released |
+| A single SSE event larger than `maxEventBytes` (default 1 MiB) or accumulated tool-call arguments larger than `maxToolArgumentBytes` (default 256 KiB) | `Failed(ModelFailure("stream_too_large", retryable = false))`; the request is cancelled. Neither the wall deadline nor `max_tokens` bounds memory against a misbehaving endpoint, so the adapter does |
 | Malformed SSE event or chunk JSON | `Failed(ModelFailure("stream_malformed", retryable = false))` with the offending payload's byte offset in the message |
 | HTTP status ≥ 400 before the stream | `Failed(ModelFailure("http_<status>", retryable = status == 429 || status >= 500))` with the response body's `error.message` when parseable |
 | Connection failure, timeout (`requestTimeout` or `limits.deadline`) | `Failed(ModelFailure("transport", retryable = true))` / `("timeout", retryable = true)` |
@@ -146,9 +160,13 @@ Fixture format (`pizco-model-http/fixtures/<name>.json`), `@Serializable`:
 
 - **Recorder** (`jvmMain`): a Ktor engine wrapper (or `HttpClient` plugin) that captures each
   outbound request (headers minus `Authorization` and any header named in a redaction list; body as
-  canonical JSON) and the raw response bytes with the chunk boundaries as received. Sanitisation:
-  `Authorization`, `api-key`, cookies removed; a configurable list of body fields to mask (default:
-  none — the body carries only the conversation).
+  canonical JSON) and the raw response bytes with the chunk boundaries as received. Sanitisation
+  is case-insensitive on header names and applies to both directions: request `Authorization`,
+  `Proxy-Authorization`, `Cookie`, `api-key`, `x-api-key`, `openai-organization`, `openai-project`
+  and every `OpenAiChatConfig.extraHeaders` key are removed; response `Set-Cookie` and any header in
+  a configurable redaction list are removed; a configurable list of body fields may be masked
+  (default none — the body carries only the conversation). Recorder tests cover a mixed-case
+  `AUTHORIZATION`, a custom credential header from `extraHeaders`, and `Set-Cookie` on the response.
 - **Replayer** (`jvmTest` + reusable class in `jvmMain` for the evaluation CLI later): an engine
   that serves the recorded responses in order, re-chunked either at the recorded boundaries or at
   arbitrary sizes (1 byte, 7 bytes, split inside multi-byte UTF-8), and **asserts the outbound
@@ -156,6 +174,11 @@ Fixture format (`pizco-model-http/fixtures/<name>.json`), `@Serializable`:
   tool names and JSON-schema parameters, `stream`/`tool_choice`/`parallel_tool_calls` flags. Timestamps
   and request ids are normalised. A mismatch fails with a diff of the two canonical bodies — "a
   request mismatch must fail the fixture rather than silently accepting an obsolete conversation".
+  Because a thrown mismatch would surface to the adapter as a `ModelFailure` and could be swallowed
+  by a test that expects failure, the replayer also records every mismatch in a `violations` list
+  and every consumed interaction; replay tests assert `violations.isEmpty()` and
+  `consumed == interactions.size` independently of the adapter's output (the same false-pass guard
+  the scripted drivers use).
 - **Initial fixtures** (recorded from a live server by the maintainer with `--record`, sanitised,
   committed): one text-only reply, one tool call + follow-up reply, one `ask_user` call, one
   `length` truncation, one HTTP 429 error body. Until a live recording exists, the same tests run
@@ -195,21 +218,31 @@ returns the same adapter for every scenario; driver violations do not apply (no 
 
 ## 7. Swift probe (`spikes/swift-probe`)
 
-- A Kotlin/Native module `spikes/swift-probe/kotlin` with targets `iosSimulatorArm64` (and
-  `macosArm64` for fast local iteration) producing a static framework `PizcoProbe`. It contains a
+- `pizco-core` and `pizco-testing` gain the `macosArm64()` target (they contain no
+  platform-specific code; `macosArm64Test` joins the matrix as extra evidence). A Kotlin/Native
+  module `spikes/swift-probe/kotlin` with targets `macosArm64` (the executable route, run natively on
+  the macOS runner) and `iosSimulatorArm64` (link-only in 2.1) produces a static framework
+  `PizcoProbe` whose `binaries.framework { export(project(":pizco-core")); export(project(":pizco-testing")) }`
+  (with `api` dependencies) exports the direct API, so a missing export configuration can never be
+  mistaken for a Kotlin/Swift limitation. It contains a
   spike-local wrapper — **not** a production facade:
   ```kotlin
   class ProbeSession {                       // wraps Session + ScriptedModelAdapter + one echo-style tool
     fun open(callback: (String?) -> Unit)    // error string or null
     fun send(text: String, callback: (ProbeResult) -> Unit)
+    fun close()                              // cancels the wrapper-owned MainScope
   }
   data class ProbeResult(val kind: String, val text: String, val toolCalls: Int)
   ```
   Callbacks run on the main queue via `MainScope()`; the wrapper is the only thing Swift is expected
   to use comfortably.
-- A Swift program `spikes/swift-probe/swift/main.swift` (Swift 6, `@main` or top-level with
-  `DispatchSemaphore`/async) that: creates `ProbeSession`, awaits `open`, sends "hi", and asserts
-  `ProbeResult(kind = "completed", text = "Done!", toolCalls = 1)`; exit code 0 on success. It also
+- A Swift program `spikes/swift-probe/swift/main.swift` (Swift 6) with an **async entry point**
+  (`@main struct Probe { static func main() async }`) that bridges each callback with
+  `withCheckedContinuation`, races it against a 10-second timeout `Task`, and never blocks the main
+  queue (a main-thread `DispatchSemaphore.wait` would deadlock the `MainScope` callbacks). It creates
+  `ProbeSession`, awaits `open`, sends "hi", asserts `ProbeResult(kind = "completed", text = "Done!",
+  toolCalls = 1)`, calls `close()` on the wrapper (cancels its owned scope), and exits 0 on success,
+  1 on assertion failure, 2 on timeout. It also
   references direct exports in a separate compile unit (`Direct.swift`): instantiate `SessionId`,
   read `RunResult` subclasses, attempt to implement `Tool`, touch `Either`/`Flow`-typed members —
   each in an `#if PROBE_DIRECT` block so the executable probe stays green while the direct probe's
@@ -251,7 +284,13 @@ returns the same adapter for every scenario; driver violations do not apply (no 
   named scenario (not asserted in CI).
 - Swift probe executable passes on the macOS runner; `direct-probe.log` committed; ADR 0006 lists
   only observed limitations.
-- Full matrix green; `examples/` and `evaluation` scenario suite unchanged in outcome.
+- Malformed-call cases (empty id/name, invalid `ask_user` arguments, extra properties), completion
+  preconditions (`[DONE]` without finish reason, duplicate terminal chunk, deltas after finish,
+  conflicting finish reasons, usage-only chunk accepted once) and size bounds each have an exact test.
+- Replay tests assert `violations.isEmpty()` and all interactions consumed, independent of adapter
+  output. Recorder tests cover case-insensitive and custom credential headers and `Set-Cookie`.
+- Full matrix (now including `macosArm64Test` for core and testing) green; `examples/` and
+  `evaluation` scenario suite unchanged in outcome.
 
 ## Out of scope
 
