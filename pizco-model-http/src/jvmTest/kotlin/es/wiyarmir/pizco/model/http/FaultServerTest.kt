@@ -226,7 +226,9 @@ class FaultServerTest {
     runBlocking(Dispatchers.IO) {
       val disconnected = CompletableDeferred<Unit>()
       val server =
-        embeddedServer(ServerCIO, port = 0) {
+        // Bound to loopback only: a wildcard bind makes macOS raise the "accept incoming network
+        // connections" firewall prompt, which blocks an unattended run on the self-hosted runner.
+        embeddedServer(ServerCIO, host = "127.0.0.1", port = 0) {
             routing { post("/v1/chat/completions") { behaviour(disconnected) } }
           }
           // startSuspend, not start: `start(wait = false)` returns once the socket is bound but

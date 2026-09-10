@@ -123,8 +123,15 @@ class LiveSmokeTest {
       }
     } finally {
       client.close()
+      // In the `finally`: a live run that fails is exactly the run whose fixture is worth having.
+      writeRecording(recording, config)
     }
+  }
 
+  private fun writeRecording(
+    recording: Pair<String, FixtureRecorder>?,
+    config: OpenAiChatConfig,
+  ) {
     recording?.let { (dirName, recorder) ->
       val dir = Paths.get(dirName).also(Files::createDirectories)
       val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now())
