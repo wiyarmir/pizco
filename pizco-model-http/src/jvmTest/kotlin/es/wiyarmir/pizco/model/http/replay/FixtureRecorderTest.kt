@@ -114,6 +114,10 @@ class FixtureRecorderTest {
     }
 
     val fixture = recorder.toFixture("round-trip", serverKind = "other", model = "m-1")
+    assertTrue(
+      Regex("""\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z""").matches(fixture.recordedAt),
+      "recordedAt is a well-formed second-precision instant: ${fixture.recordedAt}",
+    )
     val text = FixtureJson.encodeToString(Fixture.serializer(), fixture)
     assertEquals(fixture, FixtureJson.decodeFromString(Fixture.serializer(), text))
     assertTrue("\"synthetic\": false" in text, "defaults are written out: $text")

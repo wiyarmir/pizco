@@ -9,6 +9,9 @@ import io.ktor.client.request.HttpResponseData
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.InternalAPI
 import io.ktor.utils.io.readAvailable
+import java.time.Instant
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 import java.util.Base64
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CoroutineDispatcher
@@ -96,7 +99,8 @@ public class FixtureRecorder(
   public fun toFixture(name: String, serverKind: String, model: String): Fixture =
     Fixture(
       name = name,
-      recordedAt = java.time.Instant.now().toString().substringBefore('.') + "Z",
+      recordedAt =
+        DateTimeFormatter.ISO_INSTANT.format(Instant.now().truncatedTo(ChronoUnit.SECONDS)),
       adapter = "openai-chat",
       server = FixtureServer(kind = serverKind, model = model),
       synthetic = false,
