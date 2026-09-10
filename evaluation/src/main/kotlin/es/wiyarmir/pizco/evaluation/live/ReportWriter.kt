@@ -71,8 +71,8 @@ object ReportWriter {
   /** What each measurement label means, so a reader never has to infer it from the field name. */
   const val LABEL_LEGEND: String =
     "`$UNAVAILABLE`: the server or host did not tell us. " +
-      "`$NOT_MEASURED`: this harness does not measure it. " +
-      "`$NOT_OBSERVED`: the harness measures this mark, but the attempt produced no event for it."
+      "`$NOT_OBSERVED`: the harness measures this mark, but the attempt produced no event for it. " +
+      "`$NOT_MEASURED`: this harness does not measure it at all."
 
   const val BASELINE_INTENT: String = "baseline receives structured task intent"
 
@@ -394,33 +394,42 @@ object ReportWriter {
       attempt.status?.name ?: "no status"
     } else attempt.disposition.name
 
+  /**
+   * One row of the measure tables: how to read the value off an attempt, and which label stands in
+   * when no attempt in the group carried it. The label is per measure because the two absences are
+   * different facts: a latency mark the attempt never produced is [NOT_OBSERVED], while token
+   * counts are absent because the server reported none, which is [UNAVAILABLE].
+   */
+  private class Measure(
+    val name: String,
+    val absent: String,
+    val extract: (AttemptRecord) -> Double?,
+  )
+
   /** Every measure of M2.2 §5, in report order, over the model-outcome attempts of a group. */
-  private val measures: List<Pair<String, (AttemptRecord) -> Double?>> =
+  private val measures: List<Measure> =
     listOf(
-      "toolCalls" to { a: AttemptRecord -> a.measures.toolCalls.toDouble() },
-      "repairs" to { a: AttemptRecord -> a.measures.repairs.toDouble() },
-      "clarifications" to { a: AttemptRecord -> a.measures.clarifications.toDouble() },
-      "firstStreamedOutputMillis" to
-        { a: AttemptRecord ->
-          a.measures.firstStreamedOutputMillis?.toDouble()
-        },
-      "firstActionableToolCallMillis" to
-        { a: AttemptRecord ->
-          a.measures.firstActionableToolCallMillis?.toDouble()
-        },
-      "endToEndMillis" to { a: AttemptRecord -> a.measures.endToEndMillis.toDouble() },
-      "usage.inputTokens" to { a: AttemptRecord -> a.measures.usage.inputTokens?.toDouble() },
-      "usage.outputTokens" to { a: AttemptRecord -> a.measures.usage.outputTokens?.toDouble() },
-      "sampledRunnerHeapMaxBytes" to
-        { a: AttemptRecord ->
-          a.measures.sampledRunnerHeapMaxBytes.toDouble()
-        },
+      Measure("toolCalls", NOT_OBSERVED) { it.measures.toolCalls.toDouble() },
+      Measure("repairs", NOT_OBSERVED) { it.measures.repairs.toDouble() },
+      Measure("clarifications", NOT_OBSERVED) { it.measures.clarifications.toDouble() },
+      Measure("firstStreamedOutputMillis", NOT_OBSERVED) {
+        it.measures.firstStreamedOutputMillis?.toDouble()
+      },
+      Measure("firstActionableToolCallMillis", NOT_OBSERVED) {
+        it.measures.firstActionableToolCallMillis?.toDouble()
+      },
+      Measure("endToEndMillis", NOT_OBSERVED) { it.measures.endToEndMillis.toDouble() },
+      Measure("usage.inputTokens", UNAVAILABLE) { it.measures.usage.inputTokens?.toDouble() },
+      Measure("usage.outputTokens", UNAVAILABLE) { it.measures.usage.outputTokens?.toDouble() },
+      Measure("sampledRunnerHeapMaxBytes", NOT_OBSERVED) {
+        it.measures.sampledRunnerHeapMaxBytes.toDouble()
+      },
     )
 
   private fun measureTable(attempts: List<AttemptRecord>): String {
-    val rows = measures.map { (name, extract) ->
-      val summary = summarise(modelOutcome(attempts).mapNotNull(extract))
-      listOf(name, summary?.toString() ?: NOT_OBSERVED, (summary?.count ?: 0).toString())
+    val rows = measures.map { measure ->
+      val summary = summarise(modelOutcome(attempts).mapNotNull(measure.extract))
+      listOf(measure.name, summary?.toString() ?: measure.absent, (summary?.count ?: 0).toString())
     }
     return table(listOf("measure", "min / median / max", "attempts measured"), rows)
   }
@@ -617,11 +626,11 @@ object ReportWriter {
   }
 
   private fun sideBySideMedians(labels: List<String>, sets: List<List<AttemptRecord>>): String {
-    val rows = measures.map { (name, extract) ->
-      listOf(name) +
+    val rows = measures.map { measure ->
+      listOf(measure.name) +
         sets.map { attempts ->
-          val values = modelOutcome(attempts).mapNotNull(extract)
-          if (values.isEmpty()) NOT_OBSERVED else formatNumber(median(values))
+          val values = modelOutcome(attempts).mapNotNull(measure.extract)
+          if (values.isEmpty()) measure.absent else formatNumber(median(values))
         }
     }
     return table(listOf("median") + labels, rows)

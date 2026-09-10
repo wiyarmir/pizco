@@ -112,9 +112,9 @@ Unavailable measurements are labelled, never zero:
   never as confirmation. A baseline attempt sends no request at all: it records no requested
   parameter and every confirmation slot reads "not used (baseline)", under one label
   `sampling: not used (baseline)`.
-- `not observed` — a latency mark or token count the harness does measure but this attempt (or this
-  group of attempts) produced no event for; distinct from `not measured`, which is reserved for
-  what the harness never measures at all.
+- `not observed` — a latency mark the harness does measure but this attempt (or this group of
+  attempts) produced no event for; distinct from `not measured`, which is reserved for what the
+  harness never measures at all. Absent token counts stay `unavailable`: the server reported none.
 - `usage: unavailable` when no response reported token counts; usage is reported as input and output
   rows, never a summed total.
 - `modelPeakMemory: not measured`. `sampledRunnerHeapMaxBytes` is labelled "sampled runner heap, not

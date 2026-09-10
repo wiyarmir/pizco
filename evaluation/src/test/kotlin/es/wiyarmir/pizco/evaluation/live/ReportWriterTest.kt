@@ -396,7 +396,11 @@ class ReportWriterTest {
     val markdown = ReportWriter.summaryMarkdown(runSet)
 
     assertContains(markdown, "| firstStreamedOutputMillis | $NOT_OBSERVED | 0 |")
-    assertContains(markdown, "| usage.inputTokens | $NOT_OBSERVED | 0 |")
+    assertContains(
+      markdown,
+      "| usage.inputTokens | $UNAVAILABLE | 0 |",
+      message = "absent token counts mean the server reported none, which is not the same absence",
+    )
     val perTask = markdown.substringAfter("## Per task").substringBefore("## Measure spread")
     assertContains(perTask, "| $NOT_OBSERVED | 20 / 20 / 20 |")
     val spread = markdown.substringAfter("## Measure spread").substringBefore("## Held-out")
