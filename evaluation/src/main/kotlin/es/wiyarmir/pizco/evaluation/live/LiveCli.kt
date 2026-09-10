@@ -21,7 +21,16 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.runBlocking
 
 /** The base URL, model and optional credential a non-baseline run set talks to. */
-internal data class LiveEndpoint(val baseUrl: String, val model: String, val apiKey: String?)
+internal data class LiveEndpoint(val baseUrl: String, val model: String, val apiKey: String?) {
+  /**
+   * The credential goes to the adapter's `Authorization` header and nowhere else: a data class
+   * whose generated `toString` prints it would leak it into the first log line or crash message
+   * that ever mentions an endpoint.
+   */
+  override fun toString(): String =
+    "LiveEndpoint(baseUrl=$baseUrl, model=$model, " +
+      "apiKey=${if (apiKey == null) "null" else "<redacted>"})"
+}
 
 internal data class LiveArgs(
   val tasks: Path,
@@ -249,34 +258,44 @@ internal fun runLive(argv: List<String>, env: Map<String, String>): Int {
     val client = HttpClient(CIO)
     client to modelUnderTest(it, client, args)
   }
-  val runSet =
-    try {
-      runBlocking {
-        LiveRunner(
-            tasks = tasks,
-            model = served?.second ?: baselineModel(),
-            variant = args.variant,
-            repeats = args.repeats,
-            seedBase = args.seedBase,
-            sink = ::printAttempt,
-          )
-          .run()
-      }
-    } finally {
-      served?.first?.close()
-    }
 
-  ReportWriter.writeRunSet(args.out, runSet)
-  val counts = ReportWriter.counts(runSet.attempts)
-  println(
-    "${counts.attempts} attempts, ${counts.modelOutcome} model outcome: " +
-      "${counts.passed} passed, ${counts.failed} failed, ${counts.humanReview} human review; " +
-      "${counts.infrastructureFailures} infrastructure failure(s), " +
-      "${counts.harnessDefects} harness defect(s), " +
-      "${counts.unsupported} unsupported"
-  )
-  println("report: ${args.out}")
-  return 0
+  // The exit contract is total. A corpus the runner refuses (tasks that disagree about budgets), a
+  // report set the writer refuses (two task ids that sanitise to one file name) and a failed write
+  // are data errors, not crashes: one line on stderr and exit 2, never a stack trace and never the
+  // exit 1 that belongs to a refused comparison. Arrow's `catch` keeps cancellation propagating.
+  return catch({
+    val runSet =
+      try {
+        runBlocking {
+          LiveRunner(
+              tasks = tasks,
+              model = served?.second ?: baselineModel(),
+              variant = args.variant,
+              repeats = args.repeats,
+              seedBase = args.seedBase,
+              temperature = LiveRunner.DEFAULT_TEMPERATURE,
+              sink = ::printAttempt,
+            )
+            .run()
+        }
+      } finally {
+        served?.first?.close()
+      }
+
+    ReportWriter.writeRunSet(args.out, runSet)
+    val counts = ReportWriter.counts(runSet.attempts)
+    println(
+      "${counts.attempts} attempts, ${counts.modelOutcome} model outcome: " +
+        "${counts.passed} passed, ${counts.failed} failed, ${counts.humanReview} human review; " +
+        "${counts.infrastructureFailures} infrastructure failure(s), " +
+        "${counts.harnessDefects} harness defect(s), " +
+        "${counts.unsupported} unsupported"
+    )
+    println("report: ${args.out}")
+    0
+  }) { e ->
+    fail("run set not written: ${message(e)}")
+  }
 }
 
 /**
@@ -301,22 +320,18 @@ internal fun runCompare(argv: List<String>): Int {
   }
 
   return when (val result = ReportWriter.compare(sets, args.dimension, args.allowIncompatible)) {
-    is CompareResult.Ok -> {
-      write(args.out, ReportWriter.compareMarkdown(result))
-      println("comparison: ${args.out}")
-      0
-    }
+    is CompareResult.Ok -> write(args.out, ReportWriter.compareMarkdown(result)) ?: 0
     is CompareResult.Incompatible -> {
       System.err.println("run sets differ outside --dimension ${args.dimension}:")
       for (field in result.differingFields) System.err.println("- $field")
-      if (result.markdown == null) {
+      val markdown = result.markdown
+      if (markdown == null) {
         // A refused comparison leaves no document behind that could read like a result.
         System.err.println(ReportWriter.compareMarkdown(result))
+        1
       } else {
-        write(args.out, result.markdown)
-        println("comparison: ${args.out}")
+        write(args.out, markdown) ?: 1
       }
-      1
     }
   }
 }
@@ -357,7 +372,7 @@ private fun config(endpoint: LiveEndpoint, seed: Int?): OpenAiChatConfig =
     baseUrl = endpoint.baseUrl,
     model = endpoint.model,
     apiKey = endpoint.apiKey,
-    temperature = 0.0,
+    temperature = LiveRunner.DEFAULT_TEMPERATURE,
     seed = seed,
   )
 
@@ -401,9 +416,23 @@ private fun printAttempt(attempt: AttemptRecord) {
   )
 }
 
-private fun write(out: Path, markdown: String) {
-  out.parent?.let(Files::createDirectories)
-  out.writeText(markdown)
+/** Null when the document was written; the exit code to return when it could not be. */
+private fun write(out: Path, markdown: String): Int? =
+  catch({
+    out.parent?.let(Files::createDirectories)
+    out.writeText(markdown)
+    println("comparison: $out")
+    null
+  }) { e ->
+    fail("comparison not written to $out: ${message(e)}")
+  }
+
+private fun message(e: Throwable): String = e.message ?: e::class.simpleName ?: "unknown failure"
+
+/** A data error: one clean line, no usage banner, and the exit code reserved for "not run". */
+private fun fail(message: String): Int {
+  System.err.println(message)
+  return 2
 }
 
 private fun usage(message: String): Int {

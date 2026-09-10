@@ -198,7 +198,7 @@ class LiveRunner(
   private val variant: Variant,
   private val repeats: Int = 3,
   private val seedBase: Int = 1,
-  private val temperature: Double? = 0.0,
+  private val temperature: Double? = DEFAULT_TEMPERATURE,
   private val maxTokens: Int? = null,
   private val clock: TimeSource = TimeSource.Monotonic,
   private val epochClock: EpochClock = EpochClock { System.currentTimeMillis() },
@@ -510,12 +510,18 @@ class LiveRunner(
       "%02x".format(it)
     }
 
-  private companion object {
-    const val BASELINE_MODE = "deterministic baseline"
-    const val NOT_USED_BASELINE = "not used (baseline)"
+  companion object {
+    /**
+     * The one temperature of the live harness: the manifest records it and the adapter is
+     * configured with it, from here, so the two can never drift apart.
+     */
+    const val DEFAULT_TEMPERATURE: Double = 0.0
+
+    private const val BASELINE_MODE = "deterministic baseline"
+    private const val NOT_USED_BASELINE = "not used (baseline)"
 
     /** No model served this run set, and every field says so rather than reading as unknown. */
-    val BASELINE_MODEL =
+    private val BASELINE_MODEL =
       ModelRecord(
         name = NOT_USED_BASELINE,
         digest = NOT_USED_BASELINE,
@@ -523,10 +529,10 @@ class LiveRunner(
         parameterSize = NOT_USED_BASELINE,
         servingConfig = NOT_USED_BASELINE,
       )
-    const val RESERVED_TOOL_NAME = "reserved_tool_name"
-    val INFRASTRUCTURE_CODES = setOf("transport", "timeout", "http_429", "stream_truncated")
-    val HTTP_5XX = Regex("http_5\\d\\d")
-    val FAILED = Regex("failed\\((.*)\\)")
-    val EXHAUSTED = Regex("exhausted\\((.*)\\)")
+    private const val RESERVED_TOOL_NAME = "reserved_tool_name"
+    private val INFRASTRUCTURE_CODES = setOf("transport", "timeout", "http_429", "stream_truncated")
+    private val HTTP_5XX = Regex("http_5\\d\\d")
+    private val FAILED = Regex("failed\\((.*)\\)")
+    private val EXHAUSTED = Regex("exhausted\\((.*)\\)")
   }
 }

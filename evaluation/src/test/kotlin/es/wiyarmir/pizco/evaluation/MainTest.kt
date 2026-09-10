@@ -16,10 +16,13 @@ import es.wiyarmir.pizco.evaluation.live.parseLiveArgs
 import es.wiyarmir.pizco.evaluation.live.resolveEndpoint
 import es.wiyarmir.pizco.evaluation.live.runCompare
 import es.wiyarmir.pizco.evaluation.live.runLive
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.createTempDirectory
 import kotlin.io.path.exists
+import kotlin.io.path.notExists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -123,10 +126,22 @@ class MainTest {
  */
 class LiveCliTest {
 
-  private val baselineTask =
+  private fun capturingStderr(block: () -> Int): Pair<Int, String> {
+    val buffer = ByteArrayOutputStream()
+    val original = System.err
+    System.setErr(PrintStream(buffer, true))
+    return try {
+      block() to buffer.toString()
+    } finally {
+      System.setErr(original)
+    }
+  }
+
+  private fun baselineTask(id: String = "sample-baseline", budgets: String = "") =
     """
     {
-      "id": "sample-baseline",
+      "id": "$id",
+      $budgets
       "version": 1,
       "catalogue": "recipes-v1",
       "category": "straightforward",
@@ -154,7 +169,7 @@ class LiveCliTest {
 
   private fun taskDir(): Path {
     val dir = createTempDirectory("pizco-live-tasks")
-    dir.resolve("sample-baseline.json").writeText(baselineTask)
+    dir.resolve("sample-baseline.json").writeText(baselineTask())
     return dir
   }
 
@@ -474,6 +489,61 @@ class LiveCliTest {
     assertEquals(0, exit)
     assertTrue(outFile.exists())
     assertContains(outFile.readText(), ReportWriter.CLOSING_TAIL)
+  }
+
+  @Test
+  fun endpointToStringRedactsTheApiKey() {
+    val withKey = LiveEndpoint("http://localhost:11434/v1", "qwen", "secret")
+
+    assertTrue(!"$withKey".contains("secret"), "$withKey")
+    assertContains("$withKey", "<redacted>")
+    assertContains("$withKey", "qwen")
+    assertContains("${LiveEndpoint("http://localhost:11434/v1", "qwen", null)}", "apiKey=null")
+  }
+
+  @Test
+  fun aCorpusThatDisagreesAboutBudgetsIsExitTwoAndWritesNothing() {
+    val tasks = createTempDirectory("pizco-live-budgets")
+    tasks
+      .resolve("a.json")
+      .writeText(baselineTask("a", budgets = """"budgets": { "maxTurns": 4 },"""))
+    tasks
+      .resolve("b.json")
+      .writeText(baselineTask("b", budgets = """"budgets": { "maxTurns": 9 },"""))
+    val out = createTempDirectory("pizco-live-out").resolve("set")
+
+    val (exit, stderr) =
+      capturingStderr {
+        runLive(
+          listOf("--tasks", "$tasks", "--variant", "baseline", "--repeats", "1", "--out", "$out"),
+          emptyMap(),
+        )
+      }
+
+    assertEquals(2, exit)
+    assertContains(stderr, "one budget set")
+    assertTrue(!stderr.contains("\tat "), "a data error is one line, not a stack trace: $stderr")
+    assertTrue(out.notExists(), "nothing is written when the corpus is refused")
+  }
+
+  @Test
+  fun taskIdsThatCollideInOneFileNameAreExitTwo() {
+    val tasks = createTempDirectory("pizco-live-collision")
+    tasks.resolve("a.json").writeText(baselineTask("sample a"))
+    tasks.resolve("b.json").writeText(baselineTask("sample+a"))
+    val out = createTempDirectory("pizco-live-out").resolve("set")
+
+    val (exit, stderr) =
+      capturingStderr {
+        runLive(
+          listOf("--tasks", "$tasks", "--variant", "baseline", "--repeats", "1", "--out", "$out"),
+          emptyMap(),
+        )
+      }
+
+    assertEquals(2, exit)
+    assertContains(stderr, "sample a")
+    assertContains(stderr, "sample+a")
   }
 
   @Test
