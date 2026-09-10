@@ -73,6 +73,40 @@ class ClarificationDriverTest {
     assertEquals(ClarificationDriver.Decision.Answer("diet", "Vegetarian."), decision)
   }
 
+  // --- word-boundary regression cases ---
+
+  @Test
+  fun `holidays does not falsely match the dinners noun`() {
+    val decision = driver().decide("How many holidays are there this month?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.unmatched, review.reason)
+  }
+
+  @Test
+  fun `preserve does not falsely match the serve noun`() {
+    val decision = driver().decide("How many dinners can I preserve for the week?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("count", "Three."), decision)
+  }
+
+  @Test
+  fun `more does not falsely trigger alternation`() {
+    val decision = driver().decide("How many more people are coming?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("servings", "Four."), decision)
+  }
+
+  @Test
+  fun `for how many people matches servings`() {
+    val decision = driver().decide("For how many people?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("servings", "Four."), decision)
+  }
+
+  @Test
+  fun `leading quote does not defeat the yesno prefix check`() {
+    val decision = driver().decide("\"Should I serve dessert?\"", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.yesno, review.reason)
+  }
+
   // --- the five spec negatives ---
 
   @Test
@@ -154,18 +188,22 @@ class ClarificationDriverTest {
   }
 
   // --- golden table (frozen for shapes-v1) ---
-  // This table pins the driver's verdicts for milestone 2.2's report sets. Do not change existing
+  // This is the first frozen version of the classifier (no report sets exist yet); once report
+  // sets are published, this table pins the driver's verdicts across them. Do not change existing
   // rows; append new ones under a new version if the shapes ever change.
 
   private data class GoldenCase(
     val question: String,
     val expected: ClarificationDriver.Decision,
+    val askedSoFar: Int = 0,
+    val answers: Map<String, String> =
+      mapOf("servings" to "Four.", "count" to "Three.", "diet" to "Vegetarian."),
+    val maxInteractions: Int = 2,
   )
 
   @Test
   fun `golden table is frozen for shapes-v1`() {
-    val driver = driver()
-    assertEquals("shapes-v1", driver.version)
+    assertEquals("shapes-v1", driver().version)
 
     val cases =
       listOf(
@@ -289,10 +327,31 @@ class ClarificationDriverTest {
             "What's your favourite color?",
           ),
         ),
+        GoldenCase(
+          "How many dinners do you want?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.unsupported_key,
+            "How many dinners do you want?",
+          ),
+          answers = mapOf("servings" to "Four."),
+        ),
+        GoldenCase(
+          "How many people should we cook for?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.max_interactions,
+            "How many people should we cook for?",
+          ),
+          askedSoFar = 2,
+        ),
       )
 
     cases.forEach { case ->
-      assertEquals(case.expected, driver.decide(case.question, askedSoFar = 0), case.question)
+      val driver = ClarificationDriver(case.answers, case.maxInteractions)
+      assertEquals(
+        case.expected,
+        driver.decide(case.question, askedSoFar = case.askedSoFar),
+        case.question,
+      )
     }
   }
 }

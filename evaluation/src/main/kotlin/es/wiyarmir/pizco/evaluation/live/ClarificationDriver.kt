@@ -36,21 +36,22 @@ class ClarificationDriver(
   /** [askedSoFar] is the number of questions already answered in this attempt. */
   fun decide(question: String, askedSoFar: Int): Decision {
     val normalised = question.lowercase().trim().replace(Regex("\\s+"), " ")
+    val tokens = TOKEN_PATTERN.findAll(normalised).map { it.value }.toList()
 
     if (askedSoFar >= maxInteractions) {
       return Decision.HumanReview(Reason.max_interactions, question)
     }
-    if (normalised.contains(" or ") || ALTERNATION_SLASH.containsMatchIn(normalised)) {
+    if (tokens.contains("or") || ALTERNATION_SLASH.containsMatchIn(normalised)) {
       return Decision.HumanReview(Reason.alternation, question)
     }
-    if (YES_NO_PREFIXES.any { normalised.startsWith(it) }) {
+    if (YES_NO_PREFIXES.any { startsWithPhrase(tokens, it) }) {
       return Decision.HumanReview(Reason.yesno, question)
     }
 
     val matched = mutableSetOf<String>()
-    if (matchesServings(normalised)) matched += "servings"
-    if (matchesCount(normalised)) matched += "count"
-    if (matchesDiet(normalised)) matched += "diet"
+    if (matchesServings(tokens)) matched += "servings"
+    if (matchesCount(tokens)) matched += "count"
+    if (matchesDiet(tokens)) matched += "diet"
 
     return when {
       matched.size > 1 -> Decision.HumanReview(Reason.compound, question)
@@ -64,24 +65,61 @@ class ClarificationDriver(
     }
   }
 
-  private fun matchesServings(text: String) =
-    QUANTITY_INTERROGATIVES.any { text.contains(it) } && SERVINGS_NOUNS.any { text.contains(it) }
+  private fun matchesServings(tokens: List<String>) =
+    QUANTITY_INTERROGATIVES.any { containsPhrase(tokens, it) } &&
+      SERVINGS_NOUNS.any { tokens.contains(it) }
 
-  private fun matchesCount(text: String) =
-    QUANTITY_INTERROGATIVES.any { text.contains(it) } && DINNER_NOUNS.any { text.contains(it) }
+  private fun matchesCount(tokens: List<String>) =
+    QUANTITY_INTERROGATIVES.any { containsPhrase(tokens, it) } &&
+      DINNER_NOUNS.any { tokens.contains(it) }
 
-  private fun matchesDiet(text: String) =
-    OPEN_INTERROGATIVES.any { text.contains(it) } && DIET_NOUNS.any { text.contains(it) }
+  private fun matchesDiet(tokens: List<String>) =
+    OPEN_INTERROGATIVES.any { tokens.contains(it) } && DIET_NOUNS.any { tokens.contains(it) }
+
+  /** True if [phrase] (a sequence of words) occurs as consecutive tokens anywhere in [tokens]. */
+  private fun containsPhrase(tokens: List<String>, phrase: List<String>): Boolean {
+    if (phrase.size > tokens.size) return false
+    return (0..tokens.size - phrase.size).any { start ->
+      tokens.subList(start, start + phrase.size) == phrase
+    }
+  }
+
+  /**
+   * True if [phrase] occurs as the first tokens of [tokens] (leading punctuation/quotes ignored).
+   */
+  private fun startsWithPhrase(tokens: List<String>, phrase: List<String>): Boolean {
+    if (phrase.size > tokens.size) return false
+    return tokens.subList(0, phrase.size) == phrase
+  }
 
   companion object {
     val SUPPORTED_KEYS: Set<String> = setOf("servings", "count", "diet")
 
-    private val ALTERNATION_SLASH = Regex("[a-z]/[a-z]")
-    private val YES_NO_PREFIXES = listOf("should", "do you", "would you", "is it", "can i", "shall")
-    private val QUANTITY_INTERROGATIVES = listOf("how many", "number of", "for how many")
-    private val SERVINGS_NOUNS = listOf("people", "persons", "servings", "guests", "serve")
-    private val DINNER_NOUNS = listOf("dinners", "meals", "days", "evenings")
-    private val OPEN_INTERROGATIVES = listOf("any", "which", "what")
-    private val DIET_NOUNS = listOf("diet", "dietary", "restrictions", "preferences", "allergies")
+    // Words only; punctuation, quotes and slashes are token separators. This deliberately drops
+    // apostrophes ("what's" tokenises to "what", "s"), which is fine for the whole-word terms
+    // below.
+    private val TOKEN_PATTERN = Regex("[a-z]+")
+
+    // Anchored to whole words on both sides so it only fires on a genuine "word/word" alternative
+    // (e.g. "hot/cold"), not on stray punctuation; it doesn't try to distinguish that shape from
+    // an unrelated slash use (a fraction, a path fragment) — none of the supported question shapes
+    // use a slash, so this shape of false positive is accepted deliberately.
+    private val ALTERNATION_SLASH = Regex("\\b[a-z]+/[a-z]+\\b")
+
+    private val YES_NO_PREFIXES =
+      listOf(
+        listOf("should"),
+        listOf("do", "you"),
+        listOf("would", "you"),
+        listOf("is", "it"),
+        listOf("can", "i"),
+        listOf("shall"),
+      )
+    private val QUANTITY_INTERROGATIVES =
+      listOf(listOf("how", "many"), listOf("number", "of"), listOf("for", "how", "many"))
+    private val SERVINGS_NOUNS = setOf("people", "persons", "servings", "guests", "serve")
+    private val DINNER_NOUNS = setOf("dinners", "meals", "days", "evenings")
+    private val OPEN_INTERROGATIVES = setOf("any", "which", "what")
+    private val DIET_NOUNS = setOf("diet", "dietary", "restrictions", "preferences", "allergies")
   }
 }
