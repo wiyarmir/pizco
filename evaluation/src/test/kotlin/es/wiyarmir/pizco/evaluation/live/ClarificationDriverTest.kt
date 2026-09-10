@@ -140,6 +140,28 @@ class ClarificationDriverTest {
   }
 
   @Test
+  fun `two clauses of the same shape are compound, not one answer`() {
+    val decision =
+      driver()
+        .decide("How many people are adults and how many people are children?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.compound, review.reason)
+  }
+
+  @Test
+  fun `two question marks are compound`() {
+    val decision = driver().decide("How many people? How many people?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.compound, review.reason)
+  }
+
+  @Test
+  fun `a clause that matches nothing does not make a question compound`() {
+    val decision = driver().decide("What dietary restrictions, if any?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("diet", "Vegetarian."), decision)
+  }
+
+  @Test
   fun `unmatched question`() {
     val decision = driver().decide("What time is dinner?", askedSoFar = 0)
     val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
@@ -187,10 +209,11 @@ class ClarificationDriverTest {
     }
   }
 
-  // --- golden table (frozen for shapes-v1) ---
-  // This is the first frozen version of the classifier (no report sets exist yet); once report
-  // sets are published, this table pins the driver's verdicts across them. Do not change existing
-  // rows; append new ones under a new version if the shapes ever change.
+  // --- golden table (frozen for shapes-v2) ---
+  // No report set has been published yet, so v1's decisions carry nothing: v2 splits a question
+  // into clauses and every row below is the frozen verdict. Once report sets exist, this table
+  // pins the driver's verdicts across them: do not change existing rows; append new ones under a
+  // new version if the shapes ever change.
 
   private data class GoldenCase(
     val question: String,
@@ -202,8 +225,8 @@ class ClarificationDriverTest {
   )
 
   @Test
-  fun `golden table is frozen for shapes-v1`() {
-    assertEquals("shapes-v1", driver().version)
+  fun `golden table is frozen for shapes-v2`() {
+    assertEquals("shapes-v2", driver().version)
 
     val cases =
       listOf(
@@ -342,6 +365,28 @@ class ClarificationDriverTest {
             "How many people should we cook for?",
           ),
           askedSoFar = 2,
+        ),
+        GoldenCase(
+          "How many people are adults and how many people are children?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.compound,
+            "How many people are adults and how many people are children?",
+          ),
+        ),
+        GoldenCase(
+          "How many people, and how many dinners?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.compound,
+            "How many people, and how many dinners?",
+          ),
+        ),
+        GoldenCase(
+          "How many people are you cooking for?",
+          ClarificationDriver.Decision.Answer("servings", "Four."),
+        ),
+        GoldenCase(
+          "What dietary restrictions, if any?",
+          ClarificationDriver.Decision.Answer("diet", "Vegetarian."),
         ),
       )
 

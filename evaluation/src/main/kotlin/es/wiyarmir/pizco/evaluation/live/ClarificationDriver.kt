@@ -16,7 +16,7 @@ class ClarificationDriver(
     }
   }
 
-  val version: String = "shapes-v1"
+  val version: String = "shapes-v2"
 
   sealed interface Decision {
     data class Answer(val key: String, val text: String) : Decision
@@ -48,10 +48,16 @@ class ClarificationDriver(
       return Decision.HumanReview(Reason.yesno, question)
     }
 
-    val matched = mutableSetOf<String>()
-    if (matchesServings(tokens)) matched += "servings"
-    if (matchesCount(tokens)) matched += "count"
-    if (matchesDiet(tokens)) matched += "diet"
+    // Two questions in one turn are two decisions, and the driver makes one: a second question mark
+    // is compound whatever the clauses say.
+    if (normalised.count { it == '?' } > 1) {
+      return Decision.HumanReview(Reason.compound, question)
+    }
+
+    // Classify each clause on its own. Matching the whole question at once would answer "how many
+    // people are adults and how many people are children?" with the single `servings` answer, since
+    // both clauses carry the same shape and a set of keys cannot tell one clause from two.
+    val matched = CLAUSE_SEPARATOR.split(normalised).flatMap { shapesOf(it) }
 
     return when {
       matched.size > 1 -> Decision.HumanReview(Reason.compound, question)
@@ -62,6 +68,16 @@ class ClarificationDriver(
         if (text == null) Decision.HumanReview(Reason.unsupported_key, question)
         else Decision.Answer(key, text)
       }
+    }
+  }
+
+  /** Every supported shape one clause matches; a clause matching two is already compound. */
+  private fun shapesOf(clause: String): List<String> {
+    val tokens = TOKEN_PATTERN.findAll(clause).map { it.value }.toList()
+    return buildList {
+      if (matchesServings(tokens)) add("servings")
+      if (matchesCount(tokens)) add("count")
+      if (matchesDiet(tokens)) add("diet")
     }
   }
 
@@ -105,6 +121,11 @@ class ClarificationDriver(
     // an unrelated slash use (a fraction, a path fragment) — none of the supported question shapes
     // use a slash, so this shape of false positive is accepted deliberately.
     private val ALTERNATION_SLASH = Regex("\\b[a-z]+/[a-z]+\\b")
+
+    // Clause boundaries: the conjunctions that join two questions, and the punctuation that ends
+    // one. A clause that carries no shape ("if any") contributes nothing, so "what dietary
+    // restrictions, if any?" is still one `diet` question.
+    private val CLAUSE_SEPARATOR = Regex("\\band\\b|\\balso\\b|\\bplus\\b|[,;?]")
 
     private val YES_NO_PREFIXES =
       listOf(
