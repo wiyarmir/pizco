@@ -288,7 +288,7 @@ class OpenAiChatAdapterTest {
           dripping(listOf(sse(contentChunk("partial"))), gap = Duration.ZERO, close = false)
         val events =
           OpenAiChatAdapter(client { respondSse(stalling) }, config)
-            .generate(request(limits = GenerationLimits(deadline = 300.milliseconds)))
+            .generate(request(limits = GenerationLimits(deadline = 1.seconds)))
             .toList()
 
         assertEquals(ModelEvent.TextDelta("partial"), events.first())
@@ -306,10 +306,10 @@ class OpenAiChatAdapterTest {
       val client = client { respondSse(sse(contentChunk("hi"), finishChunk("stop"), DONE)) }
       val events = mutableListOf<ModelEvent>()
       OpenAiChatAdapter(client, config)
-        .generate(request(limits = GenerationLimits(deadline = 100.milliseconds)))
+        .generate(request(limits = GenerationLimits(deadline = 500.milliseconds)))
         .collect {
           events += it
-          delay(200.milliseconds)
+          delay(1.seconds)
         }
 
       assertEquals(
