@@ -30,7 +30,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
@@ -255,6 +257,47 @@ class FixtureRecorderTest {
       "boundaries stop where the capture does: $recorded",
     )
   }
+
+  @Test
+  fun interactionsAreInRequestOrderEvenWhenCapturesFinishOutOfOrder() = runBlocking {
+    // Turn 1's body is held open while turn 2 runs end to end, so turn 2's capture finishes first.
+    // A fixture is replayed positionally, so the recording must still read 1 then 2.
+    val held = ByteChannel(autoFlush = true)
+    val firstStarted = CompletableDeferred<Unit>()
+    val recorder = recorder { request ->
+      if (request.headers["X-Turn"] == "1") {
+        firstStarted.complete(Unit)
+        respond(held, HttpStatusCode.OK, RESPONSE_HEADERS)
+      } else {
+        respond(ByteReadChannel(SSE), HttpStatusCode.OK, RESPONSE_HEADERS)
+      }
+    }
+    val client = HttpClient(recorder)
+
+    val first = async(Dispatchers.Default) { client.turn("1").bodyAsText() }
+    withTimeout(10.seconds) { firstStarted.await() }
+    assertEquals(SSE, withTimeout(10.seconds) { client.turn("2") }.bodyAsText())
+
+    held.writeFully(SSE.toByteArray())
+    held.flushAndClose()
+    withTimeout(10.seconds) { first.await() }
+    recorder.awaitCaptures()
+
+    assertEquals(
+      listOf("1", "2"),
+      recorder.toFixture("order", serverKind = "other", model = "m-1").interactions.map {
+        it.request.headers["X-Turn"]
+      },
+      "interactions are in request order, not in the order their captures finished",
+    )
+  }
+
+  private suspend fun HttpClient.turn(number: String) =
+    post("https://api.test/v1/chat/completions") {
+      header("X-Turn", number)
+      contentType(ContentType.Application.Json)
+      setBody(requestBody)
+    }
 
   private fun adapter(recorder: FixtureRecorder) =
     OpenAiChatAdapter(

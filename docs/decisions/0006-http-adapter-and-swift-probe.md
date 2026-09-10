@@ -190,7 +190,16 @@ itself declares.
   capture is kept and written to the fixture, because a reviewer needs to know the recording is a
   prefix; replaying one ends the body where the capture stopped, which is exactly what the consumer
   saw. Because the capture outlives the call that made it, `FixtureRecorder.awaitCaptures()` is what
-  a caller awaits before reading `interactions` or calling `toFixture` (the live smoke does).
+  a caller awaits before reading `interactions` or calling `toFixture` (the live smoke does, after
+  closing the client — closing the client is what ends a body the consumer stopped reading).
+- **Interactions are in request order.** A capture finishing is not ordered against the next
+  request, so a turn whose body outlives the next turn's would otherwise be recorded second — and a
+  fixture is replayed positionally, so the swap would surface as a violation diff. The recorder
+  reserves the interaction's slot when `execute` is entered and the tee fills it whenever it ends. A
+  slot whose tee has not finished is emitted as a placeholder: the request as sent, and an empty
+  `complete = false` response. It is deliberately not a half-read body — reading a capture while its
+  tee is still writing it would need a lock over coroutine-visible state, which the concurrency
+  rules rule out; `awaitCaptures()` is the answer instead.
 - **The capture is bounded** at `maxCaptureBytes` (4 MiB by default). Past the bound the recorder
   keeps forwarding — the consumer is never throttled by the recorder's memory budget — and marks the
   interaction `truncatedCapture`. `chunkBoundaries` index the capture, so they stop where it does.

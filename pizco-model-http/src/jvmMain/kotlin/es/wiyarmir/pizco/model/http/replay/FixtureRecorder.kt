@@ -74,7 +74,7 @@ public class FixtureRecorder(
     maxCaptureBytes: Int = DEFAULT_MAX_CAPTURE_BYTES,
   ) : this(delegate, redactHeaders + config.extraHeaders.keys, maskBodyFields, maxCaptureBytes)
 
-  private val recorded = CopyOnWriteArrayList<Interaction>()
+  private val slots = CopyOnWriteArrayList<Slot>()
   private val captures = CopyOnWriteArrayList<WriterJob>()
 
   override val config: HttpClientEngineConfig
@@ -86,9 +86,18 @@ public class FixtureRecorder(
   override val supportedCapabilities: Set<HttpClientEngineCapability<*>>
     get() = delegate.supportedCapabilities
 
-  /** The interactions captured so far, in the order their responses completed. */
+  /**
+   * The interactions captured so far, **in request order** — the order `execute` was entered, not
+   * the order the captures finished. A fixture is replayed positionally, so a turn whose body
+   * outlives the next turn's must not overtake it.
+   *
+   * A slot whose tee has not finished yet is a placeholder: the request as sent, and an empty
+   * `complete = false` response. Call [awaitCaptures] first for a faithful recording; a placeholder
+   * is deliberately not a half-read body, because reading a capture while its tee is still writing
+   * it would need a lock over coroutine-visible state.
+   */
   public val interactions: List<Interaction>
-    get() = recorded.toList()
+    get() = slots.map { it.snapshot() }
 
   @InternalAPI
   override suspend fun execute(data: HttpRequestData): HttpResponseData {
@@ -99,6 +108,10 @@ public class FixtureRecorder(
     val request = data.sanitised(redactHeaders, maskBodyFields)
     val headers = HeaderSanitiser.response(response.headers, redactHeaders)
     val callContext = callContext()
+    // Reserved before the response is handed back, so the slot's position is the request's
+    // position. The tee fills it whenever it finishes, which may be after a later turn's.
+    val slot = Slot(request, response.statusCode.value, headers)
+    slots.add(slot)
     val tee =
       writer(callContext) {
         val capture = Capture(maxCaptureBytes)
@@ -122,18 +135,14 @@ public class FixtureRecorder(
           // read is stored, marked partial. Cancelling the delegate here releases the connection
           // under the request's own lifetime rather than leaving it draining.
           if (!capture.complete) source.cancel(null)
-          recorded +=
-            Interaction(
-              request = request,
-              response =
-                RecordedResponse(
-                  status = response.statusCode.value,
-                  headers = headers,
-                  bodyBase64 = Base64.getEncoder().encodeToString(capture.bytes()),
-                  chunkBoundaries = capture.boundaries.toList(),
-                  complete = capture.complete,
-                  truncatedCapture = capture.truncated,
-                ),
+          slot.captured =
+            RecordedResponse(
+              status = slot.status,
+              headers = slot.headers,
+              bodyBase64 = Base64.getEncoder().encodeToString(capture.bytes()),
+              chunkBoundaries = capture.boundaries.toList(),
+              complete = capture.complete,
+              truncatedCapture = capture.truncated,
             )
         }
       }
@@ -154,9 +163,34 @@ public class FixtureRecorder(
    *
    * A capture ends with the body, which for a partial read outlives the call that made it. Await
    * before reading [interactions] or calling [toFixture] on anything but a body read to its end.
+   * Awaiting after the client is closed is the reliable order: closing the client is what ends a
+   * body the consumer stopped reading.
    */
   public suspend fun awaitCaptures() {
     captures.toList().forEach { it.job.join() }
+  }
+
+  /** One interaction's reserved position, filled by its tee when the capture ends. */
+  private class Slot(
+    val request: RecordedRequest,
+    val status: Int,
+    val headers: Map<String, String>,
+  ) {
+    @Volatile var captured: RecordedResponse? = null
+
+    fun snapshot(): Interaction =
+      Interaction(
+        request = request,
+        response =
+          captured
+            ?: RecordedResponse(
+              status = status,
+              headers = headers,
+              bodyBase64 = "",
+              chunkBoundaries = emptyList(),
+              complete = false,
+            ),
+      )
   }
 
   /** The growing capture of one response body, owned by that response's tee coroutine. */
@@ -181,7 +215,10 @@ public class FixtureRecorder(
     fun bytes(): ByteArray = buffer.toByteArray()
   }
 
-  /** A fixture over everything captured so far. */
+  /**
+   * A fixture over everything captured so far, in request order. Call [awaitCaptures] first: a
+   * capture still in flight is written out as an empty `complete = false` placeholder.
+   */
   public fun toFixture(name: String, serverKind: String, model: String): Fixture =
     Fixture(
       name = name,

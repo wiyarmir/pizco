@@ -122,6 +122,10 @@ class LiveSmokeTest {
         assertContains(secondResponse.text, "5")
       }
     } finally {
+      // Closing the client first is load-bearing, not tidiness: a turn that stopped at `[DONE]`
+      // leaves its tee attached to a body the server has not closed, and closing the client is what
+      // ends it. Awaiting the captures before this line would hang on exactly the turn worth
+      // having.
       client.close()
       // In the `finally`: a live run that fails is exactly the run whose fixture is worth having.
       // A write failure must not replace the assertion failure that brought us here.
