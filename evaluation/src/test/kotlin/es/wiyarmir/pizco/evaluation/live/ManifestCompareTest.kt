@@ -6,6 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.elementNames
 
 /**
  * The manifest gate of M2.2 §5: a comparison is a controlled comparison or it is refused, and a
@@ -210,6 +212,103 @@ class ManifestCompareTest {
     val perTask = ok.markdown.substringAfter("## Per task").substringBefore("## Medians")
     assertContains(perTask, "| t1 |")
     assertFalse("| t2 |" in perTask, "tasks outside the baseline-applicable subset are excluded")
+  }
+
+  @Test
+  fun aBaselineDoesNotExcuseTwoServedSetsFromTheIdenticalModelRule() {
+    val baseline =
+      set(
+        model = ModelRecord("not used (baseline)"),
+        variant = Variant.BASELINE,
+        adapterIdentity = "deterministic-baseline",
+        attempts = listOf(testAttempt("t1", 0, AttemptStatus.PASSED, variant = Variant.BASELINE)),
+      )
+    val served = set(model = reference, variant = Variant.ALL_TOOLS)
+    val other = set(model = candidate, variant = Variant.STATE_DEPENDENT_TOOLS)
+
+    val result =
+      ReportWriter.compare(
+        listOf(baseline, served, other),
+        CompareDimension.variant,
+        allowIncompatible = false,
+      )
+
+    val incompatible = assertIs<CompareResult.Incompatible>(result)
+    assertEquals(listOf("model"), incompatible.differingFields)
+  }
+
+  @Test
+  fun aBaselineAndOneServedSetStillCompare() {
+    val baseline =
+      set(
+        model = ModelRecord("not used (baseline)"),
+        variant = Variant.BASELINE,
+        adapterIdentity = "deterministic-baseline",
+        attempts = listOf(testAttempt("t1", 0, AttemptStatus.PASSED, variant = Variant.BASELINE)),
+      )
+
+    val result =
+      ReportWriter.compare(
+        listOf(baseline, set(model = reference)),
+        CompareDimension.variant,
+        allowIncompatible = false,
+      )
+
+    assertIs<CompareResult.Ok>(result)
+  }
+
+  @OptIn(ExperimentalSerializationApi::class)
+  @Test
+  fun theGateCoversEveryFieldOfTheManifest() {
+    val a = testManifest()
+    val b =
+      Manifest(
+        catalogueId = "dinner-v2",
+        taskDirHash = "task-hash-2",
+        instructionsHash = "instructions-hash-2",
+        budgets = BudgetRecord(16, 24, 120_000),
+        repeats = 5,
+        samplingSchedule = SamplingSchedule(0.7, 99),
+        classifierVersion = "clarification-shapes-2",
+        pizcoCommit = "cafebabe",
+        adapterModuleVersion = "0.2.0",
+        adapterIdentity = "openai-chat-2",
+        variant = Variant.STATE_DEPENDENT_TOOLS,
+        model = candidate,
+        hardware = testHardware.copy(arch = "x86_64"),
+        loadConditionPolicy = "every attempt is warm",
+      )
+    val sets = listOf(testRunSet(emptyList(), a), testRunSet(emptyList(), b))
+
+    // Neither set is a baseline, so the only fields the gate may drop are the dimension's own.
+    val byModel =
+      assertIs<CompareResult.Incompatible>(
+        ReportWriter.compare(sets, CompareDimension.model, allowIncompatible = false)
+      )
+    val byVariant =
+      assertIs<CompareResult.Incompatible>(
+        ReportWriter.compare(sets, CompareDimension.variant, allowIncompatible = false)
+      )
+
+    val expected = Manifest.serializer().descriptor.elementNames.toSet()
+    assertEquals(expected, ReportWriter.manifestFields.toSet())
+    assertEquals(
+      expected,
+      (byModel.differingFields + byVariant.differingFields).toSet(),
+      "a manifest field the gate does not compare is a comparison it cannot refuse",
+    )
+    assertEquals(expected - setOf("model", "adapterIdentity"), byModel.differingFields.toSet())
+    assertEquals(expected - setOf("variant"), byVariant.differingFields.toSet())
+  }
+
+  @Test
+  fun fewerThanTwoRunSetsIsIncompatibleRatherThanAThrow() {
+    val result =
+      ReportWriter.compare(listOf(set()), CompareDimension.model, allowIncompatible = true)
+
+    val incompatible = assertIs<CompareResult.Incompatible>(result)
+    assertEquals(listOf(ReportWriter.FEWER_THAN_TWO), incompatible.differingFields)
+    assertEquals(null, incompatible.markdown)
   }
 
   @Test

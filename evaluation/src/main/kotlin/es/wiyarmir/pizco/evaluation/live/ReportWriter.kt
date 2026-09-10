@@ -6,6 +6,10 @@ import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.io.path.createDirectories
 import kotlin.io.path.writeText
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.descriptors.elementNames
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 
 /** Which manifest field two or more run sets are allowed to differ in (M2.2 §5). */
 enum class CompareDimension {
@@ -72,11 +76,35 @@ object ReportWriter {
 
   const val INCOMPATIBLE_HEADING: String = "# INCOMPATIBLE COMPARISON"
 
-  /** Writes `attempt-<taskId>-<attemptIndex>.json`, `runset.json` and `SUMMARY.md` into [dir]. */
+  const val FEWER_THAN_TWO: String = "fewer than two run sets"
+
+  /**
+   * Every field of [Manifest], read off its serial descriptor rather than transcribed: a field
+   * added to the manifest later is gated by the comparison the day it is added, with no list here
+   * to forget to update.
+   */
+  @OptIn(ExperimentalSerializationApi::class)
+  val manifestFields: List<String> = Manifest.serializer().descriptor.elementNames.toList()
+
+  /** The manifest fields a baseline set is allowed to differ in, because it has no model at all. */
+  private val baselineExempt = setOf("model", "adapterIdentity")
+
+  /**
+   * Writes `attempt-<taskId>-<attemptIndex>.json`, `runset.json` and `SUMMARY.md` into [dir].
+   *
+   * Sanitising a task id can make two ids collide; a report set that quietly lost an attempt to an
+   * overwrite would be worse than one that refuses to be written, so a collision throws and names
+   * both tasks.
+   */
   fun writeRunSet(dir: Path, runSet: RunSet) {
     dir.createDirectories()
+    val written = mutableMapOf<String, String>()
     for (attempt in runSet.attempts) {
       val name = "attempt-${sanitise(attempt.taskId)}-${attempt.attemptIndex}.json"
+      val previous = written.put(name, attempt.taskId)
+      require(previous == null || previous == attempt.taskId) {
+        "attempt file name '$name' is claimed by both task '$previous' and task '${attempt.taskId}'"
+      }
       dir.resolve(name).writeText(ReportJson.encodeToString(AttemptRecord.serializer(), attempt))
     }
     dir.resolve("runset.json").writeText(ReportJson.encodeToString(RunSet.serializer(), runSet))
@@ -118,9 +146,17 @@ object ReportWriter {
         appendLine("No held-out tasks in this run set.")
         appendLine()
       } else {
+        appendLine("### Held-out overall")
+        appendLine()
         appendLine(overallTable(heldOut))
+        appendLine("### Held-out per category")
+        appendLine()
         appendLine(categoryTable(heldOut))
+        appendLine("### Held-out per task")
+        appendLine()
         appendLine(taskTable(heldOut))
+        appendLine("### Held-out measure spread")
+        appendLine()
         appendLine(measureTable(heldOut))
       }
 
@@ -154,7 +190,7 @@ object ReportWriter {
     dimension: CompareDimension,
     allowIncompatible: Boolean,
   ): CompareResult {
-    require(sets.size >= 2) { "a comparison needs at least two run sets, got ${sets.size}" }
+    if (sets.size < 2) return CompareResult.Incompatible(listOf(FEWER_THAN_TWO), null)
     val differing = differingFields(sets, dimension)
     if (differing.isEmpty()) return CompareResult.Ok(comparisonMarkdown(sets, dimension, null))
     if (!allowIncompatible) return CompareResult.Incompatible(differing, null)
@@ -314,6 +350,7 @@ object ReportWriter {
             taskId,
             ordered.first().category?.name ?: "uncategorised",
             counts.attempts.toString(),
+            counts.modelOutcome.toString(),
             ordered.joinToString(", ") { outcomeOf(it) },
             counts.passed.toString(),
             counts.failed.toString(),
@@ -329,6 +366,7 @@ object ReportWriter {
         "task",
         "category",
         "attempts",
+        "model-outcome",
         "outcomes",
         "passed",
         "failed",
@@ -396,39 +434,33 @@ object ReportWriter {
   // -- comparison ---------------------------------------------------------------------------
 
   /**
-   * Every manifest field that differs across [sets], except the ones the [dimension] exempts. A
-   * baseline set in a variant comparison also exempts the model record and the adapter identity:
-   * the baseline has no model, and refusing on that would refuse every baseline comparison.
+   * Every manifest field that differs across [sets], except the ones the [dimension] exempts, read
+   * off the serialised manifest so the gate cannot fall behind the record.
+   *
+   * `taskDirHash` is never exempted by any dimension: two sets over different task revisions are
+   * not the same experiment.
    */
   private fun differingFields(sets: List<RunSet>, dimension: CompareDimension): List<String> {
-    val baselinePresent = sets.any { it.manifest.variant == Variant.BASELINE }
+    val encoded: List<JsonObject> = sets.map {
+      ReportJson.encodeToJsonElement(Manifest.serializer(), it.manifest).jsonObject
+    }
+    val baselines = sets.indices.filter { sets[it].manifest.variant == Variant.BASELINE }.toSet()
     val exempt =
       when (dimension) {
-        CompareDimension.model -> setOf("model", "adapterIdentity")
-        CompareDimension.variant ->
-          if (baselinePresent) setOf("variant", "adapterIdentity", "model") else setOf("variant")
+        CompareDimension.model -> baselineExempt
+        CompareDimension.variant -> setOf("variant")
       }
-    val fields: List<Pair<String, (Manifest) -> Any?>> =
-      listOf(
-        "catalogueId" to { m: Manifest -> m.catalogueId },
-        "taskDirHash" to { m: Manifest -> m.taskDirHash },
-        "instructionsHash" to { m: Manifest -> m.instructionsHash },
-        "budgets" to { m: Manifest -> m.budgets },
-        "repeats" to { m: Manifest -> m.repeats },
-        "samplingSchedule" to { m: Manifest -> m.samplingSchedule },
-        "classifierVersion" to { m: Manifest -> m.classifierVersion },
-        "pizcoCommit" to { m: Manifest -> m.pizcoCommit },
-        "adapterModuleVersion" to { m: Manifest -> m.adapterModuleVersion },
-        "adapterIdentity" to { m: Manifest -> m.adapterIdentity },
-        "variant" to { m: Manifest -> m.variant },
-        "model" to { m: Manifest -> m.model },
-        "hardware" to { m: Manifest -> m.hardware },
-        "loadConditionPolicy" to { m: Manifest -> m.loadConditionPolicy },
-      )
-    return fields
-      .filter { (name, _) -> name == "taskDirHash" || name !in exempt }
-      .filter { (_, read) -> sets.map { read(it.manifest) }.distinct().size > 1 }
-      .map { it.first }
+    return manifestFields
+      .filter { it !in exempt }
+      .filter { field ->
+        // A baseline set's model record is "not used (baseline)" and its adapter is the scripted
+        // planner, so comparing those would refuse every baseline comparison. Only the baseline
+        // set is excused: two *served* sets in the same comparison are still held to the
+        // identical-model rule.
+        val compared =
+          if (field in baselineExempt) sets.indices - baselines else sets.indices.toList()
+        compared.map { encoded[it][field] }.distinct().size > 1
+      }
   }
 
   private fun comparisonMarkdown(
@@ -496,8 +528,14 @@ object ReportWriter {
         appendLine("No held-out tasks in these run sets.")
         appendLine()
       } else {
+        appendLine("### Held-out overall")
+        appendLine()
         appendLine(sideBySideCounts(labels, heldOut))
+        appendLine("### Held-out per task")
+        appendLine()
         appendLine(sideBySideTasks(labels, heldOut))
+        appendLine("### Held-out medians")
+        appendLine()
         appendLine(sideBySideMedians(labels, heldOut))
       }
 
@@ -617,11 +655,12 @@ object ReportWriter {
     }
   }
 
-  /** Only characters that every filesystem the reports are read on treats alike. */
+  /** ASCII only: `isLetterOrDigit` passes through scripts a filesystem may normalise behind us. */
   private fun sanitise(taskId: String): String =
-    taskId
-      .map { if (it.isLetterOrDigit() || it == '-' || it == '_' || it == '.') it else '-' }
-      .joinToString("")
+    taskId.map { if (it in ASCII_SAFE) it else '-' }.joinToString("")
+
+  private val ASCII_SAFE: Set<Char> =
+    (('a'..'z') + ('A'..'Z') + ('0'..'9') + listOf('.', '_', '-')).toSet()
 }
 
 /** Whole numbers print as whole numbers; a median between two values keeps one decimal. */

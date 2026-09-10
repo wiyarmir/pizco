@@ -7,6 +7,7 @@ import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -170,6 +171,31 @@ class ReportWriterTest {
   }
 
   @Test
+  fun sanitisingTwoTaskIdsOntoOneFileNameIsRefused() {
+    val runSet =
+      testRunSet(listOf(testAttempt(taskId = "cat/one"), testAttempt(taskId = "cat:one")))
+    val dir = createTempDirectory("pizco-report")
+
+    val error = assertFailsWith<IllegalArgumentException> { ReportWriter.writeRunSet(dir, runSet) }
+
+    assertContains(error.message.orEmpty(), "cat/one")
+    assertContains(error.message.orEmpty(), "cat:one")
+  }
+
+  @Test
+  fun nonAsciiTaskIdsAreReducedToAsciiFileNames() {
+    val runSet = testRunSet(listOf(testAttempt(taskId = "menú-café")))
+    val dir = createTempDirectory("pizco-report")
+
+    ReportWriter.writeRunSet(dir, runSet)
+
+    assertEquals(
+      listOf("attempt-men--caf--0.json"),
+      dir.listDirectoryEntries("attempt-*.json").map { it.fileName.toString() },
+    )
+  }
+
+  @Test
   fun markdownCarriesTheHeaderFieldsAndEveryTableHeader() {
     val markdown = ReportWriter.summaryMarkdown(testRunSet(threeAttempts()))
 
@@ -191,7 +217,7 @@ class ReportWriterTest {
     assertContains(markdown, "## Per category")
     assertContains(markdown, "| category | tasks | attempts |")
     assertContains(markdown, "## Per task")
-    assertContains(markdown, "| task | category | attempts | outcomes |")
+    assertContains(markdown, "| task | category | attempts | model-outcome | outcomes |")
     assertContains(markdown, "| measure | min / median / max | attempts measured |")
     assertContains(markdown, "## Held-out tasks")
     assertContains(markdown, "## Measurement labels")
