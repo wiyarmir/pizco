@@ -18,7 +18,6 @@ import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.post
 import io.ktor.server.routing.routing
 import io.ktor.utils.io.writeStringUtf8
-import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -78,20 +77,37 @@ class FaultServerTest {
   // ---- broken streams ------------------------------------------------------------------------
 
   @Test
-  fun disconnectAfterNBytesIsTruncated() {
-    // The first event of a valid stream, then the handler dies. The CIO client does not
-    // distinguish an aborted chunked body from a finished one, so what reaches the adapter is a
-    // body that stopped before any finish reason: premature EOF, retryable.
+  fun bodyCutAfterNBytesIsTruncated() {
+    // Only the first event of a valid stream, and then the body ends. Aborting the response
+    // instead of ending it is not expressible reliably through ktor-server-cio — roughly a third of
+    // the time the socket stayed open and only the client's budget ended the turn — and the CIO
+    // client cannot tell an aborted chunked body from a finished one anyway, so the deterministic
+    // way to write the case is to stop the body where the disconnect would have cut it.
     val body = sse(contentChunk("Hel"), contentChunk("lo"), finishChunk("stop"), DONE)
     val failure = failure {
       call.respondBytesWriter(ContentType.Text.EventStream) {
         writeStringUtf8(body.take(sse(contentChunk("Hel")).length))
         flush()
-        throw IOException("the server drops the connection here")
       }
     }
     assertEquals("stream_truncated", failure.code)
     assertTrue(failure.retryable, "an interrupted answer is worth asking for again")
+  }
+
+  @Test
+  fun bodyCutInsideAnSseEventIsTruncated() {
+    // The cut falls in the middle of a `data:` line rather than on an event boundary. The half is
+    // discarded rather than decoded, so this is the same retryable truncation and not a
+    // `stream_malformed` verdict on debris the server never meant to send.
+    val body = sse(contentChunk("Hel"), contentChunk("lo"), finishChunk("stop"), DONE)
+    val failure = failure {
+      call.respondBytesWriter(ContentType.Text.EventStream) {
+        writeStringUtf8(body.take(sse(contentChunk("Hel")).length + "data: {\"choi".length))
+        flush()
+      }
+    }
+    assertEquals("stream_truncated", failure.code)
+    assertTrue(failure.retryable)
   }
 
   @Test
@@ -213,7 +229,10 @@ class FaultServerTest {
         embeddedServer(ServerCIO, port = 0) {
             routing { post("/v1/chat/completions") { behaviour(disconnected) } }
           }
-          .start(wait = false)
+          // startSuspend, not start: `start(wait = false)` returns once the socket is bound but
+          // before the application module has necessarily finished installing, and a request that
+          // wins that race is answered with a 404 by a server that has no routes yet.
+          .startSuspend(wait = false)
       try {
         val port = server.engine.resolvedConnectors().first().port
         block(port, disconnected)

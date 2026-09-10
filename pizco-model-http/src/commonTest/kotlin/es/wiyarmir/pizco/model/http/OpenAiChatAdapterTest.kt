@@ -224,6 +224,28 @@ class OpenAiChatAdapterTest {
   }
 
   @Test
+  fun cutInsideAnSseEventIsTruncatedRetryable() = runTest {
+    // The body stops halfway through a chunk. The half is not an event and is never handed to the
+    // decoder, so this is a truncated stream — worth retrying — not a malformed one.
+    val events = collect(sse(contentChunk("Hel")) + """data: {"choices":[{"index":0,"del""")
+    val failure = assertIs<ModelEvent.Failed>(events.last()).failure
+    assertEquals("stream_truncated", failure.code, "DIAG: $failure")
+    assertTrue(failure.retryable)
+  }
+
+  @Test
+  fun cutAfterFinishInsideTrailingEventStillCompletes() = runTest {
+    // The answer was already whole when the connection died: the debris after it changes nothing.
+    val events =
+      collect(
+        sse(contentChunk("Hello"), finishChunk("stop")) + """data: {"choices":[{"index":0,"del"""
+      )
+    val response = assertIs<ModelEvent.Complete>(events.last()).response
+    assertEquals(FinishReason.STOP, response.finishReason)
+    assertEquals("Hello", response.text)
+  }
+
+  @Test
   fun malformedSseIsMalformed() = runTest {
     val events = collect(sse("{not json"))
     val failure = assertIs<ModelEvent.Failed>(events.single()).failure

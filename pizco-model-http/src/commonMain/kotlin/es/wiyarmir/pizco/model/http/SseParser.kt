@@ -31,9 +31,13 @@ public class SseParser(private val maxEventBytes: Int) {
   private var eventBytes = 0
   private var sawFields = false
 
-  /** Raw bytes of the partial line buffered so far. */
+  /**
+   * Raw bytes buffered for the event currently being read: a partial line, or the complete lines of
+   * an event that has not seen its blank-line terminator yet. Non-zero after [finish] means the
+   * stream stopped in the middle of an event and those bytes were discarded.
+   */
   public val pendingBytes: Int
-    get() = lineSize
+    get() = eventBytes
 
   /** Returns the events completed by this chunk. */
   public fun feed(bytes: ByteArray): List<Event> {
@@ -54,18 +58,20 @@ public class SseParser(private val maxEventBytes: Int) {
   }
 
   /**
-   * Signals end of stream: flushes a trailing line and an event that lacks its blank-line
-   * terminator, and returns whatever that completes.
+   * Signals end of stream. An event is complete only once a blank line terminates it, so anything
+   * still buffered here is an event the stream was cut in the middle of: it is discarded, never
+   * dispatched, and this returns nothing.
+   *
+   * That is what the SSE specification requires ("if the file ends in the middle of an event,
+   * before the final empty line, the incomplete event is not dispatched"), and it is also the only
+   * reading that keeps the failure honest: half a chunk handed to the decoder would fail to parse
+   * and be reported as a malformed — permanent — protocol fault, when what actually happened is a
+   * truncated stream, which is worth retrying. [pendingBytes] still counts what was thrown away.
    */
   public fun finish(): List<Event> {
-    val events = mutableListOf<Event>()
-    if (lineSize > 0) {
-      val end = if (line[lineSize - 1] == CARRIAGE_RETURN) lineSize - 1 else lineSize
-      consumeLine(line.decodeToString(0, end), events)
-      lineSize = 0
-    }
-    dispatch(events)
-    return events
+    dataLines.clear()
+    sawFields = false
+    return emptyList()
   }
 
   private fun appendByte(byte: Byte) {

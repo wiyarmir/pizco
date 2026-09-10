@@ -96,10 +96,18 @@ class SseParserTest {
   }
 
   @Test
-  fun finishFlushesUnterminatedEvent() {
-    val parser = SseParser(maxEventBytes = 1_048_576)
-    assertEquals(emptyList(), parser.feed("data: trailing".encodeToByteArray()))
-    assertEquals(listOf(SseParser.Event.Data("trailing")), parser.finish())
+  fun finishDiscardsIncompleteEvent() {
+    // A partial line: the stream stopped mid-`data:`.
+    val partial = SseParser(maxEventBytes = 1_048_576)
+    assertEquals(emptyList(), partial.feed("data: {\"a\":".encodeToByteArray()))
+    assertEquals(emptyList(), partial.finish(), "half an event is not an event")
+    assertTrue(partial.pendingBytes > 0, "the discarded bytes are still counted")
+
+    // A whole `data:` line that never saw its blank line: still incomplete per the SSE spec.
+    val unterminated = SseParser(maxEventBytes = 1_048_576)
+    assertEquals(emptyList(), unterminated.feed("data: trailing\n".encodeToByteArray()))
+    assertEquals(emptyList(), unterminated.finish())
+    assertTrue(unterminated.pendingBytes > 0)
   }
 
   @Test
