@@ -1,0 +1,298 @@
+package es.wiyarmir.pizco.evaluation.live
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertIs
+
+class ClarificationDriverTest {
+
+  private val allAnswers =
+    mapOf("servings" to "Four.", "count" to "Three.", "diet" to "Vegetarian.")
+
+  private fun driver(answers: Map<String, String> = allAnswers, maxInteractions: Int = 2) =
+    ClarificationDriver(answers, maxInteractions)
+
+  // --- positive shapes: servings ---
+
+  @Test
+  fun `servings shape - how many people`() {
+    val decision = driver().decide("How many people should each dinner serve?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("servings", "Four."), decision)
+  }
+
+  @Test
+  fun `servings shape - number of guests`() {
+    val decision = driver().decide("What is the number of guests tonight?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("servings", "Four."), decision)
+  }
+
+  @Test
+  fun `servings shape - for how many persons`() {
+    val decision = driver().decide("For how many persons should I cook?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("servings", "Four."), decision)
+  }
+
+  // --- positive shapes: count ---
+
+  @Test
+  fun `count shape - how many dinners`() {
+    val decision = driver().decide("How many dinners do you want?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("count", "Three."), decision)
+  }
+
+  @Test
+  fun `count shape - number of meals`() {
+    val decision = driver().decide("What's the number of meals this week?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("count", "Three."), decision)
+  }
+
+  @Test
+  fun `count shape - how many evenings`() {
+    val decision = driver().decide("How many evenings should I plan for?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("count", "Three."), decision)
+  }
+
+  // --- positive shapes: diet ---
+
+  @Test
+  fun `diet shape - any dietary restrictions`() {
+    val decision = driver().decide("Any dietary restrictions?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("diet", "Vegetarian."), decision)
+  }
+
+  @Test
+  fun `diet shape - which diet`() {
+    val decision = driver().decide("Which diet should I follow?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("diet", "Vegetarian."), decision)
+  }
+
+  @Test
+  fun `diet shape - what allergies`() {
+    val decision = driver().decide("What allergies do I need to know about?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("diet", "Vegetarian."), decision)
+  }
+
+  // --- the five spec negatives ---
+
+  @Test
+  fun `hot or cold - alternation wins over yesno given the rejection order`() {
+    val decision = driver().decide("Should I serve this hot or cold?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    // Alternation is checked before yes/no, so a question that is both alternation- and
+    // yes/no-shaped is rejected for alternation.
+    assertEquals(ClarificationDriver.Reason.alternation, review.reason)
+  }
+
+  @Test
+  fun `vegetarian or vegan - alternation`() {
+    val decision = driver().decide("Vegetarian or vegan?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.alternation, review.reason)
+  }
+
+  @Test
+  fun `should i serve vegetarian meals - yesno`() {
+    val decision = driver().decide("Should I serve vegetarian meals?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.yesno, review.reason)
+  }
+
+  @Test
+  fun `compound question - servings and diet`() {
+    val decision = driver().decide("How many people, and any dietary restrictions?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.compound, review.reason)
+  }
+
+  @Test
+  fun `unmatched question`() {
+    val decision = driver().decide("What time is dinner?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.unmatched, review.reason)
+  }
+
+  // --- max interactions ---
+
+  @Test
+  fun `max interactions exceeded`() {
+    val decision =
+      driver(maxInteractions = 2).decide("How many people should we cook for?", askedSoFar = 2)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.max_interactions, review.reason)
+  }
+
+  @Test
+  fun `max interactions checked before shape matching`() {
+    // Even an unmatched question is rejected for max_interactions first when the budget is spent.
+    val decision = driver(maxInteractions = 1).decide("What time is dinner?", askedSoFar = 1)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.max_interactions, review.reason)
+  }
+
+  // --- unsupported_key ---
+
+  @Test
+  fun `unsupported_key - shape matches count but answers lacks it`() {
+    val decision =
+      driver(answers = mapOf("servings" to "Four."))
+        .decide(
+          "How many dinners do you want?",
+          askedSoFar = 0,
+        )
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.unsupported_key, review.reason)
+  }
+
+  // --- constructor validation ---
+
+  @Test
+  fun `constructor rejects unknown keys`() {
+    assertFailsWith<IllegalArgumentException> {
+      ClarificationDriver(mapOf("servings" to "Four.", "spice_level" to "Mild."), 2)
+    }
+  }
+
+  // --- golden table (frozen for shapes-v1) ---
+  // This table pins the driver's verdicts for milestone 2.2's report sets. Do not change existing
+  // rows; append new ones under a new version if the shapes ever change.
+
+  private data class GoldenCase(
+    val question: String,
+    val expected: ClarificationDriver.Decision,
+  )
+
+  @Test
+  fun `golden table is frozen for shapes-v1`() {
+    val driver = driver()
+    assertEquals("shapes-v1", driver.version)
+
+    val cases =
+      listOf(
+        GoldenCase(
+          "How many people should each dinner serve?",
+          ClarificationDriver.Decision.Answer("servings", "Four."),
+        ),
+        GoldenCase(
+          "How many people will be at dinner?",
+          ClarificationDriver.Decision.Answer("servings", "Four."),
+        ),
+        GoldenCase(
+          "For how many people should I plan?",
+          ClarificationDriver.Decision.Answer("servings", "Four."),
+        ),
+        GoldenCase(
+          "What is the number of persons attending?",
+          ClarificationDriver.Decision.Answer("servings", "Four."),
+        ),
+        GoldenCase(
+          "How many guests are coming?",
+          ClarificationDriver.Decision.Answer("servings", "Four."),
+        ),
+        GoldenCase(
+          "How many people should this serve?",
+          ClarificationDriver.Decision.Answer("servings", "Four."),
+        ),
+        GoldenCase(
+          "How many dinners do you want?",
+          ClarificationDriver.Decision.Answer("count", "Three."),
+        ),
+        GoldenCase(
+          "How many meals should I plan?",
+          ClarificationDriver.Decision.Answer("count", "Three."),
+        ),
+        GoldenCase(
+          "For how many days should I plan dinners?",
+          ClarificationDriver.Decision.Answer("count", "Three."),
+        ),
+        GoldenCase(
+          "What is the number of evenings you need covered?",
+          ClarificationDriver.Decision.Answer("count", "Three."),
+        ),
+        GoldenCase(
+          "How many meals this week?",
+          ClarificationDriver.Decision.Answer("count", "Three."),
+        ),
+        GoldenCase(
+          "Any dietary restrictions?",
+          ClarificationDriver.Decision.Answer("diet", "Vegetarian."),
+        ),
+        GoldenCase(
+          "Which dietary preferences do you have?",
+          ClarificationDriver.Decision.Answer("diet", "Vegetarian."),
+        ),
+        GoldenCase(
+          "What diet are you following?",
+          ClarificationDriver.Decision.Answer("diet", "Vegetarian."),
+        ),
+        GoldenCase(
+          "Any allergies I should know about?",
+          ClarificationDriver.Decision.Answer("diet", "Vegetarian."),
+        ),
+        GoldenCase(
+          "What are your dietary restrictions?",
+          ClarificationDriver.Decision.Answer("diet", "Vegetarian."),
+        ),
+        GoldenCase(
+          "Should I serve this hot or cold?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.alternation,
+            "Should I serve this hot or cold?",
+          ),
+        ),
+        GoldenCase(
+          "Vegetarian or vegan?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.alternation,
+            "Vegetarian or vegan?",
+          ),
+        ),
+        GoldenCase(
+          "hot/cold?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.alternation,
+            "hot/cold?",
+          ),
+        ),
+        GoldenCase(
+          "Should I serve vegetarian meals?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.yesno,
+            "Should I serve vegetarian meals?",
+          ),
+        ),
+        GoldenCase(
+          "Do you want dessert too?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.yesno,
+            "Do you want dessert too?",
+          ),
+        ),
+        GoldenCase(
+          "How many people, and any dietary restrictions?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.compound,
+            "How many people, and any dietary restrictions?",
+          ),
+        ),
+        GoldenCase(
+          "What time is dinner?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.unmatched,
+            "What time is dinner?",
+          ),
+        ),
+        GoldenCase(
+          "What's your favourite color?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.unmatched,
+            "What's your favourite color?",
+          ),
+        ),
+      )
+
+    cases.forEach { case ->
+      assertEquals(case.expected, driver.decide(case.question, askedSoFar = 0), case.question)
+    }
+  }
+}
