@@ -86,10 +86,15 @@ class ClarificationDriver(
    * A clause carrying a shape noun is one request. Its interrogative is its own when it has one,
    * and otherwise the one inherited from the last clause that both carried a noun and stated an
    * interrogative — the second half of "how many people and meals?" elides the "how many" rather
-   * than dropping it. A clause with **no shape noun** is not a request and changes nothing,
-   * inherited state included, however interrogative its words look: that is what keeps "what
-   * dietary restrictions, if any?" one `diet` question while "how many people and, if any, meals?"
-   * stays two requests.
+   * than dropping it.
+   *
+   * A clause with **no shape noun** is an unresolved request when it carries a question marker of
+   * its own — a question word ([QUESTION_WORDS]), the phrase "number of", or a leading auxiliary
+   * ([CLAUSE_AUXILIARIES]) — because "and what time should I cook?" asks for something this driver
+   * does not support, not for nothing. A clause with neither a shape noun nor a question marker is
+   * ignored and changes nothing, inherited state included: "if any", "adults and children
+   * included", "please". Note that "any" is not a question marker, which is what keeps "what
+   * dietary restrictions, if any?" one `diet` question.
    *
    * A request the interrogative does not resolve is still a request. "How many people are you
    * cooking for, and do you have dietary restrictions?" asks two things, and answering the first
@@ -104,7 +109,10 @@ class ClarificationDriver(
         val servingsNoun = SERVINGS_NOUNS.any { tokens.contains(it) }
         val dinnerNoun = DINNER_NOUNS.any { tokens.contains(it) }
         val dietNoun = DIET_NOUNS.any { tokens.contains(it) }
-        if (!servingsNoun && !dinnerNoun && !dietNoun) continue
+        if (!servingsNoun && !dinnerNoun && !dietNoun) {
+          if (hasQuestionMarker(tokens)) add(Request(emptyList()))
+          continue
+        }
 
         val ownQuantity = QUANTITY_INTERROGATIVES.any { containsPhrase(tokens, it) }
         val ownOpen = OPEN_INTERROGATIVES.any { tokens.contains(it) }
@@ -124,6 +132,15 @@ class ClarificationDriver(
       }
     }
   }
+
+  /**
+   * True if a nounless clause asks something of its own: a question word, "number of", or a leading
+   * auxiliary. Such a clause is an unresolved request rather than a harmless qualifier.
+   */
+  private fun hasQuestionMarker(tokens: List<String>): Boolean =
+    tokens.any { it in QUESTION_WORDS } ||
+      containsPhrase(tokens, listOf("number", "of")) ||
+      tokens.firstOrNull() in CLAUSE_AUXILIARIES
 
   /** True if [phrase] (a sequence of words) occurs as consecutive tokens anywhere in [tokens]. */
   private fun containsPhrase(tokens: List<String>, phrase: List<String>): Boolean {
@@ -169,6 +186,13 @@ class ClarificationDriver(
         listOf("can", "i"),
         listOf("shall"),
       )
+    // Question markers for a clause that carries no shape noun. Deliberately excludes "any", so
+    // "if any" stays a harmless qualifier rather than a second request.
+    private val QUESTION_WORDS =
+      setOf("how", "what", "which", "when", "where", "who", "whom", "whose", "why", "whether")
+    private val CLAUSE_AUXILIARIES =
+      YES_NO_PREFIXES.mapTo(mutableSetOf()) { it.first() } + setOf("are", "could", "will")
+
     private val QUANTITY_INTERROGATIVES =
       listOf(listOf("how", "many"), listOf("number", "of"), listOf("for", "how", "many"))
     private val SERVINGS_NOUNS = setOf("people", "persons", "servings", "guests", "serve")

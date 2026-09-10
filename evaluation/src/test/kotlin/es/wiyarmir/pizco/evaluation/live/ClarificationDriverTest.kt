@@ -194,6 +194,26 @@ class ClarificationDriverTest {
   }
 
   @Test
+  fun `an interrogative clause with no shape noun is a second request`() {
+    val decision = driver().decide("How many people and what time should I cook?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.compound, review.reason)
+  }
+
+  @Test
+  fun `a nounless clause with no question marker is still harmless`() {
+    val decision = driver().decide("How many people, please?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("servings", "Four."), decision)
+  }
+
+  @Test
+  fun `a lone unsupported interrogative is one unresolved request`() {
+    val decision = driver().decide("When should I cook?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.unmatched, review.reason)
+  }
+
+  @Test
   fun `unmatched question`() {
     val decision = driver().decide("What time is dinner?", askedSoFar = 0)
     val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
@@ -455,6 +475,31 @@ class ClarificationDriverTest {
         GoldenCase(
           "How many people, adults and children included?",
           ClarificationDriver.Decision.Answer("servings", "Four."),
+        ),
+        GoldenCase(
+          "How many people and what time should I cook?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.compound,
+            "How many people and what time should I cook?",
+          ),
+        ),
+        GoldenCase(
+          "How many people, and when do you want to eat?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.compound,
+            "How many people, and when do you want to eat?",
+          ),
+        ),
+        GoldenCase(
+          "How many people, please?",
+          ClarificationDriver.Decision.Answer("servings", "Four."),
+        ),
+        GoldenCase(
+          "When should I cook?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.unmatched,
+            "When should I cook?",
+          ),
         ),
       )
 

@@ -90,10 +90,15 @@ punctuation that join two questions (`and`, `also`, `plus`, `,`, `;`, `?`), and 
 counted as a **requested item**. A clause carrying one of the shape nouns is one request; its
 interrogative is its own when it states one, and otherwise the one inherited from the last clause
 that both carried a noun and stated an interrogative, because the second half of "how many people
-and meals?" elides the "how many" rather than dropping it. A clause carrying no shape noun is not a
-request and changes nothing at all, inherited interrogative included, however interrogative its own
-words look — which is what keeps "what dietary restrictions, if any?" one `diet` question while
-"how many people and, if any, meals?" stays two requests.
+and meals?" elides the "how many" rather than dropping it. A clause carrying no shape noun is an
+unresolved request when it carries a question marker of its own — one of the question words `how`,
+`what`, `which`, `when`, `where`, `who`, `whom`, `whose`, `why`, `whether`, the phrase `number of`,
+or a leading auxiliary (`should`, `do`, `would`, `is`, `can`, `shall`, `are`, `could`, `will`) —
+because "and what time should I cook?" asks for something unsupported rather than for nothing. A
+clause with neither a shape noun nor a question marker is ignored and changes nothing at all,
+inherited interrogative included: "if any", "adults and children included", "please". `any` is not
+a question marker, which is what keeps "what dietary restrictions, if any?" one `diet` question
+while "how many people and, if any, meals?" stays two requests.
 
 A request the interrogative does not resolve to a shape is still a request: "how many people are you
 cooking for, and do you have dietary restrictions?" asks two things, and answering the first because
