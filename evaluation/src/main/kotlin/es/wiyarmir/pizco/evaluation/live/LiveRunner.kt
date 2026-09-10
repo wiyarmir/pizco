@@ -41,13 +41,14 @@ import kotlinx.serialization.builtins.ListSerializer
  * it is serving, and how to warm it up.
  *
  * The adapter is built **per attempt** (fresh conversation state, fresh sampling seed) over a
- * caller-owned client. [infoProbe] and [warmUp] run once per run set.
+ * caller-owned client. [infoProbe] and [warmUp] run once per run set, in that order: see
+ * [LiveRunner.run].
  */
 class ModelUnderTest(
   val name: String,
   val adapterFactory: (attemptIndex: Int, metadataSink: ResponseMetadataSink) -> ModelAdapter,
   val inferenceMode: String = "locally served over HTTP",
-  val infoProbe: suspend () -> ModelRecord = { ModelRecord(name = name) },
+  val infoProbe: suspend () -> ModelProbe = { ModelProbe(ModelRecord(name = name)) },
   /** One unrecorded request before the first attempt; its latency, or null when none was made. */
   val warmUp: suspend () -> Long? = { null },
 )
@@ -207,6 +208,13 @@ class LiveRunner(
   private val sink: (AttemptRecord) -> Unit = {},
 ) {
 
+  /**
+   * The run set, attempt by attempt.
+   *
+   * The warm-up happens **before** the identity probe for every served variant: `/api/ps` lists
+   * what the server currently has loaded, so probing a model that has just been unloaded records a
+   * serving configuration of `unavailable` for a run set that then goes on to load and use it.
+   */
   suspend fun run(): RunSet {
     // Fail fast: a run set whose tasks disagree about budgets has no single manifest to compare
     // against, and discovering that after every attempt has been paid for helps nobody.
@@ -214,8 +222,9 @@ class LiveRunner(
     val hardware = hardwareProbe()
     // The baseline never reaches a model server, so probing one would attach a model identity and
     // a warm-up latency to a run set the model had no part in.
-    val modelRecord = if (variant == Variant.BASELINE) BASELINE_MODEL else model.infoProbe()
     val warmUpMillis = if (variant == Variant.BASELINE) null else model.warmUp()
+    val probed = if (variant == Variant.BASELINE) ModelProbe(BASELINE_MODEL) else model.infoProbe()
+    val modelRecord = probed.record
     val attempts = mutableListOf<AttemptRecord>()
     var adapterIdentity = UNAVAILABLE
     var everWarm = warmUpMillis != null
@@ -239,6 +248,7 @@ class LiveRunner(
       manifest = manifest(budgets, modelRecord, hardware, adapterIdentity),
       attempts = attempts,
       warmUpMillis = warmUpMillis,
+      servingObservation = probed.observation,
     )
   }
 

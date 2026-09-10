@@ -250,5 +250,13 @@ data class RunSet(
   val attempts: List<AttemptRecord>,
   /** Latency of the single unrecorded warm-up request, or null when none was made. */
   val warmUpMillis: Long? = null,
+  /**
+   * The volatile half of the serving observation — `expires_at` and the time of the probe.
+   *
+   * It lives here and **not** in [Manifest] on purpose: `compare` gates on every manifest field,
+   * and a keep-alive deadline that moves between two runs of the same configuration would refuse a
+   * legitimate comparison. [ModelRecord.servingConfig] carries the stable half, which is compared.
+   */
+  val servingObservation: Map<String, String> = emptyMap(),
   val constrainedGeneration: String = "deferred in this implementation",
 )

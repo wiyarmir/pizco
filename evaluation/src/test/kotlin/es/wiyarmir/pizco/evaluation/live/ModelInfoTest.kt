@@ -9,6 +9,9 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -46,7 +49,8 @@ class ModelInfoTest {
         }
       )
 
-    val record = OllamaInfoProbe("http://localhost:11434/v1", client).probe("qwen3.8:27b-mlx")
+    val record =
+      OllamaInfoProbe("http://localhost:11434/v1", client).probe("qwen3.8:27b-mlx").record
 
     assertEquals("sha256:deadbeef", record.digest)
     assertEquals("Q4_K_M", record.quantization)
@@ -59,7 +63,8 @@ class ModelInfoTest {
   fun anUnreachableServerLabelsEveryFieldUnavailable() = runBlocking {
     val client = HttpClient(MockEngine { respondError(HttpStatusCode.InternalServerError) })
 
-    val record = OllamaInfoProbe("http://localhost:11434/v1", client).probe("qwen3.8:27b-mlx")
+    val record =
+      OllamaInfoProbe("http://localhost:11434/v1", client).probe("qwen3.8:27b-mlx").record
 
     assertEquals("qwen3.8:27b-mlx", record.name)
     assertEquals("unavailable", record.digest)
@@ -78,4 +83,89 @@ class ModelInfoTest {
     assertTrue(hardware.osName.isNotBlank())
     assertTrue(hardware.osVersion.isNotBlank())
   }
+
+  /** `/api/ps` with an arbitrary `expires_at` and quantisation, everything else fixed. */
+  private fun psBody(expiresAt: String, quantisation: String = "Q4_K_M") =
+    """
+    {"models":[{"name":"qwen3.8:27b-mlx","size_vram":123,"context_length":8192,
+      "expires_at":"$expiresAt",
+      "details":{"quantization_level":"$quantisation","parameter_size":"27B"}}]}
+    """
+      .trimIndent()
+
+  private fun probeWith(ps: String): ModelProbe = runBlocking {
+    val client =
+      HttpClient(
+        MockEngine { request ->
+          val body =
+            when (request.url.encodedPath) {
+              "/api/tags" -> tags
+              "/api/ps" -> ps
+              else -> error("unexpected ${request.url}")
+            }
+          respond(body, HttpStatusCode.OK, headersOf(HttpHeaders.ContentType, "application/json"))
+        }
+      )
+    val probed =
+      OllamaInfoProbe("http://localhost:11434/v1", client, nowMillis = { 7 })
+        .probe("qwen3.8:27b-mlx")
+    client.close()
+    probed
+  }
+
+  @Test
+  fun twoKeepAliveDeadlinesAreTheSameServingConfiguration() {
+    val early = probeWith(psBody("2026-09-10T10:00:00Z"))
+    val late = probeWith(psBody("2026-09-10T18:30:00Z"))
+
+    assertEquals(
+      early.record,
+      late.record,
+      "expires_at moves with every keep-alive and is not part of the served identity",
+    )
+    assertFalse(early.record.servingConfig.contains("expires_at"), early.record.servingConfig)
+    assertEquals(
+      mapOf("probedAtEpochMillis" to "7", "expires_at" to "2026-09-10T10:00:00Z"),
+      early.observation,
+      "the dropped observation is kept, outside the manifest",
+    )
+  }
+
+  @Test
+  fun runSetsThatDifferOnlyInTheKeepAliveDeadlineStillCompare() {
+    val early = probeWith(psBody("2026-09-10T10:00:00Z"))
+    val late = probeWith(psBody("2026-09-10T18:30:00Z"))
+
+    val result =
+      ReportWriter.compare(
+        listOf(runSetFor(early, Variant.ALL_TOOLS), runSetFor(late, Variant.STATE_DEPENDENT_TOOLS)),
+        CompareDimension.variant,
+        allowIncompatible = false,
+      )
+
+    assertIs<CompareResult.Ok>(result)
+  }
+
+  @Test
+  fun aDifferentQuantisationIsStillADifferentServingConfiguration() {
+    val q4 = probeWith(psBody("2026-09-10T10:00:00Z"))
+    val q8 = probeWith(psBody("2026-09-10T10:00:00Z", quantisation = "Q8_0"))
+
+    assertNotEquals(q4.record.servingConfig, q8.record.servingConfig)
+    val result =
+      ReportWriter.compare(
+        listOf(runSetFor(q4, Variant.ALL_TOOLS), runSetFor(q8, Variant.STATE_DEPENDENT_TOOLS)),
+        CompareDimension.variant,
+        allowIncompatible = false,
+      )
+    val incompatible = assertIs<CompareResult.Incompatible>(result)
+    assertEquals(listOf("model"), incompatible.differingFields)
+  }
+
+  private fun runSetFor(probe: ModelProbe, variant: Variant): RunSet =
+    RunSet(
+      manifest = testManifest(model = probe.record, variant = variant),
+      attempts = listOf(testAttempt(model = probe.record, variant = variant)),
+      servingObservation = probe.observation,
+    )
 }

@@ -20,11 +20,19 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * What one probe saw: the model identity the manifest compares on, and the volatile part of the
+ * same observation, which it deliberately does not.
+ */
+data class ModelProbe(val record: ModelRecord, val observation: Map<String, String> = emptyMap())
 
 /**
  * Reads the served model's identity from Ollama's own endpoints.
@@ -41,20 +49,62 @@ class OllamaInfoProbe(
   baseUrl: String,
   private val client: HttpClient,
   private val timeout: Duration = 3.seconds,
+  private val nowMillis: () -> Long = { System.currentTimeMillis() },
 ) {
   private val host = baseUrl.trimEnd('/').removeSuffix("/v1").trimEnd('/')
 
-  suspend fun probe(model: String): ModelRecord {
+  suspend fun probe(model: String): ModelProbe {
     val tags = entryFor(model, "$host/api/tags")
     val details = tags?.get("details")?.jsonObject
     val running = entryFor(model, "$host/api/ps")
-    return ModelRecord(
-      name = model,
-      digest = tags.text("digest"),
-      quantization = details.text("quantization_level"),
-      parameterSize = details.text("parameter_size"),
-      servingConfig = running?.toString() ?: UNAVAILABLE,
-    )
+    val record =
+      ModelRecord(
+        name = model,
+        digest = tags.text("digest"),
+        quantization = details.text("quantization_level"),
+        parameterSize = details.text("parameter_size"),
+        servingConfig = normalisedServingConfig(running),
+      )
+    return ModelProbe(record, observation(running))
+  }
+
+  /**
+   * The stable fields of the `/api/ps` entry, key-sorted, as JSON.
+   *
+   * The raw entry carries `expires_at`, which moves with every keep-alive: two runs of the same
+   * configuration would differ in the manifest and `compare` would refuse a legitimate variant
+   * comparison over nothing. Only the fields below are kept, and any field the server does not send
+   * is simply absent rather than a placeholder.
+   */
+  private fun normalisedServingConfig(entry: JsonObject?): String {
+    if (entry == null) return UNAVAILABLE
+    val kept = sortedMapOf<String, JsonElement>()
+    for (field in STABLE_FIELDS) entry[field]?.let { kept[field] = sortedDeep(it) }
+    val details = entry["details"]?.jsonObject
+    if (details != null) {
+      val keptDetails = sortedMapOf<String, JsonElement>()
+      for (field in STABLE_DETAIL_FIELDS) details[field]?.let {
+        keptDetails[field] = sortedDeep(it)
+      }
+      if (keptDetails.isNotEmpty()) kept["details"] = JsonObject(keptDetails)
+    }
+    return JsonObject(kept).toString()
+  }
+
+  /** Key order is an artefact of the server's serialiser, never of the configuration. */
+  private fun sortedDeep(element: JsonElement): JsonElement =
+    when (element) {
+      is JsonObject ->
+        JsonObject(element.entries.sortedBy { it.key }.associate { it.key to sortedDeep(it.value) })
+      is JsonArray -> JsonArray(element.map { sortedDeep(it) })
+      else -> element
+    }
+
+  /** The volatile half of the same observation: never part of the compared identity. */
+  private fun observation(entry: JsonObject?): Map<String, String> = buildMap {
+    put("probedAtEpochMillis", nowMillis().toString())
+    val expiry = entry?.get("expires_at")?.jsonPrimitive?.contentOrNull
+    put("expires_at", expiry ?: UNAVAILABLE)
   }
 
   /** The `models[]` entry named [model], or null for any answer that does not carry one. */
@@ -78,6 +128,11 @@ class OllamaInfoProbe(
 
   private companion object {
     val JSON = Json { ignoreUnknownKeys = true }
+
+    /** Stable `/api/ps` fields. `expires_at` and anything else time-shaped is deliberately out. */
+    val STABLE_FIELDS =
+      listOf("model", "name", "digest", "size", "size_vram", "context_length", "options")
+    val STABLE_DETAIL_FIELDS = listOf("format", "family", "parameter_size", "quantization_level")
   }
 }
 

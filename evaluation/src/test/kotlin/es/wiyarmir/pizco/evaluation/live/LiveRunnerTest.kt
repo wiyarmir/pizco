@@ -94,7 +94,7 @@ class LiveRunnerTest {
     ModelUnderTest(
       name = "qwen-test",
       adapterFactory = { _, _ -> ScriptedModelAdapter(steps()) },
-      infoProbe = { ModelRecord(name = "qwen-test", digest = "sha256:abc") },
+      infoProbe = { ModelProbe(ModelRecord(name = "qwen-test", digest = "sha256:abc")) },
     )
 
   @Test
@@ -158,6 +158,41 @@ class LiveRunnerTest {
     assertTrue(set.manifest.instructionsHash.isNotBlank())
     assertTrue(set.manifest.taskDirHash.isNotBlank())
     assertEquals(ClarificationDriver(emptyMap(), 1).version, set.manifest.classifierVersion)
+  }
+
+  @Test
+  fun theModelIsWarmedUpBeforeItsIdentityIsProbed() = runTest {
+    val calls = mutableListOf<String>()
+    val set =
+      LiveRunner(
+          tasks = listOf(task()),
+          model =
+            ModelUnderTest(
+              name = "qwen-test",
+              adapterFactory = { _, _ -> ScriptedModelAdapter(plannerSteps()) },
+              infoProbe = {
+                calls += "infoProbe"
+                ModelProbe(
+                  ModelRecord(name = "qwen-test", servingConfig = "{\"size_vram\":1}"),
+                  mapOf("expires_at" to "2026-09-10T10:00:00Z"),
+                )
+              },
+              warmUp = {
+                calls += "warmUp"
+                7L
+              },
+            ),
+          variant = Variant.ALL_TOOLS,
+          repeats = 1,
+        )
+        .run()
+
+    assertEquals(
+      listOf("warmUp", "infoProbe"),
+      calls,
+      "/api/ps lists what is loaded now, so a probe before the warm-up can read a just-unloaded model",
+    )
+    assertEquals(mapOf("expires_at" to "2026-09-10T10:00:00Z"), set.servingObservation)
   }
 
   @Test
