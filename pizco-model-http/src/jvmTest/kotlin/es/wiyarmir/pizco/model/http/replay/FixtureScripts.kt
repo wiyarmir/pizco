@@ -47,7 +47,63 @@ internal object FixtureScripts {
   val all: List<Script> =
     listOf(textOnly(), toolCallAndFollowup(), askUser(), lengthTruncation(), http429())
 
-  val byName: Map<String, Script> = all.associateBy { it.name }
+  // Live captures are replay-only: the authoring helper must never overwrite their wire bytes.
+  val byName: Map<String, Script> = (all + ollamaAddRoundTrip()).associateBy { it.name }
+
+  private fun ollamaAddRoundTrip(): Script {
+    val add =
+      ToolSpec(
+        "add",
+        1,
+        "Add two integers and return their sum.",
+        Schema.Obj(properties = mapOf("a" to Schema.Int(), "b" to Schema.Int())),
+      )
+    val ask = Message.User("Use the add tool to add 2 and 3, then tell me the result.")
+    val call =
+      ActionRequest(
+        ActionId("call_yhw658ts"),
+        "add",
+        buildJsonObject {
+          put("a", 2)
+          put("b", 3)
+        },
+      )
+    fun liveRequest(messages: List<Message>, tools: List<ToolSpec> = emptyList()) =
+      ModelRequest(
+        instructions = "You are a terse assistant. Answer in as few words as possible.",
+        messages = messages,
+        tools = tools,
+        limits = GenerationLimits(),
+      )
+    return Script(
+      name = "ollama-add-round-trip",
+      config = OpenAiChatConfig(baseUrl = "http://127.0.0.1:11434/v1", model = "qwen3.8:27b-mlx"),
+      requests =
+        listOf(
+          liveRequest(listOf(Message.User("Reply with exactly the word PONG."))),
+          liveRequest(listOf(ask), listOf(add)),
+          liveRequest(
+            listOf(
+              ask,
+              Message.Assistant("", listOf(call)),
+              Message.ToolResult(
+                call.id,
+                "add",
+                ToolOutcome.Success(kotlinx.serialization.json.JsonPrimitive(5)),
+              ),
+            ),
+            listOf(add),
+          ),
+        ),
+      responses = emptyList(),
+      expected =
+        listOf(
+          ExpectedTerminal(finishReason = "STOP"),
+          ExpectedTerminal(finishReason = "TOOL_CALLS", toolNames = listOf("add")),
+          ExpectedTerminal(finishReason = "STOP"),
+        ),
+    )
+  }
 
   // The bodies below carry accented text on purpose: `Chunking.SplitUtf8` cuts inside those
   // multi-byte sequences, which is the framing a naive decoder gets wrong.

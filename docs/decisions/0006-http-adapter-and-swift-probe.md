@@ -233,7 +233,7 @@ network, and the two are not written as if they were.
 
 | Target | Compiles | Mock and parse tests | Network tests | Live model |
 |---|---|---|---|---|
-| JVM | yes | yes | yes — fault server over CIO | env-gated, not run in this PR |
+| JVM | yes | yes | yes — fault server over CIO | passed locally: Ollama, `qwen3.8:27b-mlx` |
 | Android (host) | yes | yes | no | no |
 | iOS (`iosArm64` compile, `iosSimulatorArm64` tests) | yes | yes | no | no |
 | macOS (`macosArm64`) | yes | yes | no | no |
@@ -301,11 +301,13 @@ erase to `Any`, which is why the left side needs a cast.
 - Hosts get a real remote adapter with no engine imposed on them, and a question-asking model
   without a prose heuristic — at the cost of one reserved tool name.
 - Every recorded provider interaction replays offline through the real decoder, and a drifted
-  outbound context fails with a diff rather than passing quietly. Fixtures are synthetic until a
-  live recording is reviewed and committed; the replay tests do not know the difference. **Live
-  recordings are still pending**: nothing in this milestone was captured from a real provider, and
-  the live smoke has not been run configured. A maintainer run with `PIZCO_HTTP_*` and
-  `PIZCO_HTTP_RECORD_DIR` set is what produces the first real interaction.
+  outbound context fails with a diff rather than passing quietly. On 2026-09-10 the live smoke
+  passed against local Ollama with `qwen3.8:27b-mlx` (MLX nvfp4): streamed PONG, an `add(2, 3)`
+  call, and a final answer of 5 after the tool result. `ollama-add-round-trip.json` preserves all
+  three complete responses with `synthetic: false`; offline replay passes under all four
+  chunkings. The five synthetic fixtures retain deterministic protocol and UTF-8 coverage.
+  This proves adapter interoperability with that local server, not dinner-task quality or
+  small-model reliability; those remain milestone 2.2 work.
 - Only the JVM has network evidence. A host shipping this adapter on iOS, Android or Node is
   relying on Ktor's engine for that target, not on anything this repository has tested. The table
   above says so, and milestone 3 is where that changes.
