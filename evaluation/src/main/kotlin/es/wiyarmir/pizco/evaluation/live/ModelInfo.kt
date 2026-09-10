@@ -68,38 +68,6 @@ class OllamaInfoProbe(
     return ModelProbe(record, observation(running))
   }
 
-  /**
-   * The stable fields of the `/api/ps` entry, key-sorted, as JSON.
-   *
-   * The raw entry carries `expires_at`, which moves with every keep-alive: two runs of the same
-   * configuration would differ in the manifest and `compare` would refuse a legitimate variant
-   * comparison over nothing. Only the fields below are kept, and any field the server does not send
-   * is simply absent rather than a placeholder.
-   */
-  private fun normalisedServingConfig(entry: JsonObject?): String {
-    if (entry == null) return UNAVAILABLE
-    val kept = sortedMapOf<String, JsonElement>()
-    for (field in STABLE_FIELDS) entry[field]?.let { kept[field] = sortedDeep(it) }
-    val details = entry["details"]?.jsonObject
-    if (details != null) {
-      val keptDetails = sortedMapOf<String, JsonElement>()
-      for (field in STABLE_DETAIL_FIELDS) details[field]?.let {
-        keptDetails[field] = sortedDeep(it)
-      }
-      if (keptDetails.isNotEmpty()) kept["details"] = JsonObject(keptDetails)
-    }
-    return JsonObject(kept).toString()
-  }
-
-  /** Key order is an artefact of the server's serialiser, never of the configuration. */
-  private fun sortedDeep(element: JsonElement): JsonElement =
-    when (element) {
-      is JsonObject ->
-        JsonObject(element.entries.sortedBy { it.key }.associate { it.key to sortedDeep(it.value) })
-      is JsonArray -> JsonArray(element.map { sortedDeep(it) })
-      else -> element
-    }
-
   /** The volatile half of the same observation: never part of the compared identity. */
   private fun observation(entry: JsonObject?): Map<String, String> = buildMap {
     put("probedAtEpochMillis", nowMillis().toString())
@@ -128,13 +96,48 @@ class OllamaInfoProbe(
 
   private companion object {
     val JSON = Json { ignoreUnknownKeys = true }
-
-    /** Stable `/api/ps` fields. `expires_at` and anything else time-shaped is deliberately out. */
-    val STABLE_FIELDS =
-      listOf("model", "name", "digest", "size", "size_vram", "context_length", "options")
-    val STABLE_DETAIL_FIELDS = listOf("format", "family", "parameter_size", "quantization_level")
   }
 }
+
+/**
+ * The stable fields of the `/api/ps` entry, key-sorted, as JSON.
+ *
+ * The raw entry carries `expires_at`, which moves with every keep-alive: two runs of the same
+ * configuration would differ in the manifest and `compare` would refuse a legitimate variant
+ * comparison over nothing. Only the fields below are kept, and any field the server does not send
+ * is simply absent rather than a placeholder. An entry carrying none of them says nothing about the
+ * serving configuration and is [UNAVAILABLE], never `{}`: an empty object would read as a
+ * configuration, and two servers that reported nothing would compare as agreeing.
+ */
+internal fun normalisedServingConfig(entry: JsonObject?): String {
+  if (entry == null) return UNAVAILABLE
+  val kept = sortedMapOf<String, JsonElement>()
+  for (field in STABLE_FIELDS) entry[field]?.let { kept[field] = sortedDeep(it) }
+  val details = entry["details"]?.jsonObject
+  if (details != null) {
+    val keptDetails = sortedMapOf<String, JsonElement>()
+    for (field in STABLE_DETAIL_FIELDS) details[field]?.let { keptDetails[field] = sortedDeep(it) }
+    if (keptDetails.isNotEmpty()) kept["details"] = JsonObject(keptDetails)
+  }
+  if (kept.isEmpty()) return UNAVAILABLE
+  return JsonObject(kept).toString()
+}
+
+/** Key order is an artefact of the server's serialiser, never of the configuration. */
+private fun sortedDeep(element: JsonElement): JsonElement =
+  when (element) {
+    is JsonObject ->
+      JsonObject(element.entries.sortedBy { it.key }.associate { it.key to sortedDeep(it.value) })
+    is JsonArray -> JsonArray(element.map { sortedDeep(it) })
+    else -> element
+  }
+
+/** Stable `/api/ps` fields. `expires_at` and anything else time-shaped is deliberately out. */
+private val STABLE_FIELDS =
+  listOf("model", "name", "digest", "size", "size_vram", "context_length", "options")
+
+private val STABLE_DETAIL_FIELDS =
+  listOf("format", "family", "parameter_size", "quantization_level")
 
 /**
  * Host description recorded on every attempt: OS name and version only, never a path or a host

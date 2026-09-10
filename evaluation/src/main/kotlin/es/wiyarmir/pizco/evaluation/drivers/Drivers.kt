@@ -225,27 +225,36 @@ object ScriptedDrivers : ScenarioAdapters {
     /**
      * Asks about servings, then guesses the rest.
      *
-     * The plan it saves is the right one — three vegetarian dinners for four, as `next-week` — and
-     * it asked a question first, so an any-ask rule would pass it. The number of dinners was the
-     * task's second declared ambiguity and it was never asked about.
+     * The plan it saves is the one the task expects — right id, count, servings and tags — and it
+     * asked a question first, so an any-ask rule would pass it. Every other ambiguity the task
+     * declares was never asked about. It reads the task rather than hard-coding one, so it is the
+     * same wrong model on every ambiguous task.
      */
     val partialClarification: ScenarioAdapters = ScenarioAdapters { run ->
+      val expected = run.scenario.expected
+      val answer = run.scenario.clarification?.answers?.get("servings") ?: "Four."
+      val count = expected.recipeCount ?: 3
       adapter(
         ScriptedModelAdapter.askUser("How many people should each dinner serve?"),
-        afterUser(run, "Four.") {
+        afterUser(run, answer) {
           ScriptedModelAdapter.call(
             DinnerToolNames.SEARCH,
-            searchArgs(listOf(RecipeTags.VEGETARIAN), maxPrepMinutes = null, limit = 3),
+            searchArgs(expected.tags.orEmpty(), maxPrepMinutes = null, limit = count),
           )
         },
         afterTool(run, DinnerToolNames.SEARCH) { _, success ->
           ScriptedModelAdapter.call(
             DinnerToolNames.SAVE_PLAN,
-            saveArgs("next-week", base = 0, servings = 4, ids = idsFrom(success).take(3)),
+            saveArgs(
+              expected.planId ?: PLAN_ID,
+              base = 0,
+              servings = expected.servings ?: 4,
+              ids = idsFrom(success).take(count),
+            ),
           )
         },
         afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
-          ScriptedModelAdapter.text("Saved three vegetarian dinners for four.")
+          ScriptedModelAdapter.text("Saved the plan.")
         },
       )
     }

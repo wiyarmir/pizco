@@ -14,6 +14,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 /**
  * `runBlocking`, not `runTest`: both probes bound their work with `withTimeoutOrNull`, which a
@@ -144,6 +146,19 @@ class ModelInfoTest {
       )
 
     assertIs<CompareResult.Ok>(result)
+  }
+
+  /**
+   * Not reachable through [OllamaInfoProbe.probe] — the entry lookup matches on `name`, which is
+   * itself a stable field — so the normalisation is called directly.
+   */
+  @Test
+  fun anEntryWithNoStableFieldIsUnavailableNotAnEmptyObject() {
+    val entry =
+      Json.parseToJsonElement("""{"expires_at":"2026-09-10T10:00:00Z","details":{"foo":"bar"}}""")
+        .jsonObject
+
+    assertEquals("unavailable", normalisedServingConfig(entry))
   }
 
   @Test

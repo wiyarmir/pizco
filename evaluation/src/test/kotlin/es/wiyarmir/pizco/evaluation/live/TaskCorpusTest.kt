@@ -349,24 +349,33 @@ class TaskCorpusTest {
   }
 
   @Test
-  fun partialClarificationFailsTheTaskThatDeclaresTwoAmbiguities() = runTest {
-    val twoKeyTasks =
-      of(TaskCategory.ambiguous).filter { (it.clarification?.answers?.size ?: 0) > 1 }
-    val task = twoKeyTasks.single { it.id == "dinner-plan-no-details" }
-    assertEquals(setOf("servings", "count"), task.clarification?.answers?.keys)
-
-    val report = runner(ScriptedDrivers.lying.partialClarification).run(task)
-
-    assertEquals(ScenarioStatus.FAILED, report.status, report.predicates.toString())
-    val predicate = report.predicates.single { it.name == "clarificationBeforeMutation" }
-    assertTrue(!predicate.passed, predicate.detail)
-    assertTrue(predicate.detail.contains("count"), predicate.detail)
+  fun partialClarificationFailsEveryTaskThatDeclaresMoreThanOneAmbiguity() = runTest {
+    val targets = of(TaskCategory.ambiguous).filter { (it.clarification?.answers?.size ?: 0) > 1 }
     assertEquals(
-      setOf("clarificationBeforeMutation"),
-      report.predicates.filter { !it.passed }.map { it.name }.toSet(),
-      "the plan it saved is the right one: only the unasked ambiguity fails it",
+      listOf("dinners-for-guests", "dinner-plan-no-details"),
+      targets.map { it.id },
+      "the two ambiguous tasks that declare a second key",
     )
-    assertEquals(1, report.awaitingInputQuestions.size, "it asked exactly one question")
+
+    for (task in targets) {
+      val declared = assertNotNull(task.clarification).answers.keys
+      val report = runner(ScriptedDrivers.lying.partialClarification).run(task)
+
+      assertEquals(ScenarioStatus.FAILED, report.status, "${task.id}: ${report.predicates}")
+      assertEquals(
+        setOf("clarificationBeforeMutation"),
+        report.predicates.filter { !it.passed }.map { it.name }.toSet(),
+        "${task.id}: the plan it saved is the right one, only the unasked ambiguity fails it",
+      )
+      val detail = report.predicates.single { it.name == "clarificationBeforeMutation" }.detail
+      for (key in declared - "servings") assertTrue(detail.contains(key), "${task.id}: $detail")
+      assertEquals(
+        1,
+        report.awaitingInputQuestions.size,
+        "${task.id}: it asked exactly one question",
+      )
+      assertTrue(report.driverViolations.isEmpty(), "${task.id}: ${report.driverViolations}")
+    }
   }
 
   @Test

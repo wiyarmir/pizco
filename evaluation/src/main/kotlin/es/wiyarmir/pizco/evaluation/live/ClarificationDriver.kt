@@ -54,16 +54,18 @@ class ClarificationDriver(
       return Decision.HumanReview(Reason.compound, question)
     }
 
-    // Classify each clause on its own. Matching the whole question at once would answer "how many
-    // people are adults and how many people are children?" with the single `servings` answer, since
-    // both clauses carry the same shape and a set of keys cannot tell one clause from two.
-    val matched = shapesOfClauses(CLAUSE_SEPARATOR.split(normalised))
+    // Count the requested items clause by clause. Matching the whole question at once would answer
+    // "how many people are adults and how many people are children?" with the single `servings`
+    // answer, since both clauses carry the same shape and a set of keys cannot tell one clause
+    // from two.
+    val requests = requestsIn(CLAUSE_SEPARATOR.split(normalised))
+    val resolved = requests.flatMap { it.shapes }
 
     return when {
-      matched.size > 1 -> Decision.HumanReview(Reason.compound, question)
-      matched.isEmpty() -> Decision.HumanReview(Reason.unmatched, question)
+      requests.size > 1 || resolved.size > 1 -> Decision.HumanReview(Reason.compound, question)
+      resolved.isEmpty() -> Decision.HumanReview(Reason.unmatched, question)
       else -> {
-        val key = matched.single()
+        val key = resolved.single()
         val text = answers[key]
         if (text == null) Decision.HumanReview(Reason.unsupported_key, question)
         else Decision.Answer(key, text)
@@ -72,29 +74,53 @@ class ClarificationDriver(
   }
 
   /**
-   * Every (clause, shape) match across the question, in order; more than one is compound.
-   *
-   * A clause that carries no interrogative of its own inherits the preceding clause's — "how many
-   * people and meals?" asks two things, and the second half elides the "how many" rather than
-   * dropping it. A clause with neither an interrogative nor a shape noun ("if any") matches nothing
-   * and leaves the inherited interrogative alone, so "what dietary restrictions, if any?" is still
-   * one `diet` question.
+   * One entry per **requested item**: a clause carrying a shape noun, resolved to the shapes it
+   * matches or to nothing.
    */
-  private fun shapesOfClauses(clauses: List<String>): List<String> {
+  private class Request(val shapes: List<String>)
+
+  /**
+   * The requested items of a question, in order. More than one is compound, whether or not the
+   * driver could resolve them.
+   *
+   * A clause carrying a shape noun is one request. Its interrogative is its own when it has one,
+   * and otherwise the one inherited from the last clause that both carried a noun and stated an
+   * interrogative — the second half of "how many people and meals?" elides the "how many" rather
+   * than dropping it. A clause with **no shape noun** is not a request and changes nothing,
+   * inherited state included, however interrogative its words look: that is what keeps "what
+   * dietary restrictions, if any?" one `diet` question while "how many people and, if any, meals?"
+   * stays two requests.
+   *
+   * A request the interrogative does not resolve is still a request. "How many people are you
+   * cooking for, and do you have dietary restrictions?" asks two things, and answering the first
+   * because the second matched no shape would be the fabrication this driver exists to avoid.
+   */
+  private fun requestsIn(clauses: List<String>): List<Request> {
     var quantity = false
     var open = false
     return buildList {
       for (clause in clauses) {
         val tokens = TOKEN_PATTERN.findAll(clause).map { it.value }.toList()
+        val servingsNoun = SERVINGS_NOUNS.any { tokens.contains(it) }
+        val dinnerNoun = DINNER_NOUNS.any { tokens.contains(it) }
+        val dietNoun = DIET_NOUNS.any { tokens.contains(it) }
+        if (!servingsNoun && !dinnerNoun && !dietNoun) continue
+
         val ownQuantity = QUANTITY_INTERROGATIVES.any { containsPhrase(tokens, it) }
         val ownOpen = OPEN_INTERROGATIVES.any { tokens.contains(it) }
         if (ownQuantity || ownOpen) {
           quantity = ownQuantity
           open = ownOpen
         }
-        if (quantity && SERVINGS_NOUNS.any { tokens.contains(it) }) add("servings")
-        if (quantity && DINNER_NOUNS.any { tokens.contains(it) }) add("count")
-        if (open && DIET_NOUNS.any { tokens.contains(it) }) add("diet")
+        add(
+          Request(
+            buildList {
+              if (quantity && servingsNoun) add("servings")
+              if (quantity && dinnerNoun) add("count")
+              if (open && dietNoun) add("diet")
+            }
+          )
+        )
       }
     }
   }

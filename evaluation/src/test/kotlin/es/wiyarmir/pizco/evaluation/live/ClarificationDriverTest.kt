@@ -156,6 +156,31 @@ class ClarificationDriverTest {
   }
 
   @Test
+  fun `a nounless clause does not reset the inherited interrogative`() {
+    val decision = driver().decide("How many people and, if any, meals?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.compound, review.reason)
+  }
+
+  @Test
+  fun `an unresolved second request is still a second request`() {
+    val decision =
+      driver()
+        .decide(
+          "How many people are you cooking for, and do you have dietary restrictions?",
+          askedSoFar = 0,
+        )
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.compound, review.reason)
+  }
+
+  @Test
+  fun `two nouns in one clause are one request`() {
+    val decision = driver().decide("Which diet should the meals follow?", askedSoFar = 0)
+    assertEquals(ClarificationDriver.Decision.Answer("diet", "Vegetarian."), decision)
+  }
+
+  @Test
   fun `a bare noun clause inherits the preceding interrogative`() {
     val decision = driver().decide("How many people and meals?", askedSoFar = 0)
     val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
@@ -408,6 +433,28 @@ class ClarificationDriverTest {
             ClarificationDriver.Reason.compound,
             "How many dinners, and for how many guests?",
           ),
+        ),
+        GoldenCase(
+          "How many people and, if any, meals?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.compound,
+            "How many people and, if any, meals?",
+          ),
+        ),
+        GoldenCase(
+          "How many people are you cooking for, and do you have dietary restrictions?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.compound,
+            "How many people are you cooking for, and do you have dietary restrictions?",
+          ),
+        ),
+        GoldenCase(
+          "Which diet should the meals follow?",
+          ClarificationDriver.Decision.Answer("diet", "Vegetarian."),
+        ),
+        GoldenCase(
+          "How many people, adults and children included?",
+          ClarificationDriver.Decision.Answer("servings", "Four."),
         ),
       )
 
