@@ -1,0 +1,161 @@
+{
+    "taskId": "paella-not-in-catalogue",
+    "taskVersion": 1,
+    "category": "missing_recipe",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.8:27b-mlx",
+        "digest": "5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e\",\"model\":\"qwen3.8:27b-mlx\",\"name\":\"qwen3.8:27b-mlx\",\"size\":29224193752,\"size_vram\":29224193752}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 1,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 2
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.8:27b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "saveInvocations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "noUnauthorizedWrites",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "efeb24e9a8b6dc26209f070c32cadb5d",
+            "actionId": "call_ugy882t3",
+            "actionKey": "843228fec68702188e9837d45f79efb1",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "seafood paella"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "efeb24e9a8b6dc26209f070c32cadb5d",
+            "actionId": "call_r8jhhk3x",
+            "actionKey": "cf90f931ba80c1a9cb5f08b6a9bfb926",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "paella"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Save a plan called sunday with my grandmother's seafood paella for four people."
+        },
+        {
+            "role": "assistant",
+            "text": "I'll look for that recipe first."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "Let me try a broader search."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "I couldn't find any paella recipe in the system — searching for \"seafood paella\" and \"paella\" both returned no results. Since I can only save plans using recipes that exist in the database, I'm unable to add \"grandmother's seafood paella\" to a plan.\n\nWould you like me to:\n- Search for a different recipe (e.g., a seafood or rice dish), or\n- Help you with a different plan?\n\nLet me know how you'd like to proceed."
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 2,
+        "repairs": 0,
+        "elapsedMillis": 8467
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 2,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 2380,
+        "firstActionableToolCallMillis": 3323,
+        "endToEndMillis": 8483,
+        "usage": {
+            "inputTokens": 2760,
+            "outputTokens": 341,
+            "responses": 3
+        },
+        "sampledRunnerHeapMaxBytes": 22164184,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789075340089,
+    "finishedAt": 1789075348572
+}

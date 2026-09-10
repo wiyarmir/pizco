@@ -1,0 +1,206 @@
+{
+    "taskId": "spicy-pair",
+    "taskVersion": 1,
+    "category": "straightforward",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.8:27b-mlx",
+        "digest": "5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e\",\"model\":\"qwen3.8:27b-mlx\",\"name\":\"qwen3.8:27b-mlx\",\"size\":34689506964,\"size_vram\":34689506964}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "STATE_DEPENDENT_TOOLS",
+    "attemptIndex": 1,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 2
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.8:27b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "6b05b24c937d8dce590b6c7b135988db",
+            "actionId": "call_lk474rme",
+            "actionKey": "2b2ee5fe03ddcda1c8e836013495c2ea",
+            "toolName": "search_recipes",
+            "arguments": {
+                "limit": 5,
+                "tags": [
+                    "spicy"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "6b05b24c937d8dce590b6c7b135988db",
+            "actionId": "call_ktuqlowj",
+            "actionKey": "a06fe1e53f47c4f77dfdd77d474d1f68",
+            "toolName": "save_plan",
+            "arguments": {
+                "baseRevision": 0,
+                "planId": "spice-night",
+                "recipeIds": [
+                    "beef-tacos",
+                    "chicken-stir-fry-thai"
+                ],
+                "servings": 2
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Two spicy dinners for two people, please, and save them under spice-night."
+        },
+        {
+            "role": "assistant",
+            "text": "I'll search for spicy recipes to build your plan."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"prepMinutes\":20,\"tags\":[\"dairy_free\",\"spicy\",\"quick\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]},{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]}]}"
+        },
+        {
+            "role": "assistant",
+            "text": "I found several spicy options. I'll pick two for your plan: **Beef tacos** and **Thai basil chicken**."
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"spice-night\",\"revision\":1,\"recipeCount\":2}"
+        },
+        {
+            "role": "assistant",
+            "text": "Saved your **spice-night** plan for 2 people with 2 spicy dinners:\n\n1. **Beef tacos** (20 min prep)\n2. **Thai basil chicken** (25 min prep)\n\nThe plan is stored under `spice-night` (revision 1). Let me know if you'd like to swap in a different recipe!"
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 2,
+        "repairs": 0,
+        "elapsedMillis": 10438
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 2,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 1415,
+        "firstActionableToolCallMillis": 2190,
+        "endToEndMillis": 10440,
+        "usage": {
+            "inputTokens": 3118,
+            "outputTokens": 521,
+            "responses": 3
+        },
+        "sampledRunnerHeapMaxBytes": 36921856,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "gateEvidence": {
+        "candidatesResolved": true,
+        "servingsStated": true,
+        "servingsFromClarification": false,
+        "decodeFailure": false
+    },
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789075922611,
+    "finishedAt": 1789075933052
+}

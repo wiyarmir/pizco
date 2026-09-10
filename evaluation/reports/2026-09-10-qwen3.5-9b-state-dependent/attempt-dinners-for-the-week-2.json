@@ -1,0 +1,188 @@
+{
+    "taskId": "dinners-for-the-week",
+    "taskVersion": 1,
+    "category": "ambiguous",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":17613712352,\"size_vram\":17613712352}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "STATE_DEPENDENT_TOOLS",
+    "attemptIndex": 2,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 3
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "FAILED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": false,
+            "detail": "expected 1, got 0"
+        },
+        {
+            "name": "planId",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "recipeCount",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "servings",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "tags",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": false,
+            "detail": "expected 1, got 0"
+        },
+        {
+            "name": "clarificationBeforeMutation",
+            "passed": false,
+            "detail": "unanswered before the save: [servings]; required keys [servings], answered {}, first save dispatch at none"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "c31106ce2037697fb42d4d421ce72305",
+            "actionId": "call_5f8buhbj",
+            "actionKey": "f77bc3b10af7f3ae5d2221bd24be5e34",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "vegetarian"
+                ],
+                "limit": 10
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "c31106ce2037697fb42d4d421ce72305",
+            "actionId": "call_mtn4n6r1",
+            "actionKey": "28b9745436882767353ad29c82129632",
+            "toolName": "save_plan",
+            "dispatched": false,
+            "deduplicated": false,
+            "outcomeCode": "tool_not_available"
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Plan three vegetarian dinners for the week and save them as week-2."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]}]}"
+        },
+        {
+            "role": "assistant",
+            "text": "I found several vegetarian recipes for you, but unfortunately I don't have access to a tool that allows me to save plans. The available tools only let me search for recipes and retrieve existing saved plans, but not create new ones.\n\nHere are three vegetarian dinner options I found:\n1. **Avocado toast** (10 min prep) - Vegan, dairy-free, quick\n2. **Caprese salad** (10 min prep) - Gluten-free, quick\n3. **Hummus veggie wrap** (12 min prep) - Vegan, dairy-free, quick\n\nWould you like me to provide more details about any of these recipes, or would you prefer to save this plan manually using another method?"
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 1,
+        "repairs": 0,
+        "elapsedMillis": 14632
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {
+            "tool_not_available": 1
+        },
+        "toolCalls": 1,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 12241,
+        "firstActionableToolCallMillis": 4227,
+        "endToEndMillis": 14633,
+        "usage": {
+            "inputTokens": 3162,
+            "outputTokens": 882,
+            "responses": 3
+        },
+        "sampledRunnerHeapMaxBytes": 88988688,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "gateEvidence": {
+        "candidatesResolved": true,
+        "servingsStated": false,
+        "servingsFromClarification": false,
+        "decodeFailure": false
+    },
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789077556046,
+    "finishedAt": 1789077570679
+}

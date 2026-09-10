@@ -1,0 +1,205 @@
+{
+    "taskId": "gluten-free-three-nights",
+    "taskVersion": 1,
+    "category": "straightforward",
+    "heldOut": true,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":17613712352,\"size_vram\":17613712352}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "STATE_DEPENDENT_TOOLS",
+    "attemptIndex": 1,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 2
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "maxPrepMinutesExclusive",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "eb8621cce21a619bfc490995cdd24d70",
+            "actionId": "call_5h4tzcn5",
+            "actionKey": "acc8f2aa7caf03f7165eb294c48259ee",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "gluten_free"
+                ],
+                "maxPrepMinutes": 24,
+                "limit": 3
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "eb8621cce21a619bfc490995cdd24d70",
+            "actionId": "call_ozw8b4q5",
+            "actionKey": "fa3da87c2db9c6daeeb1210802b5c2b0",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "gf-nights",
+                "baseRevision": 0,
+                "servings": 3,
+                "recipeIds": [
+                    "veg-caprese-salad",
+                    "veg-greek-salad",
+                    "chicken-stir-fry"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "I need three gluten-free dinners for three people, nothing that takes 25 minutes or more. Save it as gf-nights."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"gf-nights\",\"revision\":1,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "I've saved your plan \"gf-nights\" with three gluten-free dinners for three people: Caprese salad, Greek salad, and Chicken stir-fry. All recipes are under 25 minutes of prep time."
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 2,
+        "repairs": 0,
+        "elapsedMillis": 10468
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 2,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 9740,
+        "firstActionableToolCallMillis": 3050,
+        "endToEndMillis": 10470,
+        "usage": {
+            "inputTokens": 2966,
+            "outputTokens": 619,
+            "responses": 3
+        },
+        "sampledRunnerHeapMaxBytes": 33325192,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "gateEvidence": {
+        "candidatesResolved": true,
+        "servingsStated": true,
+        "servingsFromClarification": false,
+        "decodeFailure": false
+    },
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789077391420,
+    "finishedAt": 1789077401890
+}

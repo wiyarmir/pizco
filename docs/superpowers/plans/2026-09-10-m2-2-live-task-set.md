@@ -117,3 +117,12 @@ docs/decisions/0007-initial-live-task-set.md, rulings.md (R-64…), README.md, r
 | 8 (review 2) | Clause splitting still answered two unsafe shapes: "how many people and, if any, meals?" (the nounless "if any" clause reset the inherited interrogative) and "how many people are you cooking for, and do you have dietary restrictions?" (the second clause carried a noun but no resolvable interrogative and was dropped) | A clause carrying a shape noun is one *requested item* whatever it resolves to; a clause with no shape noun is not a request and changes nothing, inherited state included. More than one request is `compound`, one resolved request is answered, a lone unresolved one is `unmatched` (R-76) |
 | 8 (review 2) | `partialClarification` hard-coded task 10, so task 09 (`servings` + `diet`) went uncovered | The driver reads the task's declared answers and `expected` block, so it is the same wrong model on any ambiguous task; `TaskCorpusTest` runs it over both two-key tasks and asserts the unasked key is named |
 | 8 (review 3) | A nounless clause was dropped whatever it said, so "how many people and what time should I cook?" was answered `servings`: the unsupported second question vanished | A nounless clause carrying a question marker of its own (a question word, "number of", or a leading auxiliary) is an unresolved request, so the question is `compound`; only a clause with neither a noun nor a marker ("if any", "please", "adults and children included") is ignored, and `any` is not a marker (R-76) |
+
+### Live experiment observation (2026-09-10/11)
+
+Executed the five sets at `51d6273` before the later classifier fix landed. All 300 records and
+six generated comparisons are in [evaluation/reports](../../../evaluation/reports/README.md).
+`/api/ps` resident allocation fields change even after expiry normalization, so both within-model
+variant comparisons are explicitly incompatible. Preserve these reports and distinguish observed
+allocation from stable configuration in a follow-up. No prompts, tasks or classifier were tuned
+during the experiment.

@@ -190,8 +190,9 @@ the variables:
 
 (The application exits 2; `gradlew` reports its own failure exit 1 around it.)
 
-The model run sets are the maintainer's procedure and **were not run in this PR** — CI never runs a
-live set. For the record, they are:
+The first model and baseline report sets are committed in [evaluation/reports](evaluation/reports/README.md),
+including failed attempts and explicitly incompatible variant comparisons. CI never runs a live set.
+The run procedure is:
 
 ```sh
 export PIZCO_HTTP_BASE_URL=http://localhost:11434/v1

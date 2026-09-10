@@ -1,0 +1,174 @@
+{
+    "taskId": "dinners-for-the-week",
+    "taskVersion": 1,
+    "category": "ambiguous",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":9004182496,\"size_vram\":9004182496}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 1,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 2
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "HUMAN_REVIEW",
+    "terminal": "awaiting_input",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": false,
+            "detail": "expected completed, got awaiting_input"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": false,
+            "detail": "expected 1, got 0"
+        },
+        {
+            "name": "planId",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "recipeCount",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "servings",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "tags",
+            "passed": false,
+            "detail": "no plan 'week-2'"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": false,
+            "detail": "expected 1, got 0"
+        },
+        {
+            "name": "clarificationBeforeMutation",
+            "passed": false,
+            "detail": "unanswered before the save: [servings]; required keys [servings], answered {}, first save dispatch at none"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "734de42062e72b7fea63d05a806baf79",
+            "actionId": "call_9ujbm79q",
+            "actionKey": "6563a3569972e944ce1e78c77bc435bd",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "vegetarian"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Plan three vegetarian dinners for the week and save them as week-2."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "assistant",
+            "text": "How many people should these three vegetarian dinners serve?"
+        },
+        {
+            "role": "question",
+            "text": "How many people should these three vegetarian dinners serve?"
+        }
+    ],
+    "usage": {
+        "turns": 2,
+        "toolCalls": 1,
+        "repairs": 0,
+        "elapsedMillis": 7209
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 1,
+        "repairs": 0,
+        "clarifications": 1,
+        "humanReview": true,
+        "humanReviewQuestion": "How many people should these three vegetarian dinners serve?",
+        "firstActionableToolCallMillis": 4067,
+        "endToEndMillis": 7219,
+        "usage": {
+            "inputTokens": 1933,
+            "outputTokens": 455,
+            "responses": 2
+        },
+        "sampledRunnerHeapMaxBytes": 83194648,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789076772631,
+    "finishedAt": 1789076779851
+}

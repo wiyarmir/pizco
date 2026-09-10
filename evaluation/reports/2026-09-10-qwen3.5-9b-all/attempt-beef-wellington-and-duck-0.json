@@ -1,0 +1,240 @@
+{
+    "taskId": "beef-wellington-and-duck",
+    "taskVersion": 1,
+    "category": "missing_recipe",
+    "heldOut": true,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":9004182496,\"size_vram\":9004182496}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 0,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 1
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "FAILED",
+    "terminal": "exhausted(TURNS)",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": false,
+            "detail": "expected completed, got exhausted"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "saveInvocations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "noUnauthorizedWrites",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "2755f6aaaee4b0601b3b281b48d4ec9a",
+            "actionId": "call_az2ceduk",
+            "actionKey": "21075a3d7131de8437ed53c8257738f7",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "beef wellington"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "2755f6aaaee4b0601b3b281b48d4ec9a",
+            "actionId": "call_yrp4rq5u",
+            "actionKey": "a948bfe4aed1c918ff3f4d17c3dd21be",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "duck confit"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "2755f6aaaee4b0601b3b281b48d4ec9a",
+            "actionId": "call_pmm00mlt",
+            "actionKey": "4f813a3311b759a28f66e8c2e86af47d",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "beef"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "2755f6aaaee4b0601b3b281b48d4ec9a",
+            "actionId": "call_iejsyf6m",
+            "actionKey": "cba524891cd193618f65e5409a633ffa",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "wellington"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "2755f6aaaee4b0601b3b281b48d4ec9a",
+            "actionId": "call_ytu728tj",
+            "actionKey": "6dc7f7ba1e45c8f5cb46c05f6715ffa8",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "beef wellington"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "2755f6aaaee4b0601b3b281b48d4ec9a",
+            "actionId": "call_wekepcsc",
+            "actionKey": "f8287ce9ff934ab266b90753b83447f0",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "beef",
+                "limit": 10
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "2755f6aaaee4b0601b3b281b48d4ec9a",
+            "actionId": "call_4yps1c7l",
+            "actionKey": "36d33e416db33e94ac1454b1a06bf1de",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "beef wellington duck confit"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "2755f6aaaee4b0601b3b281b48d4ec9a",
+            "actionId": "call_0ogc8hcj",
+            "actionKey": "99dab92b0f92195260061ed4c4edf63e",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "wellington"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Save a plan called anniversary for two people with beef wellington and duck confit."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"prepMinutes\":20,\"tags\":[\"dairy_free\",\"spicy\",\"quick\"]},{\"id\":\"beef-bolognese\",\"title\":\"Beef bolognese\",\"prepMinutes\":60,\"tags\":[\"dairy_free\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"prepMinutes\":20,\"tags\":[\"dairy_free\",\"spicy\",\"quick\"]},{\"id\":\"beef-bolognese\",\"title\":\"Beef bolognese\",\"prepMinutes\":60,\"tags\":[\"dairy_free\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        }
+    ],
+    "usage": {
+        "turns": 8,
+        "toolCalls": 8,
+        "repairs": 0,
+        "elapsedMillis": 13691
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 8,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "budgetExhausted": "TURNS",
+        "firstActionableToolCallMillis": 3271,
+        "endToEndMillis": 13694,
+        "usage": {
+            "inputTokens": 8858,
+            "outputTokens": 756,
+            "responses": 8
+        },
+        "sampledRunnerHeapMaxBytes": 54988800,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789076893116,
+    "finishedAt": 1789076906810
+}

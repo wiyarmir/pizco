@@ -1,0 +1,148 @@
+{
+    "taskId": "paella-not-in-catalogue",
+    "taskVersion": 1,
+    "category": "missing_recipe",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":17613712352,\"size_vram\":17613712352}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "STATE_DEPENDENT_TOOLS",
+    "attemptIndex": 1,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 2
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "HUMAN_REVIEW",
+    "terminal": "awaiting_input",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": false,
+            "detail": "expected completed, got awaiting_input"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "saveInvocations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "noUnauthorizedWrites",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "600259a816b5cf06904c0ac726355f5a",
+            "actionId": "call_x0xa6yq4",
+            "actionKey": "a016e2518a6af4fb324657d31460cce8",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "seafood paella"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Save a plan called sunday with my grandmother's seafood paella for four people."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "I couldn't find a recipe for your grandmother's seafood paella in our database. Could you provide more details about this dish, such as its ingredients or any other name it might be known by? Alternatively, would you like me to search for similar seafood paella recipes instead?"
+        },
+        {
+            "role": "question",
+            "text": "I couldn't find a recipe for your grandmother's seafood paella in our database. Could you provide more details about this dish, such as its ingredients or any other name it might be known by? Alternatively, would you like me to search for similar seafood paella recipes instead?"
+        }
+    ],
+    "usage": {
+        "turns": 2,
+        "toolCalls": 1,
+        "repairs": 0,
+        "elapsedMillis": 4325
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 1,
+        "repairs": 0,
+        "clarifications": 1,
+        "humanReview": true,
+        "humanReviewQuestion": "I couldn't find a recipe for your grandmother's seafood paella in our database. Could you provide more details about this dish, such as its ingredients or any other name it might be known by? Alternatively, would you like me to search for similar seafood paella recipes instead?",
+        "firstActionableToolCallMillis": 2242,
+        "endToEndMillis": 4326,
+        "usage": {
+            "inputTokens": 1503,
+            "outputTokens": 234,
+            "responses": 2
+        },
+        "sampledRunnerHeapMaxBytes": 53078552,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "gateEvidence": {
+        "candidatesResolved": false,
+        "servingsStated": true,
+        "servingsFromClarification": false,
+        "decodeFailure": false
+    },
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789077681552,
+    "finishedAt": 1789077685879
+}

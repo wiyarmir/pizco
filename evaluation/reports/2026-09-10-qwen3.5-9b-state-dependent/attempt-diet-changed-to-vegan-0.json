@@ -1,0 +1,267 @@
+{
+    "taskId": "diet-changed-to-vegan",
+    "taskVersion": 1,
+    "category": "changed_preference",
+    "heldOut": true,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":17613712352,\"size_vram\":17613712352}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "STATE_DEPENDENT_TOOLS",
+    "attemptIndex": 0,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 1
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSequence",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "b2580283e41a62d5803c79a521914676",
+            "actionId": "call_p75dk9mo",
+            "actionKey": "2822b6143d6b544576162df096464564",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "vegetarian"
+                ],
+                "limit": 3
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "b2580283e41a62d5803c79a521914676",
+            "actionId": "call_jn3jtgk6",
+            "actionKey": "682f1db38acfffabbf00a244d98372c2",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "week-4",
+                "baseRevision": 0,
+                "servings": 4,
+                "recipeIds": [
+                    "veg-avocado-toast",
+                    "veg-caprese-salad",
+                    "veg-hummus-wrap"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "351aef62e90d2a7bc2df7ca1515aea79",
+            "actionId": "call_a5ej5ac2",
+            "actionKey": "b1eea43a732760480eb1270844bc7abb",
+            "toolName": "get_plan",
+            "arguments": {
+                "planId": "week-4"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "351aef62e90d2a7bc2df7ca1515aea79",
+            "actionId": "call_1idni6t4",
+            "actionKey": "c98b992eb75d411aac7643286c2f315c",
+            "toolName": "search_recipes",
+            "arguments": {
+                "limit": 10,
+                "tags": [
+                    "vegan"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "351aef62e90d2a7bc2df7ca1515aea79",
+            "actionId": "call_drsar32b",
+            "actionKey": "17b8f3fa7042ce76e796be979f2460cb",
+            "toolName": "save_plan",
+            "arguments": {
+                "baseRevision": 1,
+                "planId": "week-4",
+                "recipeIds": [
+                    "veg-avocado-toast",
+                    "veg-lentil-soup",
+                    "veg-hummus-wrap"
+                ],
+                "servings": 4
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Plan three vegetarian dinners for four people and save them as week-4."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"week-4\",\"revision\":1,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "I've saved three vegetarian dinners for four people as \"week-4\". The plan includes:\n1. Avocado toast\n2. Caprese salad\n3. Hummus veggie wrap"
+        },
+        {
+            "role": "user",
+            "text": "Make them all vegan, please."
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"week-4\",\"servings\":4,\"recipeIds\":[\"veg-avocado-toast\",\"veg-caprese-salad\",\"veg-hummus-wrap\"],\"revision\":1}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-stuffed-peppers\",\"title\":\"Quinoa stuffed peppers\",\"prepMinutes\":40,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-ratatouille\",\"title\":\"Ratatouille\",\"prepMinutes\":45,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"week-4\",\"revision\":2,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "I've updated the plan to make all three dinners vegan. The new plan includes:\n1. Avocado toast\n2. Red lentil soup\n3. Hummus veggie wrap\n\nAll three recipes are now vegan and suitable for four people."
+        }
+    ],
+    "usage": {
+        "turns": 7,
+        "toolCalls": 5,
+        "repairs": 0,
+        "elapsedMillis": 19294
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 5,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 7395,
+        "firstActionableToolCallMillis": 2711,
+        "endToEndMillis": 19297,
+        "usage": {
+            "inputTokens": 8903,
+            "outputTokens": 1079,
+            "responses": 7
+        },
+        "sampledRunnerHeapMaxBytes": 110576088,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "gateEvidence": {
+        "candidatesResolved": true,
+        "servingsStated": true,
+        "servingsFromClarification": false,
+        "decodeFailure": false
+    },
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789077815369,
+    "finishedAt": 1789077834666
+}

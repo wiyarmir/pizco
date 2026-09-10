@@ -230,3 +230,12 @@ is not a validated quality ceiling. Inference mode is labelled "locally served o
 - CI never runs a live set. It runs the harness tests with the scripted adapter and the
   deterministic baseline over the corpus; the model run sets are the maintainer's, run locally and
   committed under `evaluation/reports/`.
+
+## First live evidence (2026-09-10/11)
+
+The five [report sets](../../evaluation/reports/README.md) were executed unchanged at `51d6273`:
+240 locally served model attempts and 60 baseline records. The notes preserve all outcomes,
+held-out results, commands and interpretation limits. Both model comparisons and baseline
+comparisons pass the manifest gate. Both variant comparisons remain explicitly incompatible
+because `size`/`size_vram` changed; these are observed residency values, not established stable
+configuration. The original records are retained. Clarification-driver limitations remain open.
