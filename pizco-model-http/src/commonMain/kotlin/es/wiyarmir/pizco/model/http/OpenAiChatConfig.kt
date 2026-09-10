@@ -10,6 +10,8 @@ import kotlin.time.Duration
  * @property apiKey sent as `Authorization: Bearer` when present; never placed in the body or logs.
  * @property extraHeaders additional headers added to every request.
  * @property temperature sampling temperature, omitted when null.
+ * @property seed sampling seed, omitted when null. Not a determinism guarantee: see
+ *   [ResponseMetadata].
  * @property askUserToolName name of the synthetic tool the adapter advertises for questions.
  * @property requestTimeout adapter-level bound; `GenerationLimits.deadline` still applies.
  * @property maxEventBytes size bound for a single SSE event.
@@ -21,6 +23,7 @@ public data class OpenAiChatConfig(
   val apiKey: String? = null,
   val extraHeaders: Map<String, String> = emptyMap(),
   val temperature: Double? = null,
+  val seed: Int? = null,
   val askUserToolName: String = "ask_user",
   val requestTimeout: Duration? = null,
   val maxEventBytes: Int = 1_048_576,

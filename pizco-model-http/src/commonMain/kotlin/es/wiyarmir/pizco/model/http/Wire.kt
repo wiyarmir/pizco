@@ -20,6 +20,8 @@ internal data class ChatChunk(
   val id: String? = null,
   val choices: List<ChunkChoice> = emptyList(),
   val usage: WireUsage? = null,
+  @SerialName("system_fingerprint") val systemFingerprint: String? = null,
+  val model: String? = null,
 )
 
 @Serializable

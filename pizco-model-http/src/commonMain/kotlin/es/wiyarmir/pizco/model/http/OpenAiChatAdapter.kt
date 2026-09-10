@@ -49,6 +49,7 @@ import kotlinx.serialization.json.jsonPrimitive
 public class OpenAiChatAdapter(
   private val client: HttpClient,
   private val config: OpenAiChatConfig,
+  private val metadataSink: ResponseMetadataSink? = null,
 ) : ModelAdapter {
 
   override val identity: ModelIdentity =
@@ -72,6 +73,7 @@ public class OpenAiChatAdapter(
    */
   private class Turn {
     var terminal: ModelEvent? = null
+    var metadataReported = false
 
     /** Records the first terminal event only; later ones are dropped. */
     fun fail(code: String, message: String, retryable: Boolean = false, cause: Throwable? = null) {
@@ -188,10 +190,28 @@ public class OpenAiChatAdapter(
         yield()
         continue
       }
-      if (dispatch(parser.feed(buffer.copyOf(read)), assembler, turn)) return
+      if (dispatch(parser.feed(buffer.copyOf(read)), assembler, turn)) {
+        reportMissingMetadata(turn)
+        return
+      }
     }
-    if (dispatch(parser.finish(), assembler, turn)) return
+    if (dispatch(parser.finish(), assembler, turn)) {
+      reportMissingMetadata(turn)
+      return
+    }
     assembler.onEnd().forEach { turn.terminal = it }
+    reportMissingMetadata(turn)
+  }
+
+  /**
+   * Reports [ResponseMetadata] with both fields null once the response has ended without any chunk
+   * carrying a `system_fingerprint` or `model`, so a caller can record their absence as
+   * "unavailable" rather than confuse it with never having received a response at all.
+   */
+  private fun reportMissingMetadata(turn: Turn) {
+    if (turn.metadataReported) return
+    turn.metadataReported = true
+    metadataSink?.onMetadata(ResponseMetadata(systemFingerprint = null, model = null))
   }
 
   /**
@@ -205,6 +225,7 @@ public class OpenAiChatAdapter(
     turn: Turn,
   ): Boolean {
     for (event in events) {
+      if (event is SseParser.Event.Data) reportMetadata(event.payload, turn)
       val produced =
         when (event) {
           is SseParser.Event.Data -> assembler.onData(event.payload)
@@ -216,6 +237,25 @@ public class OpenAiChatAdapter(
       if (assembler.terminated) return true
     }
     return false
+  }
+
+  /**
+   * Reports [ResponseMetadata] from the first chunk carrying a `system_fingerprint` or `model`,
+   * before any [ModelEvent] for that chunk is sent. A chunk that fails to parse is left to the
+   * assembler, which produces the `stream_malformed` failure for it.
+   */
+  private fun reportMetadata(payload: String, turn: Turn) {
+    if (metadataSink == null || turn.metadataReported) return
+    val chunk =
+      try {
+        ChunkJson.decodeFromString(ChatChunk.serializer(), payload)
+      } catch (_: Exception) {
+        return
+      }
+    if (chunk.systemFingerprint != null || chunk.model != null) {
+      turn.metadataReported = true
+      metadataSink.onMetadata(ResponseMetadata(chunk.systemFingerprint, chunk.model))
+    }
   }
 
   /** The first [limit] bytes of the body, decoded; the rest is never read. */

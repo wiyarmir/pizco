@@ -187,6 +187,55 @@ class OpenAiChatAdapterTest {
     )
   }
 
+  // ---- response metadata -----------------------------------------------------------------------
+
+  @Test
+  fun metadataSinkReceivesFingerprintOnce() = runTest {
+    val received = mutableListOf<ResponseMetadata>()
+    val client = client {
+      respondSse(
+        sse(
+          """{"system_fingerprint":"fp_test","model":"m","choices":[{"index":0,"delta":{"content":"Hi"}}]}""",
+          """{"system_fingerprint":"fp_test","model":"m","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}""",
+          DONE,
+        )
+      )
+    }
+    OpenAiChatAdapter(client, config, ResponseMetadataSink { received += it })
+      .generate(request())
+      .toList()
+
+    assertEquals(listOf(ResponseMetadata("fp_test", "m")), received)
+  }
+
+  @Test
+  fun metadataSinkAbsentFingerprintIsNull() = runTest {
+    val received = mutableListOf<ResponseMetadata>()
+    val client = client { respondSse(sse(contentChunk("hi"), finishChunk("stop"), DONE)) }
+    OpenAiChatAdapter(client, config, ResponseMetadataSink { received += it })
+      .generate(request())
+      .toList()
+
+    assertEquals(listOf(ResponseMetadata(null, null)), received)
+  }
+
+  @Test
+  fun metadataSinkNotCalledOnHttpError() = runTest {
+    val received = mutableListOf<ResponseMetadata>()
+    val client = client {
+      respond(
+        """{"error":{"message":"slow down"}}""",
+        HttpStatusCode.TooManyRequests,
+        headersOf(HttpHeaders.ContentType, "application/json"),
+      )
+    }
+    OpenAiChatAdapter(client, config, ResponseMetadataSink { received += it })
+      .generate(request())
+      .toList()
+
+    assertEquals(emptyList(), received)
+  }
+
   // ---- failure rows ----------------------------------------------------------------------------
 
   @Test
