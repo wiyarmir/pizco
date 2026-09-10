@@ -45,8 +45,9 @@ commit order, on the fields the checkpoint gives), and the pair `saveInvocations
 `clarificationBeforeMutation` requires **every** ambiguity the task declares an answer for to have
 been answered before the first dispatched `save_plan` — or no save at all. The runner records the
 ordinal of the first answered clarification per key, and the grader passes the task's declared
-answer keys. Any one ask is not enough: a task that declares both `servings` and `count` is not
-satisfied by a model that asks how many people and then guesses the number of dinners. A task that
+answer keys. Any one ask is not enough: two tasks declare two keys — `dinners-for-guests`
+(`servings` and `diet`) and `dinner-plan-no-details` (`servings` and `count`) — and neither is
+satisfied by a model that asks how many people and then guesses the rest. A task that
 declares no answers falls back to the weaker rule its data supports, at least one `AwaitingInput`
 before the first save.
 
@@ -58,7 +59,8 @@ conservatism shows up in the report rather than as a silently answered question.
 Four deliberately wrong drivers prove the predicates bite over the real corpus: `silent-stop` fails
 every straightforward and changed-preference task, `guessed-servings` fails every ambiguous task,
 `partial-clarification` asks about servings and then saves the plan the task expects, and fails both
-tasks that declare a second ambiguity, and `skipped-first-plan` fails every changed-preference task.
+two-key tasks (`dinners-for-guests`, `dinner-plan-no-details`), and `skipped-first-plan` fails every
+changed-preference task.
 
 All twenty tasks declare the same budget set (`maxTurns 8`, `maxToolCalls 8`,
 `wallDeadlineMillis 60000`). A run set's manifest carries one budget set, so a corpus whose tasks
