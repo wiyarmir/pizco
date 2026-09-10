@@ -1,5 +1,10 @@
 package es.wiyarmir.pizco.model.http.replay
 
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.model.GenerationLimits
+import es.wiyarmir.pizco.model.ModelEvent
+import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.model.http.OpenAiChatAdapter
 import es.wiyarmir.pizco.model.http.OpenAiChatConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -13,14 +18,25 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.writeFully
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -155,8 +171,108 @@ class FixtureRecorderTest {
     assertEquals("keep-me", headers["X-Trace"])
   }
 
+  // ---- the tee: bytes reach the consumer as they arrive, not at EOF -----------------------------
+
+  @Test
+  fun earlyDeltasAreForwardedBeforeEof() = runBlocking {
+    // The recorder must forward each chunk as it reads it. If it buffered to EOF, no delta could
+    // reach the adapter until the body closed — and it never closes inside this test.
+    val body = ByteChannel(autoFlush = true)
+    val recorder = recorder { respond(body, HttpStatusCode.OK, RESPONSE_HEADERS) }
+    val events = Channel<ModelEvent>(Channel.UNLIMITED)
+    val collector =
+      launch(Dispatchers.Default) {
+        adapter(recorder).generate(chatRequest()).collect(events::send)
+      }
+
+    body.writeFully(CONTENT_CHUNK.toByteArray())
+    body.flush()
+    assertEquals(
+      ModelEvent.TextDelta("Hel"),
+      withTimeout(10.seconds) { events.receive() },
+      "the first delta arrives before the second chunk is even written",
+    )
+
+    body.writeFully((FINISH_CHUNK + DONE_CHUNK).toByteArray())
+    body.flushAndClose()
+    assertIs<ModelEvent.Complete>(withTimeout(10.seconds) { events.receive() })
+    collector.join()
+  }
+
+  @Test
+  fun doneWithoutEofCompletes() = runBlocking {
+    // A provider that sends a valid finish chunk and `[DONE]` and then keeps the connection open.
+    // The adapter stops at its terminal event; the recorder must not be waiting for an EOF that
+    // never comes. The capture that results is partial by definition and says so.
+    val body = ByteChannel(autoFlush = true)
+    val recorder = recorder { respond(body, HttpStatusCode.OK, RESPONSE_HEADERS) }
+    val whole = CONTENT_CHUNK + FINISH_CHUNK + DONE_CHUNK
+    launch(Dispatchers.Default) {
+      body.writeFully(whole.toByteArray())
+      body.flush()
+    }
+
+    val events = withTimeout(10.seconds) { adapter(recorder).generate(chatRequest()).toList() }
+    assertIs<ModelEvent.Complete>(events.last(), "unexpected: $events")
+
+    recorder.awaitCaptures()
+    val recorded = recorder.interactions.single().response
+    assertFalse(
+      recorded.complete,
+      "the consumer stopped while the body was still open, so the capture is partial",
+    )
+    assertFalse(recorded.truncatedCapture, "nothing hit the capture bound")
+    assertContentEquals(
+      whole.toByteArray(),
+      Base64.getDecoder().decode(recorded.bodyBase64),
+      "everything the consumer read is in the capture",
+    )
+  }
+
+  @Test
+  fun captureBoundMarksTruncation() = runTest {
+    val long = "data: " + "x".repeat(20_000) + "\n\n"
+    val recorder =
+      recorder(maxCaptureBytes = 1_024) {
+        respond(ByteReadChannel(long), HttpStatusCode.OK, RESPONSE_HEADERS)
+      }
+    val echoed =
+      HttpClient(recorder).post("https://api.test/v1/chat/completions") {
+        contentType(ContentType.Application.Json)
+        setBody(requestBody)
+      }
+
+    assertEquals(long, echoed.bodyAsText(), "forwarding continues past the capture bound")
+
+    recorder.awaitCaptures()
+    val recorded = recorder.interactions.single().response
+    assertTrue(recorded.truncatedCapture, "the bound was hit and the recording says so")
+    assertTrue(recorded.complete, "the body was read to its end even though the capture was not")
+    assertEquals(1_024, Base64.getDecoder().decode(recorded.bodyBase64).size)
+    assertEquals(
+      1_024,
+      recorded.chunkBoundaries.last(),
+      "boundaries stop where the capture does: $recorded",
+    )
+  }
+
+  private fun adapter(recorder: FixtureRecorder) =
+    OpenAiChatAdapter(
+      HttpClient(recorder),
+      OpenAiChatConfig(baseUrl = "https://api.test/v1", model = "m-1"),
+    )
+
+  private fun chatRequest() =
+    ModelRequest(
+      instructions = "be brief",
+      messages = listOf(Message.User("hi")),
+      tools = emptyList(),
+      limits = GenerationLimits(),
+    )
+
   private fun recorder(
     maskBodyFields: Set<String> = emptySet(),
+    maxCaptureBytes: Int = DEFAULT_MAX_CAPTURE_BYTES,
     handler:
       suspend io.ktor.client.engine.mock.MockRequestHandleScope.(
         io.ktor.client.request.HttpRequestData
@@ -166,9 +282,16 @@ class FixtureRecorderTest {
       delegate = MockEngine { handler(it) },
       redactHeaders = setOf("x-secret"),
       maskBodyFields = maskBodyFields,
+      maxCaptureBytes = maxCaptureBytes,
     )
 
   private companion object {
+    const val DEFAULT_MAX_CAPTURE_BYTES = 4 * 1024 * 1024
+    const val CONTENT_CHUNK =
+      "data: {\"choices\":[{\"index\":0,\"delta\":{\"content\":\"Hel\"}}]}\n\n"
+    const val FINISH_CHUNK =
+      "data: {\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n"
+    const val DONE_CHUNK = "data: [DONE]\n\n"
     const val SSE = "data: {\"choices\":[]}\n\ndata: [DONE]\n\n"
     val RESPONSE_HEADERS =
       headersOf(

@@ -135,6 +135,9 @@ class LiveSmokeTest {
     config: OpenAiChatConfig,
   ) {
     recording?.let { (dirName, recorder) ->
+      // A turn that ended at `[DONE]` leaves its tee still attached to an open body; the capture
+      // lands when the tee stops, which is after the call returned.
+      runBlocking { recorder.awaitCaptures() }
       val dir = Paths.get(dirName).also(Files::createDirectories)
       val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now())
       val file = dir.resolve("live-$stamp.json")

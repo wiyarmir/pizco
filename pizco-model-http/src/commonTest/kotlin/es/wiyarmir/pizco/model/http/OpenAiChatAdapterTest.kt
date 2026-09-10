@@ -212,6 +212,25 @@ class OpenAiChatAdapterTest {
   }
 
   @Test
+  fun injectedExpectSuccessClientStillYieldsAdapterStatusFailures() = runTest {
+    // A caller-owned client configured with `expectSuccess = true` makes Ktor throw
+    // ClientRequestException/ServerResponseException before `execute`'s block runs. The adapter
+    // must still own status handling: it disables the check on its own request only, and never
+    // reconfigures the shared client.
+    val badRequest =
+      strictFailure(HttpStatusCode.BadRequest, """{"error":{"message":"bad model"}}""")
+    assertEquals("http_400", badRequest.code)
+    assertEquals("bad model", badRequest.message)
+    assertFalse(badRequest.retryable, "a 400 is not retryable, even behind expectSuccess")
+
+    val throttled =
+      strictFailure(HttpStatusCode.TooManyRequests, """{"error":{"message":"slow down"}}""")
+    assertEquals("http_429", throttled.code)
+    assertEquals("slow down", throttled.message)
+    assertTrue(throttled.retryable)
+  }
+
+  @Test
   fun oversizedErrorBodyIsTruncatedNotBuffered() = runTest {
     // An error body far larger than the bound: only the first maxEventBytes bytes are read, so the
     // giant `error.message` never reaches the failure. The truncated prefix no longer parses as
@@ -416,6 +435,25 @@ class OpenAiChatAdapterTest {
         OpenAiChatAdapter(
             client {
               respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+            },
+            config,
+          )
+          .generate(request())
+          .toList()
+          .single()
+      )
+      .failure
+
+  /** The same failure path, but over a client the caller configured with `expectSuccess = true`. */
+  private suspend fun strictFailure(status: HttpStatusCode, body: String) =
+    assertIs<ModelEvent.Failed>(
+        OpenAiChatAdapter(
+            HttpClient(
+              MockEngine {
+                respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+              }
+            ) {
+              expectSuccess = true
             },
             config,
           )

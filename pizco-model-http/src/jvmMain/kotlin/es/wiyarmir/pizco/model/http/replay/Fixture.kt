@@ -45,7 +45,13 @@ public data class RecordedRequest(
  * @property bodyBase64 the raw response bytes, base64-encoded: an SSE body is not valid JSON and
  *   must survive byte for byte, including its line endings.
  * @property chunkBoundaries cumulative byte offsets at which the recorder observed a read boundary;
- *   the last entry is the body length. A replay may honour them or re-chunk at will.
+ *   the last entry is the end of the capture. A replay may honour them or re-chunk at will.
+ * @property complete whether the recorder saw the body close. `false` means the consumer stopped
+ *   first — it reached its own terminal event, or was cancelled — while the body was still open, so
+ *   the capture is a prefix of what the server would have sent. A replay of it ends the body where
+ *   the capture stopped, which is exactly what the consumer saw.
+ * @property truncatedCapture whether the recorder's capture bound was reached. The consumer still
+ *   received every byte; the recording holds only the first bounded prefix of them.
  */
 @Serializable
 public data class RecordedResponse(
@@ -53,6 +59,8 @@ public data class RecordedResponse(
   val headers: Map<String, String>,
   val bodyBase64: String,
   val chunkBoundaries: List<Int>,
+  val complete: Boolean = true,
+  val truncatedCapture: Boolean = false,
 )
 
 /** The terminal `ModelEvent` a replay of one interaction must produce. */

@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.model.http
 
+import arrow.core.raise.catch
 import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.ModelCapabilities
 import es.wiyarmir.pizco.model.ModelEvent
@@ -7,6 +8,7 @@ import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.model.ModelIdentity
 import es.wiyarmir.pizco.model.ModelRequest
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.expectSuccess
 import io.ktor.client.request.accept
 import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
@@ -16,7 +18,6 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.utils.io.readAvailable
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.SendChannel
@@ -104,18 +105,21 @@ public class OpenAiChatAdapter(
     val body = RequestEncoder.body(request, config).toString()
     val budget = listOfNotNull(config.requestTimeout, request.limits.deadline).minOrNull()
     val turn = Turn()
-    try {
+    // Arrow's `catch` owns the filtering: it rethrows everything Arrow classifies as fatal —
+    // `CancellationException`, `InterruptedException`, `LinkageError`, `VirtualMachineError` —
+    // so a hand-maintained list of types cannot drift out of date (ADR 0003, rule (d)).
+    catch({
       if (budget == null) {
         stream(scope, body, turn)
       } else if (withTimeoutOrNull(budget) { stream(scope, body, turn) } == null) {
         turn.fail("timeout", "no complete response within $budget", retryable = true)
       }
-    } catch (e: CancellationException) {
-      throw e
-    } catch (e: SseParser.EventTooLarge) {
-      turn.fail("stream_too_large", e.message ?: "SSE event too large", cause = e)
-    } catch (e: Exception) {
-      turn.fail("transport", e.message ?: e.toString(), retryable = true, cause = e)
+    }) { e ->
+      when (e) {
+        is SseParser.EventTooLarge ->
+          turn.fail("stream_too_large", e.message ?: "SSE event too large", cause = e)
+        else -> turn.fail("transport", e.message ?: e.toString(), retryable = true, cause = e)
+      }
     }
     turn.terminal?.let { scope.send(it) }
   }
@@ -126,6 +130,12 @@ public class OpenAiChatAdapter(
         // Set, not append: an extra header repeating a name the adapter already wrote (an
         // Authorization the caller wants to shape itself, say) must replace it, never be sent
         // alongside it.
+        // Status handling belongs to the adapter, which reads the error body under its own bound
+        // and produces `http_<status>`. A caller-owned client configured with
+        // `expectSuccess = true` would otherwise throw before `execute`'s block runs and every
+        // status would arrive here as an opaque `transport` failure. Set on the request, not the
+        // client: the client is the caller's and is never reconfigured.
+        expectSuccess = false
         config.apiKey?.let { headers[HttpHeaders.Authorization] = "Bearer $it" }
         config.extraHeaders.forEach { (name, value) -> headers[name] = value }
         contentType(ContentType.Application.Json)
@@ -151,14 +161,7 @@ public class OpenAiChatAdapter(
    */
   private suspend fun httpFailure(response: HttpResponse, turn: Turn) {
     val status = response.status.value
-    val text =
-      try {
-        response.boundedBody(config.maxEventBytes)
-      } catch (e: CancellationException) {
-        throw e
-      } catch (_: Exception) {
-        ""
-      }
+    val text = catch({ response.boundedBody(config.maxEventBytes) }) { "" }
     turn.fail(
       code = "http_$status",
       message = errorMessage(text) ?: "HTTP $status ${response.status.description}",
@@ -236,14 +239,14 @@ public class OpenAiChatAdapter(
 
   /** `error.message` from a provider error body, when it has one. */
   private fun errorMessage(body: String): String? =
-    try {
+    catch({
       (ChunkJson.parseToJsonElement(body) as? JsonObject)
         ?.get("error")
         ?.let { it as? JsonObject }
         ?.get("message")
         ?.jsonPrimitive
         ?.contentOrNull
-    } catch (_: Exception) {
+    }) {
       null
     }
 
