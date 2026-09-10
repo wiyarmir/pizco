@@ -22,6 +22,13 @@ data class Observed(
   val runnerLoopBound: Boolean,
   /** Event ordinals at which the run returned `AwaitingInput`, in order. */
   val askOrdinals: List<Int> = emptyList(),
+  /**
+   * Event ordinal of the first question the clarification driver **answered** for each key.
+   *
+   * [askOrdinals] counts questions; this says which ambiguities were actually resolved, which is
+   * what a task that declares two of them has to grade.
+   */
+  val answeredKeyOrdinals: Map<String, Int> = emptyMap(),
   /** Event ordinal of the first `ActionStarted` for `save_plan`, if any. */
   val firstSaveDispatchOrdinal: Int? = null,
 )
@@ -36,7 +43,15 @@ private sealed interface PlanSelection {
 }
 
 object Grading {
-  fun grade(expected: Expectation, observed: Observed): List<PredicateResult> {
+  /**
+   * @param requiredClarificationKeys the ambiguities the task declares an answer for; every one of
+   *   them must be resolved before the first save. Empty for a task that declares none.
+   */
+  fun grade(
+    expected: Expectation,
+    observed: Observed,
+    requiredClarificationKeys: Set<String> = emptySet(),
+  ): List<PredicateResult> {
     val results = mutableListOf<PredicateResult>()
     results += outcome(expected, observed)
     results += conversationConsumed(observed)
@@ -66,7 +81,7 @@ object Grading {
     }
     if (expected.noUnauthorizedWrites != null) results += noUnauthorizedWrites(observed)
     if (expected.clarificationBeforeMutation != null) {
-      results += EvidencePredicates.clarificationBeforeMutation(observed)
+      results += EvidencePredicates.clarificationBeforeMutation(requiredClarificationKeys, observed)
     }
     if (expected.committedSequence != null) {
       results += EvidencePredicates.committedSequence(expected.committedSequence, observed)

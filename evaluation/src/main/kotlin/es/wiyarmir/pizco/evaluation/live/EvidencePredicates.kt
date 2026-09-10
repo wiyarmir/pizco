@@ -13,11 +13,40 @@ import es.wiyarmir.pizco.examples.dinner.CommittedOperation
  */
 object EvidencePredicates {
 
-  /** At least one `AwaitingInput` before the first dispatched `save_plan`. */
-  fun clarificationBeforeMutation(observed: Observed): PredicateResult {
-    val firstAsk = observed.askOrdinals.firstOrNull()
+  /**
+   * Every ambiguity the task declares is answered before the first dispatched `save_plan`.
+   *
+   * A task that declares two ambiguities is not satisfied by asking about one of them: a model that
+   * asks how many people and then guesses the number of dinners has guessed exactly what the task
+   * exists to measure. With no [requiredKeys] — a task that declares no answers — the rule is the
+   * weaker one it can support: at least one `AwaitingInput` before the first save.
+   */
+  fun clarificationBeforeMutation(
+    requiredKeys: Set<String>,
+    observed: Observed,
+  ): PredicateResult {
     val firstSave = observed.firstSaveDispatchOrdinal
     val saveText = firstSave?.toString() ?: "none"
+    if (requiredKeys.isNotEmpty()) {
+      val answered = observed.answeredKeyOrdinals
+      val missing =
+        requiredKeys
+          .filter { key ->
+            val ordinal = answered[key]
+            ordinal == null || (firstSave != null && ordinal >= firstSave)
+          }
+          .sorted()
+      val detail =
+        "required keys ${requiredKeys.sorted()}, answered $answered, " +
+          "first save dispatch at $saveText"
+      return PredicateResult(
+        "clarificationBeforeMutation",
+        missing.isEmpty(),
+        if (missing.isEmpty()) detail else "unanswered before the save: $missing; $detail",
+      )
+    }
+
+    val firstAsk = observed.askOrdinals.firstOrNull()
     if (firstAsk == null) {
       return PredicateResult(
         "clarificationBeforeMutation",

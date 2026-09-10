@@ -218,6 +218,8 @@ class ScenarioRunner(
     var answered = 0
     var followUpIdx = 0
     val awaitingQuestions = mutableListOf<String>()
+    /** First answered question per clarification key, by event ordinal. */
+    val answeredKeyOrdinals = LinkedHashMap<String, Int>()
     var humanReview: HumanReviewRecord? = null
     onUserTurn(scenario.conversation[0].user, null)
     var result = session.send(scenario.conversation[0].user, sink)
@@ -240,6 +242,10 @@ class ScenarioRunner(
             when (val decision = driver.decide(current.question, answered)) {
               is ClarificationDriver.Decision.Answer -> {
                 answered++
+                // The ordinal of the question just answered: the last ask the recorder saw.
+                askOrdinals(events).lastOrNull()?.let {
+                  answeredKeyOrdinals.putIfAbsent(decision.key, it)
+                }
                 gate?.clarificationAnswered(decision.key)
                 onUserTurn(decision.text, decision.key)
                 result = session.send(decision.text, sink)
@@ -333,11 +339,17 @@ class ScenarioRunner(
             (!liveTurns || followUpIdx == scenario.followUpTurns.size),
         runnerLoopBound = loopBound,
         askOrdinals = askOrdinals(events),
+        answeredKeyOrdinals = answeredKeyOrdinals.toMap(),
         firstSaveDispatchOrdinal = firstSaveDispatchOrdinal(events),
       )
 
     // 8-10. trace, grading, terminal label
-    val predicates = Grading.grade(scenario.expected, observed)
+    val predicates =
+      Grading.grade(
+        scenario.expected,
+        observed,
+        requiredClarificationKeys = scenario.clarification?.answers?.keys.orEmpty(),
+      )
     val passed = violations.all.isEmpty() && predicates.all { it.passed }
     return ScenarioReport(
       scenarioId = scenario.id,

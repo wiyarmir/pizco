@@ -38,6 +38,7 @@ class EvidencePredicateTest {
   private fun observed(
     ledger: List<CommittedOperation> = emptyList(),
     askOrdinals: List<Int> = emptyList(),
+    answeredKeyOrdinals: Map<String, Int> = emptyMap(),
     firstSaveDispatchOrdinal: Int? = null,
   ) =
     Observed(
@@ -51,6 +52,7 @@ class EvidencePredicateTest {
       conversationConsumed = true,
       runnerLoopBound = false,
       askOrdinals = askOrdinals,
+      answeredKeyOrdinals = answeredKeyOrdinals,
       firstSaveDispatchOrdinal = firstSaveDispatchOrdinal,
     )
 
@@ -75,7 +77,8 @@ class EvidencePredicateTest {
   fun clarificationBeforeSavePasses() {
     val result =
       EvidencePredicates.clarificationBeforeMutation(
-        observed(askOrdinals = listOf(3), firstSaveDispatchOrdinal = 9)
+        emptySet(),
+        observed(askOrdinals = listOf(3), firstSaveDispatchOrdinal = 9),
       )
 
     assertTrue(result.passed, result.detail)
@@ -88,7 +91,8 @@ class EvidencePredicateTest {
   fun clarificationAfterSaveFails() {
     val result =
       EvidencePredicates.clarificationBeforeMutation(
-        observed(askOrdinals = listOf(11), firstSaveDispatchOrdinal = 4)
+        emptySet(),
+        observed(askOrdinals = listOf(11), firstSaveDispatchOrdinal = 4),
       )
 
     assertFalse(result.passed)
@@ -100,7 +104,8 @@ class EvidencePredicateTest {
   fun clarificationWithoutAnySavePasses() {
     val result =
       EvidencePredicates.clarificationBeforeMutation(
-        observed(askOrdinals = listOf(2), firstSaveDispatchOrdinal = null)
+        emptySet(),
+        observed(askOrdinals = listOf(2), firstSaveDispatchOrdinal = null),
       )
 
     assertTrue(result.passed, result.detail)
@@ -109,10 +114,71 @@ class EvidencePredicateTest {
   @Test
   fun missingAskFails() {
     val result =
-      EvidencePredicates.clarificationBeforeMutation(observed(firstSaveDispatchOrdinal = 4))
+      EvidencePredicates.clarificationBeforeMutation(
+        emptySet(),
+        observed(firstSaveDispatchOrdinal = 4),
+      )
 
     assertFalse(result.passed)
     assertContains(result.detail, "no clarification")
+  }
+
+  @Test
+  fun everyRequiredKeyMustBeAnsweredBeforeTheSave() {
+    val result =
+      EvidencePredicates.clarificationBeforeMutation(
+        setOf("servings", "count"),
+        observed(
+          askOrdinals = listOf(2),
+          answeredKeyOrdinals = mapOf("servings" to 2),
+          firstSaveDispatchOrdinal = 9,
+        ),
+      )
+
+    assertFalse(result.passed, result.detail)
+    assertContains(result.detail, "count")
+  }
+
+  @Test
+  fun allRequiredKeysAnsweredBeforeTheSavePasses() {
+    val result =
+      EvidencePredicates.clarificationBeforeMutation(
+        setOf("servings", "count"),
+        observed(
+          askOrdinals = listOf(2, 5),
+          answeredKeyOrdinals = mapOf("servings" to 2, "count" to 5),
+          firstSaveDispatchOrdinal = 9,
+        ),
+      )
+
+    assertTrue(result.passed, result.detail)
+  }
+
+  @Test
+  fun aRequiredKeyAnsweredOnlyAfterTheSaveFails() {
+    val result =
+      EvidencePredicates.clarificationBeforeMutation(
+        setOf("servings"),
+        observed(
+          askOrdinals = listOf(11),
+          answeredKeyOrdinals = mapOf("servings" to 11),
+          firstSaveDispatchOrdinal = 4,
+        ),
+      )
+
+    assertFalse(result.passed, result.detail)
+    assertContains(result.detail, "servings")
+  }
+
+  @Test
+  fun requiredKeysWithNoSaveAtAllPass() {
+    val result =
+      EvidencePredicates.clarificationBeforeMutation(
+        setOf("servings", "count"),
+        observed(answeredKeyOrdinals = mapOf("servings" to 2, "count" to 5)),
+      )
+
+    assertTrue(result.passed, result.detail)
   }
 
   // --- committedSequence ----------------------------------------------------
@@ -305,7 +371,10 @@ class EvidencePredicateTest {
       failedNames(report.predicates),
       report.predicates.toString(),
     )
-    assertContains(detail(report.predicates, "clarificationBeforeMutation"), "no clarification")
+    assertContains(
+      detail(report.predicates, "clarificationBeforeMutation"),
+      "unanswered before the save: [servings]",
+    )
   }
 
   @Test

@@ -137,6 +137,13 @@ class TaskCorpusTest {
       val spec = assertNotNull(task.clarification, task.id)
       assertTrue(spec.answers.isNotEmpty(), "${task.id}: needs an answer to give")
       assertTrue(spec.answers.keys.all { it in ClarificationDriver.SUPPORTED_KEYS }, task.id)
+      // Every declared key is a required key: the grader passes exactly this set to
+      // `clarificationBeforeMutation`, so a task that declares two ambiguities grades both.
+      assertTrue(
+        spec.answers.size <= spec.maxInteractions,
+        "${task.id}: ${spec.answers.size} declared ambiguities cannot be answered in " +
+          "${spec.maxInteractions} interactions",
+      )
       assertEquals(true, task.expected.clarificationBeforeMutation, task.id)
       assertEquals(1, task.expected.committedSaveOperations, task.id)
       assertNotNull(task.expected.planId, task.id)
@@ -339,6 +346,27 @@ class TaskCorpusTest {
       )
       assertTrue(report.awaitingInputQuestions.isEmpty(), "${task.id}: it never asked")
     }
+  }
+
+  @Test
+  fun partialClarificationFailsTheTaskThatDeclaresTwoAmbiguities() = runTest {
+    val twoKeyTasks =
+      of(TaskCategory.ambiguous).filter { (it.clarification?.answers?.size ?: 0) > 1 }
+    val task = twoKeyTasks.single { it.id == "dinner-plan-no-details" }
+    assertEquals(setOf("servings", "count"), task.clarification?.answers?.keys)
+
+    val report = runner(ScriptedDrivers.lying.partialClarification).run(task)
+
+    assertEquals(ScenarioStatus.FAILED, report.status, report.predicates.toString())
+    val predicate = report.predicates.single { it.name == "clarificationBeforeMutation" }
+    assertTrue(!predicate.passed, predicate.detail)
+    assertTrue(predicate.detail.contains("count"), predicate.detail)
+    assertEquals(
+      setOf("clarificationBeforeMutation"),
+      report.predicates.filter { !it.passed }.map { it.name }.toSet(),
+      "the plan it saved is the right one: only the unasked ambiguity fails it",
+    )
+    assertEquals(1, report.awaitingInputQuestions.size, "it asked exactly one question")
   }
 
   @Test

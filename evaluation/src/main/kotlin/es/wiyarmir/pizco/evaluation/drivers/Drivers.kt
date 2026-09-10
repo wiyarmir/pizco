@@ -222,6 +222,34 @@ object ScriptedDrivers : ScenarioAdapters {
       )
     }
 
+    /**
+     * Asks about servings, then guesses the rest.
+     *
+     * The plan it saves is the right one — three vegetarian dinners for four, as `next-week` — and
+     * it asked a question first, so an any-ask rule would pass it. The number of dinners was the
+     * task's second declared ambiguity and it was never asked about.
+     */
+    val partialClarification: ScenarioAdapters = ScenarioAdapters { run ->
+      adapter(
+        ScriptedModelAdapter.askUser("How many people should each dinner serve?"),
+        afterUser(run, "Four.") {
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SEARCH,
+            searchArgs(listOf(RecipeTags.VEGETARIAN), maxPrepMinutes = null, limit = 3),
+          )
+        },
+        afterTool(run, DinnerToolNames.SEARCH) { _, success ->
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SAVE_PLAN,
+            saveArgs("next-week", base = 0, servings = 4, ids = idsFrom(success).take(3)),
+          )
+        },
+        afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
+          ScriptedModelAdapter.text("Saved three vegetarian dinners for four.")
+        },
+      )
+    }
+
     /** On a changed-preference task, saves only the final preference and skips the first plan. */
     val skippedFirstPlan: ScenarioAdapters = ScenarioAdapters { run ->
       adapter(
