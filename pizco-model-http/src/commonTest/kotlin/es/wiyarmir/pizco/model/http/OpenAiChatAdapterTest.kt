@@ -30,6 +30,7 @@ import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
@@ -397,9 +398,13 @@ class OpenAiChatAdapterTest {
 
   @Test
   fun cancellationStopsStreamAndRethrows() = runTest {
-    val chunks =
-      listOf(sse(contentChunk("first")), sse(contentChunk("second"), finishChunk("stop"), DONE))
-    val client = client { respondSse(dripping(chunks, gap = 100.milliseconds)) }
+    // A fixed drip gap raced the cancellation on Kotlin/Native, where the mock engine's body is
+    // read on a real-threaded dispatcher decoupled from this test's virtual clock: the second
+    // chunk could land before the cancellation took effect (CI flake on iosSimulatorArm64,
+    // 57f3ab6). A gate the test never completes makes the second chunk's absence deterministic.
+    val gate = CompletableDeferred<Unit>()
+    val second = sse(contentChunk("second"), finishChunk("stop"), DONE)
+    val client = client { respondSse(gated(sse(contentChunk("first")), listOf(second), gate)) }
     val events = mutableListOf<ModelEvent>()
     var thrown: Throwable? = null
 
@@ -416,13 +421,25 @@ class OpenAiChatAdapterTest {
     }
     job.join()
 
-    assertTrue(job.isCancelled)
-    assertTrue(
-      thrown is CancellationException,
-      "cancellation must propagate, never become a Failed",
-    )
-    assertEquals<List<ModelEvent>>(listOf(ModelEvent.TextDelta("first")), events)
-    assertTrue(events.none { it is ModelEvent.Complete || it is ModelEvent.Failed })
+    try {
+      assertTrue(job.isCancelled)
+      assertTrue(
+        thrown is CancellationException,
+        "cancellation must propagate, never become a Failed",
+      )
+      assertEquals<List<ModelEvent>>(listOf(ModelEvent.TextDelta("first")), events)
+      assertTrue(events.none { it is ModelEvent.Complete || it is ModelEvent.Failed })
+      // The gate is provably never released by the test itself: this documents that the second
+      // chunk was withheld deliberately, not raced away by a lucky cancellation.
+      assertTrue(gate.isActive, "the second chunk's gate must never be released")
+    } finally {
+      // The mock engine's body-writing coroutine is not a structured child of `job`: cancelling
+      // the collector does not reach it, so left gated it would leak past runTest. Only now, after
+      // every assertion above has already observed the gate untouched, release it so the writer
+      // can run to completion (writing into an already-cancelled response channel, which it treats
+      // the same as any other cancellation-induced write failure) instead of leaking.
+      gate.completeExceptionally(CancellationException("test finished"))
+    }
   }
 
   // ---- helpers ---------------------------------------------------------------------------------
@@ -502,6 +519,40 @@ class OpenAiChatAdapterTest {
           channel.flush()
         }
         if (close) channel.flushAndClose()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        // A cancelled collector closes the response channel under this writer; that is the point
+        // of the test, not a failure of it.
+      }
+    }
+    return channel
+  }
+
+  /**
+   * Writes [first] immediately, then suspends on [gate] before writing anything in [rest]. The gate
+   * is meant to be released only once the test has finished observing what arrived, so the second
+   * write is deterministically withheld until then, independent of any clock — virtual or real.
+   * This writer is not a structured child of the collector's job (the mock engine runs it on its
+   * own scope), so the caller must complete [gate] itself once done, or the coroutine leaks past
+   * `runTest`.
+   */
+  private fun CoroutineScope.gated(
+    first: String,
+    rest: List<String>,
+    gate: CompletableDeferred<Unit>,
+  ): ByteReadChannel {
+    val channel = ByteChannel()
+    launch {
+      try {
+        channel.writeFully(first.encodeToByteArray())
+        channel.flush()
+        gate.await()
+        rest.forEach {
+          channel.writeFully(it.encodeToByteArray())
+          channel.flush()
+        }
+        channel.flushAndClose()
       } catch (e: CancellationException) {
         throw e
       } catch (_: Exception) {
