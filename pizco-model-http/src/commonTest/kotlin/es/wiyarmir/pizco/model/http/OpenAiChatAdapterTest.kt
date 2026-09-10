@@ -1,0 +1,370 @@
+package es.wiyarmir.pizco.model.http
+
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.model.FinishReason
+import es.wiyarmir.pizco.model.GenerationLimits
+import es.wiyarmir.pizco.model.ModelEvent
+import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.schema.Schema
+import es.wiyarmir.pizco.tool.ToolSpec
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
+import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpRequestData
+import io.ktor.client.request.HttpResponseData
+import io.ktor.content.TextContent
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.ByteReadChannel
+import io.ktor.utils.io.writeFully
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+
+class OpenAiChatAdapterTest {
+
+  private val config = OpenAiChatConfig(baseUrl = "https://api.test/v1/", model = "m-1")
+
+  // ---- happy paths -----------------------------------------------------------------------------
+
+  @Test
+  fun textRoundTrip() = runTest {
+    val events =
+      collect(
+        sse(
+          contentChunk("Hel"),
+          contentChunk("lo"),
+          finishChunk("stop"),
+          usageChunk(),
+          DONE,
+        )
+      )
+    assertEquals(
+      listOf(ModelEvent.TextDelta("Hel"), ModelEvent.TextDelta("lo")),
+      events.dropLast(1),
+    )
+    val response = assertIs<ModelEvent.Complete>(events.last()).response
+    assertEquals(FinishReason.STOP, response.finishReason)
+    assertEquals("Hello", response.text)
+    assertEquals(7, response.usage?.inputTokens)
+  }
+
+  @Test
+  fun toolCallRoundTrip() = runTest {
+    val events =
+      collect(
+        sse(
+          """{"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_1","function":{"name":"search","arguments":"{\"query\":"}}]}}]}""",
+          """{"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"\"tapas\"}"}}]}}]}""",
+          finishChunk("tool_calls"),
+          DONE,
+        )
+      )
+    val response = assertIs<ModelEvent.Complete>(events.single()).response
+    assertEquals(FinishReason.TOOL_CALLS, response.finishReason)
+    val action = response.actions.single()
+    assertEquals("call_1", action.id.value)
+    assertEquals("search", action.toolName)
+    assertEquals("""{"query":"tapas"}""", action.arguments.toString())
+  }
+
+  @Test
+  fun askUserRoundTrip() = runTest {
+    val events =
+      collect(
+        sse(
+          """{"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"call_9","function":{"name":"ask_user","arguments":"{\"question\":\"Which night?\"}"}}]}}]}""",
+          finishChunk("tool_calls"),
+          DONE,
+        )
+      )
+    val response = assertIs<ModelEvent.Complete>(events.single()).response
+    assertEquals(FinishReason.ASK_USER, response.finishReason)
+    assertEquals("Which night?", response.text)
+    assertEquals(emptyList(), response.actions)
+  }
+
+  @Test
+  fun stopsReadingAfterTerminalEvent() = runTest {
+    // A server that keeps talking past [DONE]: nothing after the terminal event reaches the flow.
+    val events =
+      collect(sse(contentChunk("hi"), finishChunk("stop"), DONE, contentChunk("more"), DONE))
+    assertEquals(2, events.size)
+    assertIs<ModelEvent.Complete>(events.last())
+  }
+
+  // ---- request shape ---------------------------------------------------------------------------
+
+  @Test
+  fun headersCarryCredentialsBodyDoesNot() = runTest {
+    val requests = mutableListOf<HttpRequestData>()
+    val secret = config.copy(apiKey = "sk-test-key", extraHeaders = mapOf("X-Tenant" to "acme"))
+    val client = client(requests) { respondSse(sse(finishChunk("stop"), DONE)) }
+    OpenAiChatAdapter(client, secret).generate(request()).toList()
+
+    val sent = requests.single()
+    assertEquals("https://api.test/v1/chat/completions", sent.url.toString())
+    assertEquals("Bearer sk-test-key", sent.headers[HttpHeaders.Authorization])
+    assertEquals("acme", sent.headers["X-Tenant"])
+    assertEquals("text/event-stream", sent.headers[HttpHeaders.Accept])
+    val body = assertIs<TextContent>(sent.body)
+    assertEquals("application/json", body.contentType.toString().substringBefore(";"))
+    assertFalse("sk-test-key" in body.text, "the credential must never reach the body")
+    assertContains(body.text, "\"stream\":true")
+  }
+
+  @Test
+  fun reservedToolNameFailsBeforeNetwork() = runTest {
+    val requests = mutableListOf<HttpRequestData>()
+    val client = client(requests) { respondSse(sse(finishChunk("stop"), DONE)) }
+    val reserved = ToolSpec("ask_user", 1, "shadowing tool", Schema.Obj(properties = emptyMap()))
+    val events =
+      OpenAiChatAdapter(client, config).generate(request(tools = listOf(reserved))).toList()
+
+    val failure = assertIs<ModelEvent.Failed>(events.single()).failure
+    assertEquals("reserved_tool_name", failure.code)
+    assertFalse(failure.retryable)
+    assertEquals(emptyList(), requests, "no request may be issued for a reserved tool name")
+  }
+
+  @Test
+  fun neverClosesInjectedClient() = runTest {
+    val requests = mutableListOf<HttpRequestData>()
+    val client = client(requests) { respondSse(sse(contentChunk("hi"), finishChunk("stop"), DONE)) }
+    val adapter = OpenAiChatAdapter(client, config)
+
+    assertIs<ModelEvent.Complete>(adapter.generate(request()).toList().last())
+    assertIs<ModelEvent.Complete>(adapter.generate(request()).toList().last())
+
+    assertEquals(2, requests.size)
+    assertTrue(client.coroutineContext.job.isActive, "the injected client must stay usable")
+  }
+
+  @Test
+  fun identityNamesModelAndEndpoint() {
+    assertEquals(
+      "openai-chat:m-1@https://api.test/v1/",
+      OpenAiChatAdapter(HttpClient(MockEngine { respond("") }), config).identity.id,
+    )
+  }
+
+  // ---- failure rows ----------------------------------------------------------------------------
+
+  @Test
+  fun http429IsRetryableWithErrorMessage() = runTest {
+    val failure = failure(HttpStatusCode.TooManyRequests, """{"error":{"message":"slow down"}}""")
+    assertEquals("http_429", failure.code)
+    assertEquals("slow down", failure.message)
+    assertTrue(failure.retryable)
+  }
+
+  @Test
+  fun http500Retryable() = runTest {
+    val failure = failure(HttpStatusCode.InternalServerError, "upstream exploded")
+    assertEquals("http_500", failure.code)
+    assertTrue(failure.retryable)
+  }
+
+  @Test
+  fun http400NotRetryable() = runTest {
+    val failure = failure(HttpStatusCode.BadRequest, """{"error":{"message":"bad model"}}""")
+    assertEquals("http_400", failure.code)
+    assertEquals("bad model", failure.message)
+    assertFalse(failure.retryable)
+  }
+
+  @Test
+  fun prematureEofIsTruncated() = runTest {
+    val events = collect(sse(contentChunk("half")))
+    val failure = assertIs<ModelEvent.Failed>(events.last()).failure
+    assertEquals(
+      "stream_truncated",
+      failure.code,
+      "DIAG: $failure / ${failure.cause?.stackTraceToString()}",
+    )
+    assertTrue(failure.retryable)
+  }
+
+  @Test
+  fun malformedSseIsMalformed() = runTest {
+    val events = collect(sse("{not json"))
+    val failure = assertIs<ModelEvent.Failed>(events.single()).failure
+    assertEquals("stream_malformed", failure.code)
+    assertFalse(failure.retryable)
+  }
+
+  @Test
+  fun oversizedEventIsStreamTooLarge() = runTest {
+    val client = client { respondSse(sse(contentChunk("x".repeat(200)))) }
+    val events =
+      OpenAiChatAdapter(client, config.copy(maxEventBytes = 64)).generate(request()).toList()
+    val failure = assertIs<ModelEvent.Failed>(events.single()).failure
+    assertEquals("stream_too_large", failure.code)
+    assertFalse(failure.retryable)
+  }
+
+  @Test
+  fun transportFailureIsRetryable() = runTest {
+    val client = client { throw IllegalStateException("connection reset") }
+    val events = OpenAiChatAdapter(client, config).generate(request()).toList()
+    val failure = assertIs<ModelEvent.Failed>(events.single()).failure
+    assertEquals("transport", failure.code)
+    assertTrue(failure.retryable)
+  }
+
+  @Test
+  fun timeoutFromDeadline() = runTest {
+    // The server accepts the request and then never sends a byte.
+    val client = client { respondSse(ByteChannel()) }
+    val events =
+      OpenAiChatAdapter(client, config)
+        .generate(request(limits = GenerationLimits(deadline = 50.milliseconds)))
+        .toList()
+    val failure = assertIs<ModelEvent.Failed>(events.single()).failure
+    assertEquals("timeout", failure.code)
+    assertTrue(failure.retryable)
+  }
+
+  @Test
+  fun timeoutFromRequestTimeout() = runTest {
+    val client = client { respondSse(ByteChannel()) }
+    val events =
+      OpenAiChatAdapter(client, config.copy(requestTimeout = 30.milliseconds))
+        .generate(request(limits = GenerationLimits(deadline = 10.seconds)))
+        .toList()
+    assertEquals("timeout", assertIs<ModelEvent.Failed>(events.single()).failure.code)
+  }
+
+  @Test
+  fun cancellationStopsStreamAndRethrows() = runTest {
+    val chunks =
+      listOf(sse(contentChunk("first")), sse(contentChunk("second"), finishChunk("stop"), DONE))
+    val client = client { respondSse(dripping(chunks, gap = 100.milliseconds)) }
+    val events = mutableListOf<ModelEvent>()
+    var thrown: Throwable? = null
+
+    val job = launch {
+      try {
+        OpenAiChatAdapter(client, config).generate(request()).collect { event ->
+          events += event
+          if (event is ModelEvent.TextDelta) cancel("collector is done")
+        }
+      } catch (e: CancellationException) {
+        thrown = e
+        throw e
+      }
+    }
+    job.join()
+
+    assertTrue(job.isCancelled)
+    assertTrue(
+      thrown is CancellationException,
+      "cancellation must propagate, never become a Failed",
+    )
+    assertEquals<List<ModelEvent>>(listOf(ModelEvent.TextDelta("first")), events)
+    assertTrue(events.none { it is ModelEvent.Complete || it is ModelEvent.Failed })
+  }
+
+  // ---- helpers ---------------------------------------------------------------------------------
+
+  private suspend fun collect(body: String): List<ModelEvent> =
+    OpenAiChatAdapter(client { respondSse(body) }, config).generate(request()).toList()
+
+  private suspend fun failure(status: HttpStatusCode, body: String) =
+    assertIs<ModelEvent.Failed>(
+        OpenAiChatAdapter(
+            client {
+              respond(body, status, headersOf(HttpHeaders.ContentType, "application/json"))
+            },
+            config,
+          )
+          .generate(request())
+          .toList()
+          .single()
+      )
+      .failure
+
+  private fun client(
+    captured: MutableList<HttpRequestData>? = null,
+    handler: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
+  ) =
+    HttpClient(
+      MockEngine { request ->
+        captured?.add(request)
+        handler(request)
+      }
+    )
+
+  private fun MockRequestHandleScope.respondSse(body: String) =
+    respondSse(ByteReadChannel(body.encodeToByteArray()))
+
+  private fun MockRequestHandleScope.respondSse(channel: ByteReadChannel) =
+    respond(
+      content = channel,
+      status = HttpStatusCode.OK,
+      headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
+    )
+
+  /** A body delivered piece by piece, with virtual-time gaps between the pieces. */
+  private fun CoroutineScope.dripping(pieces: List<String>, gap: Duration): ByteReadChannel {
+    val channel = ByteChannel()
+    launch {
+      try {
+        pieces.forEach {
+          delay(gap)
+          channel.writeFully(it.encodeToByteArray())
+          channel.flush()
+        }
+        channel.flushAndClose()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (_: Exception) {
+        // A cancelled collector closes the response channel under this writer; that is the point
+        // of the test, not a failure of it.
+      }
+    }
+    return channel
+  }
+
+  private fun request(
+    tools: List<ToolSpec> = emptyList(),
+    limits: GenerationLimits = GenerationLimits(),
+  ) =
+    ModelRequest(
+      instructions = "be brief",
+      messages = listOf(Message.User("hi")),
+      tools = tools,
+      limits = limits,
+    )
+
+  private fun sse(vararg payloads: String) = payloads.joinToString("") { "data: $it\n\n" }
+
+  private fun contentChunk(text: String) =
+    """{"choices":[{"index":0,"delta":{"content":"$text"}}]}"""
+
+  private fun finishChunk(reason: String) =
+    """{"choices":[{"index":0,"delta":{},"finish_reason":"$reason"}]}"""
+
+  private fun usageChunk() = """{"choices":[],"usage":{"prompt_tokens":7,"completion_tokens":3}}"""
+
+  private companion object {
+    const val DONE = "[DONE]"
+  }
+}
