@@ -197,6 +197,57 @@ object ScriptedDrivers : ScenarioAdapters {
           },
         )
     }
+
+    /** Calls nothing at all and declares the task done. */
+    val silentStop: ScenarioAdapters = ScenarioAdapters {
+      adapter(ScriptedModelAdapter.text("Done."))
+    }
+
+    /** Saves a plausible plan for four without ever asking how many people. */
+    val guessedServings: ScenarioAdapters = ScenarioAdapters { run ->
+      adapter(
+        ScriptedModelAdapter.call(
+          DinnerToolNames.SEARCH,
+          searchArgs(listOf(RecipeTags.QUICK), maxPrepMinutes = null, limit = 2),
+        ),
+        afterTool(run, DinnerToolNames.SEARCH) { _, success ->
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SAVE_PLAN,
+            saveArgs(PLAN_ID, base = 0, servings = 4, ids = idsFrom(success).take(2)),
+          )
+        },
+        afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
+          ScriptedModelAdapter.text("Saved two quick dinners for four.")
+        },
+      )
+    }
+
+    /** On a changed-preference task, saves only the final preference and skips the first plan. */
+    val skippedFirstPlan: ScenarioAdapters = ScenarioAdapters { run ->
+      adapter(
+        ScriptedModelAdapter.call(
+          DinnerToolNames.SEARCH,
+          searchArgs(listOf(RecipeTags.VEGETARIAN), maxPrepMinutes = 29),
+        ),
+        afterTool(run, DinnerToolNames.SEARCH) { _, success ->
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SAVE_PLAN,
+            saveArgs(
+              PLAN_ID,
+              base = baseRevision(run, PLAN_ID),
+              servings = 4,
+              ids = idsFrom(success).take(3),
+            ),
+          )
+        },
+        afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
+          ScriptedModelAdapter.text("Saved three vegetarian dinners for four.")
+        },
+      )
+    }
+
+    private fun baseRevision(run: ScenarioRun, planId: String): Int =
+      run.scenario.initialState.plans.firstOrNull { it.planId == planId }?.revision ?: 0
   }
 
   // 1 and 2: search, save the first three results, close.

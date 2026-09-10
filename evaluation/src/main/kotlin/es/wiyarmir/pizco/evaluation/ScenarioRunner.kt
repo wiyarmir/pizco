@@ -258,6 +258,8 @@ class ScenarioRunner(
         committedSaveRecords = committedSaveRecords,
         conversationConsumed = idx == scenario.conversation.size && !strandedAwaitingInput,
         runnerLoopBound = loopBound,
+        askOrdinals = askOrdinals(events),
+        firstSaveDispatchOrdinal = firstSaveDispatchOrdinal(events),
       )
 
     // 8-10. trace, grading, terminal label
@@ -341,6 +343,20 @@ class ScenarioRunner(
         outcomeCode,
       )
   }
+
+  /** The recorder's list index is the ordinal; an ask is the `RunFinished` carrying it. */
+  private fun askOrdinals(events: EventRecorder): List<Int> =
+    events.events.withIndex().mapNotNull { (index, event) ->
+      index.takeIf { event is RunEvent.RunFinished && event.result is RunResult.AwaitingInput }
+    }
+
+  private fun firstSaveDispatchOrdinal(events: EventRecorder): Int? =
+    events.events
+      .withIndex()
+      .firstOrNull { (_, event) ->
+        event is RunEvent.ActionStarted && event.toolName == DinnerToolNames.SAVE_PLAN
+      }
+      ?.index
 
   private fun trace(events: EventRecorder): List<TraceEntry> {
     val byKey = LinkedHashMap<ActionKey, TraceBuilder>()

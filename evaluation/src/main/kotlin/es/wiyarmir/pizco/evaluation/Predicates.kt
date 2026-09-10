@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.evaluation.live.EvidencePredicates
 import es.wiyarmir.pizco.examples.dinner.CommittedOperation
 import es.wiyarmir.pizco.examples.dinner.Plan
 import es.wiyarmir.pizco.examples.dinner.RecipeCatalogue
@@ -19,6 +20,10 @@ data class Observed(
   val committedSaveRecords: Int,
   val conversationConsumed: Boolean,
   val runnerLoopBound: Boolean,
+  /** Event ordinals at which the run returned `AwaitingInput`, in order. */
+  val askOrdinals: List<Int> = emptyList(),
+  /** Event ordinal of the first `ActionStarted` for `save_plan`, if any. */
+  val firstSaveDispatchOrdinal: Int? = null,
 )
 
 @Serializable data class PredicateResult(val name: String, val passed: Boolean, val detail: String)
@@ -60,6 +65,12 @@ object Grading {
       results += saveInvocations(expected.saveInvocations, observed)
     }
     if (expected.noUnauthorizedWrites != null) results += noUnauthorizedWrites(observed)
+    if (expected.clarificationBeforeMutation != null) {
+      results += EvidencePredicates.clarificationBeforeMutation(observed)
+    }
+    if (expected.committedSequence != null) {
+      results += EvidencePredicates.committedSequence(expected.committedSequence, observed)
+    }
 
     return results
   }
