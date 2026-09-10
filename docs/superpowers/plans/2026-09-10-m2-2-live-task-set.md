@@ -1,0 +1,103 @@
+# M2.2 — Initial Live Task Set Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Deliver the twenty-task live corpus, the clarification driver with `HUMAN_REVIEW`, evidence predicates that defeat vacuous completions, the state-dependent and baseline variants, a sequential `LiveRunner` with complete attempt records and dispositions, manifest-checked comparisons, JSON + Markdown reports, and the CLI — all in `evaluation`, with `seed` and response-metadata capture added to `pizco-model-http`. The maintainer then runs the report sets locally and commits them.
+
+**Architecture:** `evaluation` gains a `live` package layered on the existing `ScenarioRunner`/`ScenarioAdapters`/`Grading`: `ClarificationDriver` (frozen shapes), `EvidencePredicates` (trace + ledger), `StateDependentDinnerPolicy` + `SaveGate` (host-owned observer), `DeterministicPlanner`, `LiveRunner` (per-attempt adapter, timestamps, disposition, sampled heap), `Manifest`/`RunSet`/`AttemptRecord` models, `ReportWriter` (JSON, `SUMMARY.md`, `COMPARE.md`). Core untouched.
+
+**Tech Stack:** as the repo; JVM-only `evaluation` module; kotlinx.serialization; existing Ktor adapter.
+
+**Spec:** `docs/superpowers/specs/2026-09-10-m2-2-live-task-set-design.md` (binding, review corrections applied). Working agreements: `AGENTS.md`.
+
+## Global Constraints
+
+- Only `evaluation` and `pizco-model-http` change (`pizco-model-http`: `OpenAiChatConfig.seed`, request body `seed`, and exposure of the response's `system_fingerprint` through a generic hook — nothing dinner-specific). `pizco-core`, `pizco-testing`, `examples/` unchanged.
+- Text is never graded. Evidence predicates operate on the event trace and ledger only.
+- `HUMAN_REVIEW` is a third status; never folded into pass/fail; denominators always include it.
+- Dispositions are orthogonal to status; infrastructure failures and harness defects are never model failures.
+- Sequential execution: one attempt at a time; models never interleave.
+- Every unavailable measurement is a labelled string, never a zero.
+- CI runs only scripted tests and the deterministic baseline over the corpus; no live calls.
+- ktfmt, conventional commits, no AI attribution trailers, every documented command was run.
+- Verification per task: `./gradlew ktfmtCheck :evaluation:test :pizco-model-http:jvmTest`; after Task 1 also the module matrix for `pizco-model-http` (`testAndroidHostTest iosSimulatorArm64Test macosArm64Test jsNodeTest` for that module) since its commonMain changes.
+
+---
+
+## File structure
+
+```
+pizco-model-http/src/commonMain/.../OpenAiChatConfig.kt   + seed: Int?
+                                     RequestEncoder.kt     + "seed"
+                                     OpenAiChatAdapter.kt  + ResponseMetadataSink? (fingerprint)  [generic]
+evaluation/tasks/*.json (20) + HELD_OUT.md
+evaluation/src/main/kotlin/es/wiyarmir/pizco/evaluation/live/
+  TaskMetadata.kt        Scenario extensions: category, heldOut, servingsStated, clarification, baseline (+ Expectation evidence fields)
+  ClarificationDriver.kt shapes, version, HUMAN_REVIEW decision
+  EvidencePredicates.kt  clarificationBeforeMutation, committedSequence (wired into Grading via Observed extensions)
+  Variants.kt            Variant, SaveGate, StateDependentDinnerPolicy, DeterministicPlanner
+  Records.kt             AttemptRecord, Disposition, Sampling, ModelRecord, Hardware, Manifest, RunSet
+  ModelInfo.kt           Ollama /api/tags + /api/ps probe (optional), hardware probe, heap sampler
+  LiveRunner.kt          per-attempt orchestration, timestamps, disposition, warm-up
+  ReportWriter.kt        JSON, SUMMARY.md, COMPARE.md + manifest compatibility check
+  LiveCli.kt             `live` and `compare` subcommands (Main.kt dispatches)
+evaluation/src/test/.../live/*Test.kt  (per spec §8)
+docs/decisions/0007-initial-live-task-set.md, rulings.md (R-64…), README.md, roadmap.md
+```
+
+---
+
+### Task 1: Adapter sampling fields and response metadata (pizco-model-http)
+
+**Files:** `OpenAiChatConfig.kt` (+ `seed: Int? = null`), `RequestEncoder.kt` (+ `"seed"` when set), `OpenAiChatAdapter.kt` (+ `public fun interface ResponseMetadataSink { fun onMetadata(metadata: ResponseMetadata) }`, `public data class ResponseMetadata(val systemFingerprint: String?, val model: String?)`, optional constructor parameter `metadataSink: ResponseMetadataSink? = null`, invoked once per response from the first chunk carrying `system_fingerprint`/`model`); `Wire.kt` (`ChatChunk.systemFingerprint` via `@SerialName("system_fingerprint")`, `model`).
+**Tests:** `RequestEncoderTest.seedSentWhenSet` / `seedAbsentWhenNull`; `OpenAiChatAdapterTest.metadataSinkReceivesFingerprintOnce` (MockEngine chunk with `system_fingerprint: "fp_test"`) and `metadataSinkAbsentFingerprintIsNull`.
+**Verify:** module matrix.
+- [ ] Commit: `feat(http): seed sampling field and response metadata sink`
+
+### Task 2: Task metadata, evidence predicates, wrong drivers
+
+**Files:** `live/TaskMetadata.kt` — extend `Scenario` (in `Scenario.kt`, additive optional fields): `category: TaskCategory?`, `heldOut: Boolean = false`, `servingsStated: Boolean = true`, `clarification: ClarificationSpec?` (`answers: Map<String, String>`, `maxInteractions: Int = 2`), `baseline: BaselineSpec?` (`planId, tags, maxPrepMinutes, count, servings`); extend `Expectation`: `clarificationBeforeMutation: Boolean?`, `committedSequence: List<Checkpoint>?` (`revision: Int?, servings: Int?, tags: List<String>?, recipeCount: Int?`). `live/EvidencePredicates.kt`: extend `Observed` with `trace: List<TraceEntry>` and `awaitingInputIndices` (positions of `AwaitingInput` results relative to trace entries — record the event ordinal of each `AwaitingInput` and of each dispatched `save_plan`) so `clarificationBeforeMutation` = first ask precedes first dispatched save; `committedSequence` matches the ledger in order, checking only given fields; failure details name the violated checkpoint.
+**Tests:** `EvidencePredicateTest` per spec §8 plus the three wrong drivers (`silent-stop`, `guessed-servings`, `skipped-first-plan`) run over hand-built sample tasks of each category through `ScenarioRunner` and asserted to fail the right predicates.
+- [ ] Commit: `feat(evaluation): task metadata and evidence predicates that reject vacuous completion`
+
+### Task 3: Clarification driver (frozen shapes)
+
+**Files:** `live/ClarificationDriver.kt`: `class ClarificationDriver(answers: Map<String, String>, maxInteractions: Int) { val version = "shapes-v1"; fun decide(question: String): Decision }` with `Decision.Answer(key, text)` / `Decision.HumanReview(reason: compound|alternation|yesno|unmatched|maxInteractions, question)`. Shapes and rejection rules exactly as spec §2. Integrate with the runner in Task 5 (the runner sends the answer or ends the attempt).
+**Tests:** `ClarificationDriverTest`: positive shapes, the five negative cases from the spec, compound (two shapes), max interactions, a golden table (`shapes-v1`) of ≥20 questions → decisions that must not change.
+- [ ] Commit: `feat(evaluation): frozen clarification shapes with HUMAN_REVIEW`
+
+### Task 4: Variants — state-dependent policy and deterministic baseline
+
+**Files:** `live/Variants.kt`: `enum Variant { ALL_TOOLS, STATE_DEPENDENT_TOOLS, BASELINE }`; `class SaveGate(servingsStated: Boolean) : EventSink` (`candidatesResolved` on `ActionCompleted` for `search_recipes` with ≥1 recipe in the output or `get_recipe` success; `servingsKnown` set by the runner when a `servings` clarification is answered; `saveAppropriate()`; `evidence(): Map<String, Any>`); `class StateDependentDinnerPolicy(delegate: DinnerPolicy, gate: SaveGate) : ExecutionPolicy` (removes `save_plan` from `allowedTools` until appropriate; `decide` delegates); `object DeterministicPlanner { fun adapterFor(task: Scenario): ModelAdapter? }` building the scripted search→save→text sequence from `baseline` (ids taken from the search result at run time via `Dynamic`, first `count` distinct).
+**Tests:** `StateDependentPolicyTest` and `DeterministicPlannerTest` per spec §8 (the baseline is exercised over the sample tasks; the corpus check lands in Task 8).
+- [ ] Commit: `feat(evaluation): state-dependent tool gate and deterministic baseline planner`
+
+### Task 5: Records, model/hardware probes, LiveRunner
+
+**Files:** `live/Records.kt` (`AttemptRecord`, `Disposition`, `Sampling(requested, confirmed: Map<String,String>)`, `ResponseMetadataRecord`, `ModelRecord(name, digest, quantization, parameterSize, servingConfig)`, `Hardware(arch, cpu, cores, physicalMemoryBytes, osName, osVersion)`, `Manifest`, `RunSet`), `live/ModelInfo.kt` (`OllamaInfoProbe(baseUrl)` → GET `<host>/api/tags` and `/api/ps` with a 3 s timeout, else "unavailable"; `HardwareProbe`; `HeapSampler` sampling every 100 ms in a coroutine), `live/LiveRunner.kt`: per attempt — fresh adapter (`OpenAiChatConfig(temperature = 0.0, seed = seedBase + attemptIndex)`), `ProbeSink` timestamps, run via `ScenarioRunner` with a `ScenarioAdapters` returning the per-attempt adapter and a hook for the clarification driver (the runner's existing conversation loop is extended: on `AwaitingInput` with a `clarification` spec, consult the driver; `Answer` → `send`, `HumanReview` → stop with status `HUMAN_REVIEW`), variant wiring (policy/gate/baseline), disposition mapping per spec §4, measures, warm-up call per model, sequential loops. Extend `ScenarioRunner` minimally (constructor hooks: `policyFactory`, `eventSinkFactory`, `clarification`) without changing its scripted behaviour (all existing tests unchanged).
+**Tests:** `LiveRunnerTest` (scripted adapter): three complete records; `HUMAN_REVIEW` counted; measures populated with labels; sequential execution (attempt spans do not overlap); `SamplingRecordTest` (recorded seed == outbound seed via `FixtureRecorder`); `DispositionTest` (transport failure → `INFRASTRUCTURE_FAILURE`; throwing predicate → `HARNESS_DEFECT`).
+- [ ] Commit: `feat(evaluation): sequential live runner with complete attempt records and dispositions`
+
+### Task 6: Reports and comparison manifest
+
+**Files:** `live/ReportWriter.kt`: writes `attempt-<task>-<n>.json`, `runset.json`, `SUMMARY.md` (sections per spec §5 incl. "Measurement labels" and held-out); `compare(sets, dimension, allowIncompatible)` → `COMPARE.md` or refusal with differing fields; medians as `min / median / max`.
+**Tests:** `ReportWriterTest`, `ManifestCompareTest` per spec §8.
+- [ ] Commit: `feat(evaluation): run-set reports, summary markdown and manifest-checked comparisons`
+
+### Task 7: CLI
+
+**Files:** `Main.kt` dispatch to `live/LiveCli.kt`: `live --tasks --model --variant --repeats --out [--seed-base]` (env-gated; `--model` must equal `PIZCO_HTTP_MODEL`; baseline needs no model), `compare --dimension --sets... --out [--allow-incompatible]`; existing `--scenarios` mode unchanged.
+**Tests:** `MainTest` additions: arg parsing for both subcommands; unconfigured `live` → exit 2; `baseline` variant runs without env over a temp task dir with one baseline task and writes the files.
+- [ ] Commit: `feat(evaluation): live and compare CLI subcommands`
+
+### Task 8: Corpus, held-out freeze, docs
+
+**Files:** `evaluation/tasks/*.json` (20 per spec §1 distribution, each with `expected` incl. evidence predicates by category; `baseline` blocks on the straightforward tasks and any other task where a deterministic plan is well defined), `evaluation/tasks/HELD_OUT.md`; `TaskCorpusTest` (decodes, distribution, held-out list matches, baseline blocks consistent with predicates, every task passes under the deterministic baseline where applicable and fails under the matching wrong driver); ADR 0007; rulings R-64…; README; roadmap. The commit that adds `HELD_OUT.md` is the freezing commit named in the ADR.
+- [ ] Commit: `feat(evaluation): twenty-task live corpus with held-out freeze; ADR 0007`
+- [ ] Final: full matrix + `:evaluation:test` green; PR #7 body refreshed; `gh pr ready 7`. The maintainer then runs the report sets (`live` for both models × both variants, `baseline`, `compare`) and commits them under `evaluation/reports/`; 2.2 is done only then.
+
+## Findings log (fill during execution)
+
+| Task | Observation | Decision |
+|---|---|---|
+| | | |
