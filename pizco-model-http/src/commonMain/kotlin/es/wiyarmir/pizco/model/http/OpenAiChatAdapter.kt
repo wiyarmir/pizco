@@ -12,7 +12,6 @@ import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
-import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
@@ -25,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.buffer
 import kotlinx.coroutines.flow.channelFlow
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -141,11 +141,19 @@ public class OpenAiChatAdapter(
       }
   }
 
+  /**
+   * Turns a >= 400 response into the turn's terminal failure.
+   *
+   * At most [OpenAiChatConfig.maxEventBytes] of the body are read before `error.message` is looked
+   * for: an error body is provider-controlled and unbounded, and buffering all of it to quote one
+   * field would let a misbehaving server exhaust the host's memory. A body cut short by the bound
+   * stops parsing as JSON, so the failure falls back to the status line.
+   */
   private suspend fun httpFailure(response: HttpResponse, turn: Turn) {
     val status = response.status.value
     val text =
       try {
-        response.bodyAsText()
+        response.boundedBody(config.maxEventBytes)
       } catch (e: CancellationException) {
         throw e
       } catch (_: Exception) {
@@ -173,7 +181,10 @@ public class OpenAiChatAdapter(
       if (read < 0) break
       // Ktor answers 0 only for a zero-length request, so this cannot spin: a non-empty request
       // either suspends for bytes or reports the end of the body with -1.
-      if (read == 0) continue
+      if (read == 0) {
+        yield()
+        continue
+      }
       if (dispatch(parser.feed(buffer.copyOf(read)), assembler, turn)) return
     }
     if (dispatch(parser.finish(), assembler, turn)) return
@@ -202,6 +213,25 @@ public class OpenAiChatAdapter(
       if (assembler.terminated) return true
     }
     return false
+  }
+
+  /** The first [limit] bytes of the body, decoded; the rest is never read. */
+  private suspend fun HttpResponse.boundedBody(limit: Int): String {
+    val channel = bodyAsChannel()
+    val buffer = ByteArray(minOf(limit, READ_BUFFER_BYTES))
+    var body = ByteArray(0)
+    while (body.size < limit) {
+      val read = channel.readAvailable(buffer, 0, minOf(buffer.size, limit - body.size))
+      if (read < 0) break
+      if (read == 0) {
+        yield()
+        continue
+      }
+      val grown = body.copyOf(body.size + read)
+      buffer.copyInto(grown, body.size, 0, read)
+      body = grown
+    }
+    return body.decodeToString()
   }
 
   /** `error.message` from a provider error body, when it has one. */

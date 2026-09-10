@@ -62,7 +62,7 @@ class LiveSmokeTest {
         requestTimeout = 120.seconds,
       )
     // Kept together so the write below cannot outlive the decision to record at all.
-    val recording = recordDir?.let { it to FixtureRecorder(CIO.create(), config.extraHeaders.keys) }
+    val recording = recordDir?.let { it to FixtureRecorder(CIO.create(), config) }
     val client = recording?.let { (_, engine) -> HttpClient(engine) } ?: HttpClient(CIO)
 
     try {

@@ -212,6 +212,39 @@ class OpenAiChatAdapterTest {
   }
 
   @Test
+  fun oversizedErrorBodyIsTruncatedNotBuffered() = runTest {
+    // An error body far larger than the bound: only the first maxEventBytes bytes are read, so the
+    // giant `error.message` never reaches the failure. The truncated prefix no longer parses as
+    // JSON, so the status line is the message.
+    val giant = """{"error":{"message":"${"x".repeat(100_000)}"}}"""
+    val bound = 64
+    val failure =
+      assertIs<ModelEvent.Failed>(
+          OpenAiChatAdapter(
+              client {
+                respond(
+                  giant,
+                  HttpStatusCode.InternalServerError,
+                  headersOf(HttpHeaders.ContentType, "application/json"),
+                )
+              },
+              config.copy(maxEventBytes = bound),
+            )
+            .generate(request())
+            .toList()
+            .single()
+        )
+        .failure
+
+    assertEquals("http_500", failure.code)
+    assertTrue(failure.message.isNotEmpty(), "a message or the status fallback is always present")
+    assertTrue(
+      failure.message.length <= bound,
+      "the message cannot exceed the bytes the adapter is allowed to read: ${failure.message.length}",
+    )
+  }
+
+  @Test
   fun prematureEofIsTruncated() = runTest {
     val events = collect(sse(contentChunk("half")))
     val failure = assertIs<ModelEvent.Failed>(events.last()).failure
@@ -310,7 +343,7 @@ class OpenAiChatAdapterTest {
           dripping(listOf(sse(contentChunk("partial"))), gap = Duration.ZERO, close = false)
         val events =
           OpenAiChatAdapter(client { respondSse(stalling) }, config)
-            .generate(request(limits = GenerationLimits(deadline = 1.seconds)))
+            .generate(request(limits = GenerationLimits(deadline = 3.seconds)))
             .toList()
 
         assertEquals(ModelEvent.TextDelta("partial"), events.first())

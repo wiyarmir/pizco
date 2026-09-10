@@ -440,6 +440,23 @@ class ChatStreamAssemblerTest {
     assertEquals(emptyList(), assembler.onEnd())
   }
 
+  @Test
+  fun toolCallWithoutIndexAccumulatesAtZero() {
+    // Several OpenAI-compatible servers omit `index` entirely when parallel_tool_calls is false;
+    // every fragment then belongs to the single call at index 0.
+    val response =
+      complete(
+        """{"choices":[{"index":0,"delta":{"tool_calls":[{"id":"call_1","function":{"name":"search","arguments":"{\"query\":"}}]}}]}""",
+        """{"choices":[{"index":0,"delta":{"tool_calls":[{"function":{"arguments":"\"tapas\"}"}}]}}]}""",
+        finishChunk("tool_calls"),
+      )
+    assertEquals(FinishReason.TOOL_CALLS, response.finishReason)
+    val action = response.actions.single()
+    assertEquals("call_1", action.id.value)
+    assertEquals("search", action.toolName)
+    assertEquals(buildJsonObject { put("query", "tapas") }, action.arguments)
+  }
+
   // ---- helpers ---------------------------------------------------------------------------------
 
   private fun assembler(

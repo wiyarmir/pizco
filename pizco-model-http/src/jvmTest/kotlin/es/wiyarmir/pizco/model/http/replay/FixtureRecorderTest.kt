@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.model.http.replay
 
+import es.wiyarmir.pizco.model.http.OpenAiChatConfig
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -121,6 +122,37 @@ class FixtureRecorderTest {
     val text = FixtureJson.encodeToString(Fixture.serializer(), fixture)
     assertEquals(fixture, FixtureJson.decodeFromString(Fixture.serializer(), text))
     assertTrue("\"synthetic\": false" in text, "defaults are written out: $text")
+  }
+
+  @Test
+  fun configConstructorRedactsExtraHeadersAutomatically() = runTest {
+    // The caller names no header at all: the config's own extraHeaders keys are redacted because
+    // the recorder was built from the config.
+    val config =
+      OpenAiChatConfig(
+        baseUrl = "https://api.test/v1",
+        model = "m-1",
+        extraHeaders = mapOf("X-Secret" to "tenant-token"),
+      )
+    val recorder =
+      FixtureRecorder(
+        delegate =
+          MockEngine { respond(ByteReadChannel(SSE), HttpStatusCode.OK, RESPONSE_HEADERS) },
+        config = config,
+      )
+    HttpClient(recorder).post("https://api.test/v1/chat/completions") {
+      header("X-Secret", "tenant-token")
+      header("X-Trace", "keep-me")
+      contentType(ContentType.Application.Json)
+      setBody(requestBody)
+    }
+
+    val headers = recorder.interactions.single().request.headers
+    assertNull(
+      headers.keys.firstOrNull { it.equals("x-secret", true) },
+      "a header the config sends is a credential the caller never has to name: $headers",
+    )
+    assertEquals("keep-me", headers["X-Trace"])
   }
 
   private fun recorder(

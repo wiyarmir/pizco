@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.model.http.replay
 
+import es.wiyarmir.pizco.model.http.OpenAiChatConfig
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.engine.HttpClientEngineBase
 import io.ktor.client.engine.HttpClientEngineCapability
@@ -30,15 +31,28 @@ import kotlinx.coroutines.CoroutineDispatcher
  * unbounded stream, which is the right trade for capturing chat turns.
  *
  * Credentials never enter a recording: see [HeaderSanitiser]. [redactHeaders] carries the names the
- * host chose itself — whoever builds the recorder passes the adapter's `extraHeaders` keys.
- * [maskBodyFields] replaces top-level body fields with `"<redacted>"`; it defaults to none because
- * a chat-completions body carries the conversation and nothing else.
+ * host chose itself. Prefer the [OpenAiChatConfig] constructor: it adds the config's `extraHeaders`
+ * keys to the redaction set on its own, so a header the adapter sends can never be recorded because
+ * the caller forgot to name it. [maskBodyFields] replaces top-level body fields with
+ * `"<redacted>"`; it defaults to none because a chat-completions body carries the conversation and
+ * nothing else.
  */
 public class FixtureRecorder(
   private val delegate: HttpClientEngine,
   private val redactHeaders: Set<String> = emptySet(),
   private val maskBodyFields: Set<String> = emptySet(),
 ) : HttpClientEngineBase("fixture-recorder") {
+
+  /**
+   * The documented way to build a recorder: every header the adapter sends from [config] is
+   * redacted whether or not the caller names it in [redactHeaders].
+   */
+  public constructor(
+    delegate: HttpClientEngine,
+    config: OpenAiChatConfig,
+    redactHeaders: Set<String> = emptySet(),
+    maskBodyFields: Set<String> = emptySet(),
+  ) : this(delegate, redactHeaders + config.extraHeaders.keys, maskBodyFields)
 
   private val recorded = CopyOnWriteArrayList<Interaction>()
 

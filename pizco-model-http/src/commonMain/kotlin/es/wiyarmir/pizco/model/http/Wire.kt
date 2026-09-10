@@ -37,7 +37,9 @@ internal data class ChunkDelta(
 
 @Serializable
 internal data class ChunkToolCall(
-  val index: Int,
+  // Several OpenAI-compatible servers omit `index` with parallel_tool_calls: false; the single
+  // call they stream is the one at 0.
+  val index: Int = 0,
   val id: String? = null,
   val function: ChunkFunction? = null,
 )
