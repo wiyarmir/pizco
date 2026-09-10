@@ -49,3 +49,6 @@ jobs:
 
       - name: Swift probe
         run: spikes/swift-probe/run.sh
+
+      - name: Swift probe log is current
+        run: git diff --exit-code -- spikes/swift-probe/direct-probe.log

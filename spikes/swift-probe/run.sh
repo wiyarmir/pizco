@@ -55,14 +55,17 @@ probe_status=$?
 set -e
 
 echo "==> type-checking the direct-export probe (failures expected; the log is the artefact)"
+# The raw log is scratch: removed on every exit, so a failure between the type-check and the
+# rewrite below cannot leave it behind and dirty the tree that CI diffs.
+raw="$spike/direct-probe.log.raw"
+trap 'rm -f "$raw"' EXIT
 swiftc -typecheck -swift-version 6 \
   -F "$framework_dir" -framework PizcoProbe \
-  "$spike/swift/Direct.swift" 2> "$spike/direct-probe.log.raw" || true
+  "$spike/swift/Direct.swift" 2> "$raw" || true
 
 # swiftc prints absolute paths for the framework headers; rewrite them relative to the repository
 # root so the committed log is identical wherever it was produced.
-sed "s|$root/||g" "$spike/direct-probe.log.raw" > "$spike/direct-probe.log"
-rm -f "$spike/direct-probe.log.raw"
+sed "s|$root/||g" "$raw" > "$spike/direct-probe.log"
 
 errors=$(grep -c '^spikes/.*: error: ' "$spike/direct-probe.log" || true)
 echo
