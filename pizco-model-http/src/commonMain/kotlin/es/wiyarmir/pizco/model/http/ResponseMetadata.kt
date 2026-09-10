@@ -13,10 +13,12 @@ package es.wiyarmir.pizco.model.http
 public data class ResponseMetadata(val systemFingerprint: String?, val model: String?)
 
 /**
- * Receives [ResponseMetadata] once per response.
+ * Receives [ResponseMetadata] exactly once for a response that completes successfully.
  *
  * `system_fingerprint` is backend identity, not confirmation that requested sampling parameters
- * were applied.
+ * were applied. Never invoked for a response that ends in failure — an HTTP error, a stream
+ * failure, a timeout, or a transport error — since a failed response never confirms which backend,
+ * if any, produced it.
  */
 public fun interface ResponseMetadataSink {
   public fun onMetadata(metadata: ResponseMetadata)

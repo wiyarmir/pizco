@@ -45,6 +45,11 @@ import kotlinx.serialization.json.jsonPrimitive
  * `execute` block on the engine's own dispatcher on some targets (Node.js among them), which a
  * plain flow rejects as an emission from another coroutine. The rendezvous capacity keeps the
  * backpressure of a plain flow, so the reader still stops as soon as the collector stops.
+ *
+ * When [metadataSink] is given, it is invoked exactly once for a turn whose terminal event is
+ * [ModelEvent.Complete] — with the first observed `system_fingerprint`/`model`, or both null if no
+ * chunk carried either — and never for a turn that ends in [ModelEvent.Failed], an HTTP error, a
+ * timeout, a transport error, or the reserved-tool-name failure before any request is sent.
  */
 public class OpenAiChatAdapter(
   private val client: HttpClient,
@@ -74,6 +79,9 @@ public class OpenAiChatAdapter(
   private class Turn {
     var terminal: ModelEvent? = null
     var metadataReported = false
+    var metadataCaptured = false
+    var capturedFingerprint: String? = null
+    var capturedModel: String? = null
 
     /** Records the first terminal event only; later ones are dropped. */
     fun fail(code: String, message: String, retryable: Boolean = false, cause: Throwable? = null) {
@@ -190,28 +198,10 @@ public class OpenAiChatAdapter(
         yield()
         continue
       }
-      if (dispatch(parser.feed(buffer.copyOf(read)), assembler, turn)) {
-        reportMissingMetadata(turn)
-        return
-      }
+      if (dispatch(parser.feed(buffer.copyOf(read)), assembler, turn)) return
     }
-    if (dispatch(parser.finish(), assembler, turn)) {
-      reportMissingMetadata(turn)
-      return
-    }
-    assembler.onEnd().forEach { turn.terminal = it }
-    reportMissingMetadata(turn)
-  }
-
-  /**
-   * Reports [ResponseMetadata] with both fields null once the response has ended without any chunk
-   * carrying a `system_fingerprint` or `model`, so a caller can record their absence as
-   * "unavailable" rather than confuse it with never having received a response at all.
-   */
-  private fun reportMissingMetadata(turn: Turn) {
-    if (turn.metadataReported) return
-    turn.metadataReported = true
-    metadataSink?.onMetadata(ResponseMetadata(systemFingerprint = null, model = null))
+    if (dispatch(parser.finish(), assembler, turn)) return
+    assembler.onEnd().forEach { completeTerminal(turn, it) }
   }
 
   /**
@@ -225,14 +215,14 @@ public class OpenAiChatAdapter(
     turn: Turn,
   ): Boolean {
     for (event in events) {
-      if (event is SseParser.Event.Data) reportMetadata(event.payload, turn)
       val produced =
         when (event) {
           is SseParser.Event.Data -> assembler.onData(event.payload)
           SseParser.Event.Done -> assembler.onDone()
         }
+      if (event is SseParser.Event.Data) captureMetadata(assembler.lastChunkMetadata, turn)
       for (single in produced) {
-        if (single is ModelEvent.TextDelta) send(single) else turn.terminal = single
+        if (single is ModelEvent.TextDelta) send(single) else completeTerminal(turn, single)
       }
       if (assembler.terminated) return true
     }
@@ -240,21 +230,29 @@ public class OpenAiChatAdapter(
   }
 
   /**
-   * Reports [ResponseMetadata] from the first chunk carrying a `system_fingerprint` or `model`,
-   * before any [ModelEvent] for that chunk is sent. A chunk that fails to parse is left to the
-   * assembler, which produces the `stream_malformed` failure for it.
+   * Captures the fields of the first chunk carrying a `system_fingerprint` or `model`, for
+   * [completeTerminal] to hand to [metadataSink] if the turn ends in [ModelEvent.Complete].
    */
-  private fun reportMetadata(payload: String, turn: Turn) {
-    if (metadataSink == null || turn.metadataReported) return
-    val chunk =
-      try {
-        ChunkJson.decodeFromString(ChatChunk.serializer(), payload)
-      } catch (_: Exception) {
-        return
-      }
-    if (chunk.systemFingerprint != null || chunk.model != null) {
+  private fun captureMetadata(observed: ResponseMetadata?, turn: Turn) {
+    if (metadataSink == null || turn.metadataCaptured || observed == null) return
+    if (observed.systemFingerprint != null || observed.model != null) {
+      turn.metadataCaptured = true
+      turn.capturedFingerprint = observed.systemFingerprint
+      turn.capturedModel = observed.model
+    }
+  }
+
+  /**
+   * Records [event] as the turn's terminal, and — only for [ModelEvent.Complete] — invokes
+   * [metadataSink] once with the captured fingerprint/model, or both null when no chunk carried
+   * either. A [ModelEvent.Failed] terminal never reaches the sink: a stream that ended in failure
+   * never confirms which backend, if any, produced it.
+   */
+  private fun completeTerminal(turn: Turn, event: ModelEvent) {
+    turn.terminal = event
+    if (event is ModelEvent.Complete && !turn.metadataReported) {
       turn.metadataReported = true
-      metadataSink.onMetadata(ResponseMetadata(chunk.systemFingerprint, chunk.model))
+      metadataSink?.onMetadata(ResponseMetadata(turn.capturedFingerprint, turn.capturedModel))
     }
   }
 

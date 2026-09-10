@@ -210,6 +210,7 @@ class OpenAiChatAdapterTest {
 
   @Test
   fun metadataSinkAbsentFingerprintIsNull() = runTest {
+    // The response still completes: the sink fires once, on Complete, with nulls.
     val received = mutableListOf<ResponseMetadata>()
     val client = client { respondSse(sse(contentChunk("hi"), finishChunk("stop"), DONE)) }
     OpenAiChatAdapter(client, config, ResponseMetadataSink { received += it })
@@ -234,6 +235,61 @@ class OpenAiChatAdapterTest {
       .toList()
 
     assertEquals(emptyList(), received)
+  }
+
+  @Test
+  fun metadataSinkNotCalledOnStreamFailure() = runTest {
+    val received = mutableListOf<ResponseMetadata>()
+    val malformed = client { respondSse(sse("{not json")) }
+    OpenAiChatAdapter(malformed, config, ResponseMetadataSink { received += it })
+      .generate(request())
+      .toList()
+    assertEquals(emptyList(), received, "a malformed stream never reaches Complete")
+
+    val truncated = client { respondSse(sse(contentChunk("half"))) }
+    OpenAiChatAdapter(truncated, config, ResponseMetadataSink { received += it })
+      .generate(request())
+      .toList()
+    assertEquals(emptyList(), received, "a truncated stream never reaches Complete")
+  }
+
+  @Test
+  fun fingerprintOnLaterChunkStillReportedOnce() = runTest {
+    val received = mutableListOf<ResponseMetadata>()
+    val client = client {
+      respondSse(
+        sse(
+          contentChunk("Hel"),
+          contentChunk("lo"),
+          """{"system_fingerprint":"fp_late","choices":[{"index":0,"delta":{},"finish_reason":"stop"}]}""",
+          DONE,
+        )
+      )
+    }
+    OpenAiChatAdapter(client, config, ResponseMetadataSink { received += it })
+      .generate(request())
+      .toList()
+
+    assertEquals(listOf(ResponseMetadata("fp_late", null)), received)
+  }
+
+  @Test
+  fun doneAfterFingerprintDoesNotDoubleFire() = runTest {
+    val received = mutableListOf<ResponseMetadata>()
+    val client = client {
+      respondSse(
+        sse(
+          """{"system_fingerprint":"fp_test","choices":[{"index":0,"delta":{"content":"hi"}}]}""",
+          finishChunk("stop"),
+          DONE,
+        )
+      )
+    }
+    OpenAiChatAdapter(client, config, ResponseMetadataSink { received += it })
+      .generate(request())
+      .toList()
+
+    assertEquals(listOf(ResponseMetadata("fp_test", null)), received)
   }
 
   // ---- failure rows ----------------------------------------------------------------------------
