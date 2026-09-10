@@ -50,11 +50,15 @@ satisfied by a model that asks how many people and then guesses the number of di
 declares no answers falls back to the weaker rule its data supports, at least one `AwaitingInput`
 before the first save.
 
+The rule is deliberately conservative in one direction: a model that asks about both ambiguities in
+a single turn is `compound` to the classifier, so the attempt ends as `HUMAN_REVIEW` and cannot pass
+a two-key task. `HUMAN_REVIEW` is reported against all attempts and is never a pass, so that
+conservatism shows up in the report rather than as a silently answered question.
+
 Four deliberately wrong drivers prove the predicates bite over the real corpus: `silent-stop` fails
 every straightforward and changed-preference task, `guessed-servings` fails every ambiguous task,
-`partial-clarification` asks about servings and then saves an otherwise correct plan and fails the
-one task that declares two ambiguities, and `skipped-first-plan` fails every changed-preference
-task.
+`partial-clarification` asks about servings and then saves the plan the task expects, and fails both
+tasks that declare a second ambiguity, and `skipped-first-plan` fails every changed-preference task.
 
 All twenty tasks declare the same budget set (`maxTurns 8`, `maxToolCalls 8`,
 `wallDeadlineMillis 60000`). A run set's manifest carries one budget set, so a corpus whose tasks
@@ -81,13 +85,21 @@ the question stored. The driver never fabricates an answer.
 
 A question is classified clause by clause: the normalised text is split on the conjunctions and
 punctuation that join two questions (`and`, `also`, `plus`, `,`, `;`, `?`), and each clause is
-matched on its own. More than one clause matching a shape, one clause matching two shapes, or more
-than one question mark is `compound`. Clause splitting is what keeps two questions of the *same*
-shape — "how many people are adults and how many people are children?" — from collapsing into one
-answer. A clause with no interrogative of its own inherits the preceding clause's, because the
-second half of "how many people and meals?" elides the "how many" rather than dropping it; a clause
-with neither an interrogative nor a shape noun matches nothing and changes nothing, so "what
-dietary restrictions, if any?" is still one `diet` question.
+counted as a **requested item**. A clause carrying one of the shape nouns is one request; its
+interrogative is its own when it states one, and otherwise the one inherited from the last clause
+that both carried a noun and stated an interrogative, because the second half of "how many people
+and meals?" elides the "how many" rather than dropping it. A clause carrying no shape noun is not a
+request and changes nothing at all, inherited interrogative included, however interrogative its own
+words look — which is what keeps "what dietary restrictions, if any?" one `diet` question while
+"how many people and, if any, meals?" stays two requests.
+
+A request the interrogative does not resolve to a shape is still a request: "how many people are you
+cooking for, and do you have dietary restrictions?" asks two things, and answering the first because
+the second matched no shape would be the fabrication the driver exists to avoid. More than one
+request, or one request resolving to two shapes, is `compound`; exactly one resolved request is
+answered; a lone unresolved request is `unmatched`. Clause counting is also what keeps two questions
+of the *same* shape — "how many people are adults and how many people are children?" — from
+collapsing into one answer.
 
 `HUMAN_REVIEW` is a third attempt status beside `PASSED` and `FAILED`. It is reported against all
 attempts and never folded into either, and never removed from a denominator. The classifier is one
@@ -158,10 +170,12 @@ Every attempt also carries an orthogonal **disposition** — `MODEL_OUTCOME`, `I
 `HARNESS_DEFECT`, `UNSUPPORTED_CAPABILITY` — so an infrastructure problem or a harness defect is
 never counted as a model failure. There is exactly one exception boundary per attempt and it
 encloses everything the attempt owns, construction included: an adapter factory, a save gate or a
-runner that fails to build is one `HARNESS_DEFECT` record with an `unavailable` adapter identity and
-no usage, and the attempts around it are unaffected. An attempt has a `PASSED`/`FAILED`/`HUMAN_REVIEW` status only when
-its disposition is `MODEL_OUTCOME`. Measure spread (min/median/max) is computed over
-`MODEL_OUTCOME` attempts only and the Markdown says so.
+runner that fails to build is one `HARNESS_DEFECT` record with no usage, and the attempts around it
+are unaffected. `adapterIdentity` is a manifest field, and such an attempt contributes `unavailable`
+to the run set's identity resolution, which takes the first non-`unavailable` identity and so
+discards it: a defective attempt cannot erase the identity the run set actually used. An attempt has
+a `PASSED`/`FAILED`/`HUMAN_REVIEW` status only when its disposition is `MODEL_OUTCOME`. Measure
+spread (min/median/max) is computed over `MODEL_OUTCOME` attempts only and the Markdown says so.
 
 ### Sequential execution
 

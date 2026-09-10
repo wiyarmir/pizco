@@ -156,8 +156,8 @@ class ClarificationDriver(
     private val ALTERNATION_SLASH = Regex("\\b[a-z]+/[a-z]+\\b")
 
     // Clause boundaries: the conjunctions that join two questions, and the punctuation that ends
-    // one. A clause that carries no shape ("if any") contributes nothing, so "what dietary
-    // restrictions, if any?" is still one `diet` question.
+    // one. What a clause means is decided in `requestsIn`, which is where a clause carrying no
+    // shape noun is dropped entirely.
     private val CLAUSE_SEPARATOR = Regex("\\band\\b|\\balso\\b|\\bplus\\b|[,;?]")
 
     private val YES_NO_PREFIXES =
