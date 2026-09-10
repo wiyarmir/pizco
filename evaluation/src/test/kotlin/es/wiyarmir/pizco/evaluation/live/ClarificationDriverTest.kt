@@ -156,6 +156,13 @@ class ClarificationDriverTest {
   }
 
   @Test
+  fun `a bare noun clause inherits the preceding interrogative`() {
+    val decision = driver().decide("How many people and meals?", askedSoFar = 0)
+    val review = assertIs<ClarificationDriver.Decision.HumanReview>(decision)
+    assertEquals(ClarificationDriver.Reason.compound, review.reason)
+  }
+
+  @Test
   fun `a clause that matches nothing does not make a question compound`() {
     val decision = driver().decide("What dietary restrictions, if any?", askedSoFar = 0)
     assertEquals(ClarificationDriver.Decision.Answer("diet", "Vegetarian."), decision)
@@ -387,6 +394,20 @@ class ClarificationDriverTest {
         GoldenCase(
           "What dietary restrictions, if any?",
           ClarificationDriver.Decision.Answer("diet", "Vegetarian."),
+        ),
+        GoldenCase(
+          "How many people and meals?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.compound,
+            "How many people and meals?",
+          ),
+        ),
+        GoldenCase(
+          "How many dinners, and for how many guests?",
+          ClarificationDriver.Decision.HumanReview(
+            ClarificationDriver.Reason.compound,
+            "How many dinners, and for how many guests?",
+          ),
         ),
       )
 

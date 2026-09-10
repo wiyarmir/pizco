@@ -57,7 +57,7 @@ class ClarificationDriver(
     // Classify each clause on its own. Matching the whole question at once would answer "how many
     // people are adults and how many people are children?" with the single `servings` answer, since
     // both clauses carry the same shape and a set of keys cannot tell one clause from two.
-    val matched = CLAUSE_SEPARATOR.split(normalised).flatMap { shapesOf(it) }
+    val matched = shapesOfClauses(CLAUSE_SEPARATOR.split(normalised))
 
     return when {
       matched.size > 1 -> Decision.HumanReview(Reason.compound, question)
@@ -71,26 +71,33 @@ class ClarificationDriver(
     }
   }
 
-  /** Every supported shape one clause matches; a clause matching two is already compound. */
-  private fun shapesOf(clause: String): List<String> {
-    val tokens = TOKEN_PATTERN.findAll(clause).map { it.value }.toList()
+  /**
+   * Every (clause, shape) match across the question, in order; more than one is compound.
+   *
+   * A clause that carries no interrogative of its own inherits the preceding clause's — "how many
+   * people and meals?" asks two things, and the second half elides the "how many" rather than
+   * dropping it. A clause with neither an interrogative nor a shape noun ("if any") matches nothing
+   * and leaves the inherited interrogative alone, so "what dietary restrictions, if any?" is still
+   * one `diet` question.
+   */
+  private fun shapesOfClauses(clauses: List<String>): List<String> {
+    var quantity = false
+    var open = false
     return buildList {
-      if (matchesServings(tokens)) add("servings")
-      if (matchesCount(tokens)) add("count")
-      if (matchesDiet(tokens)) add("diet")
+      for (clause in clauses) {
+        val tokens = TOKEN_PATTERN.findAll(clause).map { it.value }.toList()
+        val ownQuantity = QUANTITY_INTERROGATIVES.any { containsPhrase(tokens, it) }
+        val ownOpen = OPEN_INTERROGATIVES.any { tokens.contains(it) }
+        if (ownQuantity || ownOpen) {
+          quantity = ownQuantity
+          open = ownOpen
+        }
+        if (quantity && SERVINGS_NOUNS.any { tokens.contains(it) }) add("servings")
+        if (quantity && DINNER_NOUNS.any { tokens.contains(it) }) add("count")
+        if (open && DIET_NOUNS.any { tokens.contains(it) }) add("diet")
+      }
     }
   }
-
-  private fun matchesServings(tokens: List<String>) =
-    QUANTITY_INTERROGATIVES.any { containsPhrase(tokens, it) } &&
-      SERVINGS_NOUNS.any { tokens.contains(it) }
-
-  private fun matchesCount(tokens: List<String>) =
-    QUANTITY_INTERROGATIVES.any { containsPhrase(tokens, it) } &&
-      DINNER_NOUNS.any { tokens.contains(it) }
-
-  private fun matchesDiet(tokens: List<String>) =
-    OPEN_INTERROGATIVES.any { tokens.contains(it) } && DIET_NOUNS.any { tokens.contains(it) }
 
   /** True if [phrase] (a sequence of words) occurs as consecutive tokens anywhere in [tokens]. */
   private fun containsPhrase(tokens: List<String>, phrase: List<String>): Boolean {

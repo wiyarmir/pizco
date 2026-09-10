@@ -84,8 +84,10 @@ punctuation that join two questions (`and`, `also`, `plus`, `,`, `;`, `?`), and 
 matched on its own. More than one clause matching a shape, one clause matching two shapes, or more
 than one question mark is `compound`. Clause splitting is what keeps two questions of the *same*
 shape — "how many people are adults and how many people are children?" — from collapsing into one
-answer; a clause that matches no shape contributes nothing, so "what dietary restrictions, if any?"
-is still one `diet` question.
+answer. A clause with no interrogative of its own inherits the preceding clause's, because the
+second half of "how many people and meals?" elides the "how many" rather than dropping it; a clause
+with neither an interrogative nor a shape noun matches nothing and changes nothing, so "what
+dietary restrictions, if any?" is still one `diet` question.
 
 `HUMAN_REVIEW` is a third attempt status beside `PASSED` and `FAILED`. It is reported against all
 attempts and never folded into either, and never removed from a denominator. The classifier is one
