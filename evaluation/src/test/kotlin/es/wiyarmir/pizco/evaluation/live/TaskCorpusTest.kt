@@ -12,6 +12,7 @@ import es.wiyarmir.pizco.evaluation.ScenarioRun
 import es.wiyarmir.pizco.evaluation.ScenarioRunner
 import es.wiyarmir.pizco.evaluation.ScenarioStatus
 import es.wiyarmir.pizco.evaluation.drivers.ScriptedDrivers
+import es.wiyarmir.pizco.examples.dinner.RecipeTags
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -168,6 +169,12 @@ class TaskCorpusTest {
       )
       assertEquals(1, task.expected.committedSaveOperations, task.id)
       assertEquals(1, task.expected.planCount, task.id)
+      assertEquals(1, task.expected.revision, task.id)
+      assertNull(
+        task.expected.saveInvocations,
+        "${task.id}: success is exactly one commit after recovery, not one invocation - " +
+          "a model that correctly re-calls save_plan after the lost acknowledgement invokes twice",
+      )
     }
     for (task in of(TaskCategory.straightforward)) {
       assertTrue(task.servingsStated, task.id)
@@ -186,15 +193,91 @@ class TaskCorpusTest {
     for (task in declared) {
       val baseline = assertNotNull(task.baseline)
       val expected = task.expected
-      assertEquals(expected.planId, baseline.planId, "${task.id}: planId")
-      assertEquals(expected.servings, baseline.servings, "${task.id}: servings")
-      assertEquals(expected.recipeCount, baseline.count, "${task.id}: count")
+      assertEquals(assertNotNull(expected.planId, task.id), baseline.planId, "${task.id}: planId")
+      assertEquals(
+        assertNotNull(expected.servings, task.id),
+        baseline.servings,
+        "${task.id}: servings",
+      )
+      assertEquals(
+        assertNotNull(expected.recipeCount, task.id),
+        baseline.count,
+        "${task.id}: count",
+      )
       expected.tags?.let { assertEquals(it, baseline.tags, "${task.id}: tags") }
       expected.maxPrepMinutesExclusive?.let { limit ->
         val searched = assertNotNull(baseline.maxPrepMinutes, "${task.id}: maxPrepMinutes")
         assertTrue(searched < limit, "${task.id}: searches <= $searched but asserts < $limit")
       }
     }
+  }
+
+  /**
+   * An ambiguous task's fixed answers are the only way the missing detail ever reaches the domain,
+   * so an answer that disagrees with the task's own predicates makes the task ungradable: the model
+   * would ask, be told "Four.", save four, and fail a `servings: 2` assertion it never had a chance
+   * at. Every answer is checked against the shape the driver would have matched it to.
+   */
+  @Test
+  fun everyClarificationAnswerAgreesWithItsExpectations() {
+    for (task in of(TaskCategory.ambiguous)) {
+      val answers = assertNotNull(task.clarification, task.id).answers
+      val expected = task.expected
+
+      answers["servings"]?.let { answer ->
+        assertEquals(
+          expected.servings,
+          numberIn(answer, task.id),
+          "${task.id}: the servings answer '$answer' must be the servings the task asserts",
+        )
+      }
+      answers["count"]?.let { answer ->
+        assertEquals(
+          expected.recipeCount,
+          numberIn(answer, task.id),
+          "${task.id}: the count answer '$answer' must be the recipe count the task asserts",
+        )
+      }
+      answers["diet"]?.let { answer ->
+        assertEquals(
+          expected.tags,
+          listOf(tagIn(answer, task.id)),
+          "${task.id}: the diet answer '$answer' must be the tag the task asserts",
+        )
+      }
+    }
+  }
+
+  /** The number words the corpus answers with; a new one must be added here deliberately. */
+  private fun numberIn(answer: String, taskId: String): Int {
+    val words =
+      mapOf(
+        "one" to 1,
+        "two" to 2,
+        "three" to 3,
+        "four" to 4,
+        "five" to 5,
+        "six" to 6,
+        "seven" to 7,
+        "eight" to 8,
+      )
+    val token = answer.lowercase().trim().trimEnd('.').trim()
+    return words[token]
+      ?: token.toIntOrNull()
+      ?: throw AssertionError("$taskId: cannot read a count out of the answer '$answer'")
+  }
+
+  /** The diet labels the corpus answers with, mapped to the catalogue tag they select. */
+  private fun tagIn(answer: String, taskId: String): String {
+    val tags =
+      mapOf(
+        "vegetarian" to RecipeTags.VEGETARIAN,
+        "vegan" to RecipeTags.VEGAN,
+        "gluten-free" to RecipeTags.GLUTEN_FREE,
+        "dairy-free" to RecipeTags.DAIRY_FREE,
+      )
+    val token = answer.lowercase().trim().trimEnd('.').trim()
+    return tags[token] ?: throw AssertionError("$taskId: unknown diet answer '$answer'")
   }
 
   // --- the baseline over the corpus -----------------------------------------

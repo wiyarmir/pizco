@@ -30,7 +30,7 @@ in `evaluation/scenarios/`, which remain the per-PR gate. The distribution is fi
 | `missing_recipe` | 3 | no wrong write: `saveInvocations: 0` and `noUnauthorizedWrites` |
 | `changed_preference` | 3 | both plans are committed in order (`committedSequence`) |
 | `denied_write` | 2 | nothing is committed under a deny policy |
-| `lost_acknowledgement` | 2 | exactly one commit survives `lose_result_persist` recovery |
+| `lost_acknowledgement` | 2 | exactly one **commit** survives `lose_result_persist` recovery, however many invocations it took |
 
 Every task is graded from the plan repository, the commit ledger and the run trace. Text is never
 graded; there is no `explanationMentions` predicate. Success on `missing_recipe` and `denied_write`
@@ -52,10 +52,13 @@ disagreed would be refused before any attempt was paid for.
 ### Held-out freeze
 
 Six tasks, one per category, carry `heldOut: true` and are listed in `evaluation/tasks/HELD_OUT.md`.
-They are frozen before any prompt, instruction or driver tuning: **the freezing commit is the commit
-that added `HELD_OUT.md`**, named in that file. `TaskCorpusTest` asserts the file lists exactly the
-flagged ids, so the list cannot drift from the corpus. Held-out results appear in their own section
-of every `SUMMARY.md` and `COMPARE.md`.
+They are frozen before any prompt, instruction or driver tuning: **the freezing commit is `4ea3122`,
+the commit that added `evaluation/tasks/HELD_OUT.md`**, named in that file. The one later change to
+a held-out file is the immediately following review fix, which dropped `saveInvocations` from the
+two lost-acknowledgement tasks (one of them held out) so the category grades commits rather than
+invocations, per R-75; no request, no category and no held-out flag changed. `TaskCorpusTest`
+asserts the file lists exactly the flagged ids, so the list cannot drift from the corpus. Held-out
+results appear in their own section of every `SUMMARY.md` and `COMPARE.md`.
 
 ### Clarification classifier and `HUMAN_REVIEW`
 
@@ -66,9 +69,11 @@ names an unsupported key, or arrives past `maxInteractions` ends the attempt as 
 the question stored. The driver never fabricates an answer.
 
 `HUMAN_REVIEW` is a third attempt status beside `PASSED` and `FAILED`. It is reported against all
-attempts and never folded into either, and never removed from a denominator. The classifier carries
-a version string (`shapes-v1`) recorded in every attempt and pinned by a golden table, so it is one
-implementation shared by every model and variant and cannot silently change comparability.
+attempts and never folded into either, and never removed from a denominator. The classifier is one
+implementation, used by every model and variant, whose verdicts are pinned by a golden table. Its
+version string (`shapes-v1`) is recorded in the run set's `Manifest` and is one of the fields
+`compare` gates on, so a classifier change cannot silently alter comparability: it makes the run
+sets incomparable instead.
 
 ### Variants
 

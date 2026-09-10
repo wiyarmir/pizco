@@ -165,12 +165,15 @@ environment at all:
 
 ```sh
 ./gradlew :evaluation:run --args="live --tasks evaluation/tasks --variant baseline --repeats 1 --out reports/baseline"
+cp -R reports/baseline reports/baseline-copy
 ./gradlew :evaluation:run --args="compare --dimension variant --sets reports/baseline reports/baseline-copy --out reports/COMPARE.md"
 ```
 
-Those two were run over the real corpus while this section was written: the baseline set is twenty
-attempts, eight of them model outcomes and all eight passed, and the comparison of two copies of it
-exits 0 over the six non-held-out baseline tasks (held-out results are a section of their own).
+That sequence was run over the real corpus while this section was written: the baseline set is
+twenty attempts, eight of them model outcomes and all eight passed, and the comparison of the set
+against a copy of itself exits 0 over the six non-held-out baseline tasks (held-out results are a
+section of their own). Comparing a set with a copy of itself is only a smoke check of the plumbing;
+a real comparison names two different run sets.
 
 A run set directory holds one JSON file per attempt, `runset.json` and a generated `SUMMARY.md`.
 **`runset.json` carries the raw attempt records only; every aggregate is derived at render time.**
