@@ -33,6 +33,22 @@ The `HttpClient` is injected and caller-owned: the adapter never closes it, neve
 and never reconfigures it. `commonMain` depends on `ktor-client-core` only — the engine is the
 host's choice, `MockEngine` in common tests and CIO in the JVM ones.
 
+The one thing the adapter does assert is on the request, not the client: it sets
+`expectSuccess = false` on its own `HttpRequestBuilder`. Status handling belongs to the adapter — it
+reads the error body under its own bound and produces `http_<status>` with the right `retryable`
+(see the failure table below). A caller-owned client configured with `expectSuccess = true` would
+otherwise make Ktor throw `ClientRequestException`/`ServerResponseException` before `execute`'s
+block ever runs, and every status would arrive at the adapter's transport boundary as an opaque,
+retryable `transport` failure — a 400 included. Setting it per request keeps the shared client's
+configuration untouched for everything else the host does with it.
+
+Every exception boundary in the adapter is Arrow's `catch` (ADR 0003, rule (d)), not a hand-written
+`catch (e: CancellationException) { throw e }` before a broad `catch (e: Exception)`. The
+hand-written filter named one fatal type and therefore swallowed the rest: an `InterruptedException`
+from an injected engine became a retryable `transport` failure instead of propagating. Arrow's
+filter covers `CancellationException`, `InterruptedException`, `LinkageError` and
+`VirtualMachineError`, is multiplatform, and cannot drift.
+
 ### Asking the user is an adapter-owned synthetic tool (R-59)
 
 The chat-completions wire format has no "the model wants to ask something" signal, and inferring one
@@ -159,6 +175,25 @@ itself declares.
   the delegate — so the wrapper's `execute` would never be called.
 - **`fixtures/` is a declared task input** of `jvmTest`. Without that, editing a fixture left the
   suite `UP-TO-DATE` and the edit was never tested.
+- **The recorder tees; it does not buffer to EOF.** Each chunk the delegate produces is appended to
+  the capture and written straight on to the consumer *before the next read*, so the tee is never
+  more than one buffer ahead and the consumer's backpressure is still the server's backpressure. A
+  buffering recorder would have been wrong three ways at once: a provider that sends its finish
+  chunk and `[DONE]` and then holds the connection open would stall the turn until the adapter's own
+  deadline; incremental deltas would all arrive at once, so a recording run could not reproduce the
+  streaming behaviour it exists to record; and the whole body would sit in memory with the parser's
+  own bounds bypassed.
+- **A capture ends with the consumer, not only with the body.** `RecordedResponse.complete` says
+  which: `true` when the delegate closed the body, `false` when the consumer stopped first — it read
+  its own terminal event, or was cancelled — while the body was still open. The tee then cancels the
+  delegate channel under the request's own call context rather than leaving it draining. A partial
+  capture is kept and written to the fixture, because a reviewer needs to know the recording is a
+  prefix; replaying one ends the body where the capture stopped, which is exactly what the consumer
+  saw. Because the capture outlives the call that made it, `FixtureRecorder.awaitCaptures()` is what
+  a caller awaits before reading `interactions` or calling `toFixture` (the live smoke does).
+- **The capture is bounded** at `maxCaptureBytes` (4 MiB by default). Past the bound the recorder
+  keeps forwarding — the consumer is never throttled by the recorder's memory budget — and marks the
+  interaction `truncatedCapture`. `chunkBoundaries` index the capture, so they stop where it does.
 
 ### Faults are proven against a real socket; live runs are gated
 
@@ -258,7 +293,10 @@ erase to `Any`, which is why the left side needs a cast.
   without a prose heuristic — at the cost of one reserved tool name.
 - Every recorded provider interaction replays offline through the real decoder, and a drifted
   outbound context fails with a diff rather than passing quietly. Fixtures are synthetic until a
-  live recording is reviewed and committed; the replay tests do not know the difference.
+  live recording is reviewed and committed; the replay tests do not know the difference. **Live
+  recordings are still pending**: nothing in this milestone was captured from a real provider, and
+  the live smoke has not been run configured. A maintainer run with `PIZCO_HTTP_*` and
+  `PIZCO_HTTP_RECORD_DIR` set is what produces the first real interaction.
 - Only the JVM has network evidence. A host shipping this adapter on iOS, Android or Node is
   relying on Ktor's engine for that target, not on anything this repository has tested. The table
   above says so, and milestone 3 is where that changes.
