@@ -449,5 +449,20 @@ class LiveRunnerTest {
     assertEquals(DeterministicPlanner.BASELINE_IDENTITY, set.manifest.adapterIdentity)
     assertEquals("deterministic baseline", set.attempts.single().inferenceMode)
     assertEquals(AttemptStatus.PASSED, set.attempts.single().status, set.attempts.toString())
+    val sampling = set.attempts.single().sampling
+    assertEquals(
+      RequestedSampling(),
+      sampling.requested,
+      "no request leaves the process, so none is recorded as requested",
+    )
+    assertEquals(
+      mapOf(
+        "temperature" to "not used (baseline)",
+        "seed" to "not used (baseline)",
+        "maxTokens" to "not used (baseline)",
+      ),
+      sampling.confirmed,
+    )
+    assertTrue("sampling: not used (baseline)" in set.attempts.single().labels)
   }
 }

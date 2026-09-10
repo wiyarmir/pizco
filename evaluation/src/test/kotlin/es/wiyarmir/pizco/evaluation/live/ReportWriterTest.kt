@@ -378,17 +378,31 @@ class ReportWriterTest {
     assertContains(markdown, "| toolCalls | 2 / 3 / 4 | 2 |")
   }
 
+  /**
+   * A mark the harness does measure but the attempt never produced is "not observed"; "not
+   * measured" is reserved for what the harness never measures at all, and mixing the two would tell
+   * a reader the harness is blind to a latency it in fact watches for.
+   */
   @Test
-  fun anUnreportedMeasureIsLabelledRatherThanZeroed() {
+  fun anUnobservedMarkIsLabelledUnobservedRatherThanUnmeasured() {
     val runSet =
       testRunSet(
-        listOf(testAttempt("t1", 0, firstStreamedOutputMillis = null, usage = UsageRecord()))
+        listOf(
+          testAttempt("t1", 0, firstStreamedOutputMillis = null, usage = UsageRecord()),
+          testAttempt("t1", 1, firstStreamedOutputMillis = null, usage = UsageRecord()),
+        )
       )
 
     val markdown = ReportWriter.summaryMarkdown(runSet)
 
-    assertContains(markdown, "| firstStreamedOutputMillis | $NOT_MEASURED | 0 |")
-    assertContains(markdown, "| usage.inputTokens | $NOT_MEASURED | 0 |")
+    assertContains(markdown, "| firstStreamedOutputMillis | $NOT_OBSERVED | 0 |")
+    assertContains(markdown, "| usage.inputTokens | $NOT_OBSERVED | 0 |")
+    val perTask = markdown.substringAfter("## Per task").substringBefore("## Measure spread")
+    assertContains(perTask, "| $NOT_OBSERVED | 20 / 20 / 20 |")
+    val spread = markdown.substringAfter("## Measure spread").substringBefore("## Held-out")
+    assertFalse(NOT_MEASURED in spread, "no measured-but-absent mark reads as unmeasured")
+    assertContains(markdown, "- modelPeakMemory: $NOT_MEASURED")
+    assertContains(markdown, ReportWriter.LABEL_LEGEND)
   }
 
   @Test

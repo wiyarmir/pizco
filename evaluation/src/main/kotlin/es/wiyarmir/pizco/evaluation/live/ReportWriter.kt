@@ -66,7 +66,13 @@ data class MeasureSummary(
  */
 object ReportWriter {
 
-  const val CLOSING_TAIL: String = "repeats; counts and spread only, no statistical claims"
+  const val CLOSING_TAIL: String = "counts and spread only, no statistical claims"
+
+  /** What each measurement label means, so a reader never has to infer it from the field name. */
+  const val LABEL_LEGEND: String =
+    "`$UNAVAILABLE`: the server or host did not tell us. " +
+      "`$NOT_MEASURED`: this harness does not measure it. " +
+      "`$NOT_OBSERVED`: the harness measures this mark, but the attempt produced no event for it."
 
   const val BASELINE_INTENT: String = "baseline receives structured task intent"
 
@@ -161,6 +167,8 @@ object ReportWriter {
       }
 
       appendLine("## Measurement labels")
+      appendLine()
+      appendLine(LABEL_LEGEND)
       appendLine()
       for (label in labels(runSet)) appendLine("- $label")
       appendLine()
@@ -264,7 +272,7 @@ object ReportWriter {
       "- Load-condition policy: ${manifest.loadConditionPolicy}",
       "- Warm-up: ${runSet.warmUpMillis?.let { "$it ms" } ?: "none"}",
       "- Adapter identity: ${manifest.adapterIdentity}",
-      "- Task directory hash: ${manifest.taskDirHash}",
+      "- Task set hash: ${manifest.taskDirHash}",
       "- Instructions hash: ${manifest.instructionsHash}",
       "- Constrained generation: ${runSet.constrainedGeneration}",
     )
@@ -412,13 +420,13 @@ object ReportWriter {
   private fun measureTable(attempts: List<AttemptRecord>): String {
     val rows = measures.map { (name, extract) ->
       val summary = summarise(modelOutcome(attempts).mapNotNull(extract))
-      listOf(name, summary?.toString() ?: NOT_MEASURED, (summary?.count ?: 0).toString())
+      listOf(name, summary?.toString() ?: NOT_OBSERVED, (summary?.count ?: 0).toString())
     }
     return table(listOf("measure", "min / median / max", "attempts measured"), rows)
   }
 
   private fun measure(attempts: List<AttemptRecord>, extract: (AttemptRecord) -> Double?): String =
-    summarise(modelOutcome(attempts).mapNotNull(extract))?.toString() ?: NOT_MEASURED
+    summarise(modelOutcome(attempts).mapNotNull(extract))?.toString() ?: NOT_OBSERVED
 
   private fun modelOutcome(attempts: List<AttemptRecord>): List<AttemptRecord> = attempts.filter {
     it.disposition == Disposition.MODEL_OUTCOME
@@ -558,7 +566,7 @@ object ReportWriter {
 
   private fun setTable(sets: List<RunSet>, labels: List<String>): String =
     table(
-      listOf("set", "model", "variant", "adapter identity", "repeats", "task dir hash"),
+      listOf("set", "model", "variant", "adapter identity", "repeats", "task set hash"),
       sets.mapIndexed { index, set ->
         listOf(
           labels[index],
@@ -613,7 +621,7 @@ object ReportWriter {
       listOf(name) +
         sets.map { attempts ->
           val values = modelOutcome(attempts).mapNotNull(extract)
-          if (values.isEmpty()) NOT_MEASURED else formatNumber(median(values))
+          if (values.isEmpty()) NOT_OBSERVED else formatNumber(median(values))
         }
     }
     return table(listOf("median") + labels, rows)
@@ -623,7 +631,8 @@ object ReportWriter {
 
   /** "three repeats; counts and spread only, no statistical claims" — the fixed line of §5. */
   private fun closingLine(repeats: Int?): String =
-    "${repeats?.let(::spell) ?: "varying"} $CLOSING_TAIL"
+    if (repeats == 1) "one repeat; $CLOSING_TAIL"
+    else "${repeats?.let(::spell) ?: "varying"} repeats; $CLOSING_TAIL"
 
   private fun spell(count: Int): String =
     when (count) {

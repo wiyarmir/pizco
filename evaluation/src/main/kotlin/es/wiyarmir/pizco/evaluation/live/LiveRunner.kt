@@ -374,7 +374,7 @@ class LiveRunner(
       inferenceMode = if (variant == Variant.BASELINE) BASELINE_MODE else model.inferenceMode,
       variant = variant,
       attemptIndex = attemptIndex,
-      sampling = Sampling(RequestedSampling(temperature, seedBase + attemptIndex, maxTokens)),
+      sampling = sampling(variant, attemptIndex),
       responseMetadata = metadata,
       budgets = BudgetRecord(budgets.maxTurns, budgets.maxToolCalls, budgets.wallDeadlineMillis),
       disposition = disposition.first,
@@ -404,7 +404,7 @@ class LiveRunner(
           usage = tokenUsage,
           sampledRunnerHeapMaxBytes = heapMaxBytes,
         ),
-      labels = labels(modelRecord, hardware, tokenUsage),
+      labels = labels(variant, modelRecord, hardware, tokenUsage),
       gateEvidence = gate?.evidence(),
       loadCondition = loadCondition,
       hardware = hardware,
@@ -414,8 +414,26 @@ class LiveRunner(
     )
   }
 
+  /**
+   * A baseline attempt sends no request, so it claims no requested parameter: [RequestedSampling]
+   * stays empty and every confirmation slot says so rather than reading as an unanswered request.
+   */
+  private fun sampling(variant: Variant, attemptIndex: Int): Sampling =
+    if (variant == Variant.BASELINE) {
+      Sampling(
+        RequestedSampling(),
+        confirmed =
+          mapOf(
+            "temperature" to NOT_USED_BASELINE,
+            "seed" to NOT_USED_BASELINE,
+            "maxTokens" to NOT_USED_BASELINE,
+          ),
+      )
+    } else Sampling(RequestedSampling(temperature, seedBase + attemptIndex, maxTokens))
+
   /** Every measurement this attempt could not make, so a report never has to infer it. */
   private fun labels(
+    variant: Variant,
     modelRecord: ModelRecord,
     hardware: Hardware,
     usage: UsageRecord,
@@ -423,7 +441,8 @@ class LiveRunner(
     if (!usage.reported) add("usage: $UNAVAILABLE")
     add("modelPeakMemory: $NOT_MEASURED")
     add("sampledRunnerHeapMaxBytes: sampled runner heap, not model")
-    add("sampling.confirmed: $UNAVAILABLE")
+    if (variant == Variant.BASELINE) add("sampling: $NOT_USED_BASELINE")
+    else add("sampling.confirmed: $UNAVAILABLE")
     add("constrainedGeneration: deferred in this implementation")
     if (modelRecord.digest == UNAVAILABLE) add("model.digest: $UNAVAILABLE")
     if (modelRecord.quantization == UNAVAILABLE) add("model.quantization: $UNAVAILABLE")

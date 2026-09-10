@@ -8,13 +8,17 @@ import kotlinx.serialization.Serializable
 /**
  * The attempt record of M2.2 §4 and the run set built from it.
  *
- * Two labels appear throughout and are load-bearing: [UNAVAILABLE] means "this server or host did
- * not tell us", and [NOT_MEASURED] means "this harness does not measure it". Neither is ever
- * replaced by a zero, because a zero would read as a measurement.
+ * Three labels appear throughout and are load-bearing: [UNAVAILABLE] means "this server or host did
+ * not tell us", [NOT_MEASURED] means "this harness does not measure it", and [NOT_OBSERVED] means
+ * "the harness measures this mark, but the attempt produced no event for it". None is ever replaced
+ * by a zero, because a zero would read as a measurement.
  */
 const val UNAVAILABLE: String = "unavailable"
 
 const val NOT_MEASURED: String = "not measured"
+
+/** The harness measures this mark; the attempt produced no event for it. */
+const val NOT_OBSERVED: String = "not observed"
 
 /**
  * Why an attempt ended as it did, orthogonal to [AttemptStatus]: only a `MODEL_OUTCOME` attempt is
@@ -48,6 +52,9 @@ data class RequestedSampling(
  * [confirmed] carries one entry per requested parameter, each [UNAVAILABLE] unless the server
  * independently echoed that parameter. `system_fingerprint` is backend identity and never
  * confirmation, so it lives in [ResponseMetadataRecord] instead.
+ *
+ * A baseline attempt sends no request at all: [requested] is empty and every [confirmed] slot reads
+ * "not used (baseline)", so the record never claims a parameter was asked for.
  */
 @Serializable
 data class Sampling(
@@ -218,6 +225,10 @@ data class AttemptRecord(
 @Serializable
 data class Manifest(
   val catalogueId: String,
+  /**
+   * Content hash of the decoded task set, not of the task directory: an edit to a file the decoder
+   * never reads (`HELD_OUT.md`, say) leaves it unchanged.
+   */
   val taskDirHash: String,
   val instructionsHash: String,
   val budgets: BudgetRecord,

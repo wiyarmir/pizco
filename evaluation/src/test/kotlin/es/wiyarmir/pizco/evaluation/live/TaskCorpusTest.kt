@@ -207,7 +207,7 @@ class TaskCorpusTest {
       expected.tags?.let { assertEquals(it, baseline.tags, "${task.id}: tags") }
       expected.maxPrepMinutesExclusive?.let { limit ->
         val searched = assertNotNull(baseline.maxPrepMinutes, "${task.id}: maxPrepMinutes")
-        assertTrue(searched < limit, "${task.id}: searches <= $searched but asserts < $limit")
+        assertTrue(searched < limit, "${task.id}: searches $searched but asserts < $limit")
       }
     }
   }
