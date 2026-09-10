@@ -21,4 +21,5 @@ include(
   ":pizco-model-http",
   ":examples:shared-domain",
   ":evaluation",
+  ":spikes:swift-probe:kotlin",
 )

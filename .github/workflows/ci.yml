@@ -41,5 +41,11 @@ jobs:
       - name: iOS tests
         run: ./gradlew iosArm64MainKlibrary iosSimulatorArm64Test
 
+      - name: macOS tests
+        run: ./gradlew macosArm64Test
+
       - name: JS (Node) tests
         run: ./gradlew jsNodeTest
+
+      - name: Swift probe
+        run: spikes/swift-probe/run.sh
