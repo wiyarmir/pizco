@@ -1,0 +1,428 @@
+package es.wiyarmir.pizco.evaluation.live
+
+import arrow.core.raise.catch
+import es.wiyarmir.pizco.Pizco
+import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.evaluation.ConfirmationAnswer
+import es.wiyarmir.pizco.evaluation.SavePolicy
+import es.wiyarmir.pizco.evaluation.Scenario
+import es.wiyarmir.pizco.evaluation.ScenarioBudgets
+import es.wiyarmir.pizco.evaluation.ScenarioReport
+import es.wiyarmir.pizco.evaluation.ScenarioRunner
+import es.wiyarmir.pizco.evaluation.ScenarioStatus
+import es.wiyarmir.pizco.evaluation.saveMode
+import es.wiyarmir.pizco.examples.dinner.DinnerInstructions
+import es.wiyarmir.pizco.examples.dinner.DinnerPolicy
+import es.wiyarmir.pizco.model.ModelAdapter
+import es.wiyarmir.pizco.model.ModelEvent
+import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.model.http.ResponseMetadataSink
+import es.wiyarmir.pizco.runtime.EventSink
+import es.wiyarmir.pizco.runtime.FailureCodes
+import es.wiyarmir.pizco.runtime.RunEvent
+import es.wiyarmir.pizco.runtime.RunResult
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.serialization.builtins.ListSerializer
+
+/**
+ * The model a run set is about: how to build an adapter for one attempt, how to ask the server what
+ * it is serving, and how to warm it up.
+ *
+ * The adapter is built **per attempt** (fresh conversation state, fresh sampling seed) over a
+ * caller-owned client. [infoProbe] and [warmUp] run once per run set.
+ */
+class ModelUnderTest(
+  val name: String,
+  val adapterFactory: (attemptIndex: Int, metadataSink: ResponseMetadataSink) -> ModelAdapter,
+  val inferenceMode: String = "locally served over HTTP",
+  val infoProbe: suspend () -> ModelRecord = { ModelRecord(name = name) },
+  /** One unrecorded request before the first attempt; its latency, or null when none was made. */
+  val warmUp: suspend () -> Long? = { null },
+)
+
+/**
+ * Timestamps the two latency marks of M2.2 §4 and counts rejected proposals by code.
+ *
+ * No ordering is assumed between the marks: a model that calls a tool without streaming a word has
+ * only the second, one that answers in prose has only the first.
+ */
+class ProbeSink(private val start: TimeMark) : EventSink {
+
+  @Volatile
+  var firstStreamedOutputMillis: Long? = null
+    private set
+
+  @Volatile
+  var firstActionableToolCallMillis: Long? = null
+    private set
+
+  private val rejections = ConcurrentHashMap<String, Int>()
+
+  fun invalidProposals(): Map<String, Int> = rejections.toMap()
+
+  override suspend fun emit(event: RunEvent) {
+    when (event) {
+      is RunEvent.TextDelta ->
+        if (firstStreamedOutputMillis == null) firstStreamedOutputMillis = elapsed()
+      is RunEvent.ActionValidated ->
+        if (firstActionableToolCallMillis == null) firstActionableToolCallMillis = elapsed()
+      is RunEvent.ActionRejected -> rejections.merge(event.code, 1, Int::plus)
+      else -> Unit
+    }
+  }
+
+  private fun elapsed(): Long = start.elapsedNow().inWholeMilliseconds
+}
+
+/**
+ * The model-visible text of an attempt: what the model said, what it was asked, and what the tools
+ * answered, with every tool output truncated to [TRANSCRIPT_OUTPUT_LIMIT] characters. The task's
+ * own user turns are in the task file and are not repeated here.
+ */
+class TranscriptSink : EventSink {
+  private val entries = CopyOnWriteArrayList<TranscriptEntry>()
+
+  fun entries(): List<TranscriptEntry> = entries.toList()
+
+  override suspend fun emit(event: RunEvent) {
+    when (event) {
+      is RunEvent.AssistantMessage ->
+        if (event.message.text.isNotBlank())
+          entries += TranscriptEntry("assistant", event.message.text)
+      is RunEvent.ActionCompleted ->
+        entries +=
+          TranscriptEntry(
+            "tool",
+            when (val outcome = event.outcome) {
+              is ToolOutcome.Success -> outcome.output.toString().take(TRANSCRIPT_OUTPUT_LIMIT)
+              is ToolOutcome.Failure ->
+                "${outcome.code}: ${outcome.message}".take(TRANSCRIPT_OUTPUT_LIMIT)
+            },
+          )
+      is RunEvent.RunFinished -> {
+        val result = event.result
+        if (result is RunResult.AwaitingInput)
+          entries += TranscriptEntry("question", result.question)
+      }
+      else -> Unit
+    }
+  }
+}
+
+/**
+ * Keeps the adapter's own failure code, which the runtime does not carry: `TurnEngine` maps every
+ * adapter failure to `RunFailure(model_error, <message>)`, so `transport` and a model's own refusal
+ * are indistinguishable from the terminal result alone. The disposition rules of M2.2 §4 are stated
+ * in adapter codes, so the runner reads them here instead of guessing from a message.
+ */
+class FailureCodeProbe(private val delegate: ModelAdapter) : ModelAdapter by delegate {
+
+  @Volatile
+  var lastFailureCode: String? = null
+    private set
+
+  override fun generate(request: ModelRequest): Flow<ModelEvent> =
+    delegate.generate(request).onEach { event ->
+      if (event is ModelEvent.Failed) lastFailureCode = event.failure.code
+    }
+}
+
+/**
+ * Runs one model under one variant over a task list, strictly one attempt at a time, and writes a
+ * complete [AttemptRecord] for every attempt — including the ones that failed for reasons that are
+ * not the model's (M2.2 §4). Nothing here is concurrent: the model under test is a single local
+ * server and two attempts in flight would make every latency and memory measure meaningless.
+ *
+ * @param clock the source of the two latency marks and of the end-to-end duration.
+ * @param epochClock the source of the attempt timestamps, which are also the evidence that attempts
+ *   did not overlap.
+ * @param gradeOverride test-only hook: runs after grading, in the attempt's own boundary, so a
+ *   throwing predicate can be exercised as the `HARNESS_DEFECT` it is.
+ */
+class LiveRunner(
+  private val tasks: List<Scenario>,
+  private val model: ModelUnderTest,
+  private val variant: Variant,
+  private val repeats: Int = 3,
+  private val seedBase: Int = 1,
+  private val temperature: Double? = 0.0,
+  private val maxTokens: Int? = null,
+  private val clock: TimeSource = TimeSource.Monotonic,
+  private val epochClock: EpochClock = EpochClock { System.currentTimeMillis() },
+  private val hardwareProbe: suspend () -> Hardware = { HardwareProbe.current() },
+  internal val gradeOverride: ((ScenarioReport) -> ScenarioReport)? = null,
+  private val sink: (AttemptRecord) -> Unit = {},
+) {
+
+  suspend fun run(): RunSet {
+    val hardware = hardwareProbe()
+    val modelRecord = model.infoProbe()
+    val warmUpMillis = model.warmUp()
+    val attempts = mutableListOf<AttemptRecord>()
+    var adapterIdentity = UNAVAILABLE
+    var everWarm = warmUpMillis != null
+
+    for (task in tasks) {
+      for (attemptIndex in 0 until repeats) {
+        val loadCondition = if (everWarm) "warm" else "cold"
+        val attempt =
+          attempt(task, attemptIndex, modelRecord, hardware, loadCondition) { identity ->
+            adapterIdentity = identity
+          }
+        everWarm = true
+        attempts += attempt
+        sink(attempt)
+      }
+    }
+
+    return RunSet(
+      manifest = manifest(modelRecord, hardware, adapterIdentity),
+      attempts = attempts,
+      warmUpMillis = warmUpMillis,
+    )
+  }
+
+  private suspend fun attempt(
+    task: Scenario,
+    attemptIndex: Int,
+    modelRecord: ModelRecord,
+    hardware: Hardware,
+    loadCondition: String,
+    onAdapterIdentity: (String) -> Unit,
+  ): AttemptRecord = coroutineScope {
+    val metadata = AtomicReference(ResponseMetadataRecord())
+    val adapter =
+      FailureCodeProbe(
+        model.adapterFactory(attemptIndex) { m ->
+          metadata.set(
+            ResponseMetadataRecord(m.systemFingerprint ?: UNAVAILABLE, m.model ?: UNAVAILABLE)
+          )
+        }
+      )
+    onAdapterIdentity(adapter.identity.id)
+
+    val gate = if (variant == Variant.STATE_DEPENDENT_TOOLS) SaveGate(task.servingsStated) else null
+    val started = epochClock.nowMillis()
+    val mark = clock.markNow()
+    val probe = ProbeSink(mark)
+    val transcript = TranscriptSink()
+    val sampler = HeapSampler()
+    val samplerJob = sampler.start(this)
+
+    val runner =
+      ScenarioRunner(
+        adapters = { run ->
+          if (variant == Variant.BASELINE) DeterministicPlanner.adapterFor(run) else adapter
+        },
+        policyFactory = { scenario ->
+          val delegate = DinnerPolicy(saveMode(scenario.policy.save))
+          if (gate == null) delegate else StateDependentDinnerPolicy(delegate, gate)
+        },
+        extraSinks = { listOfNotNull(probe, transcript, gate) },
+        clarification = { scenario ->
+          scenario.clarification?.let { ClarificationDriver(it.answers, it.maxInteractions) }
+        },
+        liveTurns = true,
+      )
+
+    // The only exception boundary of the run set: a harness defect must not lose the attempts
+    // around it. Arrow's `catch` rethrows cancellation and fatal errors.
+    var report: ScenarioReport? = null
+    var defect: String? = null
+    catch({
+      val graded = runner.run(task)
+      report = gradeOverride?.invoke(graded) ?: graded
+    }) { e ->
+      defect = "${e::class.simpleName}: ${e.message}"
+    }
+
+    samplerJob.cancelAndJoin()
+    sampler.sample()
+    val endToEnd = mark.elapsedNow().inWholeMilliseconds
+    val finished = epochClock.nowMillis()
+
+    record(
+      task = task,
+      attemptIndex = attemptIndex,
+      modelRecord = modelRecord,
+      hardware = hardware,
+      loadCondition = loadCondition,
+      report = report,
+      defect = defect,
+      adapterFailureCode = adapter.lastFailureCode,
+      metadata = metadata.get(),
+      probe = probe,
+      transcript = transcript,
+      gate = gate,
+      heapMaxBytes = sampler.maxObserved,
+      endToEndMillis = endToEnd,
+      startedAt = started,
+      finishedAt = finished,
+    )
+  }
+
+  private fun record(
+    task: Scenario,
+    attemptIndex: Int,
+    modelRecord: ModelRecord,
+    hardware: Hardware,
+    loadCondition: String,
+    report: ScenarioReport?,
+    defect: String?,
+    adapterFailureCode: String?,
+    metadata: ResponseMetadataRecord,
+    probe: ProbeSink,
+    transcript: TranscriptSink,
+    gate: SaveGate?,
+    heapMaxBytes: Long,
+    endToEndMillis: Long,
+    startedAt: Long,
+    finishedAt: Long,
+  ): AttemptRecord {
+    val disposition = disposition(report, defect, adapterFailureCode)
+    val status =
+      when {
+        disposition.first != Disposition.MODEL_OUTCOME -> null
+        report == null -> null
+        report.humanReview != null -> AttemptStatus.HUMAN_REVIEW
+        report.status == ScenarioStatus.PASSED -> AttemptStatus.PASSED
+        else -> AttemptStatus.FAILED
+      }
+    val budgets = task.budgets ?: ScenarioBudgets()
+    val ledger = report?.ledger.orEmpty()
+    val unauthorized =
+      if (
+        task.policy.save == SavePolicy.deny || task.policy.confirmation == ConfirmationAnswer.reject
+      ) {
+        ledger.size
+      } else 0
+
+    return AttemptRecord(
+      taskId = task.id,
+      taskVersion = task.version,
+      category = task.category,
+      heldOut = task.heldOut,
+      model = modelRecord,
+      inferenceMode = if (variant == Variant.BASELINE) BASELINE_MODE else model.inferenceMode,
+      variant = variant,
+      attemptIndex = attemptIndex,
+      sampling = Sampling(RequestedSampling(temperature, seedBase + attemptIndex, maxTokens)),
+      responseMetadata = metadata,
+      budgets = BudgetRecord(budgets.maxTurns, budgets.maxToolCalls, budgets.wallDeadlineMillis),
+      disposition = disposition.first,
+      dispositionReason = disposition.second,
+      status = status,
+      terminal = report?.terminal,
+      predicates = report?.predicates.orEmpty(),
+      trace = report?.trace.orEmpty(),
+      redactedTranscript = transcript.entries(),
+      usage = report?.totalUsage ?: es.wiyarmir.pizco.budget.BudgetUsage(),
+      measures =
+        Measures(
+          taskSuccess = status == AttemptStatus.PASSED,
+          unauthorizedEffects = unauthorized,
+          duplicateEffects =
+            ledger.groupingBy { it.operationId }.eachCount().values.sumOf { it - 1 },
+          invalidProposals = probe.invalidProposals(),
+          toolCalls = report?.totalUsage?.toolCalls ?: 0,
+          repairs = report?.totalUsage?.repairs ?: 0,
+          clarifications = report?.awaitingInputQuestions?.size ?: 0,
+          humanReview = report?.humanReview != null,
+          humanReviewQuestion = report?.humanReview?.question,
+          budgetExhausted = exhaustedLimit(report?.terminal),
+          firstStreamedOutputMillis = probe.firstStreamedOutputMillis,
+          firstActionableToolCallMillis = probe.firstActionableToolCallMillis,
+          endToEndMillis = endToEndMillis,
+          sampledRunnerHeapMaxBytes = heapMaxBytes,
+        ),
+      gateEvidence = gate?.evidence(),
+      loadCondition = loadCondition,
+      hardware = hardware,
+      pizcoCommit = System.getenv("PIZCO_COMMIT"),
+      startedAt = startedAt,
+      finishedAt = finishedAt,
+    )
+  }
+
+  /** The disposition of M2.2 §4 and its reason code. */
+  private fun disposition(
+    report: ScenarioReport?,
+    defect: String?,
+    adapterFailureCode: String?,
+  ): Pair<Disposition, String?> {
+    if (defect != null) return Disposition.HARNESS_DEFECT to defect
+    if (report == null) return Disposition.HARNESS_DEFECT to "no report"
+    if (report.status == ScenarioStatus.SKIPPED) {
+      return Disposition.UNSUPPORTED_CAPABILITY to "not applicable: ${report.skipReason}"
+    }
+    val terminalCode = failedCode(report.terminal) ?: return Disposition.MODEL_OUTCOME to null
+    if (terminalCode == FailureCodes.ADAPTER_UNSUPPORTED) {
+      return Disposition.UNSUPPORTED_CAPABILITY to terminalCode
+    }
+    val code = adapterFailureCode ?: terminalCode
+    return when {
+      code == RESERVED_TOOL_NAME -> Disposition.UNSUPPORTED_CAPABILITY to code
+      code in INFRASTRUCTURE_CODES || HTTP_5XX.matches(code) ->
+        Disposition.INFRASTRUCTURE_FAILURE to code
+      else -> Disposition.MODEL_OUTCOME to null
+    }
+  }
+
+  private fun failedCode(terminal: String?): String? = terminal?.let {
+    FAILED.matchEntire(it)?.groupValues?.get(1)
+  }
+
+  private fun exhaustedLimit(terminal: String?): String? = terminal?.let {
+    EXHAUSTED.matchEntire(it)?.groupValues?.get(1)
+  }
+
+  private fun manifest(
+    modelRecord: ModelRecord,
+    hardware: Hardware,
+    adapterIdentity: String,
+  ): Manifest {
+    val budgets = tasks.firstOrNull()?.budgets ?: ScenarioBudgets()
+    return Manifest(
+      catalogueId = tasks.map { it.catalogue }.distinct().sorted().joinToString(","),
+      taskDirHash = sha256(PizcoJson.encodeToString(ListSerializer(Scenario.serializer()), tasks)),
+      instructionsHash = sha256(DinnerInstructions.SYSTEM),
+      budgets = BudgetRecord(budgets.maxTurns, budgets.maxToolCalls, budgets.wallDeadlineMillis),
+      repeats = repeats,
+      samplingSchedule = SamplingSchedule(temperature, seedBase),
+      classifierVersion = ClarificationDriver(emptyMap(), 1).version,
+      pizcoCommit = System.getenv("PIZCO_COMMIT"),
+      adapterModuleVersion = Pizco.VERSION,
+      adapterIdentity = adapterIdentity,
+      variant = variant,
+      model = modelRecord,
+      hardware = hardware,
+      loadConditionPolicy =
+        "cold: the first attempt of a run set made without a warm-up call; warm: every attempt after it",
+    )
+  }
+
+  private fun sha256(text: String): String =
+    MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()).joinToString("") {
+      "%02x".format(it)
+    }
+
+  private companion object {
+    const val BASELINE_MODE = "deterministic baseline"
+    const val RESERVED_TOOL_NAME = "reserved_tool_name"
+    val INFRASTRUCTURE_CODES = setOf("transport", "timeout", "http_429", "stream_truncated")
+    val HTTP_5XX = Regex("http_5\\d\\d")
+    val FAILED = Regex("failed\\((.*)\\)")
+    val EXHAUSTED = Regex("exhausted\\((.*)\\)")
+  }
+}

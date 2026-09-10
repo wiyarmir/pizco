@@ -1,0 +1,160 @@
+package es.wiyarmir.pizco.evaluation.live
+
+import arrow.core.raise.catch
+import io.ktor.client.HttpClient
+import io.ktor.client.request.get
+import io.ktor.client.statement.bodyAsText
+import io.ktor.http.isSuccess
+import java.lang.management.ManagementFactory
+import java.util.concurrent.TimeUnit
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * Reads the served model's identity from Ollama's own endpoints.
+ *
+ * The probe is best-effort by design: a server that is not Ollama, is busy, or answers with
+ * anything unexpected leaves every field [UNAVAILABLE] rather than failing the run set — a missing
+ * digest is a labelled gap in the report, not a reason to lose the attempts. Arrow's `catch` owns
+ * the filtering so cancellation and fatal errors still propagate.
+ *
+ * @param baseUrl the adapter's OpenAI-compatible base URL; the Ollama host is that URL without its
+ *   trailing `/v1`.
+ */
+class OllamaInfoProbe(
+  baseUrl: String,
+  private val client: HttpClient,
+  private val timeout: Duration = 3.seconds,
+) {
+  private val host = baseUrl.trimEnd('/').removeSuffix("/v1").trimEnd('/')
+
+  suspend fun probe(model: String): ModelRecord {
+    val tags = entryFor(model, "$host/api/tags")
+    val details = tags?.get("details")?.jsonObject
+    val running = entryFor(model, "$host/api/ps")
+    return ModelRecord(
+      name = model,
+      digest = tags.text("digest"),
+      quantization = details.text("quantization_level"),
+      parameterSize = details.text("parameter_size"),
+      servingConfig = running?.toString() ?: UNAVAILABLE,
+    )
+  }
+
+  /** The `models[]` entry named [model], or null for any answer that does not carry one. */
+  private suspend fun entryFor(model: String, url: String): JsonObject? =
+    catch({
+      withTimeoutOrNull(timeout) {
+        val response = client.get(url)
+        if (!response.status.isSuccess()) return@withTimeoutOrNull null
+        JSON.parseToJsonElement(response.bodyAsText())
+          .jsonObject["models"]
+          ?.jsonArray
+          ?.map { it.jsonObject }
+          ?.firstOrNull { it["name"]?.jsonPrimitive?.contentOrNull == model }
+      }
+    }) {
+      null
+    }
+
+  private fun JsonObject?.text(field: String): String =
+    this?.get(field)?.jsonPrimitive?.contentOrNull ?: UNAVAILABLE
+
+  private companion object {
+    val JSON = Json { ignoreUnknownKeys = true }
+  }
+}
+
+/**
+ * Host description recorded on every attempt: OS name and version only, never a path or a host
+ * name.
+ */
+object HardwareProbe {
+
+  suspend fun current(): Hardware =
+    Hardware(
+      arch = System.getProperty("os.arch") ?: UNAVAILABLE,
+      cpu = cpuDescription(),
+      cores = Runtime.getRuntime().availableProcessors(),
+      physicalMemoryBytes = physicalMemoryBytes(),
+      osName = System.getProperty("os.name") ?: UNAVAILABLE,
+      osVersion = System.getProperty("os.version") ?: UNAVAILABLE,
+    )
+
+  private fun physicalMemoryBytes(): Long? =
+    catch({
+      (ManagementFactory.getOperatingSystemMXBean() as? com.sun.management.OperatingSystemMXBean)
+        ?.totalMemorySize
+    }) {
+      null
+    }
+
+  /**
+   * macOS names its CPU in `sysctl`; nothing portable does. The call is bounded at a second and any
+   * failure is [UNAVAILABLE] — a CPU string is nice to have in a report, never worth a hang.
+   */
+  private suspend fun cpuDescription(): String {
+    if (System.getProperty("os.name")?.startsWith("Mac") != true) return UNAVAILABLE
+    return withContext(Dispatchers.IO) {
+      catch({
+        val process =
+          ProcessBuilder("sysctl", "-n", "machdep.cpu.brand_string")
+            .redirectErrorStream(true)
+            .start()
+        val finished = process.waitFor(1, TimeUnit.SECONDS)
+        if (!finished) {
+          process.destroyForcibly()
+          UNAVAILABLE
+        } else {
+          process.inputStream.bufferedReader().readText().trim().ifBlank { UNAVAILABLE }
+        }
+      }) {
+        UNAVAILABLE
+      }
+    }
+  }
+}
+
+/**
+ * Maximum used heap of the harness process, sampled while an attempt runs.
+ *
+ * This is the runner's heap, not the model's: the model is a separate process reached over HTTP.
+ * The sampler is a coroutine on its own dispatcher (a heap sample must follow wall time, not a
+ * test's virtual time) and the maximum is a `@Volatile` field written only by it.
+ */
+class HeapSampler(private val interval: Duration = 100.milliseconds) {
+
+  @Volatile
+  var maxObserved: Long = 0L
+    private set
+
+  fun sample() {
+    val runtime = Runtime.getRuntime()
+    val used = runtime.totalMemory() - runtime.freeMemory()
+    if (used > maxObserved) maxObserved = used
+  }
+
+  /** Samples until the returned job is cancelled. */
+  fun start(scope: CoroutineScope): Job =
+    scope.launch(Dispatchers.Default) {
+      while (isActive) {
+        sample()
+        delay(interval)
+      }
+    }
+}

@@ -21,6 +21,7 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
   testImplementation(kotlin("test"))
   testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.ktor.client.mock)
 }
 
 tasks.test {

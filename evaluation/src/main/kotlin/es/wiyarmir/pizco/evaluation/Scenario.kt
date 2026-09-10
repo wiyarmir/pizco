@@ -29,6 +29,11 @@ data class Scenario(
   val heldOut: Boolean = false,
   val servingsStated: Boolean = true,
   val clarification: ClarificationSpec? = null,
+  /**
+   * Live mode only: each entry is sent as a NEW user turn after the previous run ends `Completed`.
+   * [conversation] keeps its scripted meaning (a follow-up answers `AwaitingInput` or a reopen).
+   */
+  val followUpTurns: List<String> = emptyList(),
   val baseline: BaselineSpec? = null,
 )
 
