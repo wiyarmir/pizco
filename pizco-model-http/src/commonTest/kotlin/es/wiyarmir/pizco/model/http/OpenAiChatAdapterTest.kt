@@ -31,12 +31,15 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 
 class OpenAiChatAdapterTest {
 
@@ -128,6 +131,24 @@ class OpenAiChatAdapterTest {
     assertEquals("application/json", body.contentType.toString().substringBefore(";"))
     assertFalse("sk-test-key" in body.text, "the credential must never reach the body")
     assertContains(body.text, "\"stream\":true")
+  }
+
+  @Test
+  fun extraHeadersOverrideRatherThanDuplicate() = runTest {
+    val requests = mutableListOf<HttpRequestData>()
+    val shaped =
+      config.copy(
+        apiKey = "sk-generated",
+        extraHeaders = mapOf(HttpHeaders.Authorization to "Bearer sk-caller"),
+      )
+    val client = client(requests) { respondSse(sse(finishChunk("stop"), DONE)) }
+    OpenAiChatAdapter(client, shaped).generate(request()).toList()
+
+    assertEquals(
+      listOf("Bearer sk-caller"),
+      requests.single().headers.getAll(HttpHeaders.Authorization),
+      "an extra header replaces the adapter's own, it is never sent twice",
+    )
   }
 
   @Test
@@ -252,6 +273,54 @@ class OpenAiChatAdapterTest {
     assertEquals("timeout", assertIs<ModelEvent.Failed>(events.single()).failure.code)
   }
 
+  // The two tests below run on the real clock (`Dispatchers.Default`, real `delay`s): a deadline on
+  // virtual time races the engine's real-threaded call context — the scheduler finds nothing
+  // runnable while the request is in flight and jumps straight to the deadline, so the stream never
+  // gets a chance to deliver. Real millisecond budgets with a wide margin are deterministic here.
+
+  @Test
+  fun timeoutAfterDeltasYieldsExactlyOneFailed() = runTest {
+    withContext(Dispatchers.Default) {
+      coroutineScope {
+        // One delta straight away, then the server stalls: the deadline lands while the reader
+        // waits for the next bytes.
+        val stalling =
+          dripping(listOf(sse(contentChunk("partial"))), gap = Duration.ZERO, close = false)
+        val events =
+          OpenAiChatAdapter(client { respondSse(stalling) }, config)
+            .generate(request(limits = GenerationLimits(deadline = 300.milliseconds)))
+            .toList()
+
+        assertEquals(ModelEvent.TextDelta("partial"), events.first())
+        assertEquals("timeout", assertIs<ModelEvent.Failed>(events.last()).failure.code)
+        assertEquals(2, events.size, "exactly one terminal event: $events")
+      }
+    }
+  }
+
+  @Test
+  fun terminalEventIsNeverFollowedByAnother() = runTest {
+    withContext(Dispatchers.Default) {
+      // The whole stream arrives at once but the collector is slower than the deadline, so the
+      // deadline elapses while the terminal event is still on its way to it.
+      val client = client { respondSse(sse(contentChunk("hi"), finishChunk("stop"), DONE)) }
+      val events = mutableListOf<ModelEvent>()
+      OpenAiChatAdapter(client, config)
+        .generate(request(limits = GenerationLimits(deadline = 100.milliseconds)))
+        .collect {
+          events += it
+          delay(200.milliseconds)
+        }
+
+      assertEquals(
+        1,
+        events.count { it is ModelEvent.Complete || it is ModelEvent.Failed },
+        "a terminal event must never be followed by another: $events",
+      )
+      assertIs<ModelEvent.Complete>(events.last())
+    }
+  }
+
   @Test
   fun cancellationStopsStreamAndRethrows() = runTest {
     val chunks =
@@ -322,8 +391,15 @@ class OpenAiChatAdapterTest {
       headers = headersOf(HttpHeaders.ContentType, "text/event-stream"),
     )
 
-  /** A body delivered piece by piece, with virtual-time gaps between the pieces. */
-  private fun CoroutineScope.dripping(pieces: List<String>, gap: Duration): ByteReadChannel {
+  /**
+   * A body delivered piece by piece, with virtual-time gaps between the pieces. With [close] false
+   * the channel stays open and silent after the last piece: a server that stalls mid-stream.
+   */
+  private fun CoroutineScope.dripping(
+    pieces: List<String>,
+    gap: Duration,
+    close: Boolean = true,
+  ): ByteReadChannel {
     val channel = ByteChannel()
     launch {
       try {
@@ -332,7 +408,7 @@ class OpenAiChatAdapterTest {
           channel.writeFully(it.encodeToByteArray())
           channel.flush()
         }
-        channel.flushAndClose()
+        if (close) channel.flushAndClose()
       } catch (e: CancellationException) {
         throw e
       } catch (_: Exception) {

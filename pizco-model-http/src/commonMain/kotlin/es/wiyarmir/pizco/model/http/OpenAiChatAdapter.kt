@@ -8,7 +8,6 @@ import es.wiyarmir.pizco.model.ModelIdentity
 import es.wiyarmir.pizco.model.ModelRequest
 import io.ktor.client.HttpClient
 import io.ktor.client.request.accept
-import io.ktor.client.request.header
 import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
@@ -59,9 +58,26 @@ public class OpenAiChatAdapter(
 
   private val url = config.baseUrl.trimEnd('/') + "/chat/completions"
 
-  /** Terminal-event bookkeeping shared between the streaming loop and the failure handlers. */
+  /**
+   * The turn's single terminal event, held back until the request is over.
+   *
+   * The terminal event is recorded here instead of being sent where it is produced, and is sent
+   * once, at the end, outside [withTimeoutOrNull]. Sending it in place would race the deadline: a
+   * rendezvous `send` suspends until the collector takes the element, and prompt cancellation can
+   * cut that `send` either before delivery (the collector would then see no terminal at all) or
+   * just after it (the timeout handler would then append a second one). Recording first and sending
+   * outside the timed section removes both windows: after this point nothing can cancel the send
+   * except the collector itself, which is entitled to stop listening.
+   */
   private class Turn {
-    var terminated = false
+    var terminal: ModelEvent? = null
+
+    /** Records the first terminal event only; later ones are dropped. */
+    fun fail(code: String, message: String, retryable: Boolean = false, cause: Throwable? = null) {
+      if (terminal == null) {
+        terminal = ModelEvent.Failed(ModelFailure(code, message, retryable, cause))
+      }
+    }
   }
 
   override fun generate(request: ModelRequest): Flow<ModelEvent> = channelFlow {
@@ -92,48 +108,40 @@ public class OpenAiChatAdapter(
       if (budget == null) {
         stream(scope, body, turn)
       } else if (withTimeoutOrNull(budget) { stream(scope, body, turn) } == null) {
-        scope.failWith(turn, "timeout", "no complete response within $budget", retryable = true)
+        turn.fail("timeout", "no complete response within $budget", retryable = true)
       }
     } catch (e: CancellationException) {
       throw e
     } catch (e: SseParser.EventTooLarge) {
-      scope.failWith(turn, "stream_too_large", e.message ?: "SSE event too large", cause = e)
+      turn.fail("stream_too_large", e.message ?: "SSE event too large", cause = e)
     } catch (e: Exception) {
-      scope.failWith(turn, "transport", e.message ?: e.toString(), retryable = true, cause = e)
+      turn.fail("transport", e.message ?: e.toString(), retryable = true, cause = e)
     }
-  }
-
-  private suspend fun SendChannel<ModelEvent>.failWith(
-    turn: Turn,
-    code: String,
-    message: String,
-    retryable: Boolean = false,
-    cause: Throwable? = null,
-  ) {
-    if (turn.terminated) return
-    turn.terminated = true
-    send(ModelEvent.Failed(ModelFailure(code, message, retryable, cause)))
+    turn.terminal?.let { scope.send(it) }
   }
 
   private suspend fun stream(out: SendChannel<ModelEvent>, body: String, turn: Turn) {
     client
       .preparePost(url) {
-        config.apiKey?.let { header(HttpHeaders.Authorization, "Bearer $it") }
-        config.extraHeaders.forEach { (name, value) -> header(name, value) }
+        // Set, not append: an extra header repeating a name the adapter already wrote (an
+        // Authorization the caller wants to shape itself, say) must replace it, never be sent
+        // alongside it.
+        config.apiKey?.let { headers[HttpHeaders.Authorization] = "Bearer $it" }
+        config.extraHeaders.forEach { (name, value) -> headers[name] = value }
         contentType(ContentType.Application.Json)
         accept(ContentType.Text.EventStream)
         setBody(body)
       }
       .execute { response ->
         if (response.status.value >= 400) {
-          out.httpFailure(response, turn)
+          httpFailure(response, turn)
           return@execute
         }
         out.consume(response, turn)
       }
   }
 
-  private suspend fun SendChannel<ModelEvent>.httpFailure(response: HttpResponse, turn: Turn) {
+  private suspend fun httpFailure(response: HttpResponse, turn: Turn) {
     val status = response.status.value
     val text =
       try {
@@ -143,8 +151,7 @@ public class OpenAiChatAdapter(
       } catch (_: Exception) {
         ""
       }
-    failWith(
-      turn,
+    turn.fail(
       code = "http_$status",
       message = errorMessage(text) ?: "HTTP $status ${response.status.description}",
       retryable = status == TOO_MANY_REQUESTS || status >= INTERNAL_SERVER_ERROR,
@@ -164,15 +171,20 @@ public class OpenAiChatAdapter(
     while (true) {
       val read = channel.readAvailable(buffer, 0, buffer.size)
       if (read < 0) break
+      // Ktor answers 0 only for a zero-length request, so this cannot spin: a non-empty request
+      // either suspends for bytes or reports the end of the body with -1.
       if (read == 0) continue
       if (dispatch(parser.feed(buffer.copyOf(read)), assembler, turn)) return
     }
     if (dispatch(parser.finish(), assembler, turn)) return
-    for (event in assembler.onEnd()) send(event)
-    turn.terminated = true
+    assembler.onEnd().forEach { turn.terminal = it }
   }
 
-  /** Feeds parsed events to the assembler; true once the terminal event has been emitted. */
+  /**
+   * Feeds parsed events to the assembler, sending text deltas as they come and recording the
+   * terminal event without sending it. True once the terminal event has been recorded, which is the
+   * signal to stop reading.
+   */
   private suspend fun SendChannel<ModelEvent>.dispatch(
     events: List<SseParser.Event>,
     assembler: ChatStreamAssembler,
@@ -184,11 +196,10 @@ public class OpenAiChatAdapter(
           is SseParser.Event.Data -> assembler.onData(event.payload)
           SseParser.Event.Done -> assembler.onDone()
         }
-      for (single in produced) send(single)
-      if (assembler.terminated) {
-        turn.terminated = true
-        return true
+      for (single in produced) {
+        if (single is ModelEvent.TextDelta) send(single) else turn.terminal = single
       }
+      if (assembler.terminated) return true
     }
     return false
   }
