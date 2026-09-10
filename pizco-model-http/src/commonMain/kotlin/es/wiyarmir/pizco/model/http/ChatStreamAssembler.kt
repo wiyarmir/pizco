@@ -19,6 +19,11 @@ import kotlinx.serialization.json.JsonPrimitive
  * built from incomplete arguments. Exactly one terminal event ([ModelEvent.Complete] or
  * [ModelEvent.Failed]) is ever produced; after it, every input is ignored and [terminated] is true.
  *
+ * The enumeration of malformed input after the first finish reason is closed: a content or tool
+ * delta, a second finish reason, a duplicate terminal chunk and a second usage payload are
+ * `stream_malformed`, while a no-op choice (index 0, empty delta, no finish reason) is tolerated
+ * and ignored, as servers emit one before their usage chunk.
+ *
  * @param askUserToolName name of the adapter-owned synthetic tool that maps to
  *   [FinishReason.ASK_USER].
  * @param maxToolArgumentBytes bound on the accumulated UTF-8 argument bytes of a single tool call;
@@ -71,6 +76,7 @@ public class ChatStreamAssembler(
         return malformed("chunk #$ordinal has choice index ${choice.index}; only index 0 is used")
       }
       if (finishReason != null) {
+        if (choice.isNoOp()) continue
         return malformed("chunk #$ordinal continues the stream after its finish reason")
       }
       choice.delta.content
@@ -197,6 +203,10 @@ public class ChatStreamAssembler(
     if (question.isEmpty() || question.length > MAX_QUESTION_CHARS) return null
     return question
   }
+
+  /** A choice that carries nothing: no text, no tool fragment, no finish reason. */
+  private fun ChunkChoice.isNoOp() =
+    delta.content.isNullOrEmpty() && delta.toolCalls.isEmpty() && finishReason == null
 
   private fun error(body: String) = response(body, emptyList(), FinishReason.ERROR)
 

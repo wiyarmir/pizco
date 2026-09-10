@@ -85,6 +85,44 @@ class ChatStreamAssemblerTest {
     assertEquals(listOf("search", "save"), response.actions.map { it.toolName })
   }
 
+  @Test
+  fun stopWithToolCallsReturnsActions() {
+    val response =
+      complete(
+        contentChunk("looking"),
+        toolChunk(
+          callIndex = 0,
+          id = "call_1",
+          name = "search",
+          arguments = """{"query":"tapas"}""",
+        ),
+        finishChunk("stop"),
+      )
+    assertEquals(FinishReason.TOOL_CALLS, response.finishReason)
+    val action = response.actions.single()
+    assertEquals("call_1", action.id.value)
+    assertEquals("search", action.toolName)
+    assertEquals(buildJsonObject { put("query", "tapas") }, action.arguments)
+  }
+
+  @Test
+  fun toolCallsFinishWithNoCallsIsError() {
+    val response = complete(contentChunk("about to call"), finishChunk("tool_calls"))
+    assertEquals(FinishReason.ERROR, response.finishReason)
+    assertEquals(emptyList(), response.actions)
+    assertEquals("about to call", response.text)
+  }
+
+  @Test
+  fun arrayOrScalarArgumentsAreError() {
+    for (arguments in listOf("[1,2]", "3")) {
+      assertErrorCompletion(
+        toolChunk(callIndex = 0, id = "call_1", name = "search", arguments = arguments),
+        finishChunk("tool_calls"),
+      )
+    }
+  }
+
   // ---- table rows: ask_user --------------------------------------------------------------------
 
   @Test
@@ -365,6 +403,33 @@ class ChatStreamAssemblerTest {
   }
 
   @Test
+  fun oversizedArgumentsCountUtf8Bytes() {
+    val assembler = assembler(maxToolArgumentBytes = 30)
+    // 12 characters, 36 UTF-8 bytes: under the bound by chars, over it by bytes.
+    val fragment = "€".repeat(12)
+    assembler.onData(
+      toolChunk(callIndex = 0, id = "call_1", name = "search", arguments = "{\"q\":\"")
+    )
+    val failure = assertFailure(assembler.onData(toolChunk(callIndex = 0, arguments = fragment)))
+    assertEquals("stream_too_large", failure.code)
+    assertFalse(failure.retryable)
+  }
+
+  @Test
+  fun emptyChoiceAfterFinishIsIgnored() {
+    val assembler = assembler()
+    assembler.onData(contentChunk("hi"))
+    assembler.onData(finishChunk("stop"))
+    assertEquals(emptyList(), assembler.onData(emptyChoiceChunk()))
+    assertFalse(assembler.terminated)
+    assertEquals(emptyList(), assembler.onData(usageChunk(prompt = 7, completion = 2)))
+    val complete = assertIs<ModelEvent.Complete>(assembler.onDone().single())
+    assertEquals(FinishReason.STOP, complete.response.finishReason)
+    assertEquals("hi", complete.response.text)
+    assertEquals(Usage(inputTokens = 7, outputTokens = 2), complete.response.usage)
+  }
+
+  @Test
   fun inputAfterTerminalIsIgnored() {
     val assembler = assembler()
     assembler.onData(finishChunk("stop"))
@@ -424,6 +489,8 @@ class ChatStreamAssemblerTest {
 
   private fun finishChunk(reason: String, choiceIndex: Int = 0) =
     """{"choices":[{"index":$choiceIndex,"delta":{},"finish_reason":"$reason"}]}"""
+
+  private fun emptyChoiceChunk() = """{"choices":[{"index":0,"delta":{}}]}"""
 
   private fun usageChunk(prompt: Int, completion: Int) =
     """{"choices":[],"usage":{"prompt_tokens":$prompt,"completion_tokens":$completion}}"""
