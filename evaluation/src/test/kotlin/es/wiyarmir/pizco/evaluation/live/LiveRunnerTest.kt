@@ -416,6 +416,43 @@ class LiveRunnerTest {
   }
 
   @Test
+  fun aThrowingAdapterFactoryIsOneHarnessDefectAndTheRunSetSurvives() = runTest {
+    val written = mutableListOf<AttemptRecord>()
+    val set =
+      LiveRunner(
+          tasks = listOf(task()),
+          model =
+            ModelUnderTest(
+              name = "qwen-test",
+              adapterFactory = { attemptIndex, _ ->
+                if (attemptIndex == 1) error("no connection")
+                ScriptedModelAdapter(plannerSteps())
+              },
+            ),
+          variant = Variant.ALL_TOOLS,
+          repeats = 3,
+          sink = { written += it },
+        )
+        .run()
+
+    assertEquals(3, set.attempts.size, "the attempts around the defect are not lost")
+    assertEquals(3, written.size)
+    assertEquals(
+      listOf(Disposition.MODEL_OUTCOME, Disposition.HARNESS_DEFECT, Disposition.MODEL_OUTCOME),
+      set.attempts.map { it.disposition },
+    )
+    val defective = set.attempts[1]
+    assertEquals("IllegalStateException: no connection", defective.dispositionReason)
+    assertNull(defective.status, "a harness defect has no model status")
+    assertEquals(UsageRecord(), defective.measures.usage, "no adapter, no usage")
+    assertEquals(
+      ScriptedModelAdapter(plannerSteps()).identity.id,
+      set.manifest.adapterIdentity,
+      "the identity the attempts that did reach an adapter used",
+    )
+  }
+
+  @Test
   fun theBaselineNeverBuildsTheModelAdapter() = runTest {
     val factoryCalls = AtomicInteger()
     val baselineTask =

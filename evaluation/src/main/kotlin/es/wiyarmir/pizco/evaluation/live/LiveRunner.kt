@@ -251,56 +251,66 @@ class LiveRunner(
     onAdapterIdentity: (String) -> Unit,
   ): AttemptRecord = coroutineScope {
     val metadata = AtomicReference(ResponseMetadataRecord())
-    // The baseline never talks to the model: building its adapter would open a connection and put
-    // a model identity on a run set the model had no part in.
-    val adapter =
-      if (variant == Variant.BASELINE) null
-      else
-        AdapterProbe(
-          model.adapterFactory(attemptIndex) { m ->
-            metadata.set(
-              ResponseMetadataRecord(m.systemFingerprint ?: UNAVAILABLE, m.model ?: UNAVAILABLE)
-            )
-          }
-        )
-
-    val gate = if (variant == Variant.STATE_DEPENDENT_TOOLS) SaveGate(task.servingsStated) else null
     val started = epochClock.nowMillis()
     val mark = clock.markNow()
+    // The instruments the record is written from. They are constructed before the boundary because
+    // the record needs them whatever happens inside it, and they can only fail the way `new`
+    // itself can: no caller code, no I/O.
     val probe = ProbeSink(mark)
     val transcript = TranscriptSink()
     val sampler = HeapSampler()
     val samplerJob = sampler.start(this)
 
-    val runner =
-      ScenarioRunner(
-        adapters = { run -> adapter ?: DeterministicPlanner.adapterFor(run) },
-        policyFactory = { scenario ->
-          val delegate = DinnerPolicy(saveMode(scenario.policy.save))
-          if (gate == null) delegate else StateDependentDinnerPolicy(delegate, gate)
-        },
-        extraSinks = { listOfNotNull(probe, transcript, gate) },
-        clarification = { scenario ->
-          scenario.clarification?.let { ClarificationDriver(it.answers, it.maxInteractions) }
-        },
-        liveTurns = true,
-        onUserTurn = transcript::userTurn,
-      )
-
-    // The only exception boundary of the run set: a harness defect must not lose the attempts
-    // around it. Arrow's `catch` rethrows cancellation and fatal errors.
+    // The one exception boundary of the attempt, and it opens before anything the attempt owns is
+    // built: an adapter factory that throws is a harness defect of this attempt, not a reason to
+    // lose the whole run set. Arrow's `catch` rethrows cancellation and fatal errors.
+    var adapter: AdapterProbe? = null
+    var gate: SaveGate? = null
     var report: ScenarioReport? = null
     var defect: String? = null
     catch({
+      // The baseline never talks to the model: building its adapter would open a connection and
+      // put a model identity on a run set the model had no part in.
+      val built =
+        if (variant == Variant.BASELINE) null
+        else
+          AdapterProbe(
+            model.adapterFactory(attemptIndex) { m ->
+              metadata.set(
+                ResponseMetadataRecord(m.systemFingerprint ?: UNAVAILABLE, m.model ?: UNAVAILABLE)
+              )
+            }
+          )
+      adapter = built
+      val builtGate =
+        if (variant == Variant.STATE_DEPENDENT_TOOLS) SaveGate(task.servingsStated) else null
+      gate = builtGate
+
+      val runner =
+        ScenarioRunner(
+          adapters = { run -> built ?: DeterministicPlanner.adapterFor(run) },
+          policyFactory = { scenario ->
+            val delegate = DinnerPolicy(saveMode(scenario.policy.save))
+            if (builtGate == null) delegate else StateDependentDinnerPolicy(delegate, builtGate)
+          },
+          extraSinks = { listOfNotNull(probe, transcript, builtGate) },
+          clarification = { scenario ->
+            scenario.clarification?.let { ClarificationDriver(it.answers, it.maxInteractions) }
+          },
+          liveTurns = true,
+          onUserTurn = transcript::userTurn,
+        )
+
       val graded = runner.run(task)
       report = gradeOverride?.invoke(graded) ?: graded
     }) { e ->
       defect = "${e::class.simpleName}: ${e.message}"
     }
+    val attemptAdapter = adapter
 
     // The identity of the adapter the runner actually used: the model's under every other variant,
-    // the scripted planner's under BASELINE.
-    onAdapterIdentity(report?.adapter ?: adapter?.identity?.id ?: UNAVAILABLE)
+    // the scripted planner's under BASELINE, `unavailable` when construction itself failed.
+    onAdapterIdentity(report?.adapter ?: attemptAdapter?.identity?.id ?: UNAVAILABLE)
 
     samplerJob.cancelAndJoin()
     sampler.sample()
@@ -315,8 +325,8 @@ class LiveRunner(
       loadCondition = loadCondition,
       report = report,
       defect = defect,
-      adapterFailureCode = adapter?.lastFailureCode,
-      tokenUsage = adapter?.usage() ?: UsageRecord(),
+      adapterFailureCode = attemptAdapter?.lastFailureCode,
+      tokenUsage = attemptAdapter?.usage() ?: UsageRecord(),
       metadata = metadata.get(),
       probe = probe,
       transcript = transcript,
