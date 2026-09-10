@@ -43,3 +43,12 @@ kotlin {
     }
   }
 }
+
+// The replay suite reads the committed fixtures from the source tree, not from resources: they are
+// data a maintainer re-records and reviews as a diff, and the authoring test writes them back here.
+tasks.named<Test>("jvmTest") {
+  val fixtures = layout.projectDirectory.dir("fixtures")
+  // Declared as an input as well as a property: editing a fixture must re-run the replay suite.
+  inputs.dir(fixtures).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("fixtures.dir", fixtures.asFile.path)
+}

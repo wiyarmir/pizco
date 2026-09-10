@@ -1,0 +1,208 @@
+{
+    "name": "tool-call-and-followup",
+    "recordedAt": "2026-09-10T00:00:00Z",
+    "adapter": "openai-chat",
+    "server": {
+        "kind": "other",
+        "model": "test-model"
+    },
+    "synthetic": true,
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "path": "/v1/chat/completions",
+                "headers": {
+                    "Content-Type": "application/json",
+                    "Accept": "text/event-stream"
+                },
+                "body": {
+                    "model": "test-model",
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "You help plan dinner. Be brief."
+                        },
+                        {
+                            "role": "user",
+                            "content": "Find a tapas place for tonight."
+                        }
+                    ],
+                    "tools": [
+                        {
+                            "type": "function",
+                            "function": {
+                                "name": "search",
+                                "description": "Search restaurants by cuisine.",
+                                "parameters": {
+                                    "type": "object",
+                                    "properties": {
+                                        "query": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "query"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            }
+                        },
+                        {
+                            "type": "function",
+                            "function": {
+                                "name": "ask_user",
+                                "description": "Ask the end user a question when information only they can provide is missing. Call it alone, never together with another tool.",
+                                "parameters": {
+                                    "type": "object",
+                                    "properties": {
+                                        "question": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "question"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    ],
+                    "tool_choice": "auto",
+                    "parallel_tool_calls": false,
+                    "stream": true,
+                    "stream_options": {
+                        "include_usage": true
+                    }
+                }
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "Content-Type": "text/event-stream",
+                    "Cache-Control": "no-cache"
+                },
+                "bodyBase64": "ZGF0YTogeyJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsidG9vbF9jYWxscyI6W3siaW5kZXgiOjAsImlkIjoiY2FsbF8xIiwiZnVuY3Rpb24iOnsibmFtZSI6InNlYXJjaCIsImFyZ3VtZW50cyI6IntcInF1ZXJ5XCI6In19XX19XX0KCmRhdGE6IHsiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7InRvb2xfY2FsbHMiOlt7ImluZGV4IjowLCJmdW5jdGlvbiI6eyJhcmd1bWVudHMiOiJcInRhcGFzXCJ9In19XX19XX0KCmRhdGE6IHsiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7fSwiZmluaXNoX3JlYXNvbiI6InRvb2xfY2FsbHMifV19CgpkYXRhOiBbRE9ORV0KCg==",
+                "chunkBoundaries": [
+                    139,
+                    247,
+                    320,
+                    334
+                ]
+            },
+            "expected": {
+                "finishReason": "TOOL_CALLS",
+                "toolNames": [
+                    "search"
+                ],
+                "failureCode": null
+            }
+        },
+        {
+            "request": {
+                "method": "POST",
+                "path": "/v1/chat/completions",
+                "headers": {
+                    "Content-Type": "application/json",
+                    "Accept": "text/event-stream"
+                },
+                "body": {
+                    "model": "test-model",
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "You help plan dinner. Be brief."
+                        },
+                        {
+                            "role": "user",
+                            "content": "Find a tapas place for tonight."
+                        },
+                        {
+                            "role": "assistant",
+                            "content": null,
+                            "tool_calls": [
+                                {
+                                    "id": "call_1",
+                                    "type": "function",
+                                    "function": {
+                                        "name": "search",
+                                        "arguments": "{\"query\":\"tapas\"}"
+                                    }
+                                }
+                            ]
+                        },
+                        {
+                            "role": "tool",
+                            "tool_call_id": "call_1",
+                            "content": "{\"ok\":true,\"output\":{\"places\":[\"Bar Tomate\"]}}"
+                        }
+                    ],
+                    "tools": [
+                        {
+                            "type": "function",
+                            "function": {
+                                "name": "search",
+                                "description": "Search restaurants by cuisine.",
+                                "parameters": {
+                                    "type": "object",
+                                    "properties": {
+                                        "query": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "query"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            }
+                        },
+                        {
+                            "type": "function",
+                            "function": {
+                                "name": "ask_user",
+                                "description": "Ask the end user a question when information only they can provide is missing. Call it alone, never together with another tool.",
+                                "parameters": {
+                                    "type": "object",
+                                    "properties": {
+                                        "question": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "question"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    ],
+                    "tool_choice": "auto",
+                    "parallel_tool_calls": false,
+                    "stream": true,
+                    "stream_options": {
+                        "include_usage": true
+                    }
+                }
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "Content-Type": "text/event-stream",
+                    "Cache-Control": "no-cache"
+                },
+                "bodyBase64": "ZGF0YTogeyJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IkJhciBUb21hdGUgZXN0w6EgbGlicmUgYSBsYXMgbnVldmUuIn19XX0KCmRhdGE6IHsiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7fSwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiBbRE9ORV0KCg==",
+                "chunkBoundaries": [
+                    91,
+                    158,
+                    172
+                ]
+            },
+            "expected": {
+                "finishReason": "STOP",
+                "toolNames": [],
+                "failureCode": null
+            }
+        }
+    ]
+}

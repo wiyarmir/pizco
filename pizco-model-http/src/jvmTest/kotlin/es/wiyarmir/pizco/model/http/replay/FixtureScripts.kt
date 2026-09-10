@@ -1,0 +1,216 @@
+package es.wiyarmir.pizco.model.http.replay
+
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.model.GenerationLimits
+import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.model.http.OpenAiChatConfig
+import es.wiyarmir.pizco.schema.Schema
+import es.wiyarmir.pizco.tool.ToolSpec
+import java.util.Base64
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+
+/**
+ * The scripted transcripts behind the synthetic fixtures.
+ *
+ * One script per fixture, holding both halves of the exchange: the [ModelRequest]s a host would
+ * make and the SSE bodies a server would answer with. `FixtureAuthoringTest` runs the real
+ * `RequestEncoder` over the requests to write the committed JSON, and `FixtureReplayTest` replays
+ * the committed JSON by making the very same requests — so a fixture whose request body drifts away
+ * from what the encoder produces today is caught by the replay, not papered over by re-recording.
+ */
+internal data class Script(
+  val name: String,
+  val config: OpenAiChatConfig,
+  val requests: List<ModelRequest>,
+  val responses: List<RecordedResponse>,
+  val expected: List<ExpectedTerminal>,
+)
+
+internal object FixtureScripts {
+
+  val config: OpenAiChatConfig =
+    OpenAiChatConfig(baseUrl = "https://api.test/v1", model = "test-model")
+
+  val searchTool: ToolSpec =
+    ToolSpec(
+      name = "search",
+      version = 1,
+      description = "Search restaurants by cuisine.",
+      inputSchema = Schema.Obj(properties = mapOf("query" to Schema.Str())),
+    )
+
+  val all: List<Script> =
+    listOf(textOnly(), toolCallAndFollowup(), askUser(), lengthTruncation(), http429())
+
+  val byName: Map<String, Script> = all.associateBy { it.name }
+
+  // The bodies below carry accented text on purpose: `Chunking.SplitUtf8` cuts inside those
+  // multi-byte sequences, which is the framing a naive decoder gets wrong.
+
+  private fun textOnly() =
+    Script(
+      name = "text-only",
+      config = config,
+      requests = listOf(request(listOf(Message.User("Where can I eat tapas tonight?")))),
+      responses =
+        listOf(
+          sseResponse(
+            content("Hay tapas en el café "),
+            content("de la esquina."),
+            stop(),
+            usage(),
+            DONE,
+          )
+        ),
+      expected = listOf(ExpectedTerminal(finishReason = "STOP")),
+    )
+
+  private fun toolCallAndFollowup(): Script {
+    val first = Message.User("Find a tapas place for tonight.")
+    val call =
+      ActionRequest(
+        id = ActionId("call_1"),
+        toolName = "search",
+        arguments = buildJsonObject { put("query", "tapas") },
+      )
+    val result =
+      Message.ToolResult(
+        actionId = ActionId("call_1"),
+        toolName = "search",
+        outcome =
+          ToolOutcome.Success(
+            buildJsonObject {
+              put(
+                "places",
+                buildJsonArray { add(kotlinx.serialization.json.JsonPrimitive("Bar Tomate")) },
+              )
+            }
+          ),
+      )
+    return Script(
+      name = "tool-call-and-followup",
+      config = config,
+      requests =
+        listOf(
+          request(listOf(first), tools = listOf(searchTool)),
+          request(
+            listOf(first, Message.Assistant("", listOf(call)), result),
+            tools = listOf(searchTool),
+          ),
+        ),
+      responses =
+        listOf(
+          sseResponse(
+            toolCallStart("call_1", "search", """{\"query\":"""),
+            toolCallArguments("""\"tapas\"}"""),
+            finish("tool_calls"),
+            DONE,
+          ),
+          sseResponse(content("Bar Tomate está libre a las nueve."), stop(), DONE),
+        ),
+      expected =
+        listOf(
+          ExpectedTerminal(finishReason = "TOOL_CALLS", toolNames = listOf("search")),
+          ExpectedTerminal(finishReason = "STOP"),
+        ),
+    )
+  }
+
+  private fun askUser() =
+    Script(
+      name = "ask-user",
+      config = config,
+      requests =
+        listOf(request(listOf(Message.User("Book us a table.")), tools = listOf(searchTool))),
+      responses =
+        listOf(
+          sseResponse(
+            toolCallStart(
+              "call_9",
+              "ask_user",
+              """{\"question\":\"¿Para cuántas personas?\"}""",
+            ),
+            finish("tool_calls"),
+            DONE,
+          )
+        ),
+      expected = listOf(ExpectedTerminal(finishReason = "ASK_USER")),
+    )
+
+  private fun lengthTruncation() =
+    Script(
+      name = "length-truncation",
+      config = config,
+      requests = listOf(request(listOf(Message.User("List every tapas bar in the city.")))),
+      responses =
+        listOf(
+          sseResponse(content("Bodega Ángel, Casa Paco, La Venencia, El"), finish("length"), DONE)
+        ),
+      expected = listOf(ExpectedTerminal(finishReason = "LENGTH")),
+    )
+
+  private fun http429() =
+    Script(
+      name = "http-429",
+      config = config,
+      requests = listOf(request(listOf(Message.User("Where can I eat tapas tonight?")))),
+      responses =
+        listOf(
+          RecordedResponse(
+            status = 429,
+            headers = mapOf("Content-Type" to "application/json", "Retry-After" to "20"),
+            bodyBase64 = encode(RATE_LIMIT_BODY),
+            chunkBoundaries = listOf(RATE_LIMIT_BODY.toByteArray().size),
+          )
+        ),
+      expected = listOf(ExpectedTerminal(failureCode = "http_429")),
+    )
+
+  private fun request(messages: List<Message>, tools: List<ToolSpec> = emptyList()) =
+    ModelRequest(
+      instructions = INSTRUCTIONS,
+      messages = messages,
+      tools = tools,
+      limits = GenerationLimits(),
+    )
+
+  /** One SSE frame per payload, with the frame boundaries recorded as the chunk boundaries. */
+  private fun sseResponse(vararg payloads: String): RecordedResponse {
+    val frames = payloads.map { "data: $it\n\n".toByteArray() }
+    val boundaries = frames.runningFold(0) { acc, frame -> acc + frame.size }.drop(1)
+    val body = frames.reduce { a, b -> a + b }
+    return RecordedResponse(
+      status = 200,
+      headers = mapOf("Content-Type" to "text/event-stream", "Cache-Control" to "no-cache"),
+      bodyBase64 = Base64.getEncoder().encodeToString(body),
+      chunkBoundaries = boundaries,
+    )
+  }
+
+  private fun encode(text: String) = Base64.getEncoder().encodeToString(text.toByteArray())
+
+  private fun content(text: String) = """{"choices":[{"index":0,"delta":{"content":"$text"}}]}"""
+
+  private fun finish(reason: String) =
+    """{"choices":[{"index":0,"delta":{},"finish_reason":"$reason"}]}"""
+
+  private fun stop() = finish("stop")
+
+  private fun usage() = """{"choices":[],"usage":{"prompt_tokens":42,"completion_tokens":11}}"""
+
+  private fun toolCallStart(id: String, name: String, arguments: String) =
+    """{"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"id":"$id","function":{"name":"$name","arguments":"$arguments"}}]}}]}"""
+
+  private fun toolCallArguments(arguments: String) =
+    """{"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"$arguments"}}]}}]}"""
+
+  private const val INSTRUCTIONS = "You help plan dinner. Be brief."
+  private const val DONE = "[DONE]"
+  private const val RATE_LIMIT_BODY =
+    """{"error":{"message":"Rate limit reached. Try again in 20s.","type":"rate_limit_error"}}"""
+}
