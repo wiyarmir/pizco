@@ -9,10 +9,10 @@ or approval. Your application owns the tools, state, and UI.
 Built in the spirit of [Pi](https://github.com/earendil-works/pi), with Android and iOS as the
 first delivery targets and a shared Kotlin core for JVM and JavaScript too.
 
-**Early alpha, milestone 2.** The core runtime, the deterministic testing tools, and a reference
-application with a scenario runner that grades runs from application state are implemented. There
-are no remote or local model adapters yet; a Swift facade and example apps are still ahead. See the
-[roadmap](docs/roadmap.md).
+**Early alpha, milestone 2.1.** The core runtime, the deterministic testing tools, a reference
+application with a scenario runner that grades runs from application state, and a first remote
+model adapter (OpenAI-compatible chat completions) are implemented. A Swift facade and example apps
+are still ahead. See the [roadmap](docs/roadmap.md).
 
 ## What it does
 
@@ -36,14 +36,16 @@ Real-model reliability and on-device performance still need evaluation.
 
 ## Try it
 
-The repository currently ships four modules:
+The repository currently ships five modules and one spike:
 
 | Module | Purpose |
 | --- | --- |
 | `pizco-core` | Sessions, tools, policies, and the model-adapter contract |
 | `pizco-testing` | Scripted model responses and runtime test fixtures |
+| `pizco-model-http` | OpenAI-compatible chat completions over an injected Ktor client, with a fixture recorder and replayer (JVM) |
 | `examples/shared-domain` | The dinner-planner reference domain: recipe catalogue, four tools, plan repositories with a committed-operation ledger |
 | `evaluation` | JSON scenarios, Kotlin grading predicates, scripted drivers, and the runner CLI (JVM only) |
+| `spikes/swift-probe` | A Kotlin/Native framework and a Swift executable that call the API from Swift and record what does not export |
 
 Start with the [greeting example](docs/getting-started.md): define a tool, register it, and send a
 message through a session. It uses `ScriptedModelAdapter`, which emits predefined responses so
@@ -55,9 +57,76 @@ From a checkout, run the example test:
 ./gradlew :pizco-testing:jvmTest --tests '*ReadmeExampleTest'
 ```
 
-A live model requires an implementation of `ModelAdapter`; none is bundled yet. The
-[getting-started guide](docs/getting-started.md) shows the current API, including the results your
-application must handle when a session pauses or fails.
+The [getting-started guide](docs/getting-started.md) shows the current API, including the results
+your application must handle when a session pauses or fails.
+
+## Remote model adapter
+
+`pizco-model-http` speaks OpenAI-compatible chat completions — hosted providers and locally served
+models (llama.cpp server, Ollama, vLLM) alike. The Ktor `HttpClient` is yours: the adapter never
+closes it, never installs a plugin, and never picks an engine for you.
+
+```kotlin
+val client = HttpClient(CIO)
+
+val adapter =
+  OpenAiChatAdapter(
+    client,
+    OpenAiChatConfig(
+      baseUrl = "https://api.openai.com/v1",
+      model = "gpt-4o-mini",
+      apiKey = "sk-test",
+    ),
+  )
+
+val session =
+  Session(
+    SessionId("dinner"),
+    SessionConfig(
+      adapter = adapter,
+      tools = ToolRegistry.build {},
+      instructions = "You help plan dinners.",
+    ),
+  )
+session.open().getOrElse { failure -> error("could not open session: $failure") }
+
+val result = session.send("What should I cook tonight?")
+```
+
+That snippet is compiled and run by `ReadmeHttpExampleTest`, which serves one canned reply through
+Ktor's `MockEngine` instead of `CIO`:
+
+```sh
+./gradlew :pizco-model-http:jvmTest --tests '*ReadmeHttpExampleTest'
+```
+
+The model asks the user a question through an adapter-owned synthetic `ask_user` tool, which arrives
+as `RunResult.AwaitingInput`; `ask_user` is therefore a reserved tool name, and registering a domain
+tool with it fails the request before any network call.
+
+The JVM live smoke and the evaluation CLI both read the same environment variables. Without them the
+smoke is reported as skipped, never as passed, and the CLI exits 2 naming them:
+
+```sh
+export PIZCO_HTTP_BASE_URL=http://localhost:8080/v1
+export PIZCO_HTTP_MODEL=<model id>
+export PIZCO_HTTP_API_KEY=<key>          # optional; local servers usually need none
+
+./gradlew :pizco-model-http:jvmTest --tests '*LiveSmokeTest'
+./gradlew :evaluation:run --args="--scenarios evaluation/scenarios --adapter http"
+```
+
+The Swift probe links a Kotlin/Native framework, runs a Swift executable against it, and rewrites
+`spikes/swift-probe/direct-probe.log` with what the direct exports look like from Swift:
+
+```sh
+spikes/swift-probe/run.sh
+```
+
+Compiling and passing mock-based tests on a target is not evidence that the target can talk to a
+network: `pizco-model-http` builds and runs its protocol tests on every target, but its network
+tests (a local fault server) run on the JVM only, and the live smoke was not run in this release.
+[ADR 0006](docs/decisions/0006-http-adapter-and-swift-probe.md) has the per-target table.
 
 ## Reference application and scenarios
 
@@ -81,14 +150,16 @@ is in [the milestone 2 design](docs/superpowers/specs/2026-09-09-m2-reference-ap
 
 ## Platforms
 
-`pizco-core`, `pizco-testing` and `examples/shared-domain` share the same target matrix
-(`evaluation` is a JVM-only harness):
+`pizco-core`, `pizco-testing`, `pizco-model-http` and `examples/shared-domain` share the same
+target matrix, except that macOS is carried by the first three only (`evaluation` is a JVM-only
+harness):
 
 | Target | Current verification |
 | --- | --- |
 | JVM | Tests |
 | Android | Host tests |
 | iOS | Simulator tests and device compilation |
+| macOS | Tests (arm64), for core, testing and the HTTP adapter |
 | JavaScript | Node tests |
 
 Native app integration, packaged Swift consumption, and browser execution are future milestones.
@@ -106,6 +177,8 @@ These checks do not establish mobile process-death recovery. Wasm is deferred.
 - [Design decisions](docs/decisions/0002-core-execution-contract.md) — execution contract and rationale.
 - [ADR 0005](docs/decisions/0005-reference-application-and-scenario-runner.md) — the reference
   application, the scenario format, and how runs are graded.
+- [ADR 0006](docs/decisions/0006-http-adapter-and-swift-probe.md) — the HTTP adapter, streaming
+  failure semantics, fixtures, and what the API looks like from Swift.
 
 ## Inspiration
 
