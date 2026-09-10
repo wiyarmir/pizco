@@ -1,0 +1,78 @@
+{
+    "name": "http-429",
+    "recordedAt": "2026-09-10T00:00:00Z",
+    "adapter": "openai-chat",
+    "server": {
+        "kind": "other",
+        "model": "test-model"
+    },
+    "synthetic": true,
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "path": "/v1/chat/completions",
+                "headers": {
+                    "Content-Type": "application/json",
+                    "Accept": "text/event-stream"
+                },
+                "body": {
+                    "model": "test-model",
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "You help plan dinner. Be brief."
+                        },
+                        {
+                            "role": "user",
+                            "content": "Where can I eat tapas tonight?"
+                        }
+                    ],
+                    "tools": [
+                        {
+                            "type": "function",
+                            "function": {
+                                "name": "ask_user",
+                                "description": "Ask the end user a question when information only they can provide is missing. Call it alone, never together with another tool.",
+                                "parameters": {
+                                    "type": "object",
+                                    "properties": {
+                                        "question": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "question"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    ],
+                    "tool_choice": "auto",
+                    "parallel_tool_calls": false,
+                    "stream": true,
+                    "stream_options": {
+                        "include_usage": true
+                    }
+                }
+            },
+            "response": {
+                "status": 429,
+                "headers": {
+                    "Content-Type": "application/json",
+                    "Retry-After": "20"
+                },
+                "bodyBase64": "eyJlcnJvciI6eyJtZXNzYWdlIjoiUmF0ZSBsaW1pdCByZWFjaGVkLiBUcnkgYWdhaW4gaW4gMjBzLiIsInR5cGUiOiJyYXRlX2xpbWl0X2Vycm9yIn19",
+                "chunkBoundaries": [
+                    87
+                ]
+            },
+            "expected": {
+                "finishReason": null,
+                "toolNames": [],
+                "failureCode": "http_429"
+            }
+        }
+    ]
+}

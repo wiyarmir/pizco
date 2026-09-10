@@ -1,0 +1,132 @@
+spikes/swift-probe/swift/Direct.swift:86:13: error: type 'SwiftTool' does not conform to protocol 'Tool'
+ 84 | //    `context(raise: Raise<ToolFailure>) suspend fun execute(input: I, context: ToolContext): O`,
+ 85 | //    and the interface is generic in its input and output types.
+ 86 | final class SwiftTool: Tool {
+    |             |- error: type 'SwiftTool' does not conform to protocol 'Tool'
+    |             `- note: add stubs for conformance
+ 87 |     var name: String { "swift_tool" }
+ 88 |     var version: Int32 { 1 }
+    :
+ 93 |     var outputSerializer: any Kotlinx_serialization_coreKSerializer { fatalError("spike") }
+ 94 | 
+ 95 |     func validate(input: EchoInput) -> ValidationResult { ValidationResultValid() }
+    |          `- note: candidate has non-matching type '(EchoInput) -> any ValidationResult'
+ 96 | 
+ 97 |     func operationKey(input: EchoInput) -> String? { nil }
+    |          `- note: candidate has non-matching type '(EchoInput) -> String?'
+ 98 | 
+ 99 |     func execute(input: EchoInput, context: ToolContext, raise: any Arrow_coreRaise) async throws
+
+PizcoProbe.Tool.validate:2:6: note: protocol requires function 'validate(input:)' with type '(Any?) -> any ValidationResult'
+1 | protocol Tool {
+2 | func validate(input: Any?) -> any ValidationResult}
+  |      `- note: protocol requires function 'validate(input:)' with type '(Any?) -> any ValidationResult'
+3 | 
+
+PizcoProbe.Tool.operationKey:2:6: note: protocol requires function 'operationKey(input:)' with type '(Any?) -> String?'
+1 | protocol Tool {
+2 | func operationKey(input: Any?) -> String?}
+  |      `- note: protocol requires function 'operationKey(input:)' with type '(Any?) -> String?'
+3 | 
+
+spikes/swift-probe/swift/Direct.swift:20:21: error: cannot find 'SessionId' in scope
+ 18 | // 1. The value class `@JvmInline value class SessionId(val value: String)`.
+ 19 | func probeValueClass() -> String {
+ 20 |     let sessionId = SessionId(value: "probe")
+    |                     `- error: cannot find 'SessionId' in scope
+ 21 |     return sessionId.value
+ 22 | }
+
+spikes/swift-probe/swift/Direct.swift:27:39: error: missing arguments for parameters 'identity', 'capabilities' in call
+ 25 | //    `ScriptedModelAdapter(steps)` and `echoTool()`.
+ 26 | func probeDefaultArguments() -> (ScriptedModelAdapter, Tool) {
+ 27 |     let adapter = ScriptedModelAdapter(
+    |                                       `- error: missing arguments for parameters 'identity', 'capabilities' in call
+ 28 |         steps: [ScriptedModelAdapter.Companion.shared.text(text: "Done!")]
+ 29 |     )
+
+spikes/swift-probe/kotlin/build/bin/macosArm64/PizcoProbeReleaseFramework/PizcoProbe.framework/Headers/PizcoProbe.h:2831:1: note: 'init(steps:identity:capabilities:)' declared here
+ 2829 | __attribute__((swift_name("ScriptedModelAdapter")))
+ 2830 | @interface PizcoProbeScriptedModelAdapter : PizcoProbeBase <PizcoProbeModelAdapter>
+ 2831 | - (instancetype)initWithSteps:(NSArray<id<PizcoProbeScriptedStep>> *)steps identity:(PizcoProbeModelIdentity *)identity capabilities:(PizcoProbeModelCapabilities *)capabilities __attribute__((swift_name("init(steps:identity:capabilities:)"))) __attribute__((objc_designated_initializer));
+      | `- note: 'init(steps:identity:capabilities:)' declared here
+ 2832 | @property (class, readonly, getter=companion) PizcoProbeScriptedModelAdapterCompanion *companion __attribute__((swift_name("companion")));
+ 2833 | - (id<PizcoProbeFlow>)generateRequest:(PizcoProbeModelRequest *)request __attribute__((swift_name("generate(request:)")));
+
+spikes/swift-probe/swift/Direct.swift:30:42: error: missing arguments for parameters 'kind', 'behaviour' in call
+ 28 |         steps: [ScriptedModelAdapter.Companion.shared.text(text: "Done!")]
+ 29 |     )
+ 30 |     return (adapter, FakeToolsKt.echoTool())
+    |                                          `- error: missing arguments for parameters 'kind', 'behaviour' in call
+ 31 | }
+ 32 | 
+
+PizcoProbe.FakeToolsKt.echoTool:2:17: note: 'echoTool(kind:behaviour:)' declared here
+1 | class FakeToolsKt {
+2 | open class func echoTool(kind: ToolKind, behaviour: any KotlinSuspendFunction3) -> RecordingTool<EchoInput, EchoOutput>}
+  |                 `- note: 'echoTool(kind:behaviour:)' declared here
+3 | 
+
+spikes/swift-probe/swift/Direct.swift:36:25: error: argument passed to call that takes no arguments
+ 34 | func probeSessionConfig(adapter: ModelAdapter, tool: Tool) -> SessionConfig {
+ 35 |     let tools = ToolRegistry.Companion.shared.build { builder in _ = builder.add(tool: tool) }
+ 36 |     return SessionConfig(adapter: adapter, tools: tools, instructions: "probe")
+    |                         `- error: argument passed to call that takes no arguments
+ 37 | }
+ 38 | 
+
+spikes/swift-probe/swift/Direct.swift:50:38: error: missing argument for parameter 'events' in call
+ 48 | //    defaulted `events`.
+ 49 | func probeSuspendWithDefault(session: Session) async throws -> RunResult {
+ 50 |     try await session.send(text: "hi")
+    |                                      `- error: missing argument for parameter 'events' in call
+ 51 | }
+ 52 | 
+
+PizcoProbe.Session.send:2:11: note: 'send(text:events:)' declared here
+1 | class Session {
+2 | open func send(text: String, events: (any EventSink)?) async throws -> any RunResult}
+  |           `- note: 'send(text:events:)' declared here
+3 | 
+
+spikes/swift-probe/swift/Direct.swift:56:5: error: switch must be exhaustive
+ 54 | //    `default`.
+ 55 | func probeSealedResult(result: RunResult) -> String {
+ 56 |     switch result {
+    |     |- error: switch must be exhaustive
+    |     `- note: add a default clause
+ 57 |     case let completed as RunResultCompleted: return completed.text
+ 58 |     case let awaitingInput as RunResultAwaitingInput: return awaitingInput.question
+
+spikes/swift-probe/swift/Direct.swift:70:26: error: for-in loop requires 'any StateFlow' to conform to 'AsyncSequence'
+ 68 | func probeFlow(session: Session) async -> SessionSnapshot? {
+ 69 |     let snapshots: StateFlow = session.snapshots
+ 70 |     for await emitted in snapshots { print(emitted) }
+    |                          `- error: for-in loop requires 'any StateFlow' to conform to 'AsyncSequence'
+ 71 |     return snapshots.value
+ 72 | }
+
+spikes/swift-probe/swift/Direct.swift:71:22: error: cannot convert return expression of type 'Any?' to return type 'SessionSnapshot?'
+ 69 |     let snapshots: StateFlow = session.snapshots
+ 70 |     for await emitted in snapshots { print(emitted) }
+ 71 |     return snapshots.value
+    |                      |- error: cannot convert return expression of type 'Any?' to return type 'SessionSnapshot?'
+    |                      `- note: arguments to generic parameter 'Wrapped' ('Any' and 'SessionSnapshot') are expected to be equal
+ 72 | }
+ 73 | 
+
+spikes/swift-probe/swift/Direct.swift:77:16: error: 'any EventSink' cannot be constructed because it has no accessible initializers
+ 75 | //    closure a Swift host would expect from a SAM type.
+ 76 | func probeFunInterface(session: Session) async throws -> RunResult {
+ 77 |     let sink = EventSink { event in
+    |                `- error: 'any EventSink' cannot be constructed because it has no accessible initializers
+ 78 |         if let started = event as? RunEventActionStarted { print(started.toolName) }
+ 79 |     }
+
+spikes/swift-probe/swift/Direct.swift:109:20: error: value of type 'any Tool' has no member 'execute'
+107 | //     `context(raise: Raise<ToolFailure>) suspend fun execute(input: I, context: ToolContext): O`.
+108 | func probeContextParameter(tool: Tool, context: ToolContext) async throws -> Any? {
+109 |     try await tool.execute(input: EchoInput(text: "hi"), context: context)
+    |                    `- error: value of type 'any Tool' has no member 'execute'
+110 | }
+111 | 
