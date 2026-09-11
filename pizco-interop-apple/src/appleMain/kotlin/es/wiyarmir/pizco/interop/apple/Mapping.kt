@@ -110,7 +110,16 @@ internal fun StoreFailure.toStoreError(): StoreError =
         "session format version $found is not supported (expected $expected)",
         null,
       )
-    is StoreFailure.Io -> StoreError(StoreErrorKind.IO, message, null)
+    // Core's StoreFailure is sealed, so the facade's own "the store reordered revisions" case
+    // travels as an Io whose message begins with REVISION_MISMATCH_PREFIX (raised in `Store.kt`,
+    // the only place that produces it). Recognising the prefix here is the other half of that
+    // coupling; change one site and this one must change with it.
+    is StoreFailure.Io ->
+      if (message.startsWith(REVISION_MISMATCH_PREFIX)) {
+        StoreError(StoreErrorKind.REVISION_MISMATCH, message, null)
+      } else {
+        StoreError(StoreErrorKind.IO, message, null)
+      }
   }
 
 internal fun StoreError.toReconcileOutcomeKind(): ReconcileOutcomeKind =

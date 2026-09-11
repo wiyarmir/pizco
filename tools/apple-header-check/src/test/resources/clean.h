@@ -6,9 +6,9 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class PizcoBudgetUsage, PizcoBudgets, PizcoConfirmationDecisionKind, PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoKotlinEnumCompanion, PizcoOpenOutcomeKind, PizcoPendingConfirmation, PizcoPizco, PizcoReconcileOutcomeKind, PizcoRecoveryRequest, PizcoRecoveryResolutionKind, PizcoRegistrationError, PizcoRegistrationOutcome, PizcoRetryHint, PizcoRunFailure, PizcoRunOutcomeKind, PizcoRunSummaryRecord, PizcoSessionSnapshot, PizcoStoreError, PizcoStoreErrorKind, PizcoToolBinding, PizcoToolContext, PizcoToolDefinition, PizcoToolKind, PizcoToolRegistryHandle, PizcoToolRegistryHandleCompanion, PizcoToolResultKind, PizcoUnresolvedAction, PizcoValidationOutcome;
+@class PizcoActionToDecide, PizcoBudgetUsage, PizcoBudgets, PizcoConfirmationDecisionKind, PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoKotlinEnumCompanion, PizcoOpenOutcomeKind, PizcoPendingConfirmation, PizcoPizco, PizcoPolicyOutcomeKind, PizcoReconcileOutcomeKind, PizcoRecoveryRequest, PizcoRecoveryResolutionKind, PizcoRegistrationError, PizcoRegistrationOutcome, PizcoRetryHint, PizcoRunFailure, PizcoRunOutcomeKind, PizcoRunSummaryRecord, PizcoSessionSnapshot, PizcoStoreError, PizcoStoreErrorKind, PizcoToolBinding, PizcoToolContext, PizcoToolDefinition, PizcoToolKind, PizcoToolRegistryHandle, PizcoToolRegistryHandleCompanion, PizcoToolResultKind, PizcoUnresolvedAction, PizcoValidationOutcome;
 
-@protocol PizcoHostCancelToken, PizcoKotlinComparable, PizcoKotlinIterator, PizcoToolCompletion, PizcoToolHandler;
+@protocol PizcoCasCompletion, PizcoDecisionCompletion, PizcoHostCancelToken, PizcoKotlinComparable, PizcoKotlinIterator, PizcoLoadCompletion, PizcoToolCompletion, PizcoToolHandler;
 
 NS_ASSUME_NONNULL_BEGIN
 #pragma clang diagnostic push
@@ -144,6 +144,25 @@ __attribute__((swift_name("KotlinBoolean")))
 + (instancetype)numberWithBool:(BOOL)value;
 @end
 
+
+/**
+ * The action a [PolicyHandler] is asked about (spec §2.6).
+ *
+ * [argumentsJson] is the canonical (key-sorted, whitespace-free) rendering of the arguments core
+ * already validated against the tool's schema. [kind] and [operationKey] come from the registry,
+ * not from core's `ValidatedAction`, which carries neither.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ActionToDecide")))
+@interface PizcoActionToDecide : PizcoBase
+- (instancetype)initWithToolName:(NSString *)toolName toolVersion:(int32_t)toolVersion kind:(PizcoToolKind *)kind argumentsJson:(NSString *)argumentsJson operationKey:(NSString * _Nullable)operationKey __attribute__((swift_name("init(toolName:toolVersion:kind:argumentsJson:operationKey:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString *argumentsJson __attribute__((swift_name("argumentsJson")));
+@property (readonly) PizcoToolKind *kind __attribute__((swift_name("kind")));
+@property (readonly) NSString * _Nullable operationKey __attribute__((swift_name("operationKey")));
+@property (readonly) NSString *toolName __attribute__((swift_name("toolName")));
+@property (readonly) int32_t toolVersion __attribute__((swift_name("toolVersion")));
+@end
+
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("BudgetUsage")))
 @interface PizcoBudgetUsage : PizcoBase
@@ -169,6 +188,27 @@ __attribute__((swift_name("Budgets")))
 @property (readonly) int32_t maxToolResultBytes __attribute__((swift_name("maxToolResultBytes")));
 @property (readonly) int32_t maxTurns __attribute__((swift_name("maxTurns")));
 @property (readonly) int64_t wallDeadlineMillis __attribute__((swift_name("wallDeadlineMillis")));
+@end
+
+
+/**
+ * How a host finishes one [SessionStoreHandler.startCompareAndSet].
+ *
+ * [stored] must carry the revision the store now holds, which is always the expected revision plus
+ * one (`1` on create). Anything else is a store that reordered revisions and is reported as
+ * [StoreErrorKind.REVISION_MISMATCH], not silently accepted.
+ *
+ * [conflict] carries the state the store actually holds when it knows it; both arguments are null
+ * when it does not (a create-if-absent that found something it could not read back, say).
+ */
+__attribute__((swift_name("CasCompletion")))
+@protocol PizcoCasCompletion
+@required
+- (void)cancelled __attribute__((swift_name("cancelled()")));
+- (void)conflictCurrentRevision:(PizcoLong * _Nullable)currentRevision currentStateJson:(NSString * _Nullable)currentStateJson __attribute__((swift_name("conflict(currentRevision:currentStateJson:)")));
+- (void)incompatibleFormatFound:(int32_t)found expected:(int32_t)expected __attribute__((swift_name("incompatibleFormat(found:expected:)")));
+- (void)ioMessage:(NSString *)message __attribute__((swift_name("io(message:)")));
+- (void)storedNewRevision:(int64_t)newRevision __attribute__((swift_name("stored(newRevision:)")));
 @end
 
 
@@ -216,6 +256,23 @@ __attribute__((swift_name("ConfirmationDecisionKind")))
 
 
 /**
+ * How a host finishes one [PolicyHandler.startDecide]. Exactly one method decides the call; every
+ * later invocation is counted as a late completion and otherwise ignored.
+ *
+ * [requireConfirmation]'s `ttlMillis` is how long the prompt stays answerable; `null` is no expiry.
+ * [cancelled] means the host abandoned the decision: the run sees a genuine cancellation.
+ */
+__attribute__((swift_name("DecisionCompletion")))
+@protocol PizcoDecisionCompletion
+@required
+- (void)allow __attribute__((swift_name("allow()")));
+- (void)cancelled __attribute__((swift_name("cancelled()")));
+- (void)denyReason:(NSString *)reason __attribute__((swift_name("deny(reason:)")));
+- (void)requireConfirmationPrompt:(NSString *)prompt ttlMillis:(PizcoLong * _Nullable)ttlMillis __attribute__((swift_name("requireConfirmation(prompt:ttlMillis:)")));
+@end
+
+
+/**
  * The host's handle on a call that is still running (spec §2.4). Every host interface method that
  * may take time is start / completion / cancel token, never a bare `suspend` method Swift cannot
  * cancel: [cancel] is what the Kotlin side calls when its coroutine is cancelled.
@@ -228,6 +285,29 @@ __attribute__((swift_name("HostCancelToken")))
 @protocol PizcoHostCancelToken
 @required
 - (void)cancel __attribute__((swift_name("cancel()")));
+@end
+
+
+/**
+ * How a host finishes one [SessionStoreHandler.startLoad]. Exactly one method decides the call;
+ * every later invocation is counted as a late completion and otherwise ignored.
+ *
+ * The four failure shapes are deliberately distinct: a missing session, an unreadable medium and a
+ * state written by a newer format version are three different things to a host, and none is folded
+ * into another.
+ */
+__attribute__((swift_name("LoadCompletion")))
+@protocol PizcoLoadCompletion
+@required
+
+/** The host abandoned the call: the caller sees a genuine cancellation. */
+- (void)cancelled __attribute__((swift_name("cancelled()")));
+
+/** [stateJson] is exactly the text a previous [CasCompletion]-completed store call was given. */
+- (void)foundRevision:(int64_t)revision stateJson:(NSString *)stateJson __attribute__((swift_name("found(revision:stateJson:)")));
+- (void)incompatibleFormatFound:(int32_t)found expected:(int32_t)expected __attribute__((swift_name("incompatibleFormat(found:expected:)")));
+- (void)ioMessage:(NSString *)message __attribute__((swift_name("io(message:)")));
+- (void)missing __attribute__((swift_name("missing()")));
 @end
 
 __attribute__((objc_subclassing_restricted))
@@ -284,6 +364,45 @@ __attribute__((swift_name("Pizco")))
 + (instancetype)pizco __attribute__((swift_name("init()")));
 @property (class, readonly, getter=shared) PizcoPizco *shared __attribute__((swift_name("shared")));
 @property (readonly) NSString *version __attribute__((swift_name("version")));
+@end
+
+
+/**
+ * An execution policy authored in Swift (spec §2.6).
+ *
+ * [allowedTools] is synchronous — it is a filter over names the host already knows — while
+ * [startDecide] is start / completion / cancel token, because a decision may need a human.
+ */
+__attribute__((swift_name("PolicyHandler")))
+@protocol PizcoPolicyHandler
+@required
+
+/**
+ * Called at the start of every turn with the registry's names. The result is intersected with
+ * [registered]: a name the host returns that is not registered is dropped, so a policy can only
+ * ever narrow what the model is offered.
+ */
+- (NSArray<NSString *> *)allowedToolsSessionId:(NSString *)sessionId runId:(NSString *)runId turn:(int32_t)turn registered:(NSArray<NSString *> *)registered __attribute__((swift_name("allowedTools(sessionId:runId:turn:registered:)")));
+
+/** Called immediately before execution and again when a confirmation is resumed. */
+- (id<PizcoHostCancelToken> _Nullable)startDecideAction:(PizcoActionToDecide *)action sessionId:(NSString *)sessionId runId:(NSString *)runId turn:(int32_t)turn completion:(id<PizcoDecisionCompletion>)completion __attribute__((swift_name("startDecide(action:sessionId:runId:turn:completion:)")));
+@end
+
+
+/** The shape of a decision, for hosts that model it before reporting it. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PolicyOutcomeKind")))
+@interface PizcoPolicyOutcomeKind : PizcoKotlinEnum<PizcoPolicyOutcomeKind *>
++ (instancetype)alloc __attribute__((unavailable));
+
+/** The shape of a decision, for hosts that model it before reporting it. */
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoPolicyOutcomeKind *allow __attribute__((swift_name("allow")));
+@property (class, readonly) PizcoPolicyOutcomeKind *deny __attribute__((swift_name("deny")));
+@property (class, readonly) PizcoPolicyOutcomeKind *requireConfirmation __attribute__((swift_name("requireConfirmation")));
++ (PizcoKotlinArray<PizcoPolicyOutcomeKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoPolicyOutcomeKind *> *entries __attribute__((swift_name("entries")));
 @end
 
 
@@ -529,6 +648,26 @@ __attribute__((swift_name("SessionSnapshot")))
 @property (readonly) NSString *stateJson __attribute__((swift_name("stateJson")));
 @property (readonly) int32_t transcriptSize __attribute__((swift_name("transcriptSize")));
 @property (readonly) NSArray<PizcoUnresolvedAction *> *unresolvedActions __attribute__((swift_name("unresolvedActions")));
+@end
+
+
+/**
+ * A session store authored in Swift (spec §2.5). The facade owns encode and decode: the handler is
+ * given opaque text and hands the same text back.
+ *
+ * **Atomicity is the handler's obligation.** Compare and write are one atomic step against the
+ * medium — a per-session lock held across both, plus temp-file-and-rename or the medium's own
+ * conditional write. An actor is not enough on its own, because the method suspends between the
+ * compare and the write and another call can interleave there. Two concurrent calls for one session
+ * must yield exactly one [CasCompletion.stored] and one [CasCompletion.conflict].
+ */
+__attribute__((swift_name("SessionStoreHandler")))
+@protocol PizcoSessionStoreHandler
+@required
+
+/** [expectedRevision] `null` is create-if-absent: an existing session is a conflict. */
+- (id<PizcoHostCancelToken> _Nullable)startCompareAndSetSessionId:(NSString *)sessionId expectedRevision:(PizcoLong * _Nullable)expectedRevision stateJson:(NSString *)stateJson completion:(id<PizcoCasCompletion>)completion __attribute__((swift_name("startCompareAndSet(sessionId:expectedRevision:stateJson:completion:)")));
+- (id<PizcoHostCancelToken> _Nullable)startLoadSessionId:(NSString *)sessionId completion:(id<PizcoLoadCompletion>)completion __attribute__((swift_name("startLoad(sessionId:completion:)")));
 @end
 
 
