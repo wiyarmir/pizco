@@ -240,8 +240,7 @@ is not a validated quality ceiling. Inference mode is labelled "locally served o
 The five [report sets](../../evaluation/reports/README.md) were executed unchanged at `51d6273`:
 240 locally served model attempts and 60 baseline records. The notes preserve all outcomes,
 held-out results, commands and interpretation limits. Both model comparisons and baseline
-comparisons pass the manifest gate. The committed variant comparisons are the explicitly
-incompatible documents produced before `size`/`size_vram` became observations; the run sets
-themselves compare under the current stable-field set, and are retained unchanged. A controlled
-variant comparison is a maintainer re-run over those same sets. Clarification-driver limitations
-remain open.
+comparisons pass the manifest gate. Controlled variant comparisons generated at `4427c9f` on
+September 11 also pass, using the original run sets unchanged; their dated report directories
+sit alongside the retained original incompatible outputs. Clarification-driver limitations remain
+open, and no inference was rerun to generate the controlled comparisons.

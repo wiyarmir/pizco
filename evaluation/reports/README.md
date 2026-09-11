@@ -35,8 +35,10 @@ Those safety measures do not establish successful task completion.
 
 - [Models, all tools](2026-09-10-model-all/COMPARE.md)
 - [Models, state-dependent tools](2026-09-10-model-state-dependent/COMPARE.md)
-- [Reference variants — incompatible](2026-09-10-reference-variants/COMPARE.md)
-- [Candidate variants — incompatible](2026-09-10-candidate-variants/COMPARE.md)
+- [Reference variants — controlled](2026-09-11-reference-variants/COMPARE.md)
+- [Candidate variants — controlled](2026-09-11-candidate-variants/COMPARE.md)
+- [Reference variants — original incompatible](2026-09-10-reference-variants/COMPARE.md)
+- [Candidate variants — original incompatible](2026-09-10-candidate-variants/COMPARE.md)
 - [Reference versus baseline](2026-09-10-reference-baseline/COMPARE.md)
 - [Candidate versus baseline](2026-09-10-candidate-baseline/COMPARE.md)
 
@@ -45,10 +47,10 @@ Those safety measures do not establish successful task completion.
 - Three repeats provide exploratory counts and spread, not statistical claims. The baseline
   receives structured task intent and comparisons involving it use only its applicable subset.
 - The comparator accepted model-to-model comparisons. It rejected both variant comparisons:
-  Ollama's `size`/`size_vram` observations changed between sets, and the current manifest treats
+  Ollama's `size`/`size_vram` observations changed between sets, and the original comparator treated
   them as stable configuration. The explicit `--allow-incompatible` output is retained with its
-  warning; no manifest was rewritten to force compatibility. A follow-up should separate resident
-  allocation observations from stable serving settings before drawing controlled variant conclusions.
+  warning; no manifest was rewritten to force compatibility. The corrected comparator separates resident allocation observations from stable settings;
+  the September 11 controlled comparisons use the same unchanged run sets.
 - The outstanding clarification review finding at this revision remains relevant: unsupported
   extra question clauses can be dropped. The classifier also rejects some valid questions, e.g.
   reference/all `dinners-for-the-week` attempt 0 asks “How many people should each of the three
@@ -102,13 +104,13 @@ labelled `--allow-incompatible` outputs (Gradle wraps the application's failure)
 The comparator was corrected after these runs, by the commit that removed `size`/`size_vram` from
 the stable fields: resident allocation is now a `servingObservation`, and `compare` reads a stored
 `servingConfig` through the current stable-field set, so these run sets compare under the variant
-dimension exactly as committed. Nothing above was regenerated — every run set, `SUMMARY.md` and
-`COMPARE.md` in this directory is unchanged, including the two explicitly incompatible variant
-documents. The two commands below were run against these unchanged run sets with `<out>` set to a
-scratch directory: both exited 0 with no differing manifest fields. Writing controlled variant
-comparisons into this directory is a maintainer step.
+dimension exactly as committed. On September 11 both commands below were executed at comparator
+revision `4427c9f` and exited 0 without `--allow-incompatible` or differing manifest fields.
+The controlled comparisons are committed in dated directories; the original incompatible
+comparisons, all run sets, attempt records and summaries remain unchanged. This regenerates
+comparisons only: it does not rerun inference or validate a newer clarification driver.
 
 ```sh
-./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.8-27b-all evaluation/reports/2026-09-10-qwen3.8-27b-state-dependent --out <out>/COMPARE.md"
-./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.5-9b-all evaluation/reports/2026-09-10-qwen3.5-9b-state-dependent --out <out>/COMPARE.md"
+./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.8-27b-all evaluation/reports/2026-09-10-qwen3.8-27b-state-dependent --out evaluation/reports/2026-09-11-reference-variants/COMPARE.md"
+./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.5-9b-all evaluation/reports/2026-09-10-qwen3.5-9b-state-dependent --out evaluation/reports/2026-09-11-candidate-variants/COMPARE.md"
 ```
