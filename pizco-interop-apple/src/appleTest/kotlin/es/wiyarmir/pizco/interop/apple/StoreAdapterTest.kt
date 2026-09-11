@@ -204,7 +204,7 @@ class StoreAdapterTest {
 
     val failure = failureOf(store.casEither(3L))
     val io = assertIs<StoreFailure.Io>(failure)
-    assertEquals("revision mismatch: expected 4, store returned 5", io.message)
+    assertEquals("pizco.revision_mismatch: expected 4, store returned 5", io.message)
     assertEquals(StoreErrorKind.REVISION_MISMATCH, io.toStoreError().kind)
     assertEquals(io.message, io.toStoreError().message)
   }
@@ -286,6 +286,32 @@ class StoreAdapterTest {
   }
 
   @Test
+  fun aConflictWhoseStateWillNotParseIsStillAConflict() = runTest {
+    // The failure the caller must see is "you lost the race", not "the medium is corrupt": the
+    // decode of the conflicting state is defensive, so an undecodable current state costs the
+    // caller the state, not the diagnosis.
+    val store =
+      HostStore(
+        ScriptedStoreHandler(onCas = { _, _, c -> c.conflict(4L, "{not json") }),
+        LateCompletionCounter(),
+      )
+
+    assertNull(assertIs<StoreFailure.Conflict>(failureOf(store.casEither(2L))).current)
+  }
+
+  @Test
+  fun aConflictWhoseStateIsFromAnotherFormatVersionIsStillAConflict() = runTest {
+    val alien = """{"formatVersion":99,"sessionId":"s1","modelId":"scripted"}"""
+    val store =
+      HostStore(
+        ScriptedStoreHandler(onCas = { _, _, c -> c.conflict(4L, alien) }),
+        LateCompletionCounter(),
+      )
+
+    assertNull(assertIs<StoreFailure.Conflict>(failureOf(store.casEither(2L))).current)
+  }
+
+  @Test
   fun aStateJsonTheFacadeCannotParseIsCorruptSessionState() = runTest {
     val handler = ScriptedStoreHandler(onLoad = { it.found(1L, "{not json") })
     val store = HostStore(handler, LateCompletionCounter())
@@ -352,7 +378,7 @@ class StoreAdapterTest {
     assertEquals(1, results.count { it is Either.Right && it.value == 2L })
     val failure =
       assertIs<StoreFailure.Io>(results.mapNotNull { (it as? Either.Left)?.value }.single())
-    assertEquals("revision mismatch: expected 2, store returned 3", failure.message)
+    assertEquals("pizco.revision_mismatch: expected 2, store returned 3", failure.message)
     assertEquals(StoreErrorKind.REVISION_MISMATCH, failure.toStoreError().kind)
   }
 

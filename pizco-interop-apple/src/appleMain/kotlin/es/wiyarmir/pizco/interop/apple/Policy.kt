@@ -89,6 +89,9 @@ private sealed interface HostDecision {
 /**
  * The core [CoreExecutionPolicy] a Swift [PolicyHandler] is seen as.
  *
+ * [registry] must be the same instance the session is configured with (`SessionConfig.tools`):
+ * every lookup here is by the name core resolved against that registry.
+ *
  * [registry] is consulted for the two facts core's `ValidatedAction` does not carry: the tool's
  * [ToolKind] and its `operationKey` for this already-decoded input. A tool absent from the registry
  * cannot happen — core resolves the tool before it validates or decides — but if it ever did, the

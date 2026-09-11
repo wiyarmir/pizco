@@ -16,6 +16,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
@@ -288,7 +289,15 @@ class PolicyAdapterTest {
         listOf(ScriptedModelAdapter.call("note", ONE, id = "a1")),
       )
 
-    val job = launch { session.send("hi") }
+    var caught: Throwable? = null
+    val job = launch {
+      try {
+        session.send("hi")
+      } catch (e: CancellationException) {
+        caught = e
+        throw e
+      }
+    }
     runCurrent()
     assertEquals(1, handler.actions.size)
     assertEquals(0, token.cancellations)
@@ -297,5 +306,6 @@ class PolicyAdapterTest {
     job.cancelAndJoin()
     assertEquals(1, token.cancellations)
     assertEquals(0, tool.starts)
+    assertIs<CancellationException>(caught)
   }
 }

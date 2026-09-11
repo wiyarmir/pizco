@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.interop.apple
 import arrow.core.raise.Raise
 import arrow.core.raise.catch
 import arrow.core.raise.context.raise
+import arrow.core.raise.either
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.session.SESSION_FORMAT_VERSION
@@ -44,7 +45,10 @@ public interface LoadCompletion {
  * [StoreErrorKind.REVISION_MISMATCH], not silently accepted.
  *
  * [conflict] carries the state the store actually holds when it knows it; both arguments are null
- * when it does not (a create-if-absent that found something it could not read back, say).
+ * when it does not (a create-if-absent that found something it could not read back, say). A
+ * `currentStateJson` the facade cannot decode — malformed, or written by another format version —
+ * is treated the same way: the failure stays a conflict, with no current state attached, because a
+ * conflict the caller cannot see the state of is still a conflict and never an I/O failure.
  */
 public interface CasCompletion {
   public fun stored(newRevision: Long)
@@ -88,8 +92,11 @@ public interface SessionStoreHandler {
  * *is* the marker: `StoreFailure.toStoreError()` in `Mapping.kt` recognises it and maps it to
  * [StoreErrorKind.REVISION_MISMATCH] rather than [StoreErrorKind.IO]. Change one site and the other
  * must change with it.
+ *
+ * The prefix is namespaced so a host's own `io(message)` cannot plausibly collide with it: this
+ * exact text is only ever produced by [HostStore.compareAndSet], a few lines below.
  */
-internal const val REVISION_MISMATCH_PREFIX: String = "revision mismatch:"
+internal const val REVISION_MISMATCH_PREFIX: String = "pizco.revision_mismatch:"
 
 /** What a [LoadCompletion] decided, before it becomes a core return or a `raise`. */
 private sealed interface HostLoadOutcome {
@@ -171,10 +178,11 @@ internal class HostStore(
       }
       is HostCasOutcome.Conflict -> {
         val revision = outcome.currentRevision
-        val json = outcome.currentStateJson
-        // Both or neither: a half-reported conflict is a conflict the store could not describe.
-        val current =
-          if (revision != null && json != null) Versioned(revision, decode(json)) else null
+        // Both or neither, and the decode is defensive: a half-reported or undecodable conflict is
+        // a conflict the store could not describe, never an Io or an IncompatibleFormat. Raising
+        // what `decode` raises here would turn a lost race into a corruption report.
+        val state = outcome.currentStateJson?.let { decodeOrNull(it) }
+        val current = if (revision != null && state != null) Versioned(revision, state) else null
         raise(StoreFailure.Conflict(current))
       }
       is HostCasOutcome.IncompatibleFormat ->
@@ -182,6 +190,9 @@ internal class HostStore(
       is HostCasOutcome.Io -> raise(StoreFailure.Io(outcome.message))
     }
   }
+
+  /** [decode], with every failure flattened to `null`; see the [CasCompletion.conflict] branch. */
+  private fun decodeOrNull(json: String): SessionState? = either { decode(json) }.getOrNull()
 
   context(_: Raise<StoreFailure>)
   private fun decode(json: String): SessionState =
