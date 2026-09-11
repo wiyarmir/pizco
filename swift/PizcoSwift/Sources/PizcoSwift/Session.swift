@@ -157,10 +157,18 @@ public actor Session {
   // MARK: Lifecycle
 
   /// Loads the persisted state, creating it if the store has none.
+  ///
+  /// Cancelling the calling task cancels the operation itself — it may be sitting in a host store
+  /// call that takes as long as it likes — and the outcome is `.cancelled`.
   public func open() async -> OpenOutcome {
-    let open = handle.open()
+    let open = KotlinRef(handle.open())
     do {
-      return OpenOutcome.from(try await open.`await`())
+      return OpenOutcome.from(
+        try await withTaskCancellationHandler {
+          try await open.value.`await`()
+        } onCancel: {
+          open.value.cancel()
+        })
     } catch {
       return OpenOutcome(
         result: isKotlinCancellation(error)
@@ -233,12 +241,21 @@ public actor Session {
 
   /// Resolves the barrier left by a write of an **earlier** run, after a recreation.
   /// `.abort` is refused with `.invalidArgument`.
+  ///
+  /// Cancellable the same way `open()` is: a cancelled task cancels the operation, which reports
+  /// `.cancelled`.
   public func reconcile(actionKey: String, resolution: RecoveryResolution) async
     -> ReconcileOutcome
   {
-    let reconcile = handle.startReconcile(actionKey: actionKey, resolution: resolution.kotlin)
+    let reconcile = KotlinRef(
+      handle.startReconcile(actionKey: actionKey, resolution: resolution.kotlin))
     do {
-      return ReconcileOutcome.from(try await reconcile.`await`())
+      return ReconcileOutcome.from(
+        try await withTaskCancellationHandler {
+          try await reconcile.value.`await`()
+        } onCancel: {
+          reconcile.value.cancel()
+        })
     } catch {
       return ReconcileOutcome(
         result: isKotlinCancellation(error)

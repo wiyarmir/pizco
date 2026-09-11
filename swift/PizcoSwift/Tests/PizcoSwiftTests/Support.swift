@@ -170,6 +170,9 @@ actor Gate {
   private var open = false
   private var waiters: [CheckedContinuation<Void, Never>] = []
 
+  /// Whether it has been signalled, for a test that polls instead of parking.
+  var isOpen: Bool { open }
+
   func signal() {
     guard !open else { return }
     open = true

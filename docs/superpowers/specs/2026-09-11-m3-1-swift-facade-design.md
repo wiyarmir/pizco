@@ -518,16 +518,20 @@ effects through the store (state JSON) and handler records, not only outcome tex
     `reconcile` is `INVALID_ARGUMENT`.
 11. Store failures: `conflict` on the second CAS → `STORE_CONFLICT`; `io` → `STORE_IO`;
     `incompatibleFormat` → as such; wrong returned revision → `REVISION_MISMATCH`; concurrent CAS →
-    one stored, one conflict.
+    one stored, one conflict. A conflict carrying a `currentRevision` is asserted through
+    `reconcile`: core absorbs a conflict on the create-if-absent write by adopting the state it
+    reports, so `open()` never surfaces one (R-104).
 12. Session recreation: run; drop the `Session`; new `Session`, same id, same file store; `open()`
     returns the persisted revision; next run continues the transcript; revision chain contiguous.
     Labelled "session recreation".
 13. Registration: reserved `ask_user` rejected by `createSession` with the HTTP adapter and
     accepted with a host adapter that reserves nothing; an unsupported schema construct is rejected
     by the registry naming the path.
-14. Close races: `close()` during a run → `CANCELLED`, snapshots complete; `startRun` racing
-    `close()` (100 iterations) never leaves a live child after `close()` returns; `open`/`reconcile`
-    in flight are cancelled and report `CANCELLED`; later `startRun` is `CLOSED`.
+14. Close races: `close()` during a run → `CLOSED` (not `CANCELLED`: `close()` cancels its
+    children with its own cause and the two outcomes are deliberately distinguishable, R-103),
+    snapshots complete; `startRun` racing `close()` (100 iterations) never leaves a live child
+    after `close()` returns; `open`/`reconcile` in flight are cancelled and report `CANCELLED`
+    (from Swift, by cancelling the calling task, R-102); later `startRun` is `CLOSED`.
 15. Stalled consumer through the emitter: `PizcoScripted` produces 10,000 deltas awaiting each
     ack; the consumer stops pulling after 10; the producer's acks slow to the deadline; the sink
     is detached; the run ends; `sinkDetached` set; `await()` returns; the scripted adapter records
