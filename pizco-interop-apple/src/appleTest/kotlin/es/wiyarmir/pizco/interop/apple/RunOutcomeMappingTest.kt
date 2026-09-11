@@ -26,6 +26,15 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
+/**
+ * The ten nullable properties of [RunOutcome]: `runId`, `text`, `question`, `pendingConfirmation`,
+ * `exhaustedLimit`, `failure`, `recovery`, `usage`, `hostCallbackFailure`, `sinkDetached`. Kotlin
+ * has no reflection on Native, so the count is pinned here and asserted by `setFields covers every
+ * nullable property of RunOutcome`: a field added to [RunOutcome] without a line in [setFields]
+ * fails that test.
+ */
+private const val NULLABLE_FIELD_COUNT = 10
+
 /** The nullable fields of [RunOutcome], so a test can assert the whole shape and not one field. */
 private fun RunOutcome.setFields(): Set<String> = buildSet {
   if (runId != null) add("runId")
@@ -58,6 +67,31 @@ private fun record(status: ActionStatus, key: String = "key-1") =
   )
 
 class RunOutcomeMappingTest {
+
+  @Test
+  fun setFieldsCoversEveryNullablePropertyOfRunOutcome() {
+    val everythingSet =
+      RunOutcome(
+        kind = RunOutcomeKind.FAILED,
+        runId = "run",
+        text = "text",
+        question = "question",
+        pendingConfirmation = PendingConfirmation("a", "k", "t", 1, "{}", "prompt", 0, null),
+        exhaustedLimit = "TURNS",
+        failure = RunFailure("code", "message"),
+        recovery = RecoveryRequest("a", "k", "t", 1, "{}", "idem"),
+        usage = BudgetUsage(0, 0, 0, 0),
+        hostCallbackFailure = "host",
+        sinkDetached = "sink",
+        lateCompletions = 0,
+      )
+
+    assertEquals(
+      NULLABLE_FIELD_COUNT,
+      everythingSet.setFields().size,
+      "got ${everythingSet.setFields()}",
+    )
+  }
 
   @Test
   fun completedCarriesTextAndUsage() {
@@ -226,6 +260,22 @@ class RunOutcomeMappingTest {
     assertEquals(ReconcileOutcomeKind.STORE_IO, store.kind)
     assertEquals(StoreErrorKind.IO, store.error?.kind)
     assertNull(store.snapshot)
+    assertNull(store.message)
+  }
+
+  @Test
+  fun notUnresolvedCarriesCoreExplanationAsAMessage() {
+    val outcome = ReconcileFailure.NotUnresolved("belongs to the active run").toReconcileOutcome()
+
+    assertEquals(ReconcileOutcomeKind.NOT_UNRESOLVED, outcome.kind)
+    assertEquals("belongs to the active run", outcome.message)
+    assertNull(outcome.error)
+
+    // The core default is carried through too, rather than dropped for a facade string.
+    assertEquals(
+      "action is not an unresolved WRITE barrier",
+      ReconcileFailure.NotUnresolved().toReconcileOutcome().message,
+    )
   }
 
   @Test

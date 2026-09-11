@@ -54,6 +54,7 @@ private val state =
         budgets = CoreBudgets(),
         usage = CoreBudgetUsage(turns = 1),
         turn = 1,
+        actions = listOf(action("key-active-uncertain", ActionStatus.Uncertain("in flight"))),
         pendingConfirmation =
           CorePendingConfirmation(
             actionId = ActionId("id-pending"),
@@ -109,17 +110,62 @@ class SnapshotMappingTest {
   @Test
   fun onlyStartedAndUncertainActionsAreUnresolved() {
     assertEquals(
-      listOf("key-started", "key-uncertain"),
+      listOf("key-active-uncertain", "key-started", "key-uncertain"),
       snapshot.unresolvedActions.map { it.actionKey },
     )
-    assertEquals(listOf("started", "uncertain"), snapshot.unresolvedActions.map { it.status })
+    assertEquals(
+      listOf("uncertain", "started", "uncertain"),
+      snapshot.unresolvedActions.map { it.status },
+    )
 
-    val started = snapshot.unresolvedActions.first()
+    val started = snapshot.unresolvedActions[1]
     assertEquals("id-key-started", started.actionId)
     assertEquals("book_flight", started.toolName)
     assertEquals(3, started.toolVersion)
     assertEquals("""{"city":"Bilbao"}""", started.argumentsJson)
     assertEquals("idem-key-started", started.idempotencyKey)
+  }
+
+  @Test
+  fun theActiveRunsBarrierIsUnresolvedButNotReconcileAddressable() {
+    // A RECOVERY_REQUIRED run is left unarchived by core, so its Uncertain record lives in
+    // activeRun.actions; Session.reconcile searches completedActions alone.
+    val recovering =
+      CoreSessionSnapshot(
+          SessionId("session-3"),
+          4L,
+          SessionState(
+            sessionId = SessionId("session-3"),
+            modelId = "scripted-1",
+            activeRun =
+              RunState(
+                runId = RunId("run-recovering"),
+                phase = RunPhase.RECOVERY_REQUIRED,
+                budgets = CoreBudgets(),
+                usage = CoreBudgetUsage(turns = 1),
+                turn = 1,
+                actions =
+                  listOf(action("key-in-flight", ActionStatus.Uncertain("cancelled mid-write"))),
+                recoveryActionKey = ActionKey("key-in-flight"),
+              ),
+            completedActions =
+              listOf(
+                action("key-historical", ActionStatus.Started),
+                action(
+                  "key-done",
+                  ActionStatus.Completed(ToolOutcome.Success(JsonPrimitive(1))),
+                ),
+              ),
+          ),
+        )
+        .toFacade()
+
+    assertEquals(2, recovering.unresolvedActions.size, "got ${recovering.unresolvedActions}")
+    assertEquals(
+      listOf("key-in-flight", "key-historical"),
+      recovering.unresolvedActions.map { it.actionKey },
+    )
+    assertEquals(listOf(false, true), recovering.unresolvedActions.map { it.reconcileAddressable })
   }
 
   @Test

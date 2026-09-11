@@ -71,8 +71,13 @@ class HeaderCheckTest {
   @Test
   fun `a parameterised dictionary or set is a generic leak`() {
     val violations = HeaderCheck.run(fixture("generic-leak.h"), allowList)
+    // The third is a Kotlin array off an enum `values` accessor's line shape: permitted only there.
     assertEquals(
-      listOf("NSDictionary<NSString *, PizcoFoo *>", "NSSet<PizcoPizco *>"),
+      listOf(
+        "NSDictionary<NSString *, PizcoFoo *>",
+        "NSSet<PizcoPizco *>",
+        "PizcoKotlinArray<PizcoRunOutcome *>",
+      ),
       violations.filter { it.kind == ViolationKind.GENERIC_LEAK }.map { it.detail },
       "got $violations",
     )

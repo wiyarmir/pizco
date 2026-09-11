@@ -33,15 +33,19 @@ object HeaderCheck {
       Regex("""NSArray<Pizco[A-Z]\w* \*>"""),
       Regex("""NSArray<NSString \*>"""),
       Regex("""id<Pizco[A-Z]\w*>"""),
-      // `+ (PizcoKotlinArray<PizcoSomeKind *> *)values` is the boilerplate Kotlin/Native emits for
-      // every exported `enum class`; the array is the runtime's, the element is a facade type the
-      // allow-list already carries.
-      Regex("""PizcoKotlinArray<Pizco[A-Z]\w* \*>"""),
     )
   /**
-   * `@class A, B<T>, C;` / `@protocol X, Y;` forward-declaration lists. Their angle brackets are
-   * the runtime's own generic parameters, not signatures - the same reason declaration lines are
-   * skipped. A leaked type in the list is still caught by the identifier rule.
+   * `PizcoKotlinArray<PizcoSomeKind *>` is permitted on one line shape only: the `values` accessor
+   * Kotlin/Native emits for every exported `enum class`. Anywhere else a Kotlin array on the
+   * boundary is a leak, so the permission is a property of the whole line, not of the type.
+   */
+  private val ENUM_VALUES_ACCESSOR =
+    Regex("""^\+ \(PizcoKotlinArray<Pizco[A-Z]\w* \*> \*\)values\b""")
+  private val ENUM_VALUES_GENERIC = Regex("""PizcoKotlinArray<Pizco[A-Z]\w* \*>""")
+  /**
+   * `@class A, B<T>, C;` forward-declaration lists. Their angle brackets are the runtime's own
+   * generic parameters, not signatures - the same reason declaration lines are skipped. A leaked
+   * type in the list is still caught by the identifier rule.
    */
   private val FORWARD_DECLARATION = Regex("""^@class\b""")
   /**
@@ -89,7 +93,10 @@ object HeaderCheck {
         // Conformance lists and the runtime's own generic parameters live on declaration and
         // forward-declaration lines and are not signatures; every other angle-bracket group is a
         // parameterised type.
-        violations += genericLeaks(line, text)
+        val permitted =
+          if (ENUM_VALUES_ACCESSOR.containsMatchIn(text)) ALLOWED_GENERICS + ENUM_VALUES_GENERIC
+          else ALLOWED_GENERICS
+        violations += genericLeaks(line, text, permitted)
       }
 
       // The declared name is already reported as UNLISTED_TYPE; do not report it twice.
@@ -104,16 +111,15 @@ object HeaderCheck {
   }
 
   /**
-   * Reports every parameterised type on a signature line that is not one of the four permitted
-   * forms.
+   * Reports every parameterised type on a signature line that [permitted] does not match.
    *
    * A bracket-depth scan, not a regex: a regex over `<[^<>]*>` sees only the innermost group, so
    * `NSArray<NSArray<PizcoPizco *> *>` would read as the permitted `NSArray<Pizco… *>`. Each
    * outermost group is matched to its closing `>` and checked whole, which rejects nesting (the
-   * permitted forms contain no `<`) as well as every parameterised type other than `NSArray`,
-   * `PizcoKotlinArray` and `id`.
+   * permitted forms contain no `<`) as well as every parameterised type other than `NSArray` and
+   * `id` - and `PizcoKotlinArray`, which the caller permits on an enum `values` accessor line only.
    */
-  private fun genericLeaks(line: Int, text: String): List<Violation> {
+  private fun genericLeaks(line: Int, text: String, permitted: List<Regex>): List<Violation> {
     val violations = mutableListOf<Violation>()
     var depth = 0
     var start = -1
@@ -131,7 +137,7 @@ object HeaderCheck {
               var from = start
               while (from > 0 && (text[from - 1].isLetterOrDigit() || text[from - 1] == '_')) from--
               val rendered = WHITESPACE.replace(text.substring(from, index + 1), " ").trim()
-              if (ALLOWED_GENERICS.none { it.matches(rendered) }) {
+              if (permitted.none { it.matches(rendered) }) {
                 violations += Violation(ViolationKind.GENERIC_LEAK, line, rendered, text)
               }
               start = -1

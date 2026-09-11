@@ -270,12 +270,19 @@ __attribute__((swift_name("Pizco")))
 @property (readonly) NSString *version __attribute__((swift_name("version")));
 @end
 
+
+/**
+ * [message] explains a kind that is not a store failure - today
+ * [ReconcileOutcomeKind.NOT_UNRESOLVED], whose core counterpart says which barrier was refused and
+ * why.
+ */
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("ReconcileOutcome")))
 @interface PizcoReconcileOutcome : PizcoBase
-- (instancetype)initWithKind:(PizcoReconcileOutcomeKind *)kind snapshot:(PizcoSessionSnapshot * _Nullable)snapshot error:(PizcoStoreError * _Nullable)error __attribute__((swift_name("init(kind:snapshot:error:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithKind:(PizcoReconcileOutcomeKind *)kind snapshot:(PizcoSessionSnapshot * _Nullable)snapshot error:(PizcoStoreError * _Nullable)error message:(NSString * _Nullable)message __attribute__((swift_name("init(kind:snapshot:error:message:)"))) __attribute__((objc_designated_initializer));
 @property (readonly) PizcoStoreError * _Nullable error __attribute__((swift_name("error")));
 @property (readonly) PizcoReconcileOutcomeKind *kind __attribute__((swift_name("kind")));
+@property (readonly) NSString * _Nullable message __attribute__((swift_name("message")));
 @property (readonly) PizcoSessionSnapshot * _Nullable snapshot __attribute__((swift_name("snapshot")));
 @end
 
@@ -454,6 +461,9 @@ __attribute__((swift_name("SessionConfig")))
  *
  * [stateJson] is the whole core `SessionState` in the canonical `PizcoJson` encoding — the escape
  * hatch for anything the flattened fields do not carry, and the value a Swift store round-trips.
+ *
+ * [unresolvedActions] lists the active run's records before the historical ones; see
+ * [UnresolvedAction].
  */
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("SessionSnapshot")))
@@ -500,15 +510,22 @@ __attribute__((swift_name("StoreErrorKind")))
 /**
  * A write barrier the runtime could not resolve: the action was `Started` or `Uncertain` when its
  * run ended. [status] is core's durable status name (`started`, `uncertain`).
+ *
+ * The list holds both the records of an unarchived active run - a `RECOVERY_REQUIRED` run stays
+ * active, so its `Uncertain` record lives in `activeRun.actions` - and the historical ones in
+ * `completedActions`. [reconcileAddressable] is true only for the latter: `Session.reconcile`
+ * searches `completedActions` alone, so a record of the active run must be resolved with
+ * `startRecover`, not `startReconcile`.
  */
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("UnresolvedAction")))
 @interface PizcoUnresolvedAction : PizcoBase
-- (instancetype)initWithActionId:(NSString *)actionId actionKey:(NSString *)actionKey toolName:(NSString *)toolName toolVersion:(int32_t)toolVersion argumentsJson:(NSString *)argumentsJson idempotencyKey:(NSString *)idempotencyKey status:(NSString *)status __attribute__((swift_name("init(actionId:actionKey:toolName:toolVersion:argumentsJson:idempotencyKey:status:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithActionId:(NSString *)actionId actionKey:(NSString *)actionKey toolName:(NSString *)toolName toolVersion:(int32_t)toolVersion argumentsJson:(NSString *)argumentsJson idempotencyKey:(NSString *)idempotencyKey status:(NSString *)status reconcileAddressable:(BOOL)reconcileAddressable __attribute__((swift_name("init(actionId:actionKey:toolName:toolVersion:argumentsJson:idempotencyKey:status:reconcileAddressable:)"))) __attribute__((objc_designated_initializer));
 @property (readonly) NSString *actionId __attribute__((swift_name("actionId")));
 @property (readonly) NSString *actionKey __attribute__((swift_name("actionKey")));
 @property (readonly) NSString *argumentsJson __attribute__((swift_name("argumentsJson")));
 @property (readonly) NSString *idempotencyKey __attribute__((swift_name("idempotencyKey")));
+@property (readonly) BOOL reconcileAddressable __attribute__((swift_name("reconcileAddressable")));
 @property (readonly) NSString *status __attribute__((swift_name("status")));
 @property (readonly) NSString *toolName __attribute__((swift_name("toolName")));
 @property (readonly) int32_t toolVersion __attribute__((swift_name("toolVersion")));

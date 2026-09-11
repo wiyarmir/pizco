@@ -75,10 +75,16 @@ public enum class ReconcileOutcomeKind {
   CLOSED,
 }
 
+/**
+ * [message] explains a kind that is not a store failure - today
+ * [ReconcileOutcomeKind.NOT_UNRESOLVED], whose core counterpart says which barrier was refused and
+ * why.
+ */
 public class ReconcileOutcome(
   public val kind: ReconcileOutcomeKind,
   public val snapshot: SessionSnapshot?,
   public val error: StoreError?,
+  public val message: String?,
 )
 
 public enum class StoreErrorKind {

@@ -121,12 +121,12 @@ internal fun StoreError.toReconcileOutcomeKind(): ReconcileOutcomeKind =
 
 internal fun ReconcileFailure.toReconcileOutcome(): ReconcileOutcome =
   when (this) {
-    ReconcileFailure.NotFound -> ReconcileOutcome(ReconcileOutcomeKind.NOT_FOUND, null, null)
+    ReconcileFailure.NotFound -> ReconcileOutcome(ReconcileOutcomeKind.NOT_FOUND, null, null, null)
     is ReconcileFailure.NotUnresolved ->
-      ReconcileOutcome(ReconcileOutcomeKind.NOT_UNRESOLVED, null, null)
-    ReconcileFailure.Busy -> ReconcileOutcome(ReconcileOutcomeKind.BUSY, null, null)
+      ReconcileOutcome(ReconcileOutcomeKind.NOT_UNRESOLVED, null, null, message)
+    ReconcileFailure.Busy -> ReconcileOutcome(ReconcileOutcomeKind.BUSY, null, null, null)
     is ReconcileFailure.Store ->
-      failure.toStoreError().let { ReconcileOutcome(it.toReconcileOutcomeKind(), null, it) }
+      failure.toStoreError().let { ReconcileOutcome(it.toReconcileOutcomeKind(), null, it, null) }
   }
 
 internal fun CoreSessionSnapshot.toFacade(): SessionSnapshot =
@@ -137,8 +137,7 @@ internal fun CoreSessionSnapshot.toFacade(): SessionSnapshot =
     transcriptSize = state.transcript.size,
     cumulativeUsage = state.cumulativeUsage.toFacade(),
     pendingConfirmation = state.activeRun?.pendingConfirmation?.toFacade(),
-    unresolvedActions =
-      state.completedActions.filter { it.isUnresolved() }.map { it.toUnresolvedAction() },
+    unresolvedActions = state.unresolvedActions(),
     lastRun = state.lastRun?.toFacade(),
     droppedMessages = state.droppedMessages,
     stateJson = PizcoJson.encodeToString(SessionState.serializer(), state),
@@ -216,10 +215,21 @@ private fun ActionRecord.toRecoveryRequest(): RecoveryRequest =
     idempotencyKey = idempotencyKey,
   )
 
+/**
+ * Every `Started`/`Uncertain` barrier in the state, active run first, then the historical ones -
+ * the same union core's own barrier scan takes
+ * (`RunStateTransitions.pairOrphanedAssistantToolCalls` reads `activeRun.actions +
+ * completedActions`). A `RECOVERY_REQUIRED` run is deliberately left unarchived by core, so
+ * omitting the active run would hide exactly the barrier a recreated session has to resolve.
+ */
+private fun SessionState.unresolvedActions(): List<UnresolvedAction> =
+  (activeRun?.actions.orEmpty()).filter { it.isUnresolved() }.map { it.toUnresolvedAction(false) } +
+    completedActions.filter { it.isUnresolved() }.map { it.toUnresolvedAction(true) }
+
 private fun ActionRecord.isUnresolved(): Boolean =
   status is ActionStatus.Started || status is ActionStatus.Uncertain
 
-private fun ActionRecord.toUnresolvedAction(): UnresolvedAction =
+private fun ActionRecord.toUnresolvedAction(reconcileAddressable: Boolean): UnresolvedAction =
   UnresolvedAction(
     actionId = actionId.value,
     actionKey = key.value,
@@ -228,6 +238,7 @@ private fun ActionRecord.toUnresolvedAction(): UnresolvedAction =
     argumentsJson = arguments.encode(),
     idempotencyKey = idempotencyKey,
     status = status.durableName(),
+    reconcileAddressable = reconcileAddressable,
   )
 
 /** Core's `@SerialName` for the status, i.e. the name a host also reads out of `stateJson`. */
