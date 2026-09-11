@@ -167,8 +167,9 @@ public class ReconcileHandle internal constructor() {
  * consumed, and a full event buffer never delays completion or cancellation (spec §2.3).
  */
 @OptIn(ExperimentalAtomicApi::class)
-public class RunHandle internal constructor(private val pull: Boolean) {
+public class RunHandle internal constructor(internal val pull: Boolean) {
   internal val events: Channel<Event> = Channel(EVENT_BUFFER)
+  private val drainJob = AtomicReference<Job?>(null)
   private val runIdRef = AtomicReference<String?>(null)
   private val detachedNote = AtomicReference<String?>(null)
   private val callbackFailure = AtomicReference<String?>(null)
@@ -225,8 +226,11 @@ public class RunHandle internal constructor(private val pull: Boolean) {
       val received = events.receiveCatching().getOrNull()
       if (received != null) return received
     }
+    // The outcome is awaited *before* the flag is claimed: a caller cancelled while waiting here
+    // has delivered nothing, and the next call must still be able to deliver the terminal event.
+    val outcome = operation.await()
     if (!finishedDelivered.compareAndSet(false, true)) return null
-    return finishedEvent(operation.await())
+    return finishedEvent(outcome)
   }
 
   /**
@@ -251,7 +255,55 @@ public class RunHandle internal constructor(private val pull: Boolean) {
   }
 
   internal fun noteDetached(millis: Long) {
-    detachedNote.store("consumer stalled for $millis ms")
+    detachedNote.compareAndSet(null, "consumer stalled for $millis ms")
+  }
+
+  /** True once this run's stream was detached from a stalled consumer. */
+  internal val detached: Boolean
+    get() = detachedNote.load() != null
+
+  /**
+   * Ends event delivery for good.
+   *
+   * A **pull** stream keeps what it already buffered: the consumer that never came back may still
+   * read it after `await()`. A **push** stream drops it and stops its drain at once - the sink has
+   * been declared stalled, so feeding it the rest of the buffer is exactly what the detach is
+   * supposed to stop, and the run must not wait on it to publish its outcome.
+   */
+  internal fun detachStream() {
+    if (pull) {
+      events.close()
+    } else {
+      closeEvents()
+      drainJob.load()?.cancel()
+    }
+  }
+
+  internal fun attachDrain(job: Job) {
+    drainJob.store(job)
+  }
+
+  /**
+   * Ends the stream and the drain, whatever ended the run. A cancelled or closed run keeps its
+   * buffer for a pull consumer, exactly as a completed one does; a push run has no reader left.
+   */
+  internal fun detachDrainAndClose() {
+    events.close()
+    drainJob.load()?.cancel()
+  }
+
+  /**
+   * Waits for the push drain to finish delivering, but only for as long as its outcome can still
+   * matter: [bound] is what is left of the run's stall budget. A host `onEvent` that never returns
+   * blocks a thread, which nothing can cancel, so the drain is abandoned rather than waited on and
+   * the terminal outcome is published without it.
+   */
+  internal suspend fun awaitDrain(bound: Long) {
+    val job = drainJob.load() ?: return
+    if (withTimeoutOrNull(bound.coerceAtLeast(1L)) { job.join() } == null) {
+      noteDetached(bound)
+      job.cancel()
+    }
   }
 
   internal fun noteCallbackFailure(failure: Throwable) {
@@ -449,6 +501,11 @@ internal constructor(
    * racing this either won admission before step 1 and is cancelled and joined in step 2, or loses
    * it and reports `CLOSED`; nothing waits on the guard while a host call runs.
    *
+   * The scope itself is **not** cancelled, deliberately: a `start*` issued after this returns still
+   * launches its coroutine, still takes the guard, and still reports `CLOSED` — which is an outcome
+   * the host can read, where a dead scope would silently launch nothing and leave `await()`
+   * hanging.
+   *
    * Adapters and stores are the caller's and are never closed here.
    */
   public suspend fun close() {
@@ -492,7 +549,8 @@ internal constructor(
     call: suspend (CoreEventSink) -> RunResult,
   ): RunHandle {
     val handle = RunHandle(pull = sink == null)
-    handle.operation.onFinished = { handle.events.close() }
+    // Runs on every path, including one that never reached the body: the stream always ends.
+    handle.operation.onFinished = { handle.detachDrainAndClose() }
     val job = scope.launch {
       if (!admit()) {
         handle.operation.completeEnd(OperationEnd.CLOSED)
@@ -500,14 +558,18 @@ internal constructor(
       }
       counters.bindTo(handle.operation.counter)
       val events = ChannelEventSink(handle, wallDeadlineMillis)
-      val drain = sink?.let { target -> launch { drain(handle, target) } }
+      // `Job()` deliberately detaches the drain from this run and from the session scope: a host
+      // `onEvent` that blocks its thread cannot be cancelled by anyone, and neither this run's
+      // completion nor `close()` may wait on it. The handle cancels it on every terminal path.
+      if (sink != null) handle.attachDrain(scope.launch(Job()) { drain(handle, sink) })
       val result = catch({ call(events).toOutcome() }) { failure -> hostFailure(handle, failure) }
       // The outcome is published even if a close() lands right here: the deferred's first
-      // completion wins, and joining the drain first is what makes a throwing push sink's
-      // failure part of the outcome rather than a race with it.
+      // completion wins, and waiting on the drain first - but only for what is left of the stall
+      // budget - is what makes a throwing push sink's failure part of the outcome rather than a
+      // race with it.
       withContext(NonCancellable) {
         handle.events.close()
-        drain?.join()
+        handle.awaitDrain(events.remainingBound())
         handle.operation.complete(handle.withBridge(result))
       }
     }
@@ -543,6 +605,8 @@ private fun Throwable.describe(): String =
 private suspend fun drain(handle: RunHandle, sink: EventSink) {
   while (true) {
     val event = handle.events.receiveCatching().getOrNull() ?: return
+    // A sink declared stalled is not fed the rest of the buffer, whatever is still in it.
+    if (handle.detached) return
     val delivered =
       catch({
         sink.onEvent(event)
@@ -590,8 +654,14 @@ private class ChannelEventSink(
     if (detached) return
     val facade = event.toFacade() ?: return
     handle.noteRunId(facade.runId)
-    val bound = stallBound(wallDeadlineMillis - started.elapsedNow().inWholeMilliseconds)
-    if (bound <= 0L) return stall(0L)
+    val bound = remainingBound()
+    if (bound <= 0L) {
+      // The run's own deadline is gone, not the consumer's patience: core's deadline handling ends
+      // the run, and calling that a consumer stall would blame the wrong side.
+      detached = true
+      handle.detachStream()
+      return
+    }
     val sent =
       withTimeoutOrNull(bound) {
         try {
@@ -610,13 +680,14 @@ private class ChannelEventSink(
     }
   }
 
-  /**
-   * Closes the stream but keeps what is already buffered: the consumer that never came back may
-   * still read it after `await()` (spec §2.3). Only an explicitly released stream drops its buffer.
-   */
+  /** Detaches the stream: what that means for the buffer is [RunHandle.detachStream]'s call. */
   private fun stall(millis: Long) {
     detached = true
     handle.noteDetached(millis)
-    handle.events.close()
+    handle.detachStream()
   }
+
+  /** What is left of this run's stall budget; zero once the wall deadline is gone. */
+  fun remainingBound(): Long =
+    stallBound(wallDeadlineMillis - started.elapsedNow().inWholeMilliseconds).coerceAtLeast(0L)
 }

@@ -225,7 +225,7 @@ runs, opens and reconciles are child jobs; the Swift caller owns the `SessionHan
 
 - `OpenOutcome(kind: OPENED | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO | STORE_ERROR | CANCELLED | CLOSED, snapshot?, error: StoreError?, lateCompletions: Int)`.
 - `RunOutcome(kind: RunOutcomeKind, runId: String?, text?, question?, pendingConfirmation: PendingConfirmation?, exhaustedLimit: String?, failure: RunFailure?, recovery: RecoveryRequest?, usage: BudgetUsage?, hostCallbackFailure: String?, sinkDetached: String?, lateCompletions: Int)` with
-  `RunOutcomeKind { COMPLETED, AWAITING_INPUT, AWAITING_CONFIRMATION, EXHAUSTED, FAILED, RECOVERY_REQUIRED, BUSY, CANCELLED, CLOSED }`. `runId` is null exactly when core never assigned one (`CANCELLED` before start, `CLOSED`); no id is fabricated. Exactly the fields for the kind are non-null; the mapping table is in ADR 0008 and asserted by a Kotlin test over every `RunResult` subclass.
+  `RunOutcomeKind { COMPLETED, AWAITING_INPUT, AWAITING_CONFIRMATION, EXHAUSTED, FAILED, RECOVERY_REQUIRED, BUSY, CANCELLED, CLOSED }`. `runId` is null exactly when core never assigned one — `CANCELLED` or `CLOSED` **before start**; a run cancelled or closed mid-flight carries the id core assigned it, which the facade learned from the run's first event (R-95). No id is fabricated. Exactly the fields for the kind are non-null; the mapping table is in ADR 0008 and asserted by a Kotlin test over every `RunResult` subclass.
 - `ReconcileOutcome(kind: RECONCILED | NOT_FOUND | NOT_UNRESOLVED | BUSY | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO | STORE_ERROR | INVALID_ARGUMENT | CANCELLED | CLOSED, snapshot?, error?, message?, lateCompletions: Int)`; `ABORT` is `INVALID_ARGUMENT` (validated before core's `require`).
 - `lateCompletions` is **per operation**, on all three outcomes: one `LateCompletionCounter` is installed for the operation that is running and every bridge (tools, store, policy, host adapter) increments through it (R-86, R-91).
 - `CreateOutcome(handle: SessionHandle?, error: CreateError?)` with `CreateError(kind: RESERVED_TOOL_NAME | INVALID_CONFIG, message, toolName: String?)`: everything core would `require` — the reserved-name collision and every invalid `SessionConfig` value — is checked in `createSession` before core is built, so no Kotlin exception can cross into Swift.
@@ -406,9 +406,9 @@ A null policy is `AllowAllPolicy`. With `ConfirmationDecision`, hosts control ap
 public class ModelAdapterHandle internal constructor(...) { public val identity: String; public val reservedToolNames: List<String>; public fun close() }
 public object Adapters {
   public fun http(baseUrl: String, model: String, apiKey: String?, temperature: Double?, seed: Int?): AdapterOutcome   // Ktor Darwin; reservedToolNames = ["ask_user"]; blank baseUrl/model validated before anything is built
-  public class AdapterOutcome(handle: ModelAdapterHandle?, error: String?)
   public fun host(handler: ModelAdapterHandler, identity: String, structuredActions: Boolean, streaming: Boolean, reservedToolNames: List<String>): ModelAdapterHandle
 }
+public class AdapterOutcome(handle: ModelAdapterHandle?, error: String?)
 public interface EmitAck { public fun accepted(); public fun rejected(reason: String) }        // reason: "overrun" | "after_terminal" | "cancelled" | "closed"
 public interface ModelEmitter {
   public fun textDelta(text: String, ack: EmitAck)                                              // producer must await `ack` before the next emission

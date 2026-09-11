@@ -1019,6 +1019,11 @@ __attribute__((swift_name("SessionHandle")))
  * racing this either won admission before step 1 and is cancelled and joined in step 2, or loses
  * it and reports `CLOSED`; nothing waits on the guard while a host call runs.
  *
+ * The scope itself is **not** cancelled, deliberately: a `start*` issued after this returns still
+ * launches its coroutine, still takes the guard, and still reports `CLOSED` — which is an outcome
+ * the host can read, where a dead scope would silently launch nothing and leave `await()`
+ * hanging.
+ *
  * Adapters and stores are the caller's and are never closed here.
  *
  * @note This method converts instances of CancellationException to errors.

@@ -3,6 +3,9 @@ package es.wiyarmir.pizco.interop.apple
 import es.wiyarmir.pizco.model.ModelIdentity
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineDispatcher
@@ -112,6 +115,34 @@ internal class RecordingSink(private val throwOnFirst: Boolean = false) : EventS
       error("sink is on fire")
     }
     events += event
+  }
+}
+
+/**
+ * A push sink that stops returning from [onEvent] once it has been handed [blockFrom] events, the
+ * way a host that wedges its own thread would. [release] lets it go, so the test can end.
+ */
+@OptIn(ExperimentalAtomicApi::class)
+internal class BlockingSink(private val blockFrom: Int) : EventSink {
+  private val gate = AtomicBoolean(false)
+  private val count = AtomicInt(0)
+
+  /** How many events this sink has been handed, blocking one included. */
+  val delivered: Int
+    get() = count.load()
+
+  override fun onEvent(event: Event) {
+    val seen = count.addAndFetch(1)
+    if (seen < blockFrom) return
+    // Deliberately a spin, not a `delay`: `onEvent` is not suspending, and a host that blocks its
+    // thread is exactly the case the detach has to survive.
+    while (!gate.load()) {
+      // busy-wait until released
+    }
+  }
+
+  fun release() {
+    gate.store(true)
   }
 }
 

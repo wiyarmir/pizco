@@ -10,6 +10,8 @@ enum class ViolationKind {
   GENERIC_LEAK,
   /** A substring that proves a core, Arrow or Kotlin runtime type reached the boundary. */
   FORBIDDEN_SUBSTRING,
+  /** A facade `@interface` inheriting from a Kotlin runtime class other than the two permitted. */
+  RUNTIME_SUPERCLASS,
 }
 
 /** One finding, reported with enough context to fix it without opening the header. */
@@ -57,29 +59,55 @@ object HeaderCheck {
   private val FORBIDDEN =
     listOf("Kotlinx_", "Arrow_", "KotlinUnit", "KotlinThrowable", "KotlinBase")
   /**
-   * Kotlin/Native emits its exception hierarchy - `KotlinThrowable` and the four classes under it -
-   * into every header that exports a `suspend` function: the completion handler surfaces a Kotlin
-   * exception through `NSError`, and cancellation is `KotlinCancellationException`. Like the enum
-   * boilerplate (R-82), these are runtime declarations rather than facade signatures, so the exact
-   * line shapes the compiler emits for them are exempt from the `KotlinThrowable` substring rule
-   * and from the generic rule (`getStackTrace` returns `KotlinArray<NSString *>`). The classes
-   * themselves are allow-listed under `# runtime`. A facade signature that mentions a Throwable
-   * matches none of these shapes and is still a leak.
+   * The classes of Kotlin/Native's own exception hierarchy. Any framework that exports a `suspend`
+   * function gets them: the completion handler surfaces a Kotlin exception through `NSError`, and
+   * cancellation is `KotlinCancellationException`. They are allow-listed under `# runtime`, and the
+   * exact member shapes the compiler emits for them ([RUNTIME_THROWABLE_MEMBERS]) are exempt from
+   * the `KotlinThrowable` substring rule and the generic rule - but **only inside one of these
+   * classes**, tracked through the enclosing `@interface`. The same shape in a facade class is a
+   * leak, and so is a facade class inheriting from one of them ([RUNTIME_SUPERCLASS]).
    */
-  private val RUNTIME_THROWABLE_LINES =
+  private val RUNTIME_THROWABLE_CLASSES =
+    setOf(
+      "PizcoKotlinThrowable",
+      "PizcoKotlinException",
+      "PizcoKotlinRuntimeException",
+      "PizcoKotlinIllegalStateException",
+      "PizcoKotlinCancellationException",
+    )
+  /**
+   * The four member lines Kotlin/Native emits verbatim inside those classes, matched whole: an
+   * extra parameter, a different type or a different name matches none of them.
+   */
+  private val RUNTIME_THROWABLE_MEMBERS =
     listOf(
       Regex(
-        """^@interface PizcoKotlin(Throwable|Exception|RuntimeException|""" +
-          """IllegalStateException|CancellationException) : Pizco\w+$"""
+        """^- \(instancetype\)initWithCause:\(PizcoKotlinThrowable \* _Nullable\)cause """ +
+          """__attribute__\(\(swift_name\(\)\)\) """ +
+          """__attribute__\(\(objc_designated_initializer\)\);$"""
       ),
-      Regex("""^- \(instancetype\)initWithCause:\(PizcoKotlinThrowable \* _Nullable\)cause .*"""),
       Regex(
         """^- \(instancetype\)initWithMessage:\(NSString \* _Nullable\)message """ +
-          """cause:\(PizcoKotlinThrowable \* _Nullable\)cause .*"""
+          """cause:\(PizcoKotlinThrowable \* _Nullable\)cause """ +
+          """__attribute__\(\(swift_name\(\)\)\) """ +
+          """__attribute__\(\(objc_designated_initializer\)\);$"""
       ),
-      Regex("""^@property \(readonly\) PizcoKotlinThrowable \* _Nullable cause .*"""),
-      Regex("""^- \(PizcoKotlinArray<NSString \*> \*\)getStackTrace .*"""),
+      Regex(
+        """^@property \(readonly\) PizcoKotlinThrowable \* _Nullable cause """ +
+          """__attribute__\(\(swift_name\(\)\)\);$"""
+      ),
+      Regex(
+        """^- \(PizcoKotlinArray<NSString \*> \*\)getStackTrace """ +
+          """__attribute__\(\(swift_name\(\)\)\);$"""
+      ),
     )
+  /**
+   * `@interface X : Y`. A facade class may inherit from `PizcoBase` or from the enum boilerplate
+   * `PizcoKotlinEnum<…>` (R-82); inheriting from any other `PizcoKotlin…` runtime class puts that
+   * class in the facade's own API, which is what [ViolationKind.RUNTIME_SUPERCLASS] reports.
+   */
+  private val SUPERCLASS = Regex("""^@interface\s+(\w+)\s*:\s*(Pizco\w+)""")
+  private val PERMITTED_RUNTIME_SUPERCLASS = Regex("""^PizcoKotlinEnum$""")
 
   /** Parses an allow-list file: one symbol per line, blank lines and `#` comment lines ignored. */
   fun parseAllowList(text: String): Set<String> =
@@ -87,6 +115,8 @@ object HeaderCheck {
 
   fun run(header: String, allowList: Set<String>): List<Violation> {
     val violations = mutableListOf<Violation>()
+    /** The `@interface`/`@protocol` the current line belongs to, or null between declarations. */
+    var enclosing: String? = null
     header.lineSequence().forEachIndexed { index, raw ->
       val line = index + 1
       val trimmed = raw.trim()
@@ -101,8 +131,24 @@ object HeaderCheck {
       }
       val text = SWIFT_NAME_PAYLOAD.replace(trimmed, "swift_name()")
 
-      val runtimeThrowable = RUNTIME_THROWABLE_LINES.any { it.matches(text) }
+      if (text == "@end") enclosing = null
+      DECLARATION.find(text)?.let { enclosing = it.groupValues[2] }
+      val inRuntimeThrowable = enclosing in RUNTIME_THROWABLE_CLASSES
+      val runtimeThrowable =
+        inRuntimeThrowable &&
+          (DECLARATION.containsMatchIn(text) || RUNTIME_THROWABLE_MEMBERS.any { it.matches(text) })
       val forwardDeclaration = FORWARD_DECLARATION.containsMatchIn(text)
+
+      SUPERCLASS.find(text)?.let { match ->
+        val (name, superclass) = match.destructured
+        if (
+          name !in RUNTIME_THROWABLE_CLASSES &&
+            superclass.startsWith("PizcoKotlin") &&
+            !PERMITTED_RUNTIME_SUPERCLASS.containsMatchIn(superclass)
+        ) {
+          violations += Violation(ViolationKind.RUNTIME_SUPERCLASS, line, superclass, text)
+        }
+      }
 
       for (forbidden in FORBIDDEN) {
         // The runtime's own exception declarations, and the forward-declaration list that names

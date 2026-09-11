@@ -4,5 +4,6 @@
 
 __attribute__((swift_name("Shapes")))
 @interface PizcoShapes : PizcoBase
-- (PizcoKotlinThrowable * _Nullable)lastFailure __attribute__((swift_name("lastFailure()")));
+- (instancetype)initWithCause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(cause:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoKotlinThrowable * _Nullable cause __attribute__((swift_name("cause")));
 @end

@@ -362,7 +362,7 @@ class SessionHandleLifecycleTest {
   }
 
   @Test
-  fun createSessionRefusesAToolTheAdapterReserves() {
+  fun createSessionRefusesAToolTheAdapterReserves() = runTest {
     val http = Adapters.http("http://127.0.0.1:1", "m", null, null, null)
     val handle = assertNotNull(http.handle)
     val registry = registryOfBindings(toolBinding("ask_user", ToolKind.READ, EchoToolHandler()))
@@ -379,7 +379,7 @@ class SessionHandleLifecycleTest {
     val (host, _) = scriptedAdapter(ScriptedModelAdapter.text("hi"))
     val accepted = Pizco.createSession("s1", sessionConfig(), host, registry, null, null)
     assertNull(accepted.error)
-    assertNotNull(accepted.handle)
+    assertNotNull(accepted.handle).close()
   }
 
   @Test

@@ -39,6 +39,13 @@ private suspend fun RunHandle.drainEvents(): List<Event> = buildList {
  */
 private suspend fun sleep(millis: Long) = withContext(Dispatchers.Default) { delay(millis) }
 
+/**
+ * `runTest`'s own `withTimeout` counts virtual time, which never advances while the session's
+ * coroutines work on a real dispatcher; this one bounds real time.
+ */
+private suspend fun <T> withRealTimeout(millis: Long, block: suspend () -> T): T =
+  withContext(Dispatchers.Default) { withTimeout(millis) { block() } }
+
 /** Waits, in real time, until core has assigned this run an id. */
 private suspend fun RunHandle.awaitStarted() {
   withContext(Dispatchers.Default) { withTimeout(10_000) { while (runId == null) delay(5) } }
@@ -302,6 +309,30 @@ class EventDeliveryTest {
     assertEquals(EventKind.RUN_FINISHED, assertNotNull(run.nextEvent()).kind)
     assertNull(run.nextEvent())
     session.close()
+  }
+
+  @Test
+  fun aStalledPushSinkIsDetachedAndNeverHoldsTheOutcome() = runTest {
+    val (adapter, _) = scriptedAdapter(manyDeltas(200))
+    val session = handleOf(adapter, config = sessionConfig(wallDeadlineMillis = 300))
+    // A sink that stops returning: not a throw, just a host that wedges its own thread on the
+    // third event. Nothing can cancel that, so the run must publish its outcome without it.
+    val sink = BlockingSink(blockFrom = 3)
+
+    val run = session.startRun("go", sink)
+    val outcome = withRealTimeout(20_000) { run.await() }
+
+    assertContains(assertNotNull(outcome.sinkDetached), "consumer stalled for")
+    assertTrue(
+      outcome.kind != RunOutcomeKind.CANCELLED && outcome.kind != RunOutcomeKind.CLOSED,
+      "the run ended by itself: ${outcome.kind}",
+    )
+    val delivered = sink.delivered
+    sleep(100)
+    assertEquals(delivered, sink.delivered, "a detached sink is fed nothing more")
+
+    sink.release()
+    withRealTimeout(20_000) { session.close() }
   }
 
   @Test

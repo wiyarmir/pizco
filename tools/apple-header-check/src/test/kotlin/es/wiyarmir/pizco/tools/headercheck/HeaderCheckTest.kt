@@ -131,15 +131,32 @@ class HeaderCheckTest {
   }
 
   @Test
-  fun `the runtime exception hierarchy is exempt but a facade signature naming it is not`() {
+  fun `the runtime exception exemption does not reach a facade class`() {
     val violations = HeaderCheck.run(fixture("throwable-leak.h"), allowList)
-    // The forward-declaration list and the runtime's own declarations are exempt (clean.h carries
-    // both); a facade method returning a Throwable is the leak the rule exists for.
+    // The very shapes that are exempt inside PizcoKotlinThrowable are leaks inside a facade class:
+    // the exemption is scoped by the enclosing @interface, not by the line alone.
     assertEquals(
-      listOf(ViolationKind.FORBIDDEN_SUBSTRING),
+      listOf(ViolationKind.FORBIDDEN_SUBSTRING, ViolationKind.FORBIDDEN_SUBSTRING),
       violations.map { it.kind },
       "got $violations",
     )
-    assertEquals(7, violations.single().line, "got $violations")
+    assertEquals(listOf(7, 8), violations.map { it.line }, "got $violations")
+  }
+
+  @Test
+  fun `a facade class may not inherit from a runtime exception`() {
+    val violations = HeaderCheck.run(fixture("runtime-superclass.h"), allowList)
+    assertEquals(
+      listOf(
+        Violation(
+          ViolationKind.RUNTIME_SUPERCLASS,
+          6,
+          "PizcoKotlinException",
+          "@interface PizcoShapes : PizcoKotlinException",
+        )
+      ),
+      violations,
+      "got $violations",
+    )
   }
 }
