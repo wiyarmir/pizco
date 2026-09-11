@@ -68,11 +68,18 @@ class OllamaInfoProbe(
     return ModelProbe(record, observation(running))
   }
 
-  /** The volatile half of the same observation: never part of the compared identity. */
+  /**
+   * The volatile half of the same observation: never part of the compared identity.
+   *
+   * `size` and `size_vram` are here because they are what the server has resident for this model
+   * right now — the same weights answer with different allocations between runs — and not a setting
+   * anybody chose.
+   */
   private fun observation(entry: JsonObject?): Map<String, String> = buildMap {
     put("probedAtEpochMillis", nowMillis().toString())
-    val expiry = entry?.get("expires_at")?.jsonPrimitive?.contentOrNull
-    put("expires_at", expiry ?: UNAVAILABLE)
+    put("expires_at", entry.text("expires_at"))
+    put("size", entry.text("size"))
+    put("size_vram", entry.text("size_vram"))
   }
 
   /** The `models[]` entry named [model], or null for any answer that does not carry one. */
@@ -102,12 +109,14 @@ class OllamaInfoProbe(
 /**
  * The stable fields of the `/api/ps` entry, key-sorted, as JSON.
  *
- * The raw entry carries `expires_at`, which moves with every keep-alive: two runs of the same
- * configuration would differ in the manifest and `compare` would refuse a legitimate variant
- * comparison over nothing. Only the fields below are kept, and any field the server does not send
- * is simply absent rather than a placeholder. An entry carrying none of them says nothing about the
- * serving configuration and is [UNAVAILABLE], never `{}`: an empty object would read as a
- * configuration, and two servers that reported nothing would compare as agreeing.
+ * The raw entry carries observations of the moment rather than settings: `expires_at` moves with
+ * every keep-alive, and `size`/`size_vram` report the allocation the server currently holds, which
+ * differs between two runs of the same weights. Two runs of the same configuration would differ in
+ * the manifest and `compare` would refuse a legitimate variant comparison over nothing. Only the
+ * fields below are kept, and any field the server does not send is simply absent rather than a
+ * placeholder. An entry carrying none of them says nothing about the serving configuration and is
+ * [UNAVAILABLE], never `{}`: an empty object would read as a configuration, and two servers that
+ * reported nothing would compare as agreeing.
  */
 internal fun normalisedServingConfig(entry: JsonObject?): String {
   if (entry == null) return UNAVAILABLE
@@ -123,6 +132,23 @@ internal fun normalisedServingConfig(entry: JsonObject?): String {
   return JsonObject(kept).toString()
 }
 
+/**
+ * A stored [ModelRecord.servingConfig] read back through the *current* stable-field set.
+ *
+ * A run set records the stable fields as they were defined the day it ran. When that definition
+ * narrows — a field turns out to be an observation rather than a setting — the sets already
+ * committed must still compare on today's definition, and rewriting a recorded manifest to achieve
+ * that would falsify the record. So the comparator projects instead: nothing is written back, and
+ * the run sets on disk stay byte-identical.
+ *
+ * A value that is not a JSON object — [UNAVAILABLE], or anything a future writer stored — is
+ * returned unchanged: only a config this function can read is a config it may narrow.
+ */
+internal fun projectedServingConfig(stored: String): String {
+  val entry = catch({ Json.parseToJsonElement(stored) as? JsonObject }) { null } ?: return stored
+  return normalisedServingConfig(entry)
+}
+
 /** Key order is an artefact of the server's serialiser, never of the configuration. */
 private fun sortedDeep(element: JsonElement): JsonElement =
   when (element) {
@@ -132,9 +158,12 @@ private fun sortedDeep(element: JsonElement): JsonElement =
     else -> element
   }
 
-/** Stable `/api/ps` fields. `expires_at` and anything else time-shaped is deliberately out. */
-private val STABLE_FIELDS =
-  listOf("model", "name", "digest", "size", "size_vram", "context_length", "options")
+/**
+ * Stable `/api/ps` fields. `expires_at` and anything else time-shaped is deliberately out, and so
+ * are `size` and `size_vram`: those are the allocation the server happens to hold, not a
+ * configuration.
+ */
+private val STABLE_FIELDS = listOf("model", "name", "digest", "context_length", "options")
 
 private val STABLE_DETAIL_FIELDS =
   listOf("format", "family", "parameter_size", "quantization_level")

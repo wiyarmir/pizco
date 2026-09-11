@@ -165,13 +165,17 @@ Unavailable measurements are labelled, never zero:
   fields each say `unavailable` when the server or host did not report them.
 
 `model.servingConfig` is a key-sorted JSON string of the stable `/api/ps` fields only — `model`,
-`name`, `digest`, `size`, `size_vram`, `context_length`, `options` and
-`details.{format,family,parameter_size,quantization_level}`. The keep-alive deadline `expires_at`
-and the time of the probe are a volatile observation of the same call, not part of the served
-identity, and live in `RunSet.servingObservation`, outside the manifest and therefore outside the
-comparison gate. The identity probe runs **after** the warm-up for every served variant: `/api/ps`
-reports what the server has loaded now, so probing first can record `unavailable` for a model the
-run then loads and uses.
+`name`, `digest`, `context_length`, `options` and
+`details.{format,family,parameter_size,quantization_level}`. The keep-alive deadline `expires_at`,
+the resident allocation `size` and `size_vram`, and the time of the probe are a volatile observation
+of the same call, not part of the served identity: the same weights answer with different
+allocations from one load to the next. They live in `RunSet.servingObservation`, outside the
+manifest and therefore outside the comparison gate. `compare` projects each set's stored
+`servingConfig` through the current stable-field set before diffing manifests, so a run set recorded
+under an earlier definition of stable compares on today's without its committed manifest being
+rewritten; the projection is the comparator's own and nothing is written back. The identity probe
+runs **after** the warm-up for every served variant: `/api/ps` reports what the server has loaded
+now, so probing first can record `unavailable` for a model the run then loads and uses.
 
 Every attempt also carries an orthogonal **disposition** — `MODEL_OUTCOME`, `INFRASTRUCTURE_FAILURE`,
 `HARNESS_DEFECT`, `UNSUPPORTED_CAPABILITY` — so an infrastructure problem or a harness defect is
@@ -236,6 +240,8 @@ is not a validated quality ceiling. Inference mode is labelled "locally served o
 The five [report sets](../../evaluation/reports/README.md) were executed unchanged at `51d6273`:
 240 locally served model attempts and 60 baseline records. The notes preserve all outcomes,
 held-out results, commands and interpretation limits. Both model comparisons and baseline
-comparisons pass the manifest gate. Both variant comparisons remain explicitly incompatible
-because `size`/`size_vram` changed; these are observed residency values, not established stable
-configuration. The original records are retained. Clarification-driver limitations remain open.
+comparisons pass the manifest gate. The committed variant comparisons are the explicitly
+incompatible documents produced before `size`/`size_vram` became observations; the run sets
+themselves compare under the current stable-field set, and are retained unchanged. A controlled
+variant comparison is a maintainer re-run over those same sets. Clarification-driver limitations
+remain open.

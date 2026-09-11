@@ -1,5 +1,9 @@
 package es.wiyarmir.pizco.evaluation.live
 
+import es.wiyarmir.pizco.evaluation.ReportJson
+import java.nio.file.Path
+import java.nio.file.Paths
+import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -299,6 +303,76 @@ class ManifestCompareTest {
     )
     assertEquals(expected - setOf("model", "adapterIdentity"), byModel.differingFields.toSet())
     assertEquals(expected - setOf("variant"), byVariant.differingFields.toSet())
+  }
+
+  // -- the committed run sets ---------------------------------------------------------------
+
+  private val reportsDir: Path = Paths.get(System.getProperty("reports.dir") ?: "reports")
+
+  private fun committed(name: String): RunSet =
+    ReportJson.decodeFromString(
+      RunSet.serializer(),
+      reportsDir.resolve(name).resolve("runset.json").readText(),
+    )
+
+  private fun committedVariantPair(reference: String, stateDependent: String) {
+    val result =
+      ReportWriter.compare(
+        listOf(committed(reference), committed(stateDependent)),
+        CompareDimension.variant,
+        allowIncompatible = false,
+      )
+
+    assertIs<CompareResult.Ok>(
+      result,
+      "the committed sets differ only in the resident allocation their manifests recorded",
+    )
+  }
+
+  @Test
+  fun theCommittedReferenceVariantSetsCompareOnTheCurrentStableFields() {
+    committedVariantPair(
+      "2026-09-10-qwen3.8-27b-all",
+      "2026-09-10-qwen3.8-27b-state-dependent",
+    )
+  }
+
+  @Test
+  fun theCommittedCandidateVariantSetsCompareOnTheCurrentStableFields() {
+    committedVariantPair(
+      "2026-09-10-qwen3.5-9b-all",
+      "2026-09-10-qwen3.5-9b-state-dependent",
+    )
+  }
+
+  @Test
+  fun theCommittedModelComparisonIsUnaffectedByTheProjection() {
+    val result =
+      ReportWriter.compare(
+        listOf(committed("2026-09-10-qwen3.8-27b-all"), committed("2026-09-10-qwen3.5-9b-all")),
+        CompareDimension.model,
+        allowIncompatible = false,
+      )
+
+    assertIs<CompareResult.Ok>(result)
+  }
+
+  @Test
+  fun aQuantisationChangeInsideTheServingConfigIsStillRefused() {
+    fun servingConfig(quantisation: String) =
+      """{"details":{"quantization_level":"$quantisation"},"name":"qwen3.8:27b-mlx"}"""
+    val nvfp4 = reference.copy(servingConfig = servingConfig("nvfp4"))
+    val q8 = reference.copy(servingConfig = servingConfig("Q8_0"))
+
+    val result =
+      ReportWriter.compare(
+        listOf(set(model = nvfp4), set(model = q8, variant = Variant.STATE_DEPENDENT_TOOLS)),
+        CompareDimension.variant,
+        allowIncompatible = false,
+      )
+
+    val incompatible = assertIs<CompareResult.Incompatible>(result)
+    assertEquals(listOf("model"), incompatible.differingFields)
   }
 
   @Test

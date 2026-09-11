@@ -456,10 +456,20 @@ object ReportWriter {
    *
    * `taskDirHash` is never exempted by any dimension: two sets over different task revisions are
    * not the same experiment.
+   *
+   * Each set's stored `model.servingConfig` is first projected through [projectedServingConfig] —
+   * the stable-field set as it is defined today — so that run sets recorded before that definition
+   * changed stay comparable without being rewritten. The projection is the comparator's alone: the
+   * manifests on disk are untouched.
    */
   private fun differingFields(sets: List<RunSet>, dimension: CompareDimension): List<String> {
-    val encoded: List<JsonObject> = sets.map {
-      ReportJson.encodeToJsonElement(Manifest.serializer(), it.manifest).jsonObject
+    val encoded: List<JsonObject> = sets.map { set ->
+      val model = set.manifest.model
+      val projected =
+        set.manifest.copy(
+          model = model.copy(servingConfig = projectedServingConfig(model.servingConfig))
+        )
+      ReportJson.encodeToJsonElement(Manifest.serializer(), projected).jsonObject
     }
     val baselines = sets.indices.filter { sets[it].manifest.variant == Variant.BASELINE }.toSet()
     val exempt =

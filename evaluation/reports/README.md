@@ -96,3 +96,19 @@ labelled `--allow-incompatible` outputs (Gradle wraps the application's failure)
 ./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.8-27b-all evaluation/reports/2026-09-10-baseline --out evaluation/reports/2026-09-10-reference-baseline/COMPARE.md"
 ./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.5-9b-all evaluation/reports/2026-09-10-baseline --out evaluation/reports/2026-09-10-candidate-baseline/COMPARE.md"
 ```
+
+## Follow-up
+
+The comparator was corrected after these runs, by the commit that removed `size`/`size_vram` from
+the stable fields: resident allocation is now a `servingObservation`, and `compare` reads a stored
+`servingConfig` through the current stable-field set, so these run sets compare under the variant
+dimension exactly as committed. Nothing above was regenerated — every run set, `SUMMARY.md` and
+`COMPARE.md` in this directory is unchanged, including the two explicitly incompatible variant
+documents. Obtaining controlled variant comparisons is a maintainer step: the two commands below
+were verified against these unchanged run sets with `--out` pointing at a scratch directory (both
+exited 0, no differing manifest fields) and have not been run into `evaluation/reports/`.
+
+```sh
+./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.8-27b-all evaluation/reports/2026-09-10-qwen3.8-27b-state-dependent --out evaluation/reports/2026-09-10-reference-variants/COMPARE.md"
+./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.5-9b-all evaluation/reports/2026-09-10-qwen3.5-9b-state-dependent --out evaluation/reports/2026-09-10-candidate-variants/COMPARE.md"
+```

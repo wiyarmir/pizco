@@ -57,7 +57,7 @@ class ModelInfoTest {
     assertEquals("sha256:deadbeef", record.digest)
     assertEquals("Q4_K_M", record.quantization)
     assertEquals("27B", record.parameterSize)
-    assertTrue(record.servingConfig.contains("size_vram"), record.servingConfig)
+    assertTrue(record.servingConfig.contains("context_length"), record.servingConfig)
     client.close()
   }
 
@@ -127,10 +127,66 @@ class ModelInfoTest {
     )
     assertFalse(early.record.servingConfig.contains("expires_at"), early.record.servingConfig)
     assertEquals(
-      mapOf("probedAtEpochMillis" to "7", "expires_at" to "2026-09-10T10:00:00Z"),
+      mapOf(
+        "probedAtEpochMillis" to "7",
+        "expires_at" to "2026-09-10T10:00:00Z",
+        "size" to "unavailable",
+        "size_vram" to "123",
+      ),
       early.observation,
       "the dropped observation is kept, outside the manifest",
     )
+  }
+
+  /** `/api/ps` with an arbitrary resident allocation, everything else fixed. */
+  private fun psBodyResident(size: Long) =
+    """
+    {"models":[{"name":"qwen3.8:27b-mlx","size":$size,"size_vram":$size,"context_length":8192,
+      "expires_at":"2026-09-10T10:00:00Z",
+      "details":{"quantization_level":"Q4_K_M","parameter_size":"27B"}}]}
+    """
+      .trimIndent()
+
+  @Test
+  fun twoResidentAllocationsAreTheSameServingConfiguration() {
+    val first = probeWith(psBodyResident(29224193752))
+    val second = probeWith(psBodyResident(34689506964))
+
+    assertEquals(
+      first.record,
+      second.record,
+      "size/size_vram are what the server has resident now, not the configuration under comparison",
+    )
+    assertFalse(first.record.servingConfig.contains("size_vram"), first.record.servingConfig)
+    assertFalse(first.record.servingConfig.contains("\"size\""), first.record.servingConfig)
+    assertEquals(
+      mapOf(
+        "probedAtEpochMillis" to "7",
+        "expires_at" to "2026-09-10T10:00:00Z",
+        "size" to "29224193752",
+        "size_vram" to "29224193752",
+      ),
+      first.observation,
+      "the resident allocation is kept, outside the manifest",
+    )
+  }
+
+  @Test
+  fun runSetsThatDifferOnlyInTheResidentAllocationStillCompare() {
+    val first = probeWith(psBodyResident(29224193752))
+    val second = probeWith(psBodyResident(34689506964))
+
+    val result =
+      ReportWriter.compare(
+        listOf(
+          runSetFor(first, Variant.ALL_TOOLS),
+          runSetFor(second, Variant.STATE_DEPENDENT_TOOLS),
+        ),
+        CompareDimension.variant,
+        allowIncompatible = false,
+      )
+
+    assertIs<CompareResult.Ok>(result)
   }
 
   @Test
