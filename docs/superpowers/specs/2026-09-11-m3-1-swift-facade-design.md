@@ -43,7 +43,7 @@ device evidence.
   facade-owned scope, caller-owned facade; cancellation tested in both directions; event ordering,
   buffering, termination and subscription ownership specified; consumer evidence extended;
   findings recorded as observations, only facade constraints binding.
-- Second review adjustments (this revision): end-to-end backpressure instead of a formula bound
+- Second review adjustments: end-to-end backpressure instead of a formula bound
   (§2.3); classic export imports Kotlin enums as classes, so Swift conversion has an explicit
   unknown path plus a parity test (§3); the scripted adapter for consumer tests is pure Swift over
   an exported host-adapter interface, so there is one production artifact and no second framework
