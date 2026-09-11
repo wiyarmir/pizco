@@ -223,10 +223,12 @@ runs, opens and reconciles are child jobs; the Swift caller owns the `SessionHan
 
 ### 2.2 Outcomes (one final class per core return type)
 
-- `OpenOutcome(kind: OPENED | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO | STORE_ERROR | CANCELLED | CLOSED, snapshot?, error: StoreError?)`.
-- `RunOutcome(kind: RunOutcomeKind, runId: String?, text?, question?, pendingConfirmation: PendingConfirmation?, exhaustedLimit: String?, failure: RunFailure?, recovery: RecoveryRequest?, usage: BudgetUsage?, hostCallbackFailure: String?, sinkDetached: String?)` with
+- `OpenOutcome(kind: OPENED | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO | STORE_ERROR | CANCELLED | CLOSED, snapshot?, error: StoreError?, lateCompletions: Int)`.
+- `RunOutcome(kind: RunOutcomeKind, runId: String?, text?, question?, pendingConfirmation: PendingConfirmation?, exhaustedLimit: String?, failure: RunFailure?, recovery: RecoveryRequest?, usage: BudgetUsage?, hostCallbackFailure: String?, sinkDetached: String?, lateCompletions: Int)` with
   `RunOutcomeKind { COMPLETED, AWAITING_INPUT, AWAITING_CONFIRMATION, EXHAUSTED, FAILED, RECOVERY_REQUIRED, BUSY, CANCELLED, CLOSED }`. `runId` is null exactly when core never assigned one (`CANCELLED` before start, `CLOSED`); no id is fabricated. Exactly the fields for the kind are non-null; the mapping table is in ADR 0008 and asserted by a Kotlin test over every `RunResult` subclass.
-- `ReconcileOutcome(kind: RECONCILED | NOT_FOUND | NOT_UNRESOLVED | BUSY | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO | STORE_ERROR | INVALID_ARGUMENT | CANCELLED | CLOSED, snapshot?, error?, message?)`; `ABORT` is `INVALID_ARGUMENT` (validated before core's `require`).
+- `ReconcileOutcome(kind: RECONCILED | NOT_FOUND | NOT_UNRESOLVED | BUSY | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO | STORE_ERROR | INVALID_ARGUMENT | CANCELLED | CLOSED, snapshot?, error?, message?, lateCompletions: Int)`; `ABORT` is `INVALID_ARGUMENT` (validated before core's `require`).
+- `lateCompletions` is **per operation**, on all three outcomes: one `LateCompletionCounter` is installed for the operation that is running and every bridge (tools, store, policy, host adapter) increments through it (R-86, R-91).
+- `CreateOutcome(handle: SessionHandle?, error: CreateError?)` with `CreateError(kind: RESERVED_TOOL_NAME | INVALID_CONFIG, message, toolName: String?)`: everything core would `require` — the reserved-name collision and every invalid `SessionConfig` value — is checked in `createSession` before core is built, so no Kotlin exception can cross into Swift.
 - `PendingConfirmation(actionId, actionKey, toolName, toolVersion, argumentsJson, prompt, createdAtEpochMillis, expiresAtEpochMillis?)`; `RecoveryRequest(actionId, actionKey, toolName, toolVersion, argumentsJson, idempotencyKey)` — everything `recover`/`reconcile` need after recreation. No start time: core records none for an action (R-83).
 - `ConfirmationDecision(kind: APPROVE | REJECT, actionKey, reason?)`; `RecoveryResolution(kind: SUCCEEDED | DID_NOT_HAPPEN | ABORT, outputJson?, message?)`.
 - `RunFailure(code, message)` with core `FailureCodes` unchanged; `BudgetUsage`; `SessionSnapshot` (revision, transcript size, pending confirmation, unresolved actions — the active run's barriers as well as the historical ones, each flagged `reconcileAddressable` — last run summary, raw `stateJson`); `StoreError(kind: CONFLICT | INCOMPATIBLE_FORMAT | IO | REVISION_MISMATCH, message, currentRevision: Long?)`.
@@ -239,8 +241,8 @@ completed outcome.
 
 ```kotlin
 public interface EventSink { public fun onEvent(event: Event) }       // push form, see below
-public class RunHandle { public val runId: String?; public suspend fun await(): RunOutcome; public fun cancel(); public suspend fun nextEvent(): Event? }  // pull form
-public class Event(kind: EventKind, runId: String, text?, toolName?, actionId?, actionKey?, argumentsJson?, reason?, resultJson?, outcome: RunOutcome?)
+public class RunHandle { public val runId: String?; public suspend fun await(): RunOutcome; public fun cancel(); public suspend fun nextEvent(): Event?; public fun releaseEvents() }  // pull form
+public class Event(kind: EventKind, runId: String?, text?, toolName?, actionId?, actionKey?, argumentsJson?, reason?, resultJson?, outcome: RunOutcome?)   // runId null only on a synthesised RUN_FINISHED whose outcome carries none
 public enum class EventKind { RUN_STARTED, TURN_STARTED, TEXT_DELTA, ASSISTANT_MESSAGE, REPAIR_REQUESTED, ACTION_REJECTED, ACTION_VALIDATED, CONFIRMATION_REQUIRED, ACTION_STARTED, ACTION_DEDUPLICATED, ACTION_COMPLETED, RUN_FINISHED }
 public interface SnapshotObserver { public fun onSnapshot(snapshot: SessionSnapshot?); public fun onCompleted() }
 public class Subscription { public fun cancel() }
@@ -256,9 +258,14 @@ End-to-end contract, one mechanism, no unbounded queue anywhere:
   receives from the channel. There is no push queue on the Swift side and no `AsyncStream` buffer:
   demand comes from the consumer. The exported push form `EventSink.onEvent` exists only for
   hosts that want callbacks; it is fed by the same drain coroutine, one event at a time, awaiting
-  the callback's return, so a slow callback also applies backpressure.
+  the callback's return, so a slow callback also applies backpressure. A run is **either** pull
+  (no sink) **or** push (a sink): on a push run the events go to the sink and `nextEvent()` returns
+  only the synthesised `RUN_FINISHED`, then null (R-93).
 - **Stalled consumer.** A producer blocked on `send` is bounded by the run's remaining wall
-  deadline: `send` runs under `withTimeoutOrNull(remainingWall)`. On timeout the facade **detaches**
+  deadline: `send` runs under `withTimeoutOrNull(remainingWall / 2)` — half, because core wraps the
+  very same `emit` in `withTimeoutOrNull(remainingWall)` and turns *its* timeout into
+  `Exhausted(WALL_DEADLINE)`; the facade has to win that race for the run to continue at all
+  (R-92). On timeout the facade **detaches**
   the sink: the channel is closed with a `sinkDetached = "consumer stalled for <ms>"` note, later
   events are dropped, and the run continues to its natural end. The terminal outcome is never
   lost: `await()` returns it regardless of event consumption, and `RunOutcome.sinkDetached` says
@@ -281,9 +288,11 @@ End-to-end contract, one mechanism, no unbounded queue anywhere:
   `RUN_FINISHED`, then null. What "no further events" means: after `await()` returns, no new core
   event is enqueued; the consumer sees at most what was already buffered plus `RUN_FINISHED`.
   After `cancel()`, the consumer sees what core emitted up to the cancellation point, then
-  `RUN_FINISHED(CANCELLED)`, then null. A detached or released stream behaves the same: its
-  remaining buffer (if any) is dropped, `nextEvent()` returns `RUN_FINISHED` once the outcome is
-  known, then null.
+  `RUN_FINISHED(CANCELLED)`, then null. A **detached** stream keeps what it already buffered — the
+  consumer that never came back may still read it after `await()` — and only later events are
+  dropped; a **released** stream drops its buffer, because releasing is the consumer saying it does
+  not want them. Either way `nextEvent()` returns `RUN_FINISHED` once the outcome is known, then
+  null.
 - **Throwing callbacks.** A push `EventSink.onEvent` or `SnapshotObserver` that throws is caught
   with Arrow `catch` and detached after the first throw; the run continues and
   `RunOutcome.hostCallbackFailure` names the exception. A host callback never fails a run.
@@ -396,7 +405,8 @@ A null policy is `AllowAllPolicy`. With `ConfirmationDecision`, hosts control ap
 ```kotlin
 public class ModelAdapterHandle internal constructor(...) { public val identity: String; public val reservedToolNames: List<String>; public fun close() }
 public object Adapters {
-  public fun http(baseUrl: String, model: String, apiKey: String?, temperature: Double?, seed: Int?): ModelAdapterHandle   // Ktor Darwin; reservedToolNames = ["ask_user"]
+  public fun http(baseUrl: String, model: String, apiKey: String?, temperature: Double?, seed: Int?): AdapterOutcome   // Ktor Darwin; reservedToolNames = ["ask_user"]; blank baseUrl/model validated before anything is built
+  public class AdapterOutcome(handle: ModelAdapterHandle?, error: String?)
   public fun host(handler: ModelAdapterHandler, identity: String, structuredActions: Boolean, streaming: Boolean, reservedToolNames: List<String>): ModelAdapterHandle
 }
 public interface EmitAck { public fun accepted(); public fun rejected(reason: String) }        // reason: "overrun" | "after_terminal" | "cancelled" | "closed"

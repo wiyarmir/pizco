@@ -56,6 +56,30 @@ object HeaderCheck {
   private val SWIFT_NAME_PAYLOAD = Regex("""swift_name\("[^"]*"\)""")
   private val FORBIDDEN =
     listOf("Kotlinx_", "Arrow_", "KotlinUnit", "KotlinThrowable", "KotlinBase")
+  /**
+   * Kotlin/Native emits its exception hierarchy - `KotlinThrowable` and the four classes under it -
+   * into every header that exports a `suspend` function: the completion handler surfaces a Kotlin
+   * exception through `NSError`, and cancellation is `KotlinCancellationException`. Like the enum
+   * boilerplate (R-82), these are runtime declarations rather than facade signatures, so the exact
+   * line shapes the compiler emits for them are exempt from the `KotlinThrowable` substring rule
+   * and from the generic rule (`getStackTrace` returns `KotlinArray<NSString *>`). The classes
+   * themselves are allow-listed under `# runtime`. A facade signature that mentions a Throwable
+   * matches none of these shapes and is still a leak.
+   */
+  private val RUNTIME_THROWABLE_LINES =
+    listOf(
+      Regex(
+        """^@interface PizcoKotlin(Throwable|Exception|RuntimeException|""" +
+          """IllegalStateException|CancellationException) : Pizco\w+$"""
+      ),
+      Regex("""^- \(instancetype\)initWithCause:\(PizcoKotlinThrowable \* _Nullable\)cause .*"""),
+      Regex(
+        """^- \(instancetype\)initWithMessage:\(NSString \* _Nullable\)message """ +
+          """cause:\(PizcoKotlinThrowable \* _Nullable\)cause .*"""
+      ),
+      Regex("""^@property \(readonly\) PizcoKotlinThrowable \* _Nullable cause .*"""),
+      Regex("""^- \(PizcoKotlinArray<NSString \*> \*\)getStackTrace .*"""),
+    )
 
   /** Parses an allow-list file: one symbol per line, blank lines and `#` comment lines ignored. */
   fun parseAllowList(text: String): Set<String> =
@@ -77,8 +101,16 @@ object HeaderCheck {
       }
       val text = SWIFT_NAME_PAYLOAD.replace(trimmed, "swift_name()")
 
+      val runtimeThrowable = RUNTIME_THROWABLE_LINES.any { it.matches(text) }
+      val forwardDeclaration = FORWARD_DECLARATION.containsMatchIn(text)
+
       for (forbidden in FORBIDDEN) {
-        if (text.contains(forbidden)) {
+        // The runtime's own exception declarations, and the forward-declaration list that names
+        // them, are the only places `KotlinThrowable` may appear; every name in that list is still
+        // checked against the allow-list by the identifier rule below.
+        val runtimeException =
+          forbidden == "KotlinThrowable" && (runtimeThrowable || forwardDeclaration)
+        if (!runtimeException && text.contains(forbidden)) {
           violations += Violation(ViolationKind.FORBIDDEN_SUBSTRING, line, forbidden, text)
         }
       }
@@ -89,7 +121,7 @@ object HeaderCheck {
         if (name !in allowList) {
           violations += Violation(ViolationKind.UNLISTED_TYPE, line, name, text)
         }
-      } else if (!FORWARD_DECLARATION.containsMatchIn(text)) {
+      } else if (!forwardDeclaration && !runtimeThrowable) {
         // Conformance lists and the runtime's own generic parameters live on declaration and
         // forward-declaration lines and are not signatures; every other angle-bracket group is a
         // parameterised type.

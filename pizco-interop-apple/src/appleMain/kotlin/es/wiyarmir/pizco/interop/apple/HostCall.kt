@@ -26,17 +26,38 @@ public interface HostCancelToken {
  * Counts completions that arrived after their call had already been decided — a Swift write that
  * commits after cancellation, or a completion invoked twice. Core recorded nothing for them; the
  * count is what the facade reports so a host can see that it happened (spec §2.4).
+ *
+ * **One counter per run (R-86).** The four bridges (tools, store, policy, host adapter) each own
+ * one, created when the bridge is, and `Pizco.createSession` binds all four to the session's
+ * counter, which the session handle in turn binds to a fresh counter before every operation. So an
+ * increment made by any bridge lands on the counter of the operation that is running, and
+ * `RunOutcome.lateCompletions` reports that operation's count. An unbound counter — a bridge used
+ * without a session, as the bridge tests do — counts on itself.
+ *
+ * The chain is at most bridge → session → operation deep, and [bindTo] is the only thing that
+ * changes it.
  */
 @OptIn(ExperimentalAtomicApi::class)
 internal class LateCompletionCounter {
   private val count = AtomicInt(0)
+  private val delegate = AtomicReference<LateCompletionCounter?>(null)
 
   fun increment() {
-    count.addAndFetch(1)
+    val target = delegate.load()
+    if (target != null) target.increment() else count.addAndFetch(1)
   }
 
   val value: Int
-    get() = count.load()
+    get() = delegate.load()?.value ?: count.load()
+
+  /**
+   * Points every later increment (and every read) at [target]. Passing null unbinds. Only the
+   * facade's own wiring calls this: a bridge handed to a session is bound to it for the rest of its
+   * life, so a registry or adapter shared by two sessions reports on the last one to bind it.
+   */
+  fun bindTo(target: LateCompletionCounter?) {
+    delegate.store(target)
+  }
 }
 
 /**

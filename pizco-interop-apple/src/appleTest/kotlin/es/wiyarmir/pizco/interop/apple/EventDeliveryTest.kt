@@ -1,0 +1,322 @@
+package es.wiyarmir.pizco.interop.apple
+
+import es.wiyarmir.pizco.model.FinishReason
+import es.wiyarmir.pizco.model.ModelResponse
+import es.wiyarmir.pizco.testing.ScriptedModelAdapter
+import es.wiyarmir.pizco.testing.ScriptedStep
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+
+private val ONE = buildJsonObject { put("a", JsonPrimitive(1)) }
+private val NINE = buildJsonObject { put("a", JsonPrimitive(9)) }
+
+/** A response that streams [count] deltas before finishing; more than the 64-slot buffer holds. */
+private fun manyDeltas(count: Int): ScriptedStep =
+  ScriptedStep.Respond(
+    ModelResponse("done", finishReason = FinishReason.STOP),
+    deltas = List(count) { "d$it" },
+  )
+
+private suspend fun RunHandle.drainEvents(): List<Event> = buildList {
+  while (true) add(nextEvent() ?: break)
+}
+
+/**
+ * Real elapsed time: `runTest` skips `delay` on its own scheduler, and these tests are about what
+ * the run's coroutines do on a real dispatcher while the test does not read events.
+ */
+private suspend fun sleep(millis: Long) = withContext(Dispatchers.Default) { delay(millis) }
+
+/** Waits, in real time, until core has assigned this run an id. */
+private suspend fun RunHandle.awaitStarted() {
+  withContext(Dispatchers.Default) { withTimeout(10_000) { while (runId == null) delay(5) } }
+}
+
+/**
+ * Event delivery through the session handle (spec §2.3): core order, the synthesised terminal
+ * event, the bounded buffer, the stalled and the abandoning consumer, and the push form.
+ */
+class EventDeliveryTest {
+
+  @Test
+  fun everyKindIsMappedAndCoreOrderIsPreserved() = runTest {
+    val tool =
+      EchoToolHandler(key = "k") { input ->
+        if (input.contains("\"a\":9")) ValidationOutcome(false, "nine is not allowed")
+        else ValidationOutcome(true, null)
+      }
+    val (adapter, _) =
+      scriptedAdapter(
+        // A truncated response is a protocol violation: core asks for a repair and retries.
+        ScriptedModelAdapter.truncated("cut off"),
+        ScriptedModelAdapter.call("note", ONE, id = "a1"),
+        // Same operation key, so the second call is folded into the first.
+        ScriptedModelAdapter.call("note", ONE, id = "a2"),
+        // Business validation refuses this one.
+        ScriptedModelAdapter.call("note", NINE, id = "a3"),
+        ScriptedStep.Respond(
+          ModelResponse("all done", finishReason = FinishReason.STOP),
+          deltas = listOf("all ", "done"),
+        ),
+      )
+    val session = handleOf(adapter, registryOfBindings(toolBinding("note", ToolKind.WRITE, tool)))
+
+    val run = session.startRun("go", null)
+    val outcome = run.await()
+    val events = run.drainEvents()
+    session.close()
+
+    assertEquals(RunOutcomeKind.COMPLETED, outcome.kind, "outcome was ${outcome.failure?.message}")
+    val kinds = events.map { it.kind }
+    assertEquals(EventKind.RUN_STARTED, kinds.first())
+    assertEquals(EventKind.RUN_FINISHED, kinds.last())
+    listOf(
+        EventKind.TURN_STARTED,
+        EventKind.REPAIR_REQUESTED,
+        EventKind.ASSISTANT_MESSAGE,
+        EventKind.ACTION_VALIDATED,
+        EventKind.ACTION_STARTED,
+        EventKind.ACTION_COMPLETED,
+        EventKind.ACTION_DEDUPLICATED,
+        EventKind.ACTION_REJECTED,
+        EventKind.TEXT_DELTA,
+      )
+      .forEach { assertContains(kinds, it, "missing $it in $kinds") }
+    // Core order, not merely core content.
+    assertTrue(
+      kinds.indexOf(EventKind.ACTION_VALIDATED) < kinds.indexOf(EventKind.ACTION_STARTED),
+      "got $kinds",
+    )
+    assertTrue(
+      kinds.indexOf(EventKind.ACTION_STARTED) < kinds.indexOf(EventKind.ACTION_COMPLETED),
+      "got $kinds",
+    )
+    assertTrue(
+      kinds.indexOf(EventKind.ACTION_COMPLETED) < kinds.indexOf(EventKind.ACTION_DEDUPLICATED),
+      "got $kinds",
+    )
+    assertTrue(
+      kinds.indexOf(EventKind.ACTION_DEDUPLICATED) < kinds.indexOf(EventKind.ACTION_REJECTED),
+      "got $kinds",
+    )
+
+    // The fields each kind carries.
+    val turn = events.first { it.kind == EventKind.TURN_STARTED }
+    assertEquals("note", turn.reason, "the allowed tools travel as a comma-separated list")
+    assertEquals(
+      "all done",
+      events.filter { it.kind == EventKind.TEXT_DELTA }.joinToString("") { it.text.orEmpty() },
+    )
+    val validated = events.first { it.kind == EventKind.ACTION_VALIDATED }
+    assertEquals("note", validated.toolName)
+    assertEquals("""{"a":1}""", validated.argumentsJson)
+    val completed = events.first { it.kind == EventKind.ACTION_COMPLETED }
+    assertContains(assertNotNull(completed.resultJson), "\"ok\":true")
+    val rejected = events.first { it.kind == EventKind.ACTION_REJECTED }
+    assertContains(assertNotNull(rejected.reason), "nine is not allowed")
+    assertContains(
+      assertNotNull(events.first { it.kind == EventKind.ACTION_DEDUPLICATED }.reason),
+      "duplicate of action a1",
+    )
+    assertEquals(1, tool.starts, "the deduplicated and the rejected call never ran")
+    // Every event core emitted names the run; only the synthesised terminal may not.
+    assertTrue(events.dropLast(1).all { it.runId == outcome.runId }, "got $events")
+  }
+
+  @Test
+  fun runFinishedIsSynthesisedAfterTheDrainAndCarriesTheAwaitedOutcome() = runTest {
+    val (adapter, _) = scriptedAdapter(ScriptedModelAdapter.text("hi"))
+    val session = handleOf(adapter)
+
+    val run = session.startRun("go", null)
+    val outcome = run.await()
+    val events = run.drainEvents()
+    val finished = events.last()
+
+    assertEquals(EventKind.RUN_FINISHED, finished.kind)
+    val carried = assertNotNull(finished.outcome)
+    assertEquals(outcome.kind, carried.kind)
+    assertEquals(outcome.runId, carried.runId)
+    assertEquals(outcome.text, carried.text)
+    assertEquals(1, events.count { it.kind == EventKind.RUN_FINISHED })
+    assertNull(run.nextEvent(), "the stream is over for good")
+    assertNull(run.nextEvent())
+    session.close()
+  }
+
+  @Test
+  fun aConfirmationCarriesItsPromptAndActionKey() = runTest {
+    val (adapter, _) = scriptedAdapter(ScriptedModelAdapter.call("note", ONE, id = "a1"))
+    val policy =
+      object : PolicyHandler {
+        override fun allowedTools(
+          sessionId: String,
+          runId: String,
+          turn: Int,
+          registered: List<String>,
+        ): List<String> = registered
+
+        override fun startDecide(
+          action: ActionToDecide,
+          sessionId: String,
+          runId: String,
+          turn: Int,
+          completion: DecisionCompletion,
+        ): HostCancelToken? {
+          completion.requireConfirmation("may I write?", null)
+          return null
+        }
+      }
+    val session =
+      handleOf(
+        adapter,
+        registryOfBindings(toolBinding("note", ToolKind.WRITE, EchoToolHandler())),
+        policy = policy,
+      )
+
+    val run = session.startRun("go", null)
+    val outcome = run.await()
+    val events = run.drainEvents()
+    session.close()
+
+    assertEquals(RunOutcomeKind.AWAITING_CONFIRMATION, outcome.kind)
+    val required = events.first { it.kind == EventKind.CONFIRMATION_REQUIRED }
+    assertEquals("may I write?", required.reason)
+    assertEquals(assertNotNull(outcome.pendingConfirmation).actionKey, required.actionKey)
+  }
+
+  @Test
+  fun aFullBufferBlocksNeitherCompletionNorTheBufferedEvents() = runTest {
+    val (adapter, _) = scriptedAdapter(manyDeltas(200))
+    val session = handleOf(adapter, config = sessionConfig(wallDeadlineMillis = 1_500))
+
+    // Nobody calls nextEvent() while the run streams: the producer fills the 64 slots, waits, and
+    // the sink detaches rather than holding the run open.
+    val run = session.startRun("go", null)
+    val outcome = run.await()
+
+    assertTrue(
+      outcome.kind == RunOutcomeKind.COMPLETED || outcome.kind == RunOutcomeKind.EXHAUSTED,
+      "the run reached its own end, not a cancellation: ${outcome.kind}",
+    )
+    assertContains(assertNotNull(outcome.sinkDetached), "consumer stalled for")
+    val events = run.drainEvents()
+    assertEquals(
+      EVENT_BUFFER,
+      events.size - 1,
+      "exactly the 64 buffered events survive, then the synthesised terminal",
+    )
+    assertEquals(EventKind.RUN_FINISHED, events.last().kind)
+    assertNull(run.nextEvent())
+    session.close()
+  }
+
+  @Test
+  fun aFullBufferBlocksNoCancellationEither() = runTest {
+    val (adapter, _) = scriptedAdapter(manyDeltas(200))
+    val session = handleOf(adapter, config = sessionConfig(wallDeadlineMillis = 30_000))
+
+    val run = session.startRun("go", null)
+    val awaited = async { run.await() }
+    // The producer is parked on a full buffer with nobody reading; cancelling still returns.
+    run.awaitStarted()
+    sleep(100)
+    run.cancel()
+    val outcome = awaited.await()
+
+    assertEquals(RunOutcomeKind.CANCELLED, outcome.kind)
+    assertNotNull(outcome.runId, "core had started this run, so it has an id")
+    assertEquals(EventKind.RUN_FINISHED, run.drainEvents().last().kind)
+    session.close()
+  }
+
+  @Test
+  fun aStalledConsumerIsDetachedAndTheRunStillEnds() = runTest {
+    val (adapter, _) = scriptedAdapter(manyDeltas(200))
+    val session = handleOf(adapter, config = sessionConfig(wallDeadlineMillis = 300))
+
+    val run = session.startRun("go", null)
+    val outcome = run.await()
+
+    assertContains(
+      assertNotNull(
+        outcome.sinkDetached,
+        "outcome was ${outcome.kind} limit=${outcome.exhaustedLimit} elapsed=${outcome.usage?.elapsedMillis} turns=${outcome.usage?.turns}",
+      ),
+      "consumer stalled for",
+    )
+    assertTrue(
+      outcome.kind != RunOutcomeKind.CANCELLED && outcome.kind != RunOutcomeKind.CLOSED,
+      "the run ended by itself: ${outcome.kind}",
+    )
+    session.close()
+  }
+
+  @Test
+  fun releasingTheStreamDropsTheBufferAndLeavesTheRunAlone() = runTest {
+    val (adapter, _) = scriptedAdapter(manyDeltas(200))
+    val session = handleOf(adapter, config = sessionConfig(wallDeadlineMillis = 30_000))
+
+    val run = session.startRun("go", null)
+    val awaited = async { run.await() }
+    run.awaitStarted()
+    sleep(100)
+    run.releaseEvents()
+    val outcome = awaited.await()
+
+    assertEquals(RunOutcomeKind.COMPLETED, outcome.kind, "releasing is not cancelling")
+    assertNull(outcome.sinkDetached, "a released stream is not a stalled one")
+    val finished = assertNotNull(run.nextEvent())
+    assertEquals(EventKind.RUN_FINISHED, finished.kind, "the buffer is gone, the terminal is not")
+    assertNull(run.nextEvent())
+    session.close()
+  }
+
+  @Test
+  fun aPushSinkSeesEveryEventAndNextEventOnlyTheTerminal() = runTest {
+    val (adapter, _) = scriptedAdapter(ScriptedModelAdapter.text("hi"))
+    val session = handleOf(adapter)
+    val sink = RecordingSink()
+
+    val run = session.startRun("go", sink)
+    val outcome = run.await()
+
+    assertEquals(RunOutcomeKind.COMPLETED, outcome.kind)
+    assertEquals(EventKind.RUN_STARTED, sink.events.first().kind)
+    assertTrue(
+      sink.events.none { it.kind == EventKind.RUN_FINISHED },
+      "the outcome is not an event",
+    )
+    assertEquals(EventKind.RUN_FINISHED, assertNotNull(run.nextEvent()).kind)
+    assertNull(run.nextEvent())
+    session.close()
+  }
+
+  @Test
+  fun aThrowingPushSinkIsDetachedAndNamedInTheOutcome() = runTest {
+    val (adapter, _) = scriptedAdapter(ScriptedModelAdapter.text("hi"))
+    val session = handleOf(adapter)
+    val sink = RecordingSink(throwOnFirst = true)
+
+    val run = session.startRun("go", sink)
+    val outcome = run.await()
+
+    assertEquals(RunOutcomeKind.COMPLETED, outcome.kind, "a host callback never fails a run")
+    assertContains(assertNotNull(outcome.hostCallbackFailure), "sink is on fire")
+    assertEquals(1, sink.throws)
+    assertTrue(sink.events.isEmpty(), "delivery stopped at the first throw")
+    session.close()
+  }
+}

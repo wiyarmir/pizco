@@ -37,6 +37,11 @@ internal constructor(
    * knows nothing about the adapter it will be paired with.
    */
   public val reservedToolNames: List<String>,
+  /**
+   * Where this adapter's late emissions are counted. `Pizco.createSession` binds it to the
+   * session's counter so they land on the run that was generating (R-86).
+   */
+  internal val lateCompletions: LateCompletionCounter,
   private val onClose: () -> Unit,
 ) {
   /** The adapter's stable identity. Never contains a credential. */
@@ -52,6 +57,12 @@ internal constructor(
   }
 }
 
+/**
+ * Exactly one of [handle] and [error] is present. [error] is a human-readable reason the adapter
+ * could not be built; a rejected call built nothing, so there is nothing to close.
+ */
+public class AdapterOutcome(public val handle: ModelAdapterHandle?, public val error: String?)
+
 /** Constructors for the adapters the facade offers. */
 public object Adapters {
   /**
@@ -61,8 +72,9 @@ public object Adapters {
    * reaches only the request's `Authorization` header: it is never part of [identity], a log line
    * or a `toString`.
    *
-   * [baseUrl] and [model] must not be blank; a blank one is a programming error and throws, exactly
-   * as core's own `OpenAiChatConfig` does.
+   * [baseUrl] and [model] must not be blank. They are validated **before** anything is built, so a
+   * blank one is an [AdapterOutcome] with an error and no client, never a Kotlin exception crossing
+   * into Swift (which, from a function that is not `@Throws`, terminates the process).
    */
   public fun http(
     baseUrl: String,
@@ -70,7 +82,9 @@ public object Adapters {
     apiKey: String?,
     temperature: Double?,
     seed: Int?,
-  ): ModelAdapterHandle {
+  ): AdapterOutcome {
+    if (baseUrl.isBlank()) return AdapterOutcome(null, "baseUrl must not be blank")
+    if (model.isBlank()) return AdapterOutcome(null, "model must not be blank")
     val config =
       OpenAiChatConfig(
         baseUrl = baseUrl,
@@ -80,10 +94,14 @@ public object Adapters {
         seed = seed,
       )
     val client = HttpClient(Darwin)
-    return ModelAdapterHandle(
-      core = OpenAiChatAdapter(client, config),
-      reservedToolNames = listOf(config.askUserToolName),
-      onClose = { client.close() },
+    return AdapterOutcome(
+      ModelAdapterHandle(
+        core = OpenAiChatAdapter(client, config),
+        reservedToolNames = listOf(config.askUserToolName),
+        lateCompletions = LateCompletionCounter(),
+        onClose = { client.close() },
+      ),
+      null,
     )
   }
 
@@ -101,17 +119,21 @@ public object Adapters {
     structuredActions: Boolean,
     streaming: Boolean,
     reservedToolNames: List<String>,
-  ): ModelAdapterHandle =
-    ModelAdapterHandle(
+  ): ModelAdapterHandle {
+    val counter = LateCompletionCounter()
+    return ModelAdapterHandle(
       core =
         HostModelAdapter(
           handler = handler,
           identity = identity,
           capabilities = CoreModelCapabilities(structuredActions, streaming),
+          lateEmissions = counter,
         ),
       reservedToolNames = reservedToolNames,
+      lateCompletions = counter,
       onClose = {},
     )
+  }
 }
 
 /**
@@ -199,8 +221,9 @@ internal class HostModelAdapter(
   identity: String,
   override val capabilities: CoreModelCapabilities,
   /**
-   * Counts emissions refused because the generation was already over. Adapter-scoped for now; the
-   * session handle rescopes it to the run that reports `lateCompletions` (see R-86).
+   * Counts emissions refused because the generation was already over. The adapter handle hands in
+   * the counter it also exposes to `Pizco.createSession`, which binds it to the session's counter,
+   * so a refusal lands on the run that was generating (R-86).
    */
   internal val lateEmissions: LateCompletionCounter = LateCompletionCounter(),
 ) : CoreModelAdapter {

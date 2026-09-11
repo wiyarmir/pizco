@@ -24,6 +24,14 @@ PizcoKotlinEnumCompanion
 PizcoKotlinComparable
 PizcoKotlinArray
 PizcoKotlinIterator
+# runtime — the exception hierarchy Kotlin/Native emits into any header that exports a `suspend`
+# function: the completion handler surfaces a Kotlin exception through NSError and cancellation is
+# KotlinCancellationException. Declarations only; no facade signature names them (checked).
+PizcoKotlinThrowable
+PizcoKotlinException
+PizcoKotlinRuntimeException
+PizcoKotlinIllegalStateException
+PizcoKotlinCancellationException
 # runtime — the `kotlinException` category the runtime adds to Foundation's NSError.
 NSError
 
@@ -86,3 +94,18 @@ PizcoAdapters
 PizcoEmitAck
 PizcoModelEmitter
 PizcoModelAdapterHandler
+
+# session handle, admission, events and creation (task 6, spec §2.1 and §2.3)
+PizcoSessionHandle
+PizcoOpenHandle
+PizcoRunHandle
+PizcoReconcileHandle
+PizcoEvent
+PizcoEventKind
+PizcoEventSink
+PizcoSnapshotObserver
+PizcoSubscription
+PizcoCreateOutcome
+PizcoCreateError
+PizcoCreateErrorKind
+PizcoAdapterOutcome

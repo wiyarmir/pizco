@@ -130,14 +130,25 @@ internal fun StoreError.toReconcileOutcomeKind(): ReconcileOutcomeKind =
     StoreErrorKind.REVISION_MISMATCH -> ReconcileOutcomeKind.STORE_ERROR
   }
 
+internal fun StoreError.toOpenOutcomeKind(): OpenOutcomeKind =
+  when (kind) {
+    StoreErrorKind.CONFLICT -> OpenOutcomeKind.STORE_CONFLICT
+    StoreErrorKind.INCOMPATIBLE_FORMAT -> OpenOutcomeKind.STORE_INCOMPATIBLE_FORMAT
+    StoreErrorKind.IO -> OpenOutcomeKind.STORE_IO
+    StoreErrorKind.REVISION_MISMATCH -> OpenOutcomeKind.STORE_ERROR
+  }
+
 internal fun ReconcileFailure.toReconcileOutcome(): ReconcileOutcome =
   when (this) {
-    ReconcileFailure.NotFound -> ReconcileOutcome(ReconcileOutcomeKind.NOT_FOUND, null, null, null)
+    ReconcileFailure.NotFound ->
+      ReconcileOutcome(ReconcileOutcomeKind.NOT_FOUND, null, null, null, 0)
     is ReconcileFailure.NotUnresolved ->
-      ReconcileOutcome(ReconcileOutcomeKind.NOT_UNRESOLVED, null, null, message)
-    ReconcileFailure.Busy -> ReconcileOutcome(ReconcileOutcomeKind.BUSY, null, null, null)
+      ReconcileOutcome(ReconcileOutcomeKind.NOT_UNRESOLVED, null, null, message, 0)
+    ReconcileFailure.Busy -> ReconcileOutcome(ReconcileOutcomeKind.BUSY, null, null, null, 0)
     is ReconcileFailure.Store ->
-      failure.toStoreError().let { ReconcileOutcome(it.toReconcileOutcomeKind(), null, it, null) }
+      failure.toStoreError().let {
+        ReconcileOutcome(it.toReconcileOutcomeKind(), null, it, null, 0)
+      }
   }
 
 internal fun CoreSessionSnapshot.toFacade(): SessionSnapshot =
@@ -275,3 +286,32 @@ private fun RunSummary.toFacade(): RunSummaryRecord =
   )
 
 private fun JsonObject.encode(): String = PizcoJson.encodeToString(JsonObject.serializer(), this)
+
+/**
+ * The bridge's own record of what happened around a core result: how many host completions arrived
+ * late on this operation's counter (R-86), whether a host event sink was detached, and whether a
+ * host callback threw. Core knows none of it, so it is attached here rather than in [toOutcome].
+ */
+internal fun RunOutcome.withBridge(
+  lateCompletions: Int,
+  sinkDetached: String?,
+  hostCallbackFailure: String?,
+): RunOutcome =
+  RunOutcome(
+    kind = kind,
+    runId = runId,
+    text = text,
+    question = question,
+    pendingConfirmation = pendingConfirmation,
+    exhaustedLimit = exhaustedLimit,
+    failure = failure,
+    recovery = recovery,
+    usage = usage,
+    hostCallbackFailure = hostCallbackFailure,
+    sinkDetached = sinkDetached,
+    lateCompletions = lateCompletions,
+  )
+
+/** The same reconcile outcome with this operation's late-completion count attached (R-86). */
+internal fun ReconcileOutcome.withLate(lateCompletions: Int): ReconcileOutcome =
+  ReconcileOutcome(kind, snapshot, error, message, lateCompletions)

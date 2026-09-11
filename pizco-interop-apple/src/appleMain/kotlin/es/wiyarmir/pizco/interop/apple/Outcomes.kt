@@ -55,10 +55,15 @@ public enum class OpenOutcomeKind {
   CLOSED,
 }
 
+/**
+ * [lateCompletions] counts the host completions this operation's store calls made after the call
+ * had already been decided (R-86); it is per operation, not cumulative.
+ */
 public class OpenOutcome(
   public val kind: OpenOutcomeKind,
   public val snapshot: SessionSnapshot?,
   public val error: StoreError?,
+  public val lateCompletions: Int,
 )
 
 public enum class ReconcileOutcomeKind {
@@ -78,13 +83,14 @@ public enum class ReconcileOutcomeKind {
 /**
  * [message] explains a kind that is not a store failure - today
  * [ReconcileOutcomeKind.NOT_UNRESOLVED], whose core counterpart says which barrier was refused and
- * why.
+ * why. [lateCompletions] is this operation's late host completions (R-86).
  */
 public class ReconcileOutcome(
   public val kind: ReconcileOutcomeKind,
   public val snapshot: SessionSnapshot?,
   public val error: StoreError?,
   public val message: String?,
+  public val lateCompletions: Int,
 )
 
 public enum class StoreErrorKind {

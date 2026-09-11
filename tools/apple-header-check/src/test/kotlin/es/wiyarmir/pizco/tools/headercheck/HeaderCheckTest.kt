@@ -129,4 +129,17 @@ class HeaderCheckTest {
       "got $violations",
     )
   }
+
+  @Test
+  fun `the runtime exception hierarchy is exempt but a facade signature naming it is not`() {
+    val violations = HeaderCheck.run(fixture("throwable-leak.h"), allowList)
+    // The forward-declaration list and the runtime's own declarations are exempt (clean.h carries
+    // both); a facade method returning a Throwable is the leak the rule exists for.
+    assertEquals(
+      listOf(ViolationKind.FORBIDDEN_SUBSTRING),
+      violations.map { it.kind },
+      "got $violations",
+    )
+    assertEquals(7, violations.single().line, "got $violations")
+  }
 }

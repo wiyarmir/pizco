@@ -19,6 +19,8 @@ import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.flow.toList
@@ -133,7 +135,7 @@ class AdapterHandleTest {
 
   @Test
   fun theHttpHandleBuildsWithoutContactingAnything() {
-    val handle =
+    val outcome =
       Adapters.http(
         baseUrl = "https://example.invalid/v1",
         model = "gpt-4o-mini",
@@ -142,6 +144,8 @@ class AdapterHandleTest {
         seed = 7,
       )
 
+    assertNull(outcome.error)
+    val handle = assertNotNull(outcome.handle)
     assertEquals("openai-chat:gpt-4o-mini@https://example.invalid/v1", handle.identity)
     assertFalse(
       handle.identity.contains("sk-do-not-leak-me"),
@@ -150,6 +154,17 @@ class AdapterHandleTest {
     assertEquals(listOf("ask_user"), handle.reservedToolNames)
     handle.close()
     handle.close()
+  }
+
+  @Test
+  fun aBlankBaseUrlOrModelIsAnOutcomeAndBuildsNothing() {
+    val blankUrl = Adapters.http("", "gpt-4o-mini", null, null, null)
+    assertNull(blankUrl.handle)
+    assertEquals("baseUrl must not be blank", blankUrl.error)
+
+    val blankModel = Adapters.http("http://127.0.0.1:1", "  ", null, null, null)
+    assertNull(blankModel.handle)
+    assertEquals("model must not be blank", blankModel.error)
   }
 
   @Test

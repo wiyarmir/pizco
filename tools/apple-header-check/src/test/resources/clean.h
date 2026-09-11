@@ -6,9 +6,9 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class PizcoActionToDecide, PizcoAdapters, PizcoBudgetUsage, PizcoBudgets, PizcoConfirmationDecisionKind, PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoKotlinEnumCompanion, PizcoModelAdapterHandle, PizcoOpenOutcomeKind, PizcoPendingConfirmation, PizcoPizco, PizcoPolicyOutcomeKind, PizcoReconcileOutcomeKind, PizcoRecoveryRequest, PizcoRecoveryResolutionKind, PizcoRegistrationError, PizcoRegistrationOutcome, PizcoRetryHint, PizcoRunFailure, PizcoRunOutcomeKind, PizcoRunSummaryRecord, PizcoSessionSnapshot, PizcoStoreError, PizcoStoreErrorKind, PizcoToolBinding, PizcoToolContext, PizcoToolDefinition, PizcoToolKind, PizcoToolRegistryHandle, PizcoToolRegistryHandleCompanion, PizcoToolResultKind, PizcoUnresolvedAction, PizcoValidationOutcome;
+@class PizcoActionToDecide, PizcoAdapterOutcome, PizcoAdapters, PizcoBudgetUsage, PizcoBudgets, PizcoConfirmationDecision, PizcoConfirmationDecisionKind, PizcoCreateError, PizcoCreateErrorKind, PizcoCreateOutcome, PizcoEvent, PizcoEventKind, PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoKotlinEnumCompanion, PizcoKotlinException, PizcoKotlinIllegalStateException, PizcoKotlinRuntimeException, PizcoKotlinThrowable, PizcoModelAdapterHandle, PizcoOpenHandle, PizcoOpenOutcome, PizcoOpenOutcomeKind, PizcoPendingConfirmation, PizcoPizco, PizcoPolicyOutcomeKind, PizcoReconcileHandle, PizcoReconcileOutcome, PizcoReconcileOutcomeKind, PizcoRecoveryRequest, PizcoRecoveryResolution, PizcoRecoveryResolutionKind, PizcoRegistrationError, PizcoRegistrationOutcome, PizcoRetryHint, PizcoRunFailure, PizcoRunHandle, PizcoRunOutcome, PizcoRunOutcomeKind, PizcoRunSummaryRecord, PizcoSessionConfig, PizcoSessionHandle, PizcoSessionSnapshot, PizcoStoreError, PizcoStoreErrorKind, PizcoSubscription, PizcoToolBinding, PizcoToolContext, PizcoToolDefinition, PizcoToolKind, PizcoToolRegistryHandle, PizcoToolRegistryHandleCompanion, PizcoToolResultKind, PizcoUnresolvedAction, PizcoValidationOutcome;
 
-@protocol PizcoCasCompletion, PizcoDecisionCompletion, PizcoEmitAck, PizcoHostCancelToken, PizcoKotlinComparable, PizcoKotlinIterator, PizcoLoadCompletion, PizcoModelAdapterHandler, PizcoModelEmitter, PizcoToolCompletion, PizcoToolHandler;
+@protocol PizcoCasCompletion, PizcoDecisionCompletion, PizcoEmitAck, PizcoEventSink, PizcoHostCancelToken, PizcoKotlinComparable, PizcoKotlinIterator, PizcoLoadCompletion, PizcoModelAdapterHandler, PizcoModelEmitter, PizcoPolicyHandler, PizcoSessionStoreHandler, PizcoSnapshotObserver, PizcoToolCompletion, PizcoToolHandler;
 
 NS_ASSUME_NONNULL_BEGIN
 #pragma clang diagnostic push
@@ -164,6 +164,19 @@ __attribute__((swift_name("ActionToDecide")))
 @end
 
 
+/**
+ * Exactly one of [handle] and [error] is present. [error] is a human-readable reason the adapter
+ * could not be built; a rejected call built nothing, so there is nothing to close.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("AdapterOutcome")))
+@interface PizcoAdapterOutcome : PizcoBase
+- (instancetype)initWithHandle:(PizcoModelAdapterHandle * _Nullable)handle error:(NSString * _Nullable)error __attribute__((swift_name("init(handle:error:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString * _Nullable error __attribute__((swift_name("error")));
+@property (readonly) PizcoModelAdapterHandle * _Nullable handle __attribute__((swift_name("handle")));
+@end
+
+
 /** Constructors for the adapters the facade offers. */
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("Adapters")))
@@ -192,10 +205,11 @@ __attribute__((swift_name("Adapters")))
  * reaches only the request's `Authorization` header: it is never part of [identity], a log line
  * or a `toString`.
  *
- * [baseUrl] and [model] must not be blank; a blank one is a programming error and throws, exactly
- * as core's own `OpenAiChatConfig` does.
+ * [baseUrl] and [model] must not be blank. They are validated **before** anything is built, so a
+ * blank one is an [AdapterOutcome] with an error and no client, never a Kotlin exception crossing
+ * into Swift (which, from a function that is not `@Throws`, terminates the process).
  */
-- (PizcoModelAdapterHandle *)httpBaseUrl:(NSString *)baseUrl model:(NSString *)model apiKey:(NSString * _Nullable)apiKey temperature:(PizcoDouble * _Nullable)temperature seed:(PizcoInt * _Nullable)seed __attribute__((swift_name("http(baseUrl:model:apiKey:temperature:seed:)")));
+- (PizcoAdapterOutcome *)httpBaseUrl:(NSString *)baseUrl model:(NSString *)model apiKey:(NSString * _Nullable)apiKey temperature:(PizcoDouble * _Nullable)temperature seed:(PizcoInt * _Nullable)seed __attribute__((swift_name("http(baseUrl:model:apiKey:temperature:seed:)")));
 @end
 
 __attribute__((objc_subclassing_restricted))
@@ -293,6 +307,43 @@ __attribute__((swift_name("ConfirmationDecisionKind")))
 @end
 
 
+/** [toolName] is set only by [CreateErrorKind.RESERVED_TOOL_NAME] and names the offending tool. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("CreateError")))
+@interface PizcoCreateError : PizcoBase
+- (instancetype)initWithKind:(PizcoCreateErrorKind *)kind message:(NSString *)message toolName:(NSString * _Nullable)toolName __attribute__((swift_name("init(kind:message:toolName:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoCreateErrorKind *kind __attribute__((swift_name("kind")));
+@property (readonly) NSString *message __attribute__((swift_name("message")));
+@property (readonly) NSString * _Nullable toolName __attribute__((swift_name("toolName")));
+@end
+
+
+/** Why a session could not be created. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("CreateErrorKind")))
+@interface PizcoCreateErrorKind : PizcoKotlinEnum<PizcoCreateErrorKind *>
++ (instancetype)alloc __attribute__((unavailable));
+
+/** Why a session could not be created. */
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoCreateErrorKind *reservedToolName __attribute__((swift_name("reservedToolName")));
+@property (class, readonly) PizcoCreateErrorKind *invalidConfig __attribute__((swift_name("invalidConfig")));
++ (PizcoKotlinArray<PizcoCreateErrorKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoCreateErrorKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/** Exactly one of [handle] and [error] is present. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("CreateOutcome")))
+@interface PizcoCreateOutcome : PizcoBase
+- (instancetype)initWithHandle:(PizcoSessionHandle * _Nullable)handle error:(PizcoCreateError * _Nullable)error __attribute__((swift_name("init(handle:error:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoCreateError * _Nullable error __attribute__((swift_name("error")));
+@property (readonly) PizcoSessionHandle * _Nullable handle __attribute__((swift_name("handle")));
+@end
+
+
 /**
  * How a host finishes one [PolicyHandler.startDecide]. Exactly one method decides the call; every
  * later invocation is counted as a late completion and otherwise ignored.
@@ -329,6 +380,92 @@ __attribute__((swift_name("EmitAck")))
 @required
 - (void)accepted __attribute__((swift_name("accepted()")));
 - (void)rejectedReason:(NSString *)reason __attribute__((swift_name("rejected(reason:)")));
+@end
+
+
+/**
+ * One event of one run. Every field but [kind] is optional: each kind fills exactly the fields it
+ * has, listed with [EventKind].
+ *
+ * [runId] is null only on a synthesised [EventKind.RUN_FINISHED] whose outcome carries no run id
+ * either — a run cancelled or refused before core assigned one (spec §2.2). Every event core
+ * emitted has one.
+ *
+ * [reason] carries the kind's one free-text field: the allowed tool names (comma separated) for
+ * [EventKind.TURN_STARTED], the repair reason, the rejection's `code: message`, the confirmation
+ * prompt, and which action a duplicate was folded into.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("Event")))
+@interface PizcoEvent : PizcoBase
+- (instancetype)initWithKind:(PizcoEventKind *)kind runId:(NSString * _Nullable)runId text:(NSString * _Nullable)text toolName:(NSString * _Nullable)toolName actionId:(NSString * _Nullable)actionId actionKey:(NSString * _Nullable)actionKey argumentsJson:(NSString * _Nullable)argumentsJson reason:(NSString * _Nullable)reason resultJson:(NSString * _Nullable)resultJson outcome:(PizcoRunOutcome * _Nullable)outcome __attribute__((swift_name("init(kind:runId:text:toolName:actionId:actionKey:argumentsJson:reason:resultJson:outcome:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString * _Nullable actionId __attribute__((swift_name("actionId")));
+@property (readonly) NSString * _Nullable actionKey __attribute__((swift_name("actionKey")));
+@property (readonly) NSString * _Nullable argumentsJson __attribute__((swift_name("argumentsJson")));
+@property (readonly) PizcoEventKind *kind __attribute__((swift_name("kind")));
+@property (readonly) PizcoRunOutcome * _Nullable outcome __attribute__((swift_name("outcome")));
+@property (readonly) NSString * _Nullable reason __attribute__((swift_name("reason")));
+@property (readonly) NSString * _Nullable resultJson __attribute__((swift_name("resultJson")));
+@property (readonly) NSString * _Nullable runId __attribute__((swift_name("runId")));
+@property (readonly) NSString * _Nullable text __attribute__((swift_name("text")));
+@property (readonly) NSString * _Nullable toolName __attribute__((swift_name("toolName")));
+@end
+
+
+/**
+ * What a run tells its consumer while it is running (spec §2.3).
+ *
+ * [EventKind.RUN_FINISHED] is never emitted by core: it is **synthesised** by [RunHandle.nextEvent]
+ * once the run's terminal outcome is known, and it is the only kind that carries an
+ * [Event.outcome]. Everything else is one core `RunEvent`.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("EventKind")))
+@interface PizcoEventKind : PizcoKotlinEnum<PizcoEventKind *>
++ (instancetype)alloc __attribute__((unavailable));
+
+/**
+ * What a run tells its consumer while it is running (spec §2.3).
+ *
+ * [EventKind.RUN_FINISHED] is never emitted by core: it is **synthesised** by [RunHandle.nextEvent]
+ * once the run's terminal outcome is known, and it is the only kind that carries an
+ * [Event.outcome]. Everything else is one core `RunEvent`.
+ */
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoEventKind *runStarted __attribute__((swift_name("runStarted")));
+@property (class, readonly) PizcoEventKind *turnStarted __attribute__((swift_name("turnStarted")));
+@property (class, readonly) PizcoEventKind *textDelta __attribute__((swift_name("textDelta")));
+@property (class, readonly) PizcoEventKind *assistantMessage __attribute__((swift_name("assistantMessage")));
+@property (class, readonly) PizcoEventKind *repairRequested __attribute__((swift_name("repairRequested")));
+@property (class, readonly) PizcoEventKind *actionRejected __attribute__((swift_name("actionRejected")));
+@property (class, readonly) PizcoEventKind *actionValidated __attribute__((swift_name("actionValidated")));
+@property (class, readonly) PizcoEventKind *confirmationRequired __attribute__((swift_name("confirmationRequired")));
+@property (class, readonly) PizcoEventKind *actionStarted __attribute__((swift_name("actionStarted")));
+@property (class, readonly) PizcoEventKind *actionDeduplicated __attribute__((swift_name("actionDeduplicated")));
+@property (class, readonly) PizcoEventKind *actionCompleted __attribute__((swift_name("actionCompleted")));
+@property (class, readonly) PizcoEventKind *runFinished __attribute__((swift_name("runFinished")));
++ (PizcoKotlinArray<PizcoEventKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoEventKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/**
+ * The push form of event delivery (spec §2.3). A run started with a sink is a **push** run: one
+ * drain coroutine calls [onEvent] with one event at a time and waits for it to return, so a slow
+ * callback applies backpressure to the run exactly as a slow puller does.
+ *
+ * A run is either push (a sink was given) or pull ([RunHandle.nextEvent]), never both: on a push
+ * run `nextEvent()` returns only the synthesised [EventKind.RUN_FINISHED].
+ *
+ * [onEvent] never receives [EventKind.RUN_FINISHED]; the terminal outcome comes from
+ * [RunHandle.await]. A sink that throws is detached after the first throw — the run continues and
+ * `RunOutcome.hostCallbackFailure` names the exception.
+ */
+__attribute__((swift_name("EventSink")))
+@protocol PizcoEventSink
+@required
+- (void)onEventEvent:(PizcoEvent *)event __attribute__((swift_name("onEvent(event:)")));
 @end
 
 
@@ -418,28 +555,59 @@ __attribute__((swift_name("ModelEmitter")))
 @required
 
 /**
- * The host abandoned this generation. It is reported to the run as a retryable model failure
- * (`model_cancelled`), **not** as a cancellation of the run: the run's owner did not cancel it.
+ * The host abandoned this generation. It is reported as a **model failure** (`model_cancelled`),
+ * not as a cancellation of a run its owner never cancelled; `retryable = true` is recorded for
+ * adapters that inspect it, and the run's owner sees `model_error` with the message.
  */
 - (void)cancelledAck:(id<PizcoEmitAck>)ack __attribute__((swift_name("cancelled(ack:)")));
 
 /**
  * The terminal success. [responseJson] is a `ModelResponse` in the facade's canonical encoding;
- * one the facade cannot decode still ends the generation, as a `host_response_malformed` failure.
+ * one the facade cannot decode still ends the generation, as a `host_response_malformed` model
+ * failure whose code is part of the message the run's owner sees, not a separate field.
  */
 - (void)completeResponseJson:(NSString *)responseJson ack:(id<PizcoEmitAck>)ack __attribute__((swift_name("complete(responseJson:ack:)")));
 
-/** The terminal failure. [code] is the host's own; [retryable] lets the run try another turn. */
+/**
+ * The terminal failure.
+ *
+ * Core folds every model failure into one run failure: the run's owner sees `model_error` with
+ * [message]. [code] and [retryable] are recorded on the model event for adapters and diagnostics
+ * that read them, and neither reaches the run's failure code. Put anything the caller must see in
+ * [message].
+ */
 - (void)failCode:(NSString *)code message:(NSString *)message retryable:(BOOL)retryable ack:(id<PizcoEmitAck>)ack __attribute__((swift_name("fail(code:message:retryable:ack:)")));
 - (void)textDeltaText:(NSString *)text ack:(id<PizcoEmitAck>)ack __attribute__((swift_name("textDelta(text:ack:)")));
 @end
 
+
+/** The handle of one [SessionHandle.open]. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("OpenHandle")))
+@interface PizcoOpenHandle : PizcoBase
+
+/**
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)awaitWithCompletionHandler:(void (^)(PizcoOpenOutcome * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("await(completionHandler:)")));
+
+/** Idempotent; an operation that already completed keeps its outcome. */
+- (void)cancel __attribute__((swift_name("cancel()")));
+@end
+
+
+/**
+ * [lateCompletions] counts the host completions this operation's store calls made after the call
+ * had already been decided (R-86); it is per operation, not cumulative.
+ */
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("OpenOutcome")))
 @interface PizcoOpenOutcome : PizcoBase
-- (instancetype)initWithKind:(PizcoOpenOutcomeKind *)kind snapshot:(PizcoSessionSnapshot * _Nullable)snapshot error:(PizcoStoreError * _Nullable)error __attribute__((swift_name("init(kind:snapshot:error:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithKind:(PizcoOpenOutcomeKind *)kind snapshot:(PizcoSessionSnapshot * _Nullable)snapshot error:(PizcoStoreError * _Nullable)error lateCompletions:(int32_t)lateCompletions __attribute__((swift_name("init(kind:snapshot:error:lateCompletions:)"))) __attribute__((objc_designated_initializer));
 @property (readonly) PizcoStoreError * _Nullable error __attribute__((swift_name("error")));
 @property (readonly) PizcoOpenOutcomeKind *kind __attribute__((swift_name("kind")));
+@property (readonly) int32_t lateCompletions __attribute__((swift_name("lateCompletions")));
 @property (readonly) PizcoSessionSnapshot * _Nullable snapshot __attribute__((swift_name("snapshot")));
 @end
 
@@ -477,16 +645,32 @@ __attribute__((swift_name("PendingConfirmation")))
 @end
 
 
-/** Entry point of the Apple facade. The skeleton exposes only the artifact's version. */
+/** Entry point of the Apple facade. */
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("Pizco")))
 @interface PizcoPizco : PizcoBase
 + (instancetype)alloc __attribute__((unavailable));
 
-/** Entry point of the Apple facade. The skeleton exposes only the artifact's version. */
+/** Entry point of the Apple facade. */
 + (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
 + (instancetype)pizco __attribute__((swift_name("init()")));
 @property (class, readonly, getter=shared) PizcoPizco *shared __attribute__((swift_name("shared")));
+
+/**
+ * Creates a session over the given adapter, tools and - when the host brings its own - policy and
+ * store. A null [policy] is allow-all; a null [store] is core's in-memory store, which keeps
+ * nothing across a recreation.
+ *
+ * [id] null generates a random one. Everything core would `require` is validated here first, so
+ * no Kotlin exception can cross into Swift: the reserved-name collision and every invalid config
+ * value come back as a [CreateError].
+ *
+ * The returned handle owns its coroutine scope and must be closed with [SessionHandle.close].
+ * [adapter], [tools], [policy] and [store] stay the caller's: the session never closes them. A
+ * registry or adapter handed to a session reports its late completions on that session's runs
+ * (R-86), so pairing one with two live sessions makes the counts follow the later session.
+ */
+- (PizcoCreateOutcome *)createSessionId:(NSString * _Nullable)id config:(PizcoSessionConfig *)config adapter:(PizcoModelAdapterHandle *)adapter tools:(PizcoToolRegistryHandle *)tools policy:(id<PizcoPolicyHandler> _Nullable)policy store:(id<PizcoSessionStoreHandler> _Nullable)store __attribute__((swift_name("createSession(id:config:adapter:tools:policy:store:)")));
 @property (readonly) NSString *version __attribute__((swift_name("version")));
 @end
 
@@ -530,17 +714,34 @@ __attribute__((swift_name("PolicyOutcomeKind")))
 @end
 
 
+/** The handle of one [SessionHandle.startReconcile]. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ReconcileHandle")))
+@interface PizcoReconcileHandle : PizcoBase
+
+/**
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)awaitWithCompletionHandler:(void (^)(PizcoReconcileOutcome * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("await(completionHandler:)")));
+
+/** Idempotent; an operation that already completed keeps its outcome. */
+- (void)cancel __attribute__((swift_name("cancel()")));
+@end
+
+
 /**
  * [message] explains a kind that is not a store failure - today
  * [ReconcileOutcomeKind.NOT_UNRESOLVED], whose core counterpart says which barrier was refused and
- * why.
+ * why. [lateCompletions] is this operation's late host completions (R-86).
  */
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("ReconcileOutcome")))
 @interface PizcoReconcileOutcome : PizcoBase
-- (instancetype)initWithKind:(PizcoReconcileOutcomeKind *)kind snapshot:(PizcoSessionSnapshot * _Nullable)snapshot error:(PizcoStoreError * _Nullable)error message:(NSString * _Nullable)message __attribute__((swift_name("init(kind:snapshot:error:message:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithKind:(PizcoReconcileOutcomeKind *)kind snapshot:(PizcoSessionSnapshot * _Nullable)snapshot error:(PizcoStoreError * _Nullable)error message:(NSString * _Nullable)message lateCompletions:(int32_t)lateCompletions __attribute__((swift_name("init(kind:snapshot:error:message:lateCompletions:)"))) __attribute__((objc_designated_initializer));
 @property (readonly) PizcoStoreError * _Nullable error __attribute__((swift_name("error")));
 @property (readonly) PizcoReconcileOutcomeKind *kind __attribute__((swift_name("kind")));
+@property (readonly) int32_t lateCompletions __attribute__((swift_name("lateCompletions")));
 @property (readonly) NSString * _Nullable message __attribute__((swift_name("message")));
 @property (readonly) PizcoSessionSnapshot * _Nullable snapshot __attribute__((swift_name("snapshot")));
 @end
@@ -657,6 +858,54 @@ __attribute__((swift_name("RunFailure")))
 
 
 /**
+ * The handle of one run (`startRun`, `startResume`, `startRecover`), and its event stream.
+ *
+ * The terminal outcome lives apart from the events: [await] returns it however many events were
+ * consumed, and a full event buffer never delays completion or cancellation (spec §2.3).
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RunHandle")))
+@interface PizcoRunHandle : PizcoBase
+
+/** The terminal outcome. Returns whatever the run reached, including `CANCELLED`/`CLOSED`.
+ *
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)awaitWithCompletionHandler:(void (^)(PizcoRunOutcome * _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("await(completionHandler:)")));
+
+/** Cancels the run. Idempotent; a run that already completed keeps its outcome. */
+- (void)cancel __attribute__((swift_name("cancel()")));
+
+/**
+ * The next event, or null when there are none left.
+ *
+ * Buffered events first, in core order; then, once the channel is closed and the outcome is
+ * known, one synthesised [EventKind.RUN_FINISHED] carrying it; then null forever. On a push run
+ * (one started with an [EventSink]) only the `RUN_FINISHED` is returned: the events went to the
+ * sink.
+ *
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)nextEventWithCompletionHandler:(void (^)(PizcoEvent * _Nullable_result, NSError * _Nullable))completionHandler __attribute__((swift_name("nextEvent(completionHandler:)")));
+
+/**
+ * Stops event delivery and drops whatever is buffered, **without** cancelling the run: leaving
+ * the stream is not cancelling (spec §2.3). [await] still returns the outcome, and [nextEvent]
+ * still yields the synthesised `RUN_FINISHED` once it is known.
+ */
+- (void)releaseEvents __attribute__((swift_name("releaseEvents()")));
+
+/**
+ * Core's id for this run, known as soon as core emits its first event; null until then, and null
+ * for good on a run core never started (spec §2.2).
+ */
+@property (readonly) NSString * _Nullable runId __attribute__((swift_name("runId")));
+@end
+
+
+/**
  * The terminal outcome of a run. Exactly the fields listed for [kind] are non-null; everything else
  * is null.
  *
@@ -750,6 +999,63 @@ __attribute__((swift_name("SessionConfig")))
 
 
 /**
+ * A Swift-owned session (spec §2.1). Create it with `Pizco.createSession`; close it with [close].
+ *
+ * Admission is `OPEN → CLOSING → CLOSED` behind one coroutine [Mutex]. `open` and every `start*`
+ * are non-suspending: they launch the operation's coroutine into the session scope, and *that*
+ * coroutine takes the guard, decides admission, releases it and only then calls core. The guard is
+ * never held across a core call, a host call or a join, so nothing a host does can stall admission.
+ *
+ * The session owns its scope (`SupervisorJob` + a dispatcher) and every operation and subscription
+ * is a child of it. Adapters and stores are caller-owned: a session never closes them.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SessionHandle")))
+@interface PizcoSessionHandle : PizcoBase
+
+/**
+ * Closes the session in three steps (spec §2.1): the guard is taken to switch to `CLOSING`,
+ * released for the cancelling and joining, and taken again to switch to `CLOSED`. So a `start*`
+ * racing this either won admission before step 1 and is cancelled and joined in step 2, or loses
+ * it and reports `CLOSED`; nothing waits on the guard while a host call runs.
+ *
+ * Adapters and stores are the caller's and are never closed here.
+ *
+ * @note This method converts instances of CancellationException to errors.
+ * Other uncaught Kotlin exceptions are fatal.
+*/
+- (void)closeWithCompletionHandler:(void (^)(NSError * _Nullable))completionHandler __attribute__((swift_name("close(completionHandler:)")));
+
+/**
+ * The authoritative state as it stands, without subscribing. Non-suspending and guard-free: a
+ * host callback may call it from inside an event delivery, including while `close()` runs.
+ */
+- (PizcoSessionSnapshot * _Nullable)currentSnapshot __attribute__((swift_name("currentSnapshot()")));
+
+/**
+ * Observes the authoritative state: the current value, then every change, conflated. An observer
+ * that throws is detached after the first throw and still receives
+ * [SnapshotObserver.onCompleted].
+ */
+- (PizcoSubscription *)observeSnapshotsObserver:(id<PizcoSnapshotObserver>)observer __attribute__((swift_name("observeSnapshots(observer:)")));
+
+/** Loads or creates the durable state and normalises an interrupted run; starts no execution. */
+- (PizcoOpenHandle *)open __attribute__((swift_name("open()")));
+
+/**
+ * Resolves a write barrier left by a run that already finished. [RecoveryResolutionKind.ABORT] is
+ * not a resolution here and is refused as [ReconcileOutcomeKind.INVALID_ARGUMENT] without calling
+ * core, which would otherwise `require`.
+ */
+- (PizcoReconcileHandle *)startReconcileActionKey:(NSString *)actionKey resolution:(PizcoRecoveryResolution *)resolution __attribute__((swift_name("startReconcile(actionKey:resolution:)")));
+- (PizcoRunHandle *)startRecoverActionKey:(NSString *)actionKey resolution:(PizcoRecoveryResolution *)resolution sink:(id<PizcoEventSink> _Nullable)sink __attribute__((swift_name("startRecover(actionKey:resolution:sink:)")));
+- (PizcoRunHandle *)startResumeDecision:(PizcoConfirmationDecision *)decision sink:(id<PizcoEventSink> _Nullable)sink __attribute__((swift_name("startResume(decision:sink:)")));
+- (PizcoRunHandle *)startRunText:(NSString *)text sink:(id<PizcoEventSink> _Nullable)sink __attribute__((swift_name("startRun(text:sink:)")));
+@property (readonly) NSString *id __attribute__((swift_name("id")));
+@end
+
+
+/**
  * The authoritative session state a host can read without subscribing to events.
  *
  * [stateJson] is the whole core `SessionState` in the canonical `PizcoJson` encoding — the escape
@@ -795,6 +1101,22 @@ __attribute__((swift_name("SessionStoreHandler")))
 @end
 
 
+/**
+ * A host's view of the authoritative session state (spec §2.3). [onSnapshot] receives the current
+ * value on subscription and then every change, conflated: a slow observer sees the latest state,
+ * never a backlog. The initial value is null until the session has been opened or run once.
+ *
+ * [onCompleted] is called exactly once, when the subscription ends — by [Subscription.cancel], by
+ * `SessionHandle.close()`, or because [onSnapshot] threw (a throwing observer is detached).
+ */
+__attribute__((swift_name("SnapshotObserver")))
+@protocol PizcoSnapshotObserver
+@required
+- (void)onCompleted __attribute__((swift_name("onCompleted()")));
+- (void)onSnapshotSnapshot:(PizcoSessionSnapshot * _Nullable)snapshot __attribute__((swift_name("onSnapshot(snapshot:)")));
+@end
+
+
 /** [currentRevision] is set only when the store knew the revision it conflicted with. */
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("StoreError")))
@@ -817,6 +1139,14 @@ __attribute__((swift_name("StoreErrorKind")))
 @property (class, readonly) PizcoStoreErrorKind *revisionMismatch __attribute__((swift_name("revisionMismatch")));
 + (PizcoKotlinArray<PizcoStoreErrorKind *> *)values __attribute__((swift_name("values()")));
 @property (class, readonly) NSArray<PizcoStoreErrorKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/** A snapshot subscription, owned by the caller. [cancel] is idempotent. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("Subscription")))
+@interface PizcoSubscription : PizcoBase
+- (void)cancel __attribute__((swift_name("cancel()")));
 @end
 
 __attribute__((objc_subclassing_restricted))
@@ -1026,6 +1356,67 @@ __attribute__((swift_name("KotlinArray")))
 - (id<PizcoKotlinIterator>)iterator __attribute__((swift_name("iterator()")));
 - (void)setIndex:(int32_t)index value:(T _Nullable)value __attribute__((swift_name("set(index:value:)")));
 @property (readonly) int32_t size __attribute__((swift_name("size")));
+@end
+
+__attribute__((swift_name("KotlinThrowable")))
+@interface PizcoKotlinThrowable : PizcoBase
+- (instancetype)init __attribute__((swift_name("init()"))) __attribute__((objc_designated_initializer));
++ (instancetype)new __attribute__((availability(swift, unavailable, message="use object initializers instead")));
+- (instancetype)initWithMessage:(NSString * _Nullable)message __attribute__((swift_name("init(message:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithCause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(cause:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithMessage:(NSString * _Nullable)message cause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(message:cause:)"))) __attribute__((objc_designated_initializer));
+
+/**
+ * @note annotations
+ *   kotlin.experimental.ExperimentalNativeApi
+*/
+- (PizcoKotlinArray<NSString *> *)getStackTrace __attribute__((swift_name("getStackTrace()")));
+- (void)printStackTrace __attribute__((swift_name("printStackTrace()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) PizcoKotlinThrowable * _Nullable cause __attribute__((swift_name("cause")));
+@property (readonly) NSString * _Nullable message __attribute__((swift_name("message")));
+- (NSError *)asError __attribute__((swift_name("asError()")));
+@end
+
+__attribute__((swift_name("KotlinException")))
+@interface PizcoKotlinException : PizcoKotlinThrowable
+- (instancetype)init __attribute__((swift_name("init()"))) __attribute__((objc_designated_initializer));
++ (instancetype)new __attribute__((availability(swift, unavailable, message="use object initializers instead")));
+- (instancetype)initWithMessage:(NSString * _Nullable)message __attribute__((swift_name("init(message:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithCause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(cause:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithMessage:(NSString * _Nullable)message cause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(message:cause:)"))) __attribute__((objc_designated_initializer));
+@end
+
+__attribute__((swift_name("KotlinRuntimeException")))
+@interface PizcoKotlinRuntimeException : PizcoKotlinException
+- (instancetype)init __attribute__((swift_name("init()"))) __attribute__((objc_designated_initializer));
++ (instancetype)new __attribute__((availability(swift, unavailable, message="use object initializers instead")));
+- (instancetype)initWithMessage:(NSString * _Nullable)message __attribute__((swift_name("init(message:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithCause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(cause:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithMessage:(NSString * _Nullable)message cause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(message:cause:)"))) __attribute__((objc_designated_initializer));
+@end
+
+__attribute__((swift_name("KotlinIllegalStateException")))
+@interface PizcoKotlinIllegalStateException : PizcoKotlinRuntimeException
+- (instancetype)init __attribute__((swift_name("init()"))) __attribute__((objc_designated_initializer));
++ (instancetype)new __attribute__((availability(swift, unavailable, message="use object initializers instead")));
+- (instancetype)initWithMessage:(NSString * _Nullable)message __attribute__((swift_name("init(message:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithCause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(cause:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithMessage:(NSString * _Nullable)message cause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(message:cause:)"))) __attribute__((objc_designated_initializer));
+@end
+
+
+/**
+ * @note annotations
+ *   kotlin.SinceKotlin(version="1.4")
+*/
+__attribute__((swift_name("KotlinCancellationException")))
+@interface PizcoKotlinCancellationException : PizcoKotlinIllegalStateException
+- (instancetype)init __attribute__((swift_name("init()"))) __attribute__((objc_designated_initializer));
++ (instancetype)new __attribute__((availability(swift, unavailable, message="use object initializers instead")));
+- (instancetype)initWithMessage:(NSString * _Nullable)message __attribute__((swift_name("init(message:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithCause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(cause:)"))) __attribute__((objc_designated_initializer));
+- (instancetype)initWithMessage:(NSString * _Nullable)message cause:(PizcoKotlinThrowable * _Nullable)cause __attribute__((swift_name("init(message:cause:)"))) __attribute__((objc_designated_initializer));
 @end
 
 __attribute__((swift_name("KotlinIterator")))
