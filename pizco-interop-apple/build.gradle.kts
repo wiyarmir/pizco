@@ -41,7 +41,23 @@ kotlin {
   }
 }
 
-val headerCheckTool = project(":tools:apple-header-check")
+// A resolvable configuration rather than a reach into the other project's source sets: the tool is
+// consumed as a published runtime classpath, so the two modules stay decoupled.
+val headerCheckTool =
+  configurations.create("headerCheckTool") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    attributes {
+      attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage::class.java, Usage.JAVA_RUNTIME))
+      attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category::class.java, Category.LIBRARY))
+      attribute(
+        LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE,
+        objects.named(LibraryElements::class.java, LibraryElements.JAR),
+      )
+    }
+  }
+
+dependencies { headerCheckTool(project(":tools:apple-header-check")) }
 
 val headerCheck =
   tasks.register<JavaExec>("headerCheck") {
@@ -58,14 +74,14 @@ val headerCheck =
     val allowList = layout.projectDirectory.file("exported-symbols.txt")
     val report = layout.buildDirectory.file("reports/header-check.txt")
 
-    inputs.file(header).withPropertyName("header")
+    inputs.file(header).withPropertyName("header").withPathSensitivity(PathSensitivity.RELATIVE)
     inputs
       .file(allowList)
       .withPropertyName("allowList")
       .withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.file(report)
 
-    classpath = headerCheckTool.extensions.getByType<SourceSetContainer>()["main"].runtimeClasspath
+    classpath = headerCheckTool
     mainClass.set("es.wiyarmir.pizco.tools.headercheck.MainKt")
     argumentProviders.add { listOf(header.get().path, allowList.asFile.path) }
 

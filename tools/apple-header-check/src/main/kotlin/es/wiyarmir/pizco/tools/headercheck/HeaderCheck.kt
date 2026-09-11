@@ -27,12 +27,12 @@ object HeaderCheck {
 
   private val DECLARATION = Regex("""^@(interface|protocol)\s+(\w+)""")
   private val PIZCO_IDENTIFIER = Regex("""\bPizco[A-Z]\w*""")
-  private val ANGLE_GROUP = Regex("""(\w*)\s*<([^<>]*)>""")
+  private val WHITESPACE = Regex("""\s+""")
   private val ALLOWED_GENERICS =
     listOf(
-      Regex("""NSArray<Pizco\w+ ?\*>"""),
-      Regex("""NSArray<NSString ?\*>"""),
-      Regex("""id<Pizco\w+>"""),
+      Regex("""NSArray<Pizco[A-Z]\w* \*>"""),
+      Regex("""NSArray<NSString \*>"""),
+      Regex("""id<Pizco[A-Z]\w*>"""),
     )
   /**
    * `__attribute__((swift_name("…")))` payloads are Swift renames, not types: Kotlin/Native names
@@ -76,14 +76,9 @@ object HeaderCheck {
           violations += Violation(ViolationKind.UNLISTED_TYPE, line, name, text)
         }
       } else {
-        // Conformance lists on a declaration line are not signatures; every other angle-bracket
-        // group is a parameterised type and must be one of the permitted shapes.
-        for (group in ANGLE_GROUP.findAll(text)) {
-          val rendered = group.value.replace(Regex("""\s+"""), " ").trim()
-          if (ALLOWED_GENERICS.none { it.matches(rendered) }) {
-            violations += Violation(ViolationKind.GENERIC_LEAK, line, rendered, text)
-          }
-        }
+        // Conformance lists and the runtime's own generic parameters live on declaration lines and
+        // are not signatures; every other angle-bracket group is a parameterised type.
+        violations += genericLeaks(line, text)
       }
 
       // The declared name is already reported as UNLISTED_TYPE; do not report it twice.
@@ -92,6 +87,45 @@ object HeaderCheck {
         if (identifier.value != declaredName && identifier.value !in allowList) {
           violations += Violation(ViolationKind.UNLISTED_IDENTIFIER, line, identifier.value, text)
         }
+      }
+    }
+    return violations
+  }
+
+  /**
+   * Reports every parameterised type on a signature line that is not one of the three permitted
+   * forms.
+   *
+   * A bracket-depth scan, not a regex: a regex over `<[^<>]*>` sees only the innermost group, so
+   * `NSArray<NSArray<PizcoPizco *> *>` would read as the permitted `NSArray<Pizco… *>`. Each
+   * outermost group is matched to its closing `>` and checked whole, which rejects nesting (the
+   * permitted forms contain no `<`) as well as every parameterised type other than `NSArray` and
+   * `id`.
+   */
+  private fun genericLeaks(line: Int, text: String): List<Violation> {
+    val violations = mutableListOf<Violation>()
+    var depth = 0
+    var start = -1
+    for (index in text.indices) {
+      when (text[index]) {
+        '<' -> {
+          if (depth == 0) start = index
+          depth++
+        }
+        '>' ->
+          if (depth > 0) {
+            depth--
+            if (depth == 0) {
+              // The parameterised type is the group plus the identifier it hangs off.
+              var from = start
+              while (from > 0 && (text[from - 1].isLetterOrDigit() || text[from - 1] == '_')) from--
+              val rendered = WHITESPACE.replace(text.substring(from, index + 1), " ").trim()
+              if (ALLOWED_GENERICS.none { it.matches(rendered) }) {
+                violations += Violation(ViolationKind.GENERIC_LEAK, line, rendered, text)
+              }
+              start = -1
+            }
+          }
       }
     }
     return violations

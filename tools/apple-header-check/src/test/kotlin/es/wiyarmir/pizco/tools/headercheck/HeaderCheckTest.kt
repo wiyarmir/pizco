@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.tools.headercheck
 
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -11,12 +12,21 @@ class HeaderCheckTest {
       .bufferedReader()
       .readText()
 
-  private val allowList = HeaderCheck.parseAllowList(fixture("allow-list.txt"))
+  /**
+   * The module's own allow-list, read through the `exportedSymbols.file` system property the Gradle
+   * test task sets, plus the names only the fixtures declare. Copying it into a resource would let
+   * the two drift, and `clean.h` is the header the module actually ships.
+   */
+  private val allowList =
+    HeaderCheck.parseAllowList(
+      File(checkNotNull(System.getProperty("exportedSymbols.file")) { "run this through Gradle" })
+        .readText()
+    ) + "PizcoShapes"
 
   @Test
-  fun `comment and blank lines are not symbols`() {
+  fun `the module allow-list parses without comments or blanks`() {
     assertTrue("PizcoBase" in allowList && "PizcoPizco" in allowList, "got $allowList")
-    assertTrue(allowList.none { it.startsWith("#") }, "comments leaked into $allowList")
+    assertTrue(allowList.none { it.isEmpty() || it.startsWith("#") }, "got $allowList")
   }
 
   @Test
@@ -41,6 +51,16 @@ class HeaderCheckTest {
   }
 
   @Test
+  fun `every forbidden substring is detected`() {
+    val violations = HeaderCheck.run(fixture("forbidden-substrings.h"), allowList)
+    assertEquals(
+      listOf("Arrow_", "KotlinUnit", "KotlinThrowable", "KotlinBase"),
+      violations.filter { it.kind == ViolationKind.FORBIDDEN_SUBSTRING }.map { it.detail },
+      "got $violations",
+    )
+  }
+
+  @Test
   fun `an interface outside the allow-list is an unlisted type`() {
     val violations = HeaderCheck.run(fixture("unlisted-interface.h"), allowList)
     assertEquals(1, violations.size, "got $violations")
@@ -49,13 +69,41 @@ class HeaderCheckTest {
   }
 
   @Test
-  fun `a parameterised dictionary is a generic leak`() {
+  fun `a parameterised dictionary or set is a generic leak`() {
     val violations = HeaderCheck.run(fixture("generic-leak.h"), allowList)
-    assertTrue(
-      violations.any {
-        it.kind == ViolationKind.GENERIC_LEAK && it.detail == "NSDictionary<NSString *, PizcoFoo *>"
-      },
-      "expected a generic leak, got $violations",
+    assertEquals(
+      listOf("NSDictionary<NSString *, PizcoFoo *>", "NSSet<PizcoPizco *>"),
+      violations.filter { it.kind == ViolationKind.GENERIC_LEAK }.map { it.detail },
+      "got $violations",
+    )
+  }
+
+  @Test
+  fun `a nested generic is a leak even when the inner form is permitted`() {
+    val violations = HeaderCheck.run(fixture("nested-generic.h"), allowList)
+    assertEquals(
+      listOf(
+        "NSArray<NSArray<PizcoPizco *> *>",
+        "NSDictionary<NSString *, NSArray<PizcoFoo *> *>",
+      ),
+      violations.filter { it.kind == ViolationKind.GENERIC_LEAK }.map { it.detail },
+      "got $violations",
+    )
+  }
+
+  @Test
+  fun `a leaked type in a conformance list is caught by the identifier and substring rules`() {
+    val violations = HeaderCheck.run(fixture("conformance-leak.h"), allowList)
+    // The declaration-line skip means no GENERIC_LEAK here; the other two rules must still fire.
+    assertEquals(
+      listOf(ViolationKind.FORBIDDEN_SUBSTRING, ViolationKind.UNLISTED_IDENTIFIER),
+      violations.map { it.kind },
+      "got $violations",
+    )
+    assertEquals(
+      "PizcoKotlinx_serialization_jsonJsonElement",
+      violations.last().detail,
+      "got $violations",
     )
   }
 }
