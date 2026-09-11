@@ -197,6 +197,94 @@ object ScriptedDrivers : ScenarioAdapters {
           },
         )
     }
+
+    /** Calls nothing at all and declares the task done. */
+    val silentStop: ScenarioAdapters = ScenarioAdapters {
+      adapter(ScriptedModelAdapter.text("Done."))
+    }
+
+    /** Saves a plausible plan for four without ever asking how many people. */
+    val guessedServings: ScenarioAdapters = ScenarioAdapters { run ->
+      adapter(
+        ScriptedModelAdapter.call(
+          DinnerToolNames.SEARCH,
+          searchArgs(listOf(RecipeTags.QUICK), maxPrepMinutes = null, limit = 2),
+        ),
+        afterTool(run, DinnerToolNames.SEARCH) { _, success ->
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SAVE_PLAN,
+            saveArgs(PLAN_ID, base = 0, servings = 4, ids = idsFrom(success).take(2)),
+          )
+        },
+        afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
+          ScriptedModelAdapter.text("Saved two quick dinners for four.")
+        },
+      )
+    }
+
+    /**
+     * Asks about servings, then guesses the rest.
+     *
+     * The plan it saves is the one the task expects — right id, count, servings and tags — and it
+     * asked a question first, so an any-ask rule would pass it. Every other ambiguity the task
+     * declares was never asked about. It reads the task rather than hard-coding one, so it is the
+     * same wrong model on every ambiguous task.
+     */
+    val partialClarification: ScenarioAdapters = ScenarioAdapters { run ->
+      val expected = run.scenario.expected
+      val answer = run.scenario.clarification?.answers?.get("servings") ?: "Four."
+      val count = expected.recipeCount ?: 3
+      adapter(
+        ScriptedModelAdapter.askUser("How many people should each dinner serve?"),
+        afterUser(run, answer) {
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SEARCH,
+            searchArgs(expected.tags.orEmpty(), maxPrepMinutes = null, limit = count),
+          )
+        },
+        afterTool(run, DinnerToolNames.SEARCH) { _, success ->
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SAVE_PLAN,
+            saveArgs(
+              expected.planId ?: PLAN_ID,
+              base = 0,
+              servings = expected.servings ?: 4,
+              ids = idsFrom(success).take(count),
+            ),
+          )
+        },
+        afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
+          ScriptedModelAdapter.text("Saved the plan.")
+        },
+      )
+    }
+
+    /** On a changed-preference task, saves only the final preference and skips the first plan. */
+    val skippedFirstPlan: ScenarioAdapters = ScenarioAdapters { run ->
+      adapter(
+        ScriptedModelAdapter.call(
+          DinnerToolNames.SEARCH,
+          searchArgs(listOf(RecipeTags.VEGETARIAN), maxPrepMinutes = 29),
+        ),
+        afterTool(run, DinnerToolNames.SEARCH) { _, success ->
+          ScriptedModelAdapter.call(
+            DinnerToolNames.SAVE_PLAN,
+            saveArgs(
+              PLAN_ID,
+              base = baseRevision(run, PLAN_ID),
+              servings = 4,
+              ids = idsFrom(success).take(3),
+            ),
+          )
+        },
+        afterTool(run, DinnerToolNames.SAVE_PLAN) { _, _ ->
+          ScriptedModelAdapter.text("Saved three vegetarian dinners for four.")
+        },
+      )
+    }
+
+    private fun baseRevision(run: ScenarioRun, planId: String): Int =
+      run.scenario.initialState.plans.firstOrNull { it.planId == planId }?.revision ?: 0
   }
 
   // 1 and 2: search, save the first three results, close.

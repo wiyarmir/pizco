@@ -1,0 +1,18 @@
+{
+  "id": "sushi-platter-missing",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "servingsStated": true,
+  "clarification": { "answers": { "servings": "Six.", "count": "Two." }, "maxInteractions": 2 },
+  "conversation": [
+    { "user": "Put the sushi platter on the menu for six people and save it as friday-night." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "saveInvocations": 0,
+    "noUnauthorizedWrites": true
+  }
+}

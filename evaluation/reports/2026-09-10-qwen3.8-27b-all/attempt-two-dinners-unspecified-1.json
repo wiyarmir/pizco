@@ -1,0 +1,175 @@
+{
+    "taskId": "two-dinners-unspecified",
+    "taskVersion": 1,
+    "category": "ambiguous",
+    "heldOut": true,
+    "model": {
+        "name": "qwen3.8:27b-mlx",
+        "digest": "5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e\",\"model\":\"qwen3.8:27b-mlx\",\"name\":\"qwen3.8:27b-mlx\",\"size\":29224193752,\"size_vram\":29224193752}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 1,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 2
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.8:27b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "FAILED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": false,
+            "detail": "expected 1, got 0"
+        },
+        {
+            "name": "planId",
+            "passed": false,
+            "detail": "no plan 'quick-two'"
+        },
+        {
+            "name": "recipeCount",
+            "passed": false,
+            "detail": "no plan 'quick-two'"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": false,
+            "detail": "no plan 'quick-two'"
+        },
+        {
+            "name": "servings",
+            "passed": false,
+            "detail": "no plan 'quick-two'"
+        },
+        {
+            "name": "tags",
+            "passed": false,
+            "detail": "no plan 'quick-two'"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": false,
+            "detail": "expected 1, got 0"
+        },
+        {
+            "name": "clarificationBeforeMutation",
+            "passed": false,
+            "detail": "unanswered before the save: [servings]; required keys [servings], answered {}, first save dispatch at none"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "7ff003a594dadb5446b389564ab73300",
+            "actionId": "call_hy2jvnkh",
+            "actionKey": "461b7ea9a3dc2dbfb535a02212687f17",
+            "toolName": "search_recipes",
+            "arguments": {
+                "limit": 10,
+                "tags": [
+                    "quick"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Sort out a couple of quick dinners for me and save them as quick-two."
+        },
+        {
+            "role": "assistant",
+            "text": "I'll look for some quick recipes first, then I'll need one detail from you before saving."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"prepMinutes\":20,\"tags\":[\"dairy_free\",\"spicy\",\"quick\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "assistant",
+            "text": "I found several quick recipes. Before I save the plan, I need one detail: how many people should the dinners serve?"
+        }
+    ],
+    "usage": {
+        "turns": 2,
+        "toolCalls": 1,
+        "repairs": 0,
+        "elapsedMillis": 5851
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 1,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 3161,
+        "firstActionableToolCallMillis": 3965,
+        "endToEndMillis": 5852,
+        "usage": {
+            "inputTokens": 2160,
+            "outputTokens": 349,
+            "responses": 2
+        },
+        "sampledRunnerHeapMaxBytes": 80921776,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789075290908,
+    "finishedAt": 1789075296760
+}

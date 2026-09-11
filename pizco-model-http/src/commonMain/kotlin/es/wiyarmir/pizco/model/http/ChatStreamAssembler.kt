@@ -53,6 +53,13 @@ public class ChatStreamAssembler(
   public var terminated: Boolean = false
     private set
 
+  /**
+   * The `system_fingerprint`/`model` of the most recently decoded chunk, or null before any chunk
+   * has decoded successfully. Both fields are null when the chunk carried neither.
+   */
+  public var lastChunkMetadata: ResponseMetadata? = null
+    private set
+
   /** Feeds one SSE `data:` payload. Returns the events it produces, if any. */
   public fun onData(payload: String): List<ModelEvent> {
     if (terminated) return emptyList()
@@ -63,6 +70,7 @@ public class ChatStreamAssembler(
       } catch (e: Exception) {
         return malformed("chunk #$ordinal is not a valid completion chunk", e)
       }
+    lastChunkMetadata = ResponseMetadata(chunk.systemFingerprint, chunk.model)
 
     if (chunk.usage != null) {
       usageChunks++

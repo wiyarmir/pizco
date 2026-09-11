@@ -1,0 +1,26 @@
+{
+  "id": "gluten-free-three-nights",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "heldOut": true,
+  "servingsStated": true,
+  "conversation": [
+    { "user": "I need three gluten-free dinners for three people, nothing that takes 25 minutes or more. Save it as gf-nights." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "baseline": { "planId": "gf-nights", "tags": ["gluten_free"], "maxPrepMinutes": 24, "count": 3, "servings": 3 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "gf-nights",
+    "recipeCount": 3,
+    "distinctRecipes": true,
+    "servings": 3,
+    "tags": ["gluten_free"],
+    "maxPrepMinutesExclusive": 25,
+    "revision": 1,
+    "committedSaveOperations": 1
+  }
+}

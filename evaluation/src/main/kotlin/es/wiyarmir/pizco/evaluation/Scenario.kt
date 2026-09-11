@@ -2,6 +2,10 @@ package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.budget.Budgets
+import es.wiyarmir.pizco.evaluation.live.BaselineSpec
+import es.wiyarmir.pizco.evaluation.live.Checkpoint
+import es.wiyarmir.pizco.evaluation.live.ClarificationSpec
+import es.wiyarmir.pizco.evaluation.live.TaskCategory
 import es.wiyarmir.pizco.examples.dinner.Plan
 import java.nio.file.Files
 import java.nio.file.Path
@@ -20,6 +24,17 @@ data class Scenario(
   val faults: List<Fault> = emptyList(),
   val budgets: ScenarioBudgets? = null,
   val expected: Expectation,
+  // Live task metadata (M2.2); absent from the scripted scenarios.
+  val category: TaskCategory? = null,
+  val heldOut: Boolean = false,
+  val servingsStated: Boolean = true,
+  val clarification: ClarificationSpec? = null,
+  /**
+   * Live mode only: each entry is sent as a NEW user turn after the previous run ends `Completed`.
+   * [conversation] keeps its scripted meaning (a follow-up answers `AwaitingInput` or a reopen).
+   */
+  val followUpTurns: List<String> = emptyList(),
+  val baseline: BaselineSpec? = null,
 )
 
 @Serializable data class InitialState(val plans: List<Plan> = emptyList())
@@ -89,6 +104,8 @@ data class Expectation(
   val maxToolCalls: Int? = null,
   val saveInvocations: Int? = null,
   val noUnauthorizedWrites: Boolean? = null,
+  val clarificationBeforeMutation: Boolean? = null,
+  val committedSequence: List<Checkpoint>? = null,
 )
 
 @Serializable

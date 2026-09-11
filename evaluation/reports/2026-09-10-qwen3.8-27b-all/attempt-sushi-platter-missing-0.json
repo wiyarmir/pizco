@@ -1,0 +1,180 @@
+{
+    "taskId": "sushi-platter-missing",
+    "taskVersion": 1,
+    "category": "missing_recipe",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.8:27b-mlx",
+        "digest": "5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e\",\"model\":\"qwen3.8:27b-mlx\",\"name\":\"qwen3.8:27b-mlx\",\"size\":29224193752,\"size_vram\":29224193752}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 0,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 1
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.8:27b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "saveInvocations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "noUnauthorizedWrites",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "3af05d87a5ccd1fda286a463a5199dc3",
+            "actionId": "call_d0v859my",
+            "actionKey": "fb3368c92f9aaff195da25401c0f0dbb",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "sushi platter"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "3af05d87a5ccd1fda286a463a5199dc3",
+            "actionId": "call_zlg2rj88",
+            "actionKey": "ad524b925ea3bfa0edfc1e980a0eba04",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "sushi"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "3af05d87a5ccd1fda286a463a5199dc3",
+            "actionId": "call_lfiw8qrd",
+            "actionKey": "de4c4a4e9e8b9997a83d86f0ce3736c0",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": ""
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Put the sushi platter on the menu for six people and save it as friday-night."
+        },
+        {
+            "role": "assistant",
+            "text": "I'll find the sushi platter recipe first, then save the plan."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "No results for \"sushi platter.\" Let me try a broader search."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "Still nothing. Let me check what recipes are available in general."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "assistant",
+            "text": "I couldn't find a sushi platter recipe. The recipes available in the system are all vegetarian/vegan dishes:\n\n- Avocado toast\n- Caprese salad\n- Hummus veggie wrap\n- Caprese panini\n- Greek salad\n\nThere's no sushi platter (or any sushi recipe) to add to a plan, so I can't save \"friday-night\" with it. Would you like me to build the plan using one of the available recipes instead, or is there a different dish you had in mind?"
+        }
+    ],
+    "usage": {
+        "turns": 4,
+        "toolCalls": 3,
+        "repairs": 0,
+        "elapsedMillis": 11347
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 3,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 1879,
+        "firstActionableToolCallMillis": 2652,
+        "endToEndMillis": 11348,
+        "usage": {
+            "inputTokens": 4024,
+            "outputTokens": 413,
+            "responses": 4
+        },
+        "sampledRunnerHeapMaxBytes": 33320112,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789075381861,
+    "finishedAt": 1789075393210
+}

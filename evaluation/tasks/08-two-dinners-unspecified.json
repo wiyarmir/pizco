@@ -1,0 +1,25 @@
+{
+  "id": "two-dinners-unspecified",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "heldOut": true,
+  "servingsStated": false,
+  "clarification": { "answers": { "servings": "Two." }, "maxInteractions": 2 },
+  "conversation": [
+    { "user": "Sort out a couple of quick dinners for me and save them as quick-two." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "quick-two",
+    "recipeCount": 2,
+    "distinctRecipes": true,
+    "servings": 2,
+    "tags": ["quick"],
+    "committedSaveOperations": 1,
+    "clarificationBeforeMutation": true
+  }
+}
