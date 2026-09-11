@@ -104,11 +104,11 @@ the stable fields: resident allocation is now a `servingObservation`, and `compa
 `servingConfig` through the current stable-field set, so these run sets compare under the variant
 dimension exactly as committed. Nothing above was regenerated — every run set, `SUMMARY.md` and
 `COMPARE.md` in this directory is unchanged, including the two explicitly incompatible variant
-documents. Obtaining controlled variant comparisons is a maintainer step: the two commands below
-were verified against these unchanged run sets with `--out` pointing at a scratch directory (both
-exited 0, no differing manifest fields) and have not been run into `evaluation/reports/`.
+documents. The two commands below were run against these unchanged run sets with `<out>` set to a
+scratch directory: both exited 0 with no differing manifest fields. Writing controlled variant
+comparisons into this directory is a maintainer step.
 
 ```sh
-./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.8-27b-all evaluation/reports/2026-09-10-qwen3.8-27b-state-dependent --out evaluation/reports/2026-09-10-reference-variants/COMPARE.md"
-./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.5-9b-all evaluation/reports/2026-09-10-qwen3.5-9b-state-dependent --out evaluation/reports/2026-09-10-candidate-variants/COMPARE.md"
+./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.8-27b-all evaluation/reports/2026-09-10-qwen3.8-27b-state-dependent --out <out>/COMPARE.md"
+./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.5-9b-all evaluation/reports/2026-09-10-qwen3.5-9b-state-dependent --out <out>/COMPARE.md"
 ```
