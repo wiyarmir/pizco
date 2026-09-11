@@ -221,8 +221,71 @@ harness):
 | macOS | Tests (arm64), for core, testing and the HTTP adapter |
 | JavaScript | Node tests |
 
-Native app integration, packaged Swift consumption, and browser execution are future milestones.
-These checks do not establish mobile process-death recovery. Wasm is deferred.
+Android app integration and browser execution are future milestones. These checks do not establish
+mobile process-death recovery. Wasm is deferred.
+
+## Swift consumption
+
+`pizco-interop-apple` is a Kotlin module that presents export-safe shapes over `pizco-core` and
+ships as a release static **XCFramework** (`iosArm64`, `iosSimulatorArm64`, `macosArm64`;
+deployment targets iOS 17.0 and macOS 14.0). `swift/PizcoSwift` is a SwiftPM package on top of it:
+an `actor Session`, a pull `AsyncSequence` of run events, and Swift protocols for a host-authored
+tool, store, policy and model adapter. See
+[ADR 0008](docs/decisions/0008-swift-facade-and-apple-packaging.md).
+
+Build the framework and check its exported surface:
+
+```bash
+./gradlew :pizco-interop-apple:assemblePizcoReleaseXCFramework :pizco-interop-apple:headerCheck
+```
+
+`headerCheck` parses the generated `Pizco.h` and fails if it declares anything outside the reviewed
+allow-list in `pizco-interop-apple/exported-symbols.txt`, or if a signature names a core, Arrow,
+coroutines or serialization type, or uses a generic.
+
+Run the Swift consumer suite. The script assembles the XCFramework first, then runs `xcodebuild
+test` on macOS and on the first eligible iPhone simulator, printing the toolchain versions, a
+product-based proof that the tests linked the freshly built framework, and each destination's
+skipped count:
+
+```bash
+swift/PizcoSwift/build.sh
+```
+
+Package a release (zip, `swift package compute-checksum`, and a `Package.swift` template). It
+uploads nothing and tags nothing; publishing is a maintainer action:
+
+```bash
+swift/PizcoSwift/release.sh
+```
+
+**What the consumer proves.** Thirty-four tests per destination, against the packaged artifact
+through SwiftPM under strict concurrency with warnings as errors: a Swift-authored tool round trip
+with core's idempotency key, business validation and repair, operation-key deduplication, streamed
+deltas in core order, cancellation initiated from Swift and from Kotlin, cancel-before-start, a
+late commit after cancellation leaving the unresolved-write barrier in place, confirmation approve
+and reject, recovery and reconciliation, the four store failure kinds with a concurrent
+compare-and-set, session recreation over a Swift file store with a contiguous revision chain,
+registration and schema rejection, close races, a stalled and an abandoning consumer, a full event
+buffer with nobody reading, the acknowledged-emitter contract, enum parity, and push delivery
+through a Swift `EventSink`.
+
+**What it does not prove.** It is **session recreation, not process death** — the tests drop the
+`Session` object and rebuild it over the same store; no process is killed, and process-death
+recovery is milestone 3.3. It is **iOS Simulator and macOS evidence, never device evidence**. And
+it uses a scripted in-Swift model adapter, so it says nothing about a real model.
+
+**Live subset (maintainer procedure, not run in this PR).** Four of the thirty-four tests talk to a
+locally served model and report themselves as *skipped* — never as passed — unless the environment
+is set. The commands below were **not run in this PR**:
+
+```bash
+# not run in this PR
+PIZCO_HTTP_BASE_URL=http://127.0.0.1:8080/v1 PIZCO_HTTP_MODEL=<model> \
+  swift/PizcoSwift/build.sh
+```
+
+`PIZCO_HTTP_API_KEY` is optional. Results from such a run are labelled by target in ADR 0008.
 
 ## Documentation
 
@@ -238,6 +301,8 @@ These checks do not establish mobile process-death recovery. Wasm is deferred.
   application, the scenario format, and how runs are graded.
 - [ADR 0006](docs/decisions/0006-http-adapter-and-swift-probe.md) — the HTTP adapter, streaming
   failure semantics, fixtures, and what the API looks like from Swift.
+- [ADR 0008](docs/decisions/0008-swift-facade-and-apple-packaging.md) — the Apple facade, its
+  export boundary, the event and handshake contracts, and how the Swift package is built.
 
 ## Inspiration
 

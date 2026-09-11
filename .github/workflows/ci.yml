@@ -47,6 +47,17 @@ jobs:
       - name: JS (Node) tests
         run: ./gradlew jsNodeTest
 
+      - name: Apple facade
+        run: >-
+          ./gradlew :pizco-interop-apple:assemblePizcoReleaseXCFramework
+          :pizco-interop-apple:headerCheck
+          :pizco-interop-apple:macosArm64Test
+          :pizco-interop-apple:iosSimulatorArm64Test
+          :tools:apple-header-check:test
+
+      - name: Swift consumer
+        run: swift/PizcoSwift/build.sh
+
       - name: Swift probe
         run: spikes/swift-probe/run.sh
 

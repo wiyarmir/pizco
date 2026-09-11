@@ -239,6 +239,16 @@ network, and the two are not written as if they were.
 | iOS (`iosArm64` compile, `iosSimulatorArm64` tests) | yes | yes | no | no |
 | macOS (`macosArm64`) | yes | yes | no | no |
 | JS (Node) | yes | yes | no | no |
+| macOS facade consumer (`macosArm64`, ADR 0008) | yes | yes — 34 PizcoSwift consumer tests against the packaged XCFramework | not run in this PR | not run in this PR |
+| iOS Simulator facade consumer (`iosSimulatorArm64`, ADR 0008) | yes | yes — the same 34 tests on an iPhone 16 / iOS 18.4 Simulator | not run in this PR | not run in this PR |
+
+The two facade rows are milestone 3.1's ([ADR 0008](0008-swift-facade-and-apple-packaging.md)).
+They record what the Swift consumer suite proves on each Apple target: the packaged artifact is
+consumed and every consumer item passes with a scripted, in-Swift model adapter. **Network evidence
+on Apple remains "not run in this PR"**: the consumer's live subset is gated on `PIZCO_HTTP_*`,
+those variables were never set, and no model server was contacted. The four live tests are reported
+as skipped, never as passed. The maintainer's run against a local server is recorded in ADR 0008
+when it exists.
 
 `macosArm64` was added to `pizco-core` and `pizco-testing` for this milestone (neither had
 platform-specific code, so it was one line each) — the Swift probe needs it, and it joins the
