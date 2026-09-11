@@ -61,8 +61,8 @@ device evidence.
   slowed by the run's demand (§2.7); facade-owned `@Serializable` request/response DTOs because
   core's `ModelRequest`/`GenerationLimits` are not serializable (§2.7); the custom pull
   `AsyncSequence` handles cancellation in `next()` and exposes explicit release (§3); recovery
-  after recreation is `open() → OPENED` with an unresolved-action snapshot, then
-  `RECOVERY_REQUIRED` on the next run (§4 item 8).
+  after recreation is `open() → OPENED` with an unresolved-action snapshot, then a refused
+  `FAILED(invalid_resume)` on the next run until `reconcile` (§4 item 8, R-87).
 - Fourth review adjustments: the emitter keeps the pending *(event, ack)* pair and acknowledges
   only after a suspending `send` returned, with one in-flight sender per generation (§2.7);
   handles cancelled before their body ran complete through a job completion handler registered
@@ -489,8 +489,9 @@ effects through the store (state JSON) and handler records, not only outcome tex
 7. Cancel-before-start: `CANCELLED`, `runId == nil`, adapter recorded no request.
 8. Late commit after cancellation: write handler ignores its token and commits 500 ms later;
    outcome `CANCELLED`; recreation's `open()` returns `OPENED` with a snapshot listing the
-   unresolved action and its identifiers; the next `startRun` reports `RECOVERY_REQUIRED`; the
-   barrier stands until `reconcile`; `lateCompletions == 1`.
+   unresolved action and its identifiers; the next `startRun` is refused with
+   `FAILED(invalid_resume)` without touching the host (R-87: only the run that hit the barrier
+   reports `RECOVERY_REQUIRED`); the barrier stands until `reconcile`; `lateCompletions == 1`.
 9. Confirmation: policy requires confirmation; `AWAITING_CONFIRMATION` carries `actionKey`; reject
    → no execution, transcript records rejection; approve → executes.
 10. Uncertain write and recovery: `UNCERTAIN`; `RECOVERY_REQUIRED`; `recover(SUCCEEDED)`
