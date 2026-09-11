@@ -47,8 +47,9 @@ swift/PizcoSwift/        the SwiftPM package, its consumer suite, build.sh and r
 Binding rules, checked rather than aspirational:
 
 - `pizco-interop-apple` depends on `pizco-core` and `pizco-model-http` with `implementation`, never
-  `api`; the framework exports only `pizco-interop-apple`. `pizco-testing` is linked into nothing
-  Apple.
+  `api`; the framework exports only `pizco-interop-apple`. `pizco-testing` reaches neither
+  `appleMain` nor the shipped framework — it is an `appleTest` dependency only, so the Apple test
+  binaries link it and nothing a host consumes does.
 - No public declaration mentions a core, Arrow, coroutines or serialization type in its signature,
   and no exported signature uses a generic type. Wrapping is by private delegates.
 - **The generated header is the gate.** `:pizco-interop-apple:headerCheck` parses
@@ -144,10 +145,14 @@ Adapters and stores are caller-owned; a session never closes them.
   throws is caught and detached after the first throw, and `hostCallbackFailure` names the
   exception. A host callback never fails a run.
 - **Abandoning is not cancelling.** A consumer that walks away releases the stream
-  (`releaseEvents()`); the run continues and `await()` still returns its outcome. A **detached**
-  stream keeps what it already buffered; a **released** stream drops it.
-- Snapshot observers get the current value on subscribe and then every change from a
-  `Channel.CONFLATED`, matching `StateFlow` semantics; `close()` ends them with `onCompleted()`.
+  (`releaseEvents()`); the run continues and `await()` still returns its outcome. A **released**
+  stream drops its buffer. What a **detached** stream does depends on which form it is: a *pull*
+  stream keeps what it already buffered, so a consumer that comes back late can still read it after
+  `await()`, while a *push* stream drops it and stops its drain at once — the sink has been declared
+  stalled, and feeding it the rest of the buffer is exactly what the detach exists to stop.
+- Snapshot observers collect core's `StateFlow` directly: each gets the current value on
+  subscribe and then every change, one at a time, and a slow observer sees the latest state rather
+  than a backlog. `close()` ends them with `onCompleted()`.
 
 ### Host-call handshake and races
 
@@ -233,8 +238,9 @@ owner (R-108).
 
 - `actor Session` owns every Kotlin handle; no Kotlin object escapes it. `Session.run(_:)` returns
   `RunStream`, a custom pull `AsyncSequence` whose `next()` awaits `nextEvent()` inside
-  `withTaskCancellationHandler` and whose cancellation releases the stream; there is no
-  `AsyncStream` buffer on the Swift side, so demand comes from the consumer.
+  `withTaskCancellationHandler` and whose cancellation releases the stream. `RunStream` is a
+  custom sequence with no buffer of its own, so run-event demand comes from the consumer;
+  `Session.snapshots` is an `AsyncStream`, which is a different path with different semantics.
 - Every Kotlin enum is converted through an explicit function with an `.unknown(rawName)` case
   (classic export imports enums as classes), and a **parity test** iterates each Kotlin enum's
   `values()` and asserts nothing maps to `.unknown`, so a new Kotlin kind fails the Swift suite
@@ -293,22 +299,24 @@ exercises it (items are the numbered `// MARK:` sections of
 | a collector that walks away | `releaseEvents()`; the run is not cancelled | `EventDeliveryTest` | 16 |
 | `RunResult` (terminal) | `CompletableDeferred` apart from the buffer, synthesised `RUN_FINISHED` | `EventDeliveryTest`, `RunOutcomeMappingTest` | 17 |
 | `ModelAdapter.generate(): Flow<ModelEvent>` | `ModelAdapterHandler` + acknowledged single-sender `ModelEmitter` | `EmitterTest`, `AdapterHandleTest` | 18 |
-| every core enum (`RunOutcomeKind`, `ToolKind`, …) | Kotlin `enum class` → Swift enum with `.unknown` + parity | `HeaderCheckTest` (`tools:apple-header-check`) | 19 |
+| every core enum (`RunOutcomeKind`, `ToolKind`, …) | Kotlin `enum class` → Swift enum with `.unknown` + parity | none (the parity claim is Swift-only) | 19 |
 | `SessionSnapshot` / `StateFlow` | `SnapshotObserver` over a conflated channel, `Subscription` | `SnapshotMappingTest` | 12, 14 |
 | `Policy.decide` | `PolicyHandler.startDecide` + `DecisionCompletion` | `PolicyAdapterTest` | 9 |
 
 ## What was tested, on what
 
-Toolchain, as printed by `swift/PizcoSwift/build.sh` on the implementer's machine:
+Toolchain, as printed by `swift/PizcoSwift/build.sh` on the implementer's machine — every row
+below comes out of that script's `== toolchain` block and its deployment-target probe, except the
+Kotlin version, which is `gradle/libs.versions.toml`:
 
 | | |
 |---|---|
 | Xcode | 26.4 (17E192) |
 | Swift | 6.3 (swiftlang-6.3.0.123.5) |
-| Host | macOS 26.3, arm64 |
-| iOS Simulator | iPhone 16, iOS 18.4 — xcodebuild's first eligible destination for the package scheme (the machine also carries iOS 26.0 runtimes) |
-| Deployment targets | iOS 17.0, macOS 14.0, verified on the linked slices with `xcrun vtool -show-build` (R-80) |
-| Kotlin / Gradle | Kotlin 2.4.10, Gradle 9.7.1, JDK 21 |
+| Host | macOS 26.3 (25D125), arm64 — `sw_vers` |
+| iOS Simulator | iPhone 16, iOS 18.4 — xcodebuild's first eligible destination for the package scheme (the machine also carries 18.6, 26.0, 26.3 and 26.4 runtimes, which the scheme did not select) |
+| Deployment targets | `macos-arm64` minos 14.0, `ios-arm64` minos 17.0, `ios-arm64-simulator` minos 17.0 — read back from each linked slice's `LC_BUILD_VERSION` with `otool -l`, the framework being a static archive that `vtool` cannot read without extracting a member (R-80 verified them that way in task 1) |
+| Kotlin / Gradle | Gradle 9.7.1 and JDK 21 from `./gradlew --version`; Kotlin 2.4.10 from `gradle/libs.versions.toml` |
 
 What ran: 34 Swift tests in 5 suites on each destination, of which the 4 live-subset tests report
 as **skipped** (unset `PIZCO_HTTP_*`), plus the twelve Kotlin appleTest classes on `macosArm64`
@@ -378,5 +386,6 @@ git diff --exit-code -- spikes/swift-probe/direct-probe.log
 swift/PizcoSwift/release.sh
 ```
 
-`build.sh` prints the toolchain table above, the product-based linkage proof for each destination,
+`build.sh` prints the toolchain rows above, the deployment targets read back from each linked
+slice, the product-based linkage proof for each destination,
 and each destination's skipped count — the live subset, reported as skipped.

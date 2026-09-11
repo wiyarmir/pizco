@@ -60,8 +60,8 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
 
 - `EventSink.onEvent` returning a Boolean (a detach request) so a Swift sink can signal failure
   without throwing. Today a throwing Objective-C callback aborts the process, so
-  `RunOutcome.hostCallbackFailure` is unreachable from Swift (R-107, the milestone's only open
-  ruling). It is an exported-API change and needs a header-check update.
+  `RunOutcome.hostCallbackFailure` is unreachable from Swift (R-107, one of the open rulings —
+  R-88, R-90, R-107, R-108, R-109 and R-110, each carrying its closing condition). It is an exported-API change and needs a header-check update.
 - A nameable stall budget clamped below the remaining wall, instead of the half-wall rule (R-92) —
   or a core opt-out of the `emit` deadline wrapper, so the facade does not have to out-race core's
   own timer to detach a stalled sink.

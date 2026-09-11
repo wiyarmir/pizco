@@ -29,13 +29,27 @@ xcframework="$root/pizco-interop-apple/build/XCFrameworks/release/Pizco.xcframew
 echo "== toolchain"
 xcodebuild -version
 swift --version
+echo "Host:"
+sw_vers
 echo "Simulator runtimes:"
 xcrun simctl list runtimes | grep -E '^iOS' || true
+(cd "$root" && ./gradlew --version | grep -E '^(Gradle|JVM):? ' || true)
 
 echo
 echo "== gradle: assemble the release XCFramework"
 (cd "$root" && ./gradlew :pizco-interop-apple:assemblePizcoReleaseXCFramework)
 test -d "$xcframework" || { echo "missing $xcframework"; exit 1; }
+
+# The deployment targets are set through Konan properties (R-80), so the linked binary is the only
+# place they can be read back from. It is a static archive, so `vtool` (which wants a mach-o) needs
+# an extracted member; `otool -l` reads the archive directly and prints the first member's
+# LC_BUILD_VERSION, which is what the whole slice was linked with.
+echo "Deployment targets (otool -l, LC_BUILD_VERSION):"
+for slice in macos-arm64 ios-arm64 ios-arm64-simulator; do
+  binary="$(find "$xcframework/$slice/Pizco.framework" -type f -name Pizco | head -1)"
+  [ -n "$binary" ] || continue
+  echo "  $slice:$(xcrun otool -l "$binary" 2>/dev/null | grep -m1 -A3 LC_BUILD_VERSION | grep -E 'platform|minos' | tr -s ' \n' ' ')"
+done
 
 # The first iPhone simulator xcodebuild itself considers eligible for this scheme. Selecting by
 # name is not enough: `simctl list devices available` lists runtimes this scheme cannot use.
