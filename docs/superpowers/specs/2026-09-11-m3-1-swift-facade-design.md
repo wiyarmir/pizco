@@ -1,6 +1,6 @@
 # Milestone 3.1 — Swift facade and Apple packaging
 
-Status: draft for design review (revision 2, after the PR #8 review) · 2026-09-11 · branch
+Status: draft for design review (revision 3, after the second PR #8 review) · 2026-09-11 · branch
 `m3-1-swift-facade` · PR #8
 
 ## Goal
@@ -53,6 +53,16 @@ device evidence.
   session scope (§2.1); `ToolBinding` instead of a generic `Pair` (§2.4); adapter-owned reserved
   names separated from registry validation (§2.4, §2.7); the schema subset uses core's exact
   nullable form (§2.4); outcomes for runs that never reached core carry no run id (§2.2).
+- Third review adjustments: non-suspending `start*`/`open` launch a handle-owned coroutine that
+  performs admission under the mutex, so no blocking bridge exists and handles waiting for
+  admission are cancellable (§2.1); the terminal outcome lives in a deferred apart from the event
+  buffer and `RUN_FINISHED` is synthesised on drain, so a full buffer never blocks completion or
+  cancellation (§2.3); the host model emitter is an acknowledged protocol so a Swift producer is
+  slowed by the run's demand (§2.7); facade-owned `@Serializable` request/response DTOs because
+  core's `ModelRequest`/`GenerationLimits` are not serializable (§2.7); the custom pull
+  `AsyncSequence` handles cancellation in `next()` and exposes explicit release (§3); recovery
+  after recreation is `open() → OPENED` with an unresolved-action snapshot, then
+  `RECOVERY_REQUIRED` on the next run (§4 item 8).
 
 ## Research record (observations, not binding)
 
@@ -167,20 +177,35 @@ and owned by the session scope. `Pizco.createSession(id: String?, config: Sessio
 ModelAdapterHandle, tools: ToolRegistryHandle, policy: PolicyHandler?, store: SessionStoreHandler?):
 CreateOutcome` validates reserved names (§2.7) and returns the handle or a `CreateError`.
 
-Admission: the handle has a state `OPEN → CLOSING → CLOSED`, held in a coroutine `Mutex` around
-the whole transaction (AGENTS.md: one mechanism per protected state; no JVM locks). `start*` and
-`open` run under the mutex only to check `OPEN` and register the child job; the guard is released
-before any work runs. `close()`:
+Admission: the handle has a state `OPEN → CLOSING → CLOSED`, guarded by one coroutine `Mutex`
+(AGENTS.md: one mechanism per protected state; no JVM locks, no `runBlocking`). `start*` and `open`
+are non-suspending, so they never acquire the mutex themselves: each creates its handle and
+`launch`es the handle's own coroutine into the session scope, and **that coroutine** performs
+admission — `mutex.withLock { if (state != OPEN) CLOSED else admitted }` — then, admitted, does the
+work outside the lock. The handle's outcome is a `CompletableDeferred`:
 
-1. under the mutex, switch to `CLOSING` (new `start*`/`open` calls now return a handle whose
-   `await()` is the `CLOSED` outcome without touching core or the store);
-2. outside the mutex, under `NonCancellable`: cancel every registered child job (runs, opens,
-   reconciles) and join them; end every subscription with `onCompleted()`;
+- admission observed `CLOSING`/`CLOSED` → the deferred completes `CLOSED`, nothing touches core or
+  the store;
+- the coroutine was cancelled while still waiting for the mutex (by `close()` or by the handle's
+  own `cancel()`) → `CLOSED` when `close()` cancelled it, `CANCELLED` with `runId == null` when the
+  caller did; the two are distinguished by the cancellation cause the facade attaches;
+- launching into a scope whose children were already cancelled yields an immediately cancelled
+  coroutine, which takes the same path.
+
+`close()`:
+
+1. under the mutex, switch to `CLOSING`;
+2. outside the mutex, under `NonCancellable`: cancel every child of the session job (runs, opens,
+   reconciles, including ones still waiting for admission) and join them; end every subscription
+   with `onCompleted()`;
 3. under the mutex, switch to `CLOSED`.
 
-Because registration and the state check are one critical section, a `startRun` racing `close()`
-either registers before step 1 and is cancelled in step 2, or observes `CLOSING` and never starts.
-The guard is never held while joining. Adapters and stores are caller-owned and closed by the
+A `startRun` racing `close()` therefore either wins admission before step 1 and is cancelled and
+joined in step 2, or loses and reports `CLOSED`; no child can be admitted after step 1 because
+admission needs the mutex and reads `CLOSING`. The guard is never held while joining or while
+running any host call. Test: the admission/close race with a deliberately contended guard (a test
+hook holds the mutex while `startRun` and `close()` are issued, then releases it, for both
+orders) plus 100 uncontended iterations. Adapters and stores are caller-owned and closed by the
 caller after `close()` returns; a session never closes them.
 
 Ownership: the facade owns a `SupervisorJob` + `Dispatchers.Default` scope per `SessionHandle`;
@@ -233,11 +258,22 @@ End-to-end contract, one mechanism, no unbounded queue anywhere:
   is **not** cancelled (leaving the stream is not cancelling the run; `cancel()` is), and the
   outcome remains available from `await()`. A consumer that wants both leaves the stream after
   `cancel()`.
-- **Ordering and termination.** Events are delivered in core order by a single drain per run. The
-  facade appends `RUN_FINISHED` carrying the `RunOutcome` as the last event, enqueued before
-  `await()` completes; after it, `nextEvent()` returns null. After `cancel()`, the consumer
-  receives what core emitted up to the cancellation point, then `RUN_FINISHED(CANCELLED)`, then
-  null; "no further events" is asserted after `await()` returned.
+- **Terminal outcome is independent of the buffer.** The outcome lives in a
+  `CompletableDeferred<RunOutcome>` owned by the handle, never in the channel. `await()` awaits the
+  deferred. The run coroutine completes it in a completion handler that runs under
+  `NonCancellable`, so cancellation publishes the terminal outcome from the handle's context, not
+  from the cancelled producer. The channel is then closed. `RUN_FINISHED` is **synthesised** by
+  `nextEvent()`: once the channel reports closed and the deferred is complete, `nextEvent()`
+  returns one `RUN_FINISHED(outcome)` and thereafter null. A full 64-slot buffer with nobody
+  calling `nextEvent()` therefore never blocks completion or cancellation (tested for both).
+- **Ordering and termination.** Events are delivered in core order by a single drain per run;
+  buffered events remain readable after `await()` returned, followed by the synthesised
+  `RUN_FINISHED`, then null. What "no further events" means: after `await()` returns, no new core
+  event is enqueued; the consumer sees at most what was already buffered plus `RUN_FINISHED`.
+  After `cancel()`, the consumer sees what core emitted up to the cancellation point, then
+  `RUN_FINISHED(CANCELLED)`, then null. A detached or released stream behaves the same: its
+  remaining buffer (if any) is dropped, `nextEvent()` returns `RUN_FINISHED` once the outcome is
+  known, then null.
 - **Throwing callbacks.** A push `EventSink.onEvent` or `SnapshotObserver` that throws is caught
   with Arrow `catch` and detached after the first throw; the run continues and
   `RunOutcome.hostCallbackFailure` names the exception. A host callback never fails a run.
@@ -351,18 +387,41 @@ public object Adapters {
   public fun http(baseUrl: String, model: String, apiKey: String?, temperature: Double?, seed: Int?): ModelAdapterHandle   // Ktor Darwin; reservedToolNames = ["ask_user"]
   public fun host(handler: ModelAdapterHandler, identity: String, structuredActions: Boolean, streaming: Boolean, reservedToolNames: List<String>): ModelAdapterHandle
 }
-public interface ModelEmitter { public fun textDelta(text: String); public fun complete(responseJson: String); public fun fail(code: String, message: String, retryable: Boolean); public fun cancelled() }
+public interface EmitAck { public fun accepted(); public fun rejected(reason: String) }        // reason: "cancelled" | "closed" | "after_terminal"
+public interface ModelEmitter {
+  public fun textDelta(text: String, ack: EmitAck)                                              // producer must await `ack` before the next emission
+  public fun complete(responseJson: String, ack: EmitAck)
+  public fun fail(code: String, message: String, retryable: Boolean, ack: EmitAck)
+  public fun cancelled(ack: EmitAck)
+}
 public interface ModelAdapterHandler { public fun startGenerate(requestJson: String, emitter: ModelEmitter): HostCancelToken? }
 ```
+
+The emitter is an **acknowledged** protocol so backpressure reaches a Swift producer: the facade's
+host adapter implements core `generate()` as a `callbackFlow` with a bounded buffer (capacity 16);
+`textDelta` performs `trySend` and, when the buffer is full, parks the `ack` in a single-slot
+waiter that is resumed with `accepted()` when the collector frees a slot. A producer that awaits
+its ack (the Swift protocol makes each emission `async` and does exactly that) is slowed to the
+collector's pace; a producer that fires without awaiting is out of contract, and the facade
+refuses the second in-flight emission with `rejected("overrun")` rather than buffering or launching
+send jobs. Shutdown and terminal ordering: a terminal (`complete`/`fail`/`cancelled`) is accepted
+only after every earlier delta was acked; after a terminal, further emissions are `rejected(
+"after_terminal")` and counted; when `generate()` is cancelled, the token is cancelled, any parked
+ack is resumed with `rejected("cancelled")`, and later emissions are rejected. The stalled-consumer
+test (§4 item 15) runs through `PizcoScripted` and this exact interface, not through a Kotlin
+`Flow`.
 
 `Adapters.host` is a production capability (a host may bring its own inference; 3.3 uses it for
 on-device engines) and is what makes deterministic consumer tests possible without a second
 framework: `PizcoScripted` (pure Swift, in the package) implements `ModelAdapterHandler` from a
-list of scripted steps (`respond(text, calls)`, `fail(code)`, `malformed`) mirroring
-`pizco-testing`'s step vocabulary, and records every request. The `requestJson`/`responseJson`
-formats are the core `ModelRequest`/`ModelResponse` serialised with `PizcoJson`; the facade owns
-decode and applies the same validation core applies to any adapter. Adapters are caller-owned and
-closed after the sessions using them.
+list of scripted steps (`respond(text, calls)`, `fail(code)`, `malformed`, `hang`) mirroring
+`pizco-testing`'s step vocabulary, and records every request. Core `ModelRequest`,
+`GenerationLimits` and `ModelResponse` are not `@Serializable`; the facade owns
+`@Serializable` DTOs `HostModelRequest` (instructions, messages, tool specs with their JSON
+schemas, limits, repair hint) and `HostModelResponse` (text, actions, finish reason, usage) with a
+documented, versioned JSON shape (`"format": 1`), converts to and from the core types, and applies
+the same validation core applies to any adapter. Adapters are caller-owned and closed after the
+sessions using them.
 
 ## 3. Swift package
 
@@ -373,10 +432,15 @@ closed after the sessions using them.
   Swift test suite rather than compiling silently.
 - `enum RunOutcome`, `enum Event`, `enum ToolResult`, `enum StoreError` with associated values;
   `struct SessionSnapshot`.
-- Streams: `Session.run(_ text:) -> RunStream`, an `AsyncSequence` whose iterator awaits
-  `RunHandle.nextEvent()` (pull; no buffer), with `outcome` awaited from the handle;
-  `onTermination` of the consuming task calls `releaseEvents()`, and `Session.cancel(run)` calls
-  `cancel()`. `Session.snapshots: AsyncStream<SessionSnapshot?>` over the conflated subscription.
+- Streams: `Session.run(_ text:) -> RunStream`, a custom `AsyncSequence` whose iterator's
+  `next()` awaits `RunHandle.nextEvent()` (pull; no buffer) inside
+  `withTaskCancellationHandler`, whose handler calls `RunHandle.releaseEvents()`; `next()` also
+  checks `Task.isCancelled` before awaiting and returns nil after release. A custom sequence has no
+  `AsyncStream.onTermination`, so release is explicit: `RunStream.release()` for consumers that
+  stop early without cancelling their task, and `deinit` of the iterator as the last resort
+  (documented as best effort). `outcome` is awaited from the handle; `Session.cancel(run)` calls
+  `cancel()`. `Session.snapshots: AsyncStream<SessionSnapshot?>` over the conflated subscription
+  (here `onTermination` exists and cancels the subscription).
 - Concurrency: `Session` is an `actor`. Kotlin callbacks arrive on the facade dispatcher and reach
   the actor only through `Sendable` continuations and handshake completions; no facade class is
   `@unchecked Sendable`; the Kotlin handle never escapes the actor. Reentrancy: actor-isolated
@@ -407,8 +471,9 @@ effects through the store (state JSON) and handler records, not only outcome tex
    same assertions; handler's token was invoked.
 7. Cancel-before-start: `CANCELLED`, `runId == nil`, adapter recorded no request.
 8. Late commit after cancellation: write handler ignores its token and commits 500 ms later;
-   outcome `CANCELLED`; next `open` → `RECOVERY_REQUIRED` with identifiers; a retry is refused
-   until `reconcile`; `lateCompletions == 1`.
+   outcome `CANCELLED`; recreation's `open()` returns `OPENED` with a snapshot listing the
+   unresolved action and its identifiers; the next `startRun` reports `RECOVERY_REQUIRED`; the
+   barrier stands until `reconcile`; `lateCompletions == 1`.
 9. Confirmation: policy requires confirmation; `AWAITING_CONFIRMATION` carries `actionKey`; reject
    → no execution, transcript records rejection; approve → executes.
 10. Uncertain write and recovery: `UNCERTAIN`; `RECOVERY_REQUIRED`; `recover(SUCCEEDED)`
@@ -426,11 +491,19 @@ effects through the store (state JSON) and handler records, not only outcome tex
 14. Close races: `close()` during a run → `CANCELLED`, snapshots complete; `startRun` racing
     `close()` (100 iterations) never leaves a live child after `close()` returns; `open`/`reconcile`
     in flight are cancelled and report `CANCELLED`; later `startRun` is `CLOSED`.
-15. Stalled consumer: 10,000 deltas, consumer stops pulling after 10; producer bounded; run ends;
-    `sinkDetached` set; `await()` returns.
+15. Stalled consumer through the emitter: `PizcoScripted` produces 10,000 deltas awaiting each
+    ack; the consumer stops pulling after 10; the producer's acks slow to the deadline; the sink
+    is detached; the run ends; `sinkDetached` set; `await()` returns; the scripted adapter records
+    how many emissions were acked versus rejected.
 16. Abandoning consumer: consuming task cancelled without `Session.cancel`; run completes;
     `await()` returns `COMPLETED`.
-17. Enum parity (Swift) and header check (Gradle).
+17. Full buffer, nobody reading: a run that emits more than 64 events completes with no
+    `nextEvent()` call and `await()` returns; the same with `cancel()` issued mid-run; afterwards
+    `nextEvent()` drains the buffered events, then `RUN_FINISHED`, then nil.
+18. Emitter contract: a scripted step that emits a second delta without awaiting the first ack
+    gets `rejected("overrun")`; emissions after a terminal are rejected and counted; cancelling the
+    run resumes a parked ack with `rejected("cancelled")`.
+19. Enum parity (Swift) and header check (Gradle).
 
 Live subset (env-gated, macOS and iOS Simulator; skipped without `PIZCO_HTTP_*`): the Swift tool
 round trip with a prompt asking the model to call `swift_echo`, streamed deltas observed,
@@ -492,7 +565,7 @@ happened; deltas arrived; cancellation ended the run; the revision advanced). Ev
 - Framework header contains only allow-listed facade symbols; no core, Arrow, coroutines or
   serialization types; no generics.
 - Every core semantic in §2 has a facade equivalent covered by a Kotlin test and a Swift consumer
-  test; the 17-item consumer subset passes on macOS and on an iOS Simulator from the built release
+  test; the 19-item consumer subset passes on macOS and on an iOS Simulator from the built release
   XCFramework through SwiftPM under strict concurrency.
 - Cancellation is preserved through the bridge in both directions with a suspended Swift handler;
   `CANCELLED` is an outcome; a late commit after cancellation leaves the barrier in place.
