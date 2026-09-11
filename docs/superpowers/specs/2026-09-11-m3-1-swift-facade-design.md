@@ -302,8 +302,9 @@ End-to-end contract, one mechanism, no unbounded queue anywhere:
   with Arrow `catch` and detached after the first throw; the run continues and
   `RunOutcome.hostCallbackFailure` names the exception. A host callback never fails a run.
 - **Subscriptions.** Snapshot observers receive the current value on subscribe, then every change,
-  one at a time from a conflated channel (`Channel.CONFLATED`: a slow observer sees the latest
-  state, never a backlog, matching `StateFlow` semantics). Owned by the caller
+  one at a time: each subscription collects core's `StateFlow` directly (conflated by nature, so a
+  slow observer sees the latest state and never a backlog) rather than through a `Channel.CONFLATED`
+  of its own, which would be a second conflation over the first. Owned by the caller
   (`Subscription.cancel()`) and ended by `close()` with `onCompleted()`.
 
 ### 2.4 Host-call handshake, and tools authored in Swift
@@ -620,7 +621,7 @@ happened; deltas arrived; cancellation ended the run; the revision advanced). Ev
 - Framework header contains only allow-listed facade symbols; no core, Arrow, coroutines or
   serialization types; no generics.
 - Every core semantic in §2 has a facade equivalent covered by a Kotlin test and a Swift consumer
-  test; the 19-item consumer subset passes on macOS and on an iOS Simulator from the built release
+  test; the 20-item consumer subset passes on macOS and on an iOS Simulator from the built release
   XCFramework through SwiftPM under strict concurrency.
 - Cancellation is preserved through the bridge in both directions with a suspended Swift handler;
   `CANCELLED` is an outcome; a late commit after cancellation leaves the barrier in place.

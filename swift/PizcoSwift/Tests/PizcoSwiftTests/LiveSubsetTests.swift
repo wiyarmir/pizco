@@ -135,7 +135,7 @@ struct LiveSubsetTests {
     let stream = await rig.session.run(
       "Call the swift_echo tool with text set to the word pizco. Then stop.")
     let events = try await collect(stream)
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
 
     // Compatibility only: a tool call happened and the runtime recorded it. Nothing about text.
     #expect(await rig.tool.recorder.executions >= 1, "the model never called the Swift tool")
@@ -159,7 +159,7 @@ struct LiveSubsetTests {
 
     let stream = await rig.session.run("Write two short sentences about the sea.")
     let events = try await collect(stream)
-    _ = try await stream.outcome
+    _ = await stream.outcome
 
     #expect(events.filter(\.isTextDelta).count > 0, "the server streamed no deltas")
     #expect(events.last?.name == "runFinished")
@@ -176,7 +176,7 @@ struct LiveSubsetTests {
     let iterator = stream.makeAsyncIterator()
     _ = try await iterator.next()
     rig.session.cancel(stream)
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
 
     #expect(outcome.result == .cancelled)
     withExtendedLifetime(iterator) {}
@@ -189,7 +189,7 @@ struct LiveSubsetTests {
     let id = "live-recreate-\(UUID().uuidString)"
     let first = try LiveRig.make(id: id)
     _ = await first.session.open()
-    _ = try await (await first.session.run("Say hello in one word.")).outcome
+    _ = await (await first.session.run("Say hello in one word.")).outcome
     let revisionAfterFirst = try #require(first.store.storedRevision(id))
     await first.shutDown()
 
@@ -211,7 +211,7 @@ struct LiveSubsetTests {
     }
     #expect(snapshot.revision == revisionAfterFirst)
 
-    _ = try await (await second.run("Say goodbye in one word.")).outcome
+    _ = await (await second.run("Say goodbye in one word.")).outcome
     let revisionAfterSecond = try #require(first.store.storedRevision(id))
     #expect(revisionAfterSecond > revisionAfterFirst, "the revision chain kept advancing")
     await second.close()

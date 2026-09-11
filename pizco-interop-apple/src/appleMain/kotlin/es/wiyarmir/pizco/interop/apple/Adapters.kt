@@ -345,9 +345,10 @@ private class AckedEmitter(private val lateEmissions: LateCompletionCounter) : M
 
   fun markCancelled() {
     state.store(EmitterState.CANCELLED)
-    // A pair cancelled in the window between `send` returning and the slot being cleared is
-    // refused even though its event reached the buffer: that buffer dies with the cancellation,
-    // so the collector will never see the event and the host must not be told it was delivered.
+    // The window this closes is between the slot being cleared and `ack.accepted()` being called:
+    // a cancellation landing there acknowledges an event whose buffer is about to die with the
+    // generation, so the collector will never see it. Between `send` returning and the clear the
+    // pair is still in the slot, so it is this same refusal that answers the producer.
     pending.exchange(null)?.ack?.rejected(REASON_CANCELLED)
   }
 

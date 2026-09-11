@@ -50,6 +50,24 @@ private class HangingToolHandler : ToolHandler {
   }
 }
 
+/** A tool that hands its completion to the test and answers only when the test says so. */
+private class GatedToolHandler : ToolHandler {
+  val started: CompletableDeferred<ToolCompletion> = CompletableDeferred()
+
+  override fun validate(inputJson: String): ValidationOutcome = ValidationOutcome(true, null)
+
+  override fun operationKey(inputJson: String): String? = null
+
+  override fun start(
+    inputJson: String,
+    context: ToolContext,
+    completion: ToolCompletion,
+  ): HostCancelToken? {
+    started.complete(completion)
+    return null
+  }
+}
+
 /** A tool that answers twice: the second completion is late and must be counted, not applied. */
 private class DoubleCompletingToolHandler : ToolHandler {
   override fun validate(inputJson: String): ValidationOutcome = ValidationOutcome(true, null)
@@ -358,6 +376,68 @@ class SessionHandleLifecycleTest {
     assertEquals(1, first.lateCompletions, "the second succeed() was late")
     assertEquals(RunOutcomeKind.COMPLETED, second.kind)
     assertEquals(0, second.lateCompletions, "the count is per run, not cumulative")
+    session.close()
+  }
+
+  @Test
+  fun anOverlappingOpenGivesTheCounterBindingBack() = runTest {
+    val tool = GatedToolHandler()
+    val (adapter, _) =
+      scriptedAdapter(
+        ScriptedModelAdapter.call("note", ONE, id = "a1"),
+        ScriptedModelAdapter.text("done"),
+      )
+    val session = handleOf(adapter, registryOfBindings(toolBinding("note", ToolKind.WRITE, tool)))
+
+    val run = session.startRun("go", null)
+    val completion = withRealTimeout(20_000) { tool.started.await() }
+    // An `open()` in the middle of the run binds its own counter; when it finishes it must give the
+    // run's binding back, or the run's own late completion would land on a finished open.
+    val open = session.open()
+    assertEquals(OpenOutcomeKind.OPENED, open.await().kind)
+
+    completion.succeed("""{"ok":true}""")
+    completion.succeed("""{"ok":"again"}""")
+    val outcome = run.await()
+
+    assertEquals(RunOutcomeKind.COMPLETED, outcome.kind)
+    assertEquals(1, outcome.lateCompletions, "the late completion belongs to the run")
+    assertEquals(0, open.await().lateCompletions, "and not to the open that overlapped it")
+    session.close()
+  }
+
+  @Test
+  fun recoverRefusesAResolutionMissingItsField() = runTest {
+    val (adapter, scripted) = scriptedAdapter(ScriptedModelAdapter.text("hi"))
+    val session = handleOf(adapter)
+
+    val outcome =
+      session
+        .startRecover("k", RecoveryResolution(RecoveryResolutionKind.SUCCEEDED, null, null), null)
+        .await()
+
+    assertEquals(RunOutcomeKind.FAILED, outcome.kind)
+    val failure = assertNotNull(outcome.failure)
+    assertEquals("invalid_argument", failure.code)
+    assertContains(failure.message, "outputJson")
+    assertEquals(0, scripted.requests.size, "core was never reached")
+    session.close()
+  }
+
+  @Test
+  fun reconcileRefusesAResolutionMissingItsField() = runTest {
+    val store = HangingStoreHandler()
+    val (adapter, _) = scriptedAdapter(ScriptedModelAdapter.text("hi"))
+    val session = handleOf(adapter, store = store)
+
+    val outcome =
+      session
+        .startReconcile("k", RecoveryResolution(RecoveryResolutionKind.DID_NOT_HAPPEN, null, null))
+        .await()
+
+    assertEquals(ReconcileOutcomeKind.INVALID_ARGUMENT, outcome.kind)
+    assertContains(assertNotNull(outcome.message), "message")
+    assertEquals(0, store.loads, "core, and therefore the store, was never reached")
     session.close()
   }
 

@@ -40,7 +40,7 @@ struct ConsumerSubsetTests {
 
     let stream = await fixture.session.run("echo hi")
     let events = try await collect(stream)
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
 
     #expect(outcome.result == .completed(text: "done"))
 
@@ -92,7 +92,7 @@ struct ConsumerSubsetTests {
 
     let stream = await fixture.session.run("echo")
     let events = try await collect(stream)
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
 
     let rejections = events.compactMap { event -> String? in
       if case .actionRejected(_, _, _, let reason) = event.kind { return reason }
@@ -147,7 +147,7 @@ struct ConsumerSubsetTests {
 
     let stream = await fixture.session.run("twice")
     let events = try await collect(stream)
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
 
     let executions = await tool.recorder.executions
     #expect(executions == 1)
@@ -175,7 +175,7 @@ struct ConsumerSubsetTests {
 
     let stream = await fixture.session.run("say hello")
     let events = try await collect(stream)
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
 
     #expect(events.compactMap(\.textDeltaValue) == ["hel", "lo ", "world"])
     #expect(events.last?.name == "runFinished")
@@ -226,7 +226,7 @@ struct ConsumerSubsetTests {
     consumer.cancel()
     fixture.session.cancel(stream)
 
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
     _ = await consumer.result
     #expect(outcome.result == .cancelled)
 
@@ -291,7 +291,7 @@ struct ConsumerSubsetTests {
     let canceller = Task { fixture.session.cancel(stream) }
     _ = await canceller.value
 
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
     _ = await consumer.result
 
     #expect(outcome.result == .cancelled)
@@ -319,7 +319,7 @@ struct ConsumerSubsetTests {
       )
       let stream = await fixture.session.run("go")
       fixture.session.cancel(stream)
-      let outcome = try await stream.outcome
+      let outcome = await stream.outcome
       #expect(outcome.result == .cancelled)
 
       if outcome.runId == nil {
@@ -589,7 +589,7 @@ struct RecoveryAndStoreTests {
     let stream = await rig.session.run("write it")
     await started.wait()
     rig.session.cancel(stream)
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
 
     #expect(outcome.result == .cancelled)
     #expect(await ledger.commits == ["row-1"], "the handler committed after its cancellation")
@@ -626,7 +626,7 @@ struct RecoveryAndStoreTests {
 
     // R-87: only the run that hit the barrier reports RECOVERY_REQUIRED. A naive retry is refused.
     let refused = await secondRig.session.run("try again")
-    let refusedOutcome = try await refused.outcome
+    let refusedOutcome = await refused.outcome
     #expect(
       refusedOutcome.result
         == .failed(RunFailure(code: "invalid_resume", message: "use resume()/recover()")))
@@ -658,7 +658,7 @@ struct RecoveryAndStoreTests {
 
     let asking = await rejectRig.session.run("write it")
     let askEvents = try await collect(asking)
-    let asked = try await asking.outcome
+    let asked = await asking.outcome
     guard case .awaitingConfirmation(let pending?) = asked.result else {
       Issue.record("expected a pending confirmation, got \(asked.result)")
       await rejectRig.shutDown()
@@ -679,7 +679,7 @@ struct RecoveryAndStoreTests {
 
     let rejected = await rejectRig.session.resume(
       .reject(actionKey: pending.actionKey, reason: "not this one"))
-    let rejectedOutcome = try await rejected.outcome
+    let rejectedOutcome = await rejected.outcome
     #expect(rejectedOutcome.result == .completed(text: "gave up"))
     #expect(await rejectTool.recorder.executions == 0, "a rejected action is never executed")
 
@@ -706,14 +706,14 @@ struct RecoveryAndStoreTests {
     )
     _ = await approveRig.session.open()
     let pendingRun = await approveRig.session.run("write it")
-    let pendingOutcome = try await pendingRun.outcome
+    let pendingOutcome = await pendingRun.outcome
     guard case .awaitingConfirmation(let toApprove?) = pendingOutcome.result else {
       Issue.record("expected a pending confirmation, got \(pendingOutcome.result)")
       await approveRig.shutDown()
       return
     }
     let approved = await approveRig.session.resume(.approve(actionKey: toApprove.actionKey))
-    let approvedOutcome = try await approved.outcome
+    let approvedOutcome = await approved.outcome
     #expect(approvedOutcome.result == .completed(text: "written"))
     #expect(await approveTool.recorder.executions == 1, "approved means executed exactly once")
 
@@ -743,7 +743,7 @@ struct RecoveryAndStoreTests {
     _ = await rig.session.open()
 
     let stream = await rig.session.run("write it")
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
     guard case .recoveryRequired(let request?) = outcome.result else {
       Issue.record("expected RECOVERY_REQUIRED, got \(outcome.result)")
       await rig.shutDown()
@@ -758,7 +758,7 @@ struct RecoveryAndStoreTests {
     let recovered = await rig.session.recover(
       actionKey: request.actionKey,
       resolution: .succeeded(output: .object(["written": .bool(true)])))
-    let recoveredOutcome = try await recovered.outcome
+    let recoveredOutcome = await recovered.outcome
     #expect(recoveredOutcome.result == .completed(text: "recovered"))
     #expect(await tool.recorder.executions == 1, "recovery resolves the record, it does not re-run")
 
@@ -788,7 +788,7 @@ struct RecoveryAndStoreTests {
     _ = await rig.session.open()
 
     let stream = await rig.session.run("write it")
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
     guard case .recoveryRequired(let request?) = outcome.result else {
       Issue.record("expected RECOVERY_REQUIRED, got \(outcome.result)")
       await rig.shutDown()
@@ -798,7 +798,7 @@ struct RecoveryAndStoreTests {
     // what makes it reconcile-addressable in the first place (core's `reconcile` searches
     // `completedActions` alone).
     let aborted = await rig.session.recover(actionKey: request.actionKey, resolution: .abort)
-    let abortedOutcome = try await aborted.outcome
+    let abortedOutcome = await aborted.outcome
     #expect(
       abortedOutcome.result
         == .failed(RunFailure(code: "recovery_aborted", message: "recovery aborted by host")))
@@ -855,7 +855,7 @@ struct RecoveryAndStoreTests {
 
     // And the next run proceeds.
     let next = await secondRig.session.run("carry on")
-    let nextOutcome = try await next.outcome
+    let nextOutcome = await next.outcome
     #expect(nextOutcome.result == .completed(text: "carried on"))
     await secondRig.shutDown()
   }
@@ -870,7 +870,7 @@ struct RecoveryAndStoreTests {
     let seedRig = try makeRig(
       id: "seed-\(UUID().uuidString)", steps: [.respond(text: "seeded")], store: seedStore)
     _ = await seedRig.session.open()
-    _ = try await (await seedRig.session.run("seed")).outcome
+    _ = await (await seedRig.session.run("seed")).outcome
     let realState = try #require(seedStore.storedStateJson(seedRig.session.id))
     await seedRig.shutDown()
 
@@ -888,7 +888,7 @@ struct RecoveryAndStoreTests {
       await secondCasRig.shutDown()
       return
     }
-    let conflictedRun = try await (await secondCasRig.session.run("go")).outcome
+    let conflictedRun = await (await secondCasRig.session.run("go")).outcome
     guard case .failed(let runFailure?) = conflictedRun.result else {
       Issue.record("expected FAILED, got \(conflictedRun.result)")
       await secondCasRig.shutDown()
@@ -997,13 +997,13 @@ struct RecoveryAndStoreTests {
       store: file
     )
     _ = await rig.session.open()
-    let outcome = try await (await rig.session.run("write it")).outcome
+    let outcome = await (await rig.session.run("write it")).outcome
     guard case .recoveryRequired(let request?) = outcome.result else {
       Issue.record("expected RECOVERY_REQUIRED, got \(outcome.result)")
       await rig.shutDown()
       return
     }
-    _ = try await (await rig.session.recover(actionKey: request.actionKey, resolution: .abort))
+    _ = await (await rig.session.recover(actionKey: request.actionKey, resolution: .abort))
       .outcome
     let realState = try #require(file.storedStateJson(id))
     await rig.shutDown()
@@ -1078,7 +1078,7 @@ struct RecoveryAndStoreTests {
 
     let first = try makeRig(id: id, steps: [.respond(text: "first answer")], store: file)
     _ = await first.session.open()
-    let firstOutcome = try await (await first.session.run("first question")).outcome
+    let firstOutcome = await (await first.session.run("first question")).outcome
     #expect(firstOutcome.result == .completed(text: "first answer"))
     let revisionAfterFirst = try #require(file.storedRevision(id))
     let transcriptAfterFirst =
@@ -1096,7 +1096,7 @@ struct RecoveryAndStoreTests {
     #expect(snapshot.revision == revisionAfterFirst, "open() reports the persisted revision")
     #expect(snapshot.sessionId == id)
 
-    let secondOutcome = try await (await second.session.run("second question")).outcome
+    let secondOutcome = await (await second.session.run("second question")).outcome
     #expect(secondOutcome.result == .completed(text: "second answer"))
 
     let state = try #require(file.storedState(id))
@@ -1301,7 +1301,7 @@ struct DeliveryAndRegistrationTests {
     await started.wait()
     await rig.session.close()
 
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
     // `close()` cancels its children with a cause of its own, so a run it ended reports CLOSED,
     // not CANCELLED — the two are deliberately distinguishable (task 6, R-103), and spec §4 item
     // 14 now says so.
@@ -1315,7 +1315,7 @@ struct DeliveryAndRegistrationTests {
     #expect(await eventually { await finished.isOpen }, "the snapshot stream never finished")
     _ = await snapshotTask.value
 
-    let afterwards = try await (await rig.session.run("again")).outcome
+    let afterwards = await (await rig.session.run("again")).outcome
     #expect(afterwards.result == .closed)
     #expect(afterwards.runId == nil, "core never assigned an id to a run it never started")
     rig.adapter.close()
@@ -1336,7 +1336,7 @@ struct DeliveryAndRegistrationTests {
       await rig.session.close()
 
       // Whoever won the race, the run is over by the time close() returned.
-      let outcome = try await stream.outcome
+      let outcome = await stream.outcome
       switch outcome.result {
       case .closed, .cancelled, .completed:
         break
@@ -1344,7 +1344,7 @@ struct DeliveryAndRegistrationTests {
         Issue.record("attempt \(attempt): a racing run ended \(outcome.result)")
       }
       // And nothing can be started afterwards.
-      let after = try await (await rig.session.run("after")).outcome
+      let after = await (await rig.session.run("after")).outcome
       #expect(after.result == .closed, "attempt \(attempt)")
       rig.adapter.close()
     }
@@ -1419,7 +1419,7 @@ struct DeliveryAndRegistrationTests {
       "the producer was slowed to the consumer's pace, not buffered: \(ackedWhileStalled)")
     #expect(await scripted.recorder.rejections.isEmpty, "nothing was refused, only slowed")
 
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
     let ackedAfterTheRun = await scripted.recorder.accepted
     let note = try #require(outcome.sinkDetached, "the stalled stream was never detached")
     #expect(note.hasPrefix("consumer stalled for "))
@@ -1475,7 +1475,7 @@ struct DeliveryAndRegistrationTests {
     consumer.cancel()
     _ = await consumer.result
 
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
     #expect(outcome.result == .completed(text: "finished anyway"))
     #expect(await tool.recorder.executions == 1, "the run kept going and the tool ran")
     #expect(outcome.sinkDetached == nil, "leaving a stream is not stalling it")
@@ -1500,7 +1500,7 @@ struct DeliveryAndRegistrationTests {
     )
     _ = await completing.session.open()
     let stream = await completing.session.run("stream")
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
     switch outcome.result {
     case .completed, .exhausted:
       break
@@ -1531,7 +1531,7 @@ struct DeliveryAndRegistrationTests {
     let cancelled = await cancelling.session.run("stream")
     try await Task.sleep(for: .milliseconds(200))
     cancelling.session.cancel(cancelled)
-    let cancelledOutcome = try await cancelled.outcome
+    let cancelledOutcome = await cancelled.outcome
     #expect(cancelledOutcome.result == .cancelled)
 
     var afterCancel: [Event] = []
@@ -1559,7 +1559,7 @@ struct DeliveryAndRegistrationTests {
     #expect(await eventually(timeout: .seconds(20)) { await host.log.probed })
 
     rig.session.cancel(stream)
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
     #expect(outcome.result == .cancelled)
 
     let rejections = await host.log.rejections
@@ -1582,7 +1582,7 @@ struct DeliveryAndRegistrationTests {
     )
     _ = await rig.session.open()
 
-    let outcome = try await (await rig.session.run("emit")).outcome
+    let outcome = await (await rig.session.run("emit")).outcome
     #expect(outcome.result == .completed(text: "done"))
 
     let results = await host.log.results
@@ -1612,7 +1612,7 @@ struct DeliveryAndRegistrationTests {
     // Let the pipeline fill and an emission park before consuming anything.
     try await Task.sleep(for: .seconds(1))
     let events = try await collect(stream)
-    let outcome = try await stream.outcome
+    let outcome = await stream.outcome
 
     #expect(outcome.result == .completed(text: "done"))
     #expect(outcome.sinkDetached == nil, "the consumer came back well inside the stall bound")
@@ -1770,7 +1770,7 @@ struct PushDeliveryTests {
     )
     _ = await rig.session.open()
 
-    let pending = try await (await rig.session.run("write it")).outcome
+    let pending = await (await rig.session.run("write it")).outcome
     guard case .awaitingConfirmation(let confirmation?) = pending.result else {
       Issue.record("expected a pending confirmation, got \(pending.result)")
       await rig.shutDown()

@@ -274,8 +274,9 @@ filled in; publishing is a maintainer action.
 ## Contract equivalence
 
 Every core construct, the facade construct that carries it, and the consumer test item that
-exercises it (items are the numbered `// MARK:` sections of
-`swift/PizcoSwift/Tests/PizcoSwiftTests/ConsumerSubsetTests.swift`; the Kotlin column names the
+exercises it (items 1-19 are the numbered `// MARK:` sections of
+`swift/PizcoSwift/Tests/PizcoSwiftTests/ConsumerSubsetTests.swift`; item 20, the env-gated live
+subset, is its own suite in `LiveSubsetTests.swift`. The Kotlin column names the
 `pizco-interop-apple` appleTest class).
 
 | Core construct | Facade construct | Kotlin test | Consumer item |
@@ -315,7 +316,7 @@ Kotlin version, which is `gradle/libs.versions.toml`:
 | Swift | 6.3 (swiftlang-6.3.0.123.5) |
 | Host | macOS 26.3 (25D125), arm64 — `sw_vers` |
 | iOS Simulator | iPhone 16, iOS 18.4 — xcodebuild's first eligible destination for the package scheme (the machine also carries 18.6, 26.0, 26.3 and 26.4 runtimes, which the scheme did not select) |
-| Deployment targets | `macos-arm64` minos 14.0, `ios-arm64` minos 17.0, `ios-arm64-simulator` minos 17.0 — read back from each linked slice's `LC_BUILD_VERSION` with `otool -l`, the framework being a static archive that `vtool` cannot read without extracting a member (R-80 verified them that way in task 1) |
+| Deployment targets | `macos-arm64` minos 14.0, `ios-arm64` minos 17.0, `ios-arm64-simulator` minos 17.0 — read back from each linked slice's `LC_BUILD_VERSION`, verified with `otool -l` on the framework and `xcrun vtool -show-build` on the extracted archive member, the framework being a static archive `vtool` cannot read in place (R-80 verified them that way in task 1) |
 | Kotlin / Gradle | Gradle 9.7.1 and JDK 21 from `./gradlew --version`; Kotlin 2.4.10 from `gradle/libs.versions.toml` |
 
 What ran: 34 Swift tests in 5 suites on each destination, of which the 4 live-subset tests report
@@ -348,7 +349,12 @@ Labels, which the evidence does not outgrow:
   swift-tools-version 6.0, so the setting lives in `build.sh`'s xcodebuild invocations (R-99). A
   bare `swift test` is therefore weaker than CI.
 - **Two live sessions sharing one registry or adapter** report late completions on whichever bound
-  the counter last (R-86). Core serialises runs, so runs never overlap, but `open`/`reconcile` can.
+  the counter last (R-86). Core serialises runs, so runs never overlap, but `open`/`reconcile` can:
+  each operation binds its counter on admission and puts the previous binding back when it finishes,
+  so an overlapping operation cannot steal another's increments. What is left is a completion that
+  arrives **after** the operation that caused it finished: it is counted on whichever operation is
+  current at that moment, or dropped when none is. No facade mechanism can attribute it, because the
+  bridge learns of it only when the host calls back.
 - **`ToolResultKind` and `PolicyOutcomeKind` are exported and unused** by any facade signature
   (R-88). The Swift package mirrors and parity-tests them but consumes neither.
 - **Swift Export migration.** The facade's shapes are export-clean by construction — no generics,

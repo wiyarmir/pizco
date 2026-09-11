@@ -51,12 +51,19 @@ internal class LateCompletionCounter {
     get() = delegate.load()?.value ?: count.load()
 
   /**
-   * Points every later increment (and every read) at [target]. Passing null unbinds. Only the
-   * facade's own wiring calls this: a bridge handed to a session is bound to it for the rest of its
-   * life, so a registry or adapter shared by two sessions reports on the last one to bind it.
+   * Points every later increment (and every read) at [target], and returns the binding it replaced
+   * so the caller can put it back. Passing null unbinds. Only the facade's own wiring calls this: a
+   * bridge handed to a session is bound to it for the rest of its life, so a registry or adapter
+   * shared by two sessions reports on the last one to bind it.
    */
-  fun bindTo(target: LateCompletionCounter?) {
-    delegate.store(target)
+  fun bindTo(target: LateCompletionCounter?): LateCompletionCounter? = delegate.exchange(target)
+
+  /**
+   * Puts [previous] back, but only while [current] is still the binding this counter carries: an
+   * operation that started after this one has already taken over and its binding stands.
+   */
+  fun unbind(current: LateCompletionCounter, previous: LateCompletionCounter?) {
+    delegate.compareAndSet(current, previous)
   }
 }
 

@@ -80,6 +80,26 @@ internal class Operation<T>(
   /** Runs once when the coroutine ends, whatever ended it; a run closes its event channel here. */
   var onFinished: () -> Unit = {}
 
+  private val previousBinding = AtomicReference<LateCompletionCounter?>(null)
+  private val bound = AtomicBoolean(false)
+
+  /**
+   * Makes this operation's counter the one every bridge increments through, remembering the binding
+   * it replaced (R-86).
+   */
+  fun bindCounter(session: LateCompletionCounter) {
+    previousBinding.store(session.bindTo(counter))
+    bound.store(true)
+  }
+
+  /**
+   * Puts back the binding this operation replaced, so a completion arriving after it finished is
+   * not counted on it. A later operation that bound in the meantime keeps its own binding.
+   */
+  fun restoreCounter(session: LateCompletionCounter) {
+    if (bound.load()) session.unbind(counter, previousBinding.load())
+  }
+
   /**
    * Registers the completion handler **outside** the body, so an operation cancelled before its
    * body ran still publishes an outcome.
@@ -386,12 +406,14 @@ internal constructor(
   /** Loads or creates the durable state and normalises an interrupted run; starts no execution. */
   public fun open(): OpenHandle {
     val handle = OpenHandle()
+    // The completion path that publishes the outcome is also where the counter binding goes back.
+    handle.operation.onFinished = { handle.operation.restoreCounter(counters) }
     val job = scope.launch {
       if (!admit()) {
         handle.operation.completeEnd(OperationEnd.CLOSED)
         return@launch
       }
-      counters.bindTo(handle.operation.counter)
+      handle.operation.bindCounter(counters)
       val late = handle.operation.counter
       val outcome =
         catch({
@@ -423,12 +445,20 @@ internal constructor(
   public fun startResume(decision: ConfirmationDecision, sink: EventSink?): RunHandle =
     startRun(sink) { events -> session.resume(decision.toCore(), events) }
 
+  /**
+   * A [resolution] missing the field its kind owes never reaches core: the run is refused as
+   * `FAILED(invalid_argument)`, which is the run vocabulary's equivalent of
+   * `INVALID_ARGUMENT` - [RunOutcomeKind] has no such kind, and adding one would change the
+   * exported enum's shape.
+   */
   public fun startRecover(
     actionKey: String,
     resolution: RecoveryResolution,
     sink: EventSink?,
   ): RunHandle =
-    startRun(sink) { events -> session.recover(ActionKey(actionKey), resolution.toCore(), events) }
+    startRun(sink, resolution.invalidReason()) { events ->
+      session.recover(ActionKey(actionKey), resolution.toCore(), events)
+    }
 
   /**
    * Resolves a write barrier left by a run that already finished. [RecoveryResolutionKind.ABORT] is
@@ -437,24 +467,25 @@ internal constructor(
    */
   public fun startReconcile(actionKey: String, resolution: RecoveryResolution): ReconcileHandle {
     val handle = ReconcileHandle()
+    handle.operation.onFinished = { handle.operation.restoreCounter(counters) }
     val job = scope.launch {
       if (!admit()) {
         handle.operation.completeEnd(OperationEnd.CLOSED)
         return@launch
       }
-      if (resolution.kind == RecoveryResolutionKind.ABORT) {
+      val invalid =
+        if (resolution.kind == RecoveryResolutionKind.ABORT) {
+          "reconcile does not accept RecoveryResolution.ABORT"
+        } else {
+          resolution.invalidReason()
+        }
+      if (invalid != null) {
         handle.operation.complete(
-          ReconcileOutcome(
-            ReconcileOutcomeKind.INVALID_ARGUMENT,
-            null,
-            null,
-            "reconcile does not accept RecoveryResolution.ABORT",
-            0,
-          )
+          ReconcileOutcome(ReconcileOutcomeKind.INVALID_ARGUMENT, null, null, invalid, 0)
         )
         return@launch
       }
-      counters.bindTo(handle.operation.counter)
+      handle.operation.bindCounter(counters)
       val late = handle.operation.counter
       val outcome =
         catch({
@@ -570,17 +601,26 @@ internal constructor(
 
   private fun startRun(
     sink: EventSink?,
+    invalid: String? = null,
     call: suspend (CoreEventSink) -> RunResult,
   ): RunHandle {
     val handle = RunHandle(pull = sink == null)
     // Runs on every path, including one that never reached the body: the stream always ends.
-    handle.operation.onFinished = { handle.detachDrainAndClose() }
+    handle.operation.onFinished = {
+      handle.detachDrainAndClose()
+      handle.operation.restoreCounter(counters)
+    }
     val job = scope.launch {
       if (!admit()) {
         handle.operation.completeEnd(OperationEnd.CLOSED)
         return@launch
       }
-      counters.bindTo(handle.operation.counter)
+      if (invalid != null) {
+        // Refused before core, and named as such: `host_error` is for a host callback that threw.
+        handle.operation.complete(invalidArgument(handle, invalid))
+        return@launch
+      }
+      handle.operation.bindCounter(counters)
       val events = ChannelEventSink(handle, wallDeadlineMillis)
       // A scope of the drain's own, outside this run and outside the session: a host `onEvent`
       // that blocks its thread cannot be cancelled by anyone, and neither this run's completion nor
@@ -604,7 +644,13 @@ internal constructor(
     return handle
   }
 
+  private fun invalidArgument(handle: RunHandle, message: String): RunOutcome =
+    failedRun(handle, RunFailure("invalid_argument", message))
+
   private fun hostFailure(handle: RunHandle, failure: Throwable): RunOutcome =
+    failedRun(handle, RunFailure("host_error", failure.describe()))
+
+  private fun failedRun(handle: RunHandle, failure: RunFailure): RunOutcome =
     RunOutcome(
       kind = RunOutcomeKind.FAILED,
       runId = handle.runId,
@@ -612,7 +658,7 @@ internal constructor(
       question = null,
       pendingConfirmation = null,
       exhaustedLimit = null,
-      failure = RunFailure("host_error", failure.describe()),
+      failure = failure,
       recovery = null,
       usage = null,
       hostCallbackFailure = null,

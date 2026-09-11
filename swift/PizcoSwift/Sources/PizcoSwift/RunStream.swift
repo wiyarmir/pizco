@@ -21,9 +21,10 @@ public struct RunStream: AsyncSequence, Sendable {
   /// The run id, or nil if the run was cancelled or refused before core assigned one.
   public var runId: String? { handle.value.runId }
 
-  /// The terminal outcome, however many events were consumed.
+  /// The terminal outcome, however many events were consumed. It never throws: cancellation and
+  /// closure are outcomes, not errors (spec §2.2).
   public var outcome: RunOutcome {
-    get async throws {
+    get async {
       await awaitRunOutcome(handle)
     }
   }

@@ -239,8 +239,8 @@ network, and the two are not written as if they were.
 | iOS (`iosArm64` compile, `iosSimulatorArm64` tests) | yes | yes | no | no |
 | macOS (`macosArm64`) | yes | yes | no | no |
 | JS (Node) | yes | yes | no | no |
-| macOS facade consumer (`macosArm64`, ADR 0008) | yes | yes — 34 PizcoSwift consumer tests against the packaged XCFramework | not run in this PR | not run in this PR |
-| iOS Simulator facade consumer (`iosSimulatorArm64`, ADR 0008) | yes | yes — the same 34 tests on an iPhone 16 / iOS 18.4 Simulator | not run in this PR | not run in this PR |
+| macOS facade consumer (`macosArm64`, ADR 0008) | yes | yes — 34 PizcoSwift consumer tests against the packaged XCFramework, 30 run and 4 live tests skipped without `PIZCO_HTTP_*` | not run in this PR | not run in this PR |
+| iOS Simulator facade consumer (`iosSimulatorArm64`, ADR 0008) | yes | yes — the same 34 tests on an iPhone 16 / iOS 18.4 Simulator, 30 run and 4 live tests skipped | not run in this PR | not run in this PR |
 
 The two facade rows are milestone 3.1's ([ADR 0008](0008-swift-facade-and-apple-packaging.md)).
 They record what the Swift consumer suite proves on each Apple target: the packaged artifact is

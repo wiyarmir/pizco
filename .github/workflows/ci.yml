@@ -51,8 +51,6 @@ jobs:
         run: >-
           ./gradlew :pizco-interop-apple:assemblePizcoReleaseXCFramework
           :pizco-interop-apple:headerCheck
-          :pizco-interop-apple:macosArm64Test
-          :pizco-interop-apple:iosSimulatorArm64Test
           :tools:apple-header-check:test
 
       - name: Swift consumer

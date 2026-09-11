@@ -192,20 +192,47 @@ internal fun ConfirmationDecision.toCore(): CoreConfirmationDecision =
   }
 
 /**
+ * What is wrong with this resolution, or null when nothing is. Checked by `startRecover` and
+ * `startReconcile` **before** [toCore], so a host that leaves out a field it owes gets an outcome
+ * naming the field rather than an exception crossing the boundary.
+ */
+internal fun RecoveryResolution.invalidReason(): String? =
+  when (kind) {
+    RecoveryResolutionKind.SUCCEEDED ->
+      when {
+        outputJson == null -> "RecoveryResolution.SUCCEEDED requires outputJson"
+        !outputJson.isJson() -> "RecoveryResolution.SUCCEEDED requires outputJson to be valid JSON"
+        else -> null
+      }
+    RecoveryResolutionKind.DID_NOT_HAPPEN ->
+      if (message == null) "RecoveryResolution.DID_NOT_HAPPEN requires a message" else null
+    RecoveryResolutionKind.ABORT -> null
+  }
+
+private fun String.isJson(): Boolean =
+  try {
+    PizcoJson.parseToJsonElement(this)
+    true
+  } catch (_: IllegalArgumentException) {
+    false
+  }
+
+/**
  * `ABORT` maps to core's `Abort` here; `reconcile` rejects it as `INVALID_ARGUMENT` before core's
- * `require` is reached, and that validation belongs to the caller, not to this translation.
+ * `require` is reached. Every other missing field is refused by [invalidReason] before this is
+ * called, which is why the two branches below cannot be reached with a null.
  */
 internal fun RecoveryResolution.toCore(): CoreRecoveryResolution =
   when (kind) {
     RecoveryResolutionKind.SUCCEEDED ->
       CoreRecoveryResolution.Succeeded(
         PizcoJson.parseToJsonElement(
-          requireNotNull(outputJson) { "RecoveryResolution.SUCCEEDED requires outputJson" }
+          outputJson ?: error("unreachable: guarded by RecoveryResolution.invalidReason()")
         )
       )
     RecoveryResolutionKind.DID_NOT_HAPPEN ->
       CoreRecoveryResolution.DidNotHappen(
-        requireNotNull(message) { "RecoveryResolution.DID_NOT_HAPPEN requires a message" }
+        message ?: error("unreachable: guarded by RecoveryResolution.invalidReason()")
       )
     RecoveryResolutionKind.ABORT -> CoreRecoveryResolution.Abort
   }
