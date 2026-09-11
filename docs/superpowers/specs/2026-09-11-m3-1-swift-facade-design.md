@@ -399,7 +399,7 @@ public object Adapters {
   public fun http(baseUrl: String, model: String, apiKey: String?, temperature: Double?, seed: Int?): ModelAdapterHandle   // Ktor Darwin; reservedToolNames = ["ask_user"]
   public fun host(handler: ModelAdapterHandler, identity: String, structuredActions: Boolean, streaming: Boolean, reservedToolNames: List<String>): ModelAdapterHandle
 }
-public interface EmitAck { public fun accepted(); public fun rejected(reason: String) }        // reason: "cancelled" | "closed" | "after_terminal"
+public interface EmitAck { public fun accepted(); public fun rejected(reason: String) }        // reason: "overrun" | "after_terminal" | "cancelled" | "closed"
 public interface ModelEmitter {
   public fun textDelta(text: String, ack: EmitAck)                                              // producer must await `ack` before the next emission
   public fun complete(responseJson: String, ack: EmitAck)
@@ -415,8 +415,10 @@ lossless by construction: the facade's host adapter implements core `generate()`
 generation. An emission call hands over the pair *(event, ack)*: if no pair is pending, it becomes
 the pending pair and the sender coroutine is resumed to `send(event)` — a suspending send that
 waits for buffer space, so no collector-freed-slot callback is needed — and only **after `send`
-returned** is `ack.accepted()` called and the slot cleared; if a pair is already pending, the new
-call is refused immediately with `rejected("overrun")` and nothing is allocated. A producer that
+returned** is the slot cleared and `ack.accepted()` called, in that order, so a producer that emits
+again from inside its own acknowledgement callback is not refused by its own slot; if a pair is
+already pending, the new call is refused immediately with `rejected("overrun")` and nothing is
+allocated. A producer that
 awaits its ack (the Swift protocol makes each emission `async` and does exactly that) is slowed to
 the collector's pace. Shutdown and terminal ordering: a terminal (`complete`/`fail`/`cancelled`)
 goes through the same pending slot, so it is delivered after every accepted delta; after a

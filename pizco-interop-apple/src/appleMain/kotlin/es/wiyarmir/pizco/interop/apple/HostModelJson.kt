@@ -55,7 +55,11 @@ internal typealias HostModelResponse = CoreModelResponse
 /** The only [HostModelRequest.format] this facade writes or accepts. */
 internal const val HOST_MODEL_FORMAT: Int = 1
 
-/** Failure code for a `complete(responseJson)` the facade could not decode. */
+/**
+ * Failure code for a `complete(responseJson)` the facade could not decode. Core reports every model
+ * failure as `model_error` and keeps only the message, so this code is prefixed onto the message
+ * rather than being a field the run's owner can read.
+ */
 internal const val HOST_RESPONSE_MALFORMED: String = "host_response_malformed"
 
 internal fun CoreModelRequest.toHostRequest(): HostModelRequest =

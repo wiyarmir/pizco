@@ -140,16 +140,25 @@ public interface ModelEmitter {
 
   /**
    * The terminal success. [responseJson] is a `ModelResponse` in the facade's canonical encoding;
-   * one the facade cannot decode still ends the generation, as a `host_response_malformed` failure.
+   * one the facade cannot decode still ends the generation, as a `host_response_malformed` model
+   * failure whose code is part of the message the run's owner sees, not a separate field.
    */
   public fun complete(responseJson: String, ack: EmitAck)
 
-  /** The terminal failure. [code] is the host's own; [retryable] lets the run try another turn. */
+  /**
+   * The terminal failure.
+   *
+   * Core folds every model failure into one run failure: the run's owner sees `model_error` with
+   * [message]. [code] and [retryable] are recorded on the model event for adapters and diagnostics
+   * that read them, and neither reaches the run's failure code. Put anything the caller must see in
+   * [message].
+   */
   public fun fail(code: String, message: String, retryable: Boolean, ack: EmitAck)
 
   /**
-   * The host abandoned this generation. It is reported to the run as a retryable model failure
-   * (`model_cancelled`), **not** as a cancellation of the run: the run's owner did not cancel it.
+   * The host abandoned this generation. It is reported as a **model failure** (`model_cancelled`),
+   * not as a cancellation of a run its owner never cancelled; `retryable = true` is recorded for
+   * adapters that inspect it, and the run's owner sees `model_error` with the message.
    */
   public fun cancelled(ack: EmitAck)
 }
@@ -313,18 +322,28 @@ private class AckedEmitter(private val lateEmissions: LateCompletionCounter) : M
 
   fun markCancelled() {
     state.store(EmitterState.CANCELLED)
+    // A pair cancelled in the window between `send` returning and the slot being cleared is
+    // refused even though its event reached the buffer: that buffer dies with the cancellation,
+    // so the collector will never see the event and the host must not be told it was delivered.
     pending.exchange(null)?.ack?.rejected(REASON_CANCELLED)
   }
 
   fun markClosed() {
+    // `TERMINAL` and `CANCELLED` are both sticky: what the generation ended *as* is more useful to
+    // a host than "it ended", and it must not depend on whether the emission raced the shutdown.
+    // `CLOSED` is therefore only ever reached from `OPEN` — a generation torn down before any
+    // terminal was delivered.
     state.compareAndSet(EmitterState.OPEN, EmitterState.CLOSED)
-    state.compareAndSet(EmitterState.TERMINAL, EmitterState.CLOSED)
     pending.exchange(null)?.ack?.rejected(reasonOf(state.load()))
     wake.close()
   }
 
   private fun reasonOf(state: EmitterState): String =
-    if (state == EmitterState.CANCELLED) REASON_CANCELLED else REASON_CLOSED
+    when (state) {
+      EmitterState.CANCELLED -> REASON_CANCELLED
+      EmitterState.TERMINAL -> REASON_AFTER_TERMINAL
+      else -> REASON_CLOSED
+    }
 
   private fun decodeComplete(responseJson: String): CoreModelEvent =
     try {
@@ -335,11 +354,15 @@ private class AckedEmitter(private val lateEmissions: LateCompletionCounter) : M
       malformed(failure.message)
     }
 
+  /**
+   * Core keeps only a model failure's message, so the code is repeated in the message: it is the
+   * only part of it the run's owner will ever read.
+   */
   private fun malformed(message: String?): CoreModelEvent =
     CoreModelEvent.Failed(
       CoreModelFailure(
         HOST_RESPONSE_MALFORMED,
-        message ?: "the host's response could not be decoded",
+        "$HOST_RESPONSE_MALFORMED: ${message ?: "the host's response could not be decoded"}",
         retryable = false,
       )
     )

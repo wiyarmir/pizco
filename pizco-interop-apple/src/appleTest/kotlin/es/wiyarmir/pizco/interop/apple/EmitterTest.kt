@@ -156,6 +156,8 @@ class EmitterTest {
 
   @Test
   fun emissionsAfterAnAcceptedTerminalAreRefusedAndCounted() = runTest {
+    // `late-1` is emitted from inside the terminal's own `accepted()`, before the flow's body has
+    // finished; `late-3` long after it has. The reason must not depend on that timing.
     val handler = ChainHandler(listOf(complete(DONE), delta("late-1"), delta("late-2")))
     val adapter = adapterOf(handler)
 
@@ -166,7 +168,12 @@ class EmitterTest {
       listOf("accepted", "rejected:after_terminal", "rejected:after_terminal"),
       handler.outcomes,
     )
-    assertEquals(2, adapter.lateEmissions.value)
+
+    val late = RecordingAck()
+    handler.emitter!!.textDelta("late-3", late)
+
+    assertEquals(listOf("rejected:after_terminal"), late.outcomes)
+    assertEquals(3, adapter.lateEmissions.value)
   }
 
   @Test
@@ -193,19 +200,6 @@ class EmitterTest {
     )
     assertEquals(HOST_MODEL_BUFFER + 2, handler.emitted)
     assertEquals(1, adapter.lateEmissions.value, "only the refused emission is late")
-  }
-
-  @Test
-  fun anEmissionAfterTheGenerationEndedIsRefusedAsClosed() = runTest {
-    val handler = ChainHandler(listOf(delta("a"), complete(DONE)))
-    val adapter = adapterOf(handler)
-    adapter.generate(EMPTY_REQUEST).toList()
-
-    val late = RecordingAck()
-    handler.emitter!!.textDelta("much later", late)
-
-    assertEquals(listOf("rejected:closed"), late.outcomes)
-    assertEquals(1, adapter.lateEmissions.value)
   }
 
   @Test
