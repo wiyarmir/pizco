@@ -46,7 +46,14 @@ final class OnceBox<Value>: Sendable {
 }
 
 /// Immutable holder for a Kotlin object that is safe to call from any thread.
-final class KotlinRef<Value>: Sendable {
+///
+/// `Value` is constrained to a class because the only things held here are Kotlin/Native objects
+/// imported through the Objective-C export: a `RunHandle` (`RunStream`), a `ModelAdapterHandle`
+/// and its bridge (`ModelAdapter`), and a `ModelEmitter` (`KotlinEmitter`). The facade documents
+/// each of those as callable from any thread — they are atomics and channels underneath — so
+/// there is nothing to serialise and the reference is `let`. Anything that needs mutation goes in
+/// `OnceBox` or `SendableSlot` instead, which have a lock.
+final class KotlinRef<Value: AnyObject>: Sendable {
   nonisolated(unsafe) let value: Value
 
   init(_ value: Value) {

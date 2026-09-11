@@ -557,8 +557,12 @@ happened; deltas arrived; cancellation ended the run; the revision advanced). Ev
   'platform=macOS'` and `-destination 'platform=iOS Simulator,id=<first eligible iPhone>'`
   (R-99: SwiftPM's per-product schemes carry no test action). `Package.swift`
   points at `../../pizco-interop-apple/build/XCFrameworks/release/Pizco.xcframework`; the script
-  greps the resolved framework path from the build log to prove the package consumed the built
-  artifact and fails otherwise.
+  proves from the **build products** that the package consumed the built artifact and fails
+  otherwise (R-101): the `Pizco.framework` binary in the products is compared byte-for-byte with
+  the slice Gradle wrote, and the test bundle's executable is checked for the framework's
+  Objective-C classes, the framework being a static archive with no dylib load command. The build
+  log is a secondary signal only — an incremental build re-runs no link step and names no path.
+  Both xcodebuild invocations set `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES`.
 - CI: after the existing native steps, the Gradle tasks and `build.sh`. The self-hosted runner has
   Xcode 26.4; `build.sh` prints Xcode, Swift and simulator runtime versions, recorded in ADR 0008
   from the maintainer's run.

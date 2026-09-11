@@ -1,11 +1,19 @@
 #!/usr/bin/env bash
 #
 # Builds the Apple XCFramework and runs the Swift consumer suite against it, on macOS and on an
-# iOS Simulator.
+# iOS Simulator. Runnable from any directory, and re-runnable on a warm derivedData.
 #
-# The package points `binaryTarget` at `pizco-interop-apple/build/XCFrameworks/release`, so the
-# Gradle task below is what the tests actually consume; the log is then grepped for the resolved
-# framework path, and the script fails if the package linked anything else.
+# Proving the tests consumed the artifact Gradle just wrote is done **from the products**, not
+# from the build log: an incremental build re-runs no link step and prints no path, so a log grep
+# passes cold and fails warm. Instead, after each destination:
+#
+#   1. the `Pizco.framework` binary xcodebuild copied into the build products is compared
+#      byte-for-byte (shasum) with the slice under `pizco-interop-apple/build/XCFrameworks`;
+#   2. the test bundle's own executable is checked for the framework's Objective-C classes. The
+#      framework is a **static** archive (`current ar archive random library`), so it has no
+#      `LC_LOAD_DYLIB` and `otool -L` cannot see it; the symbols are the link.
+#
+# The log grep is kept as a secondary signal and may legitimately be absent on a warm run.
 #
 # The scheme is `PizcoSwift-Package`: SwiftPM's per-product schemes (`PizcoSwift`,
 # `PizcoScripted`) carry no test action, and only the package scheme does.
@@ -29,7 +37,8 @@ echo "== gradle: assemble the release XCFramework"
 (cd "$root" && ./gradlew :pizco-interop-apple:assemblePizcoReleaseXCFramework)
 test -d "$xcframework" || { echo "missing $xcframework"; exit 1; }
 
-# The first iPhone simulator xcodebuild itself considers eligible for this scheme.
+# The first iPhone simulator xcodebuild itself considers eligible for this scheme. Selecting by
+# name is not enough: `simctl list devices available` lists runtimes this scheme cannot use.
 simulator_id="$(
   cd "$here" && xcodebuild -scheme "$scheme" -showdestinations 2>/dev/null \
     | sed -n '/Available destinations/,/Ineligible destinations/p' \
@@ -49,20 +58,60 @@ xcrun simctl list devices | grep "$simulator_id" || true
 # simulator on this machine exceeds.
 xcrun simctl bootstatus "$simulator_id" -b
 
+# $1 build-products directory, $2 the xcframework slice directory name
+verify_products() {
+  local products="$1"
+  local slice="$2"
+  local built copied bundle binary
+
+  # 1. The framework in the products is the very file Gradle wrote.
+  built="$(find "$xcframework/$slice/Pizco.framework" -type f -name Pizco | head -1)"
+  copied="$(find "$products/Pizco.framework" -type f -name Pizco | head -1)"
+  if [ -z "$built" ] || [ -z "$copied" ]; then
+    echo "could not find the Pizco binary (built='$built' copied='$copied')"
+    exit 1
+  fi
+  if [ "$(shasum -a 256 "$built" | cut -d' ' -f1)" != "$(shasum -a 256 "$copied" | cut -d' ' -f1)" ]; then
+    echo "the framework in the build products is not the one Gradle wrote"
+    echo "  gradle:   $built"
+    echo "  products: $copied"
+    exit 1
+  fi
+  echo "framework matches Gradle output: $built"
+
+  # 2. The test bundle really linked it. Static archive: look for its Objective-C classes.
+  bundle="$(find "$products" -maxdepth 1 -name 'PizcoSwiftTests.xctest' | head -1)"
+  binary="$(find "$bundle" -type f -name PizcoSwiftTests | head -1)"
+  if [ -z "$binary" ]; then
+    echo "could not find the test bundle executable under $products"
+    exit 1
+  fi
+  local classes
+  classes="$(nm "$binary" | grep -c 'OBJC_CLASS_\$_Pizco' || true)"
+  if [ "$classes" -lt 10 ]; then
+    echo "the test bundle $binary carries $classes Pizco classes; it did not link the framework"
+    exit 1
+  fi
+  echo "test bundle links the framework: $classes Pizco Objective-C classes in $binary"
+}
+
 run_tests() {
   local label="$1"
   local destination="$2"
+  local products="$3"
+  local slice="$4"
   local log="$here/.build/test-$label.log"
   mkdir -p "$here/.build"
   echo
   echo "== xcodebuild test ($label)"
   echo "xcodebuild test -scheme $scheme -destination '$destination'"
   set +e
-  xcodebuild test \
+  (cd "$here" && xcodebuild test \
     -scheme "$scheme" \
     -destination "$destination" \
     -derivedDataPath "$derived-$label" \
-    >"$log" 2>&1
+    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+    GCC_TREAT_WARNINGS_AS_ERRORS=YES) >"$log" 2>&1
   local status=$?
   set -e
   tail -30 "$log"
@@ -70,16 +119,17 @@ run_tests() {
   if [ $status -ne 0 ]; then
     exit $status
   fi
-  # Proof the package consumed the artifact Gradle just wrote, not a copy from somewhere else.
-  if ! grep -q "$xcframework" "$log"; then
-    echo "the build log never names $xcframework; the package linked something else"
-    exit 1
+  verify_products "$derived-$label/Build/Products/$products" "$slice"
+  # Secondary, and absent on a warm build that re-ran no link step.
+  if grep -q "$xcframework" "$log"; then
+    echo "log also names the artifact"
+  else
+    echo "log does not name the artifact (incremental build; the product checks above stand)"
   fi
-  echo "linked from: $(grep -o "$xcframework[^ \"]*" "$log" | sort -u | head -3)"
 }
 
-run_tests macos "platform=macOS"
-run_tests ios "platform=iOS Simulator,id=$simulator_id"
+run_tests macos "platform=macOS" "Debug" "macos-arm64"
+run_tests ios "platform=iOS Simulator,id=$simulator_id" "Debug-iphonesimulator" "ios-arm64-simulator"
 
 echo
 echo "== all destinations passed"

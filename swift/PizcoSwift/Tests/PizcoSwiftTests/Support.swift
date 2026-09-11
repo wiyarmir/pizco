@@ -1,6 +1,6 @@
 import Foundation
 import PizcoScripted
-import PizcoSwift
+@testable import PizcoSwift
 
 // MARK: - Store
 

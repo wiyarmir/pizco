@@ -24,7 +24,7 @@ public enum ToolKind: Sendable, Equatable {
   case write
   case unknown(String)
 
-  public static func from(_ kind: KToolKind) -> ToolKind {
+  static func from(_ kind: KToolKind) -> ToolKind {
     switch kind.name {
     case "READ": return .read
     case "WRITE": return .write
@@ -39,7 +39,7 @@ public enum ToolKind: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KToolKind] { kotlinArrayToList(KToolKind.values()) }
+  static var allKotlinValues: [KToolKind] { kotlinArrayToList(KToolKind.values()) }
 }
 
 public enum ToolResultKind: Sendable, Equatable {
@@ -48,7 +48,7 @@ public enum ToolResultKind: Sendable, Equatable {
   case uncertain
   case unknown(String)
 
-  public static func from(_ kind: KToolResultKind) -> ToolResultKind {
+  static func from(_ kind: KToolResultKind) -> ToolResultKind {
     switch kind.name {
     case "SUCCESS": return .success
     case "FAILURE": return .failure
@@ -57,7 +57,7 @@ public enum ToolResultKind: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KToolResultKind] {
+  static var allKotlinValues: [KToolResultKind] {
     kotlinArrayToList(KToolResultKind.values())
   }
 }
@@ -68,7 +68,7 @@ public enum RetryHint: Sendable, Equatable {
   case later
   case unknown(String)
 
-  public static func from(_ hint: KRetryHint) -> RetryHint {
+  static func from(_ hint: KRetryHint) -> RetryHint {
     switch hint.name {
     case "NEVER": return .never
     case "ADJUST_ARGUMENTS": return .adjustArguments
@@ -85,7 +85,7 @@ public enum RetryHint: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KRetryHint] { kotlinArrayToList(KRetryHint.values()) }
+  static var allKotlinValues: [KRetryHint] { kotlinArrayToList(KRetryHint.values()) }
 }
 
 public enum PolicyOutcomeKind: Sendable, Equatable {
@@ -94,7 +94,7 @@ public enum PolicyOutcomeKind: Sendable, Equatable {
   case requireConfirmation
   case unknown(String)
 
-  public static func from(_ kind: KPolicyOutcomeKind) -> PolicyOutcomeKind {
+  static func from(_ kind: KPolicyOutcomeKind) -> PolicyOutcomeKind {
     switch kind.name {
     case "ALLOW": return .allow
     case "DENY": return .deny
@@ -103,7 +103,7 @@ public enum PolicyOutcomeKind: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KPolicyOutcomeKind] {
+  static var allKotlinValues: [KPolicyOutcomeKind] {
     kotlinArrayToList(KPolicyOutcomeKind.values())
   }
 }
@@ -113,7 +113,7 @@ public enum ConfirmationDecisionKind: Sendable, Equatable {
   case reject
   case unknown(String)
 
-  public static func from(_ kind: KConfirmationDecisionKind) -> ConfirmationDecisionKind {
+  static func from(_ kind: KConfirmationDecisionKind) -> ConfirmationDecisionKind {
     switch kind.name {
     case "APPROVE": return .approve
     case "REJECT": return .reject
@@ -128,7 +128,7 @@ public enum ConfirmationDecisionKind: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KConfirmationDecisionKind] {
+  static var allKotlinValues: [KConfirmationDecisionKind] {
     kotlinArrayToList(KConfirmationDecisionKind.values())
   }
 }
@@ -139,7 +139,7 @@ public enum RecoveryResolutionKind: Sendable, Equatable {
   case abort
   case unknown(String)
 
-  public static func from(_ kind: KRecoveryResolutionKind) -> RecoveryResolutionKind {
+  static func from(_ kind: KRecoveryResolutionKind) -> RecoveryResolutionKind {
     switch kind.name {
     case "SUCCEEDED": return .succeeded
     case "DID_NOT_HAPPEN": return .didNotHappen
@@ -148,7 +148,7 @@ public enum RecoveryResolutionKind: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KRecoveryResolutionKind] {
+  static var allKotlinValues: [KRecoveryResolutionKind] {
     kotlinArrayToList(KRecoveryResolutionKind.values())
   }
 }
@@ -201,7 +201,7 @@ public enum StoreError: Error, Sendable, Equatable {
   case revisionMismatch(message: String)
   case unknown(String)
 
-  public static func from(_ error: KStoreError) -> StoreError {
+  static func from(_ error: KStoreError) -> StoreError {
     switch error.kind.name {
     case "CONFLICT":
       return .conflict(message: error.message, currentRevision: error.currentRevision?.int64Value)
@@ -212,7 +212,7 @@ public enum StoreError: Error, Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KStoreErrorKind] {
+  static var allKotlinValues: [KStoreErrorKind] {
     kotlinArrayToList(KStoreErrorKind.values())
   }
 }
@@ -222,7 +222,7 @@ public enum CreateError: Error, Sendable, Equatable {
   case invalidConfig(message: String)
   case unknown(String)
 
-  public static func from(_ error: KCreateError) -> CreateError {
+  static func from(_ error: KCreateError) -> CreateError {
     switch error.kind.name {
     case "RESERVED_TOOL_NAME":
       return .reservedToolName(toolName: error.toolName, message: error.message)
@@ -231,7 +231,7 @@ public enum CreateError: Error, Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KCreateErrorKind] {
+  static var allKotlinValues: [KCreateErrorKind] {
     kotlinArrayToList(KCreateErrorKind.values())
   }
 }
@@ -484,7 +484,7 @@ public enum RunResult: Sendable, Equatable {
   case closed
   case unknown(String)
 
-  public static func from(_ outcome: KRunOutcome) -> RunResult {
+  static func from(_ outcome: KRunOutcome) -> RunResult {
     switch outcome.kind.name {
     case "COMPLETED": return .completed(text: outcome.text ?? "")
     case "AWAITING_INPUT": return .awaitingInput(question: outcome.question ?? "")
@@ -500,7 +500,7 @@ public enum RunResult: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KRunOutcomeKind] {
+  static var allKotlinValues: [KRunOutcomeKind] {
     kotlinArrayToList(KRunOutcomeKind.values())
   }
 }
@@ -517,7 +517,7 @@ public struct RunOutcome: Sendable, Equatable {
   /// Host completions this run's bridges made after the call had already been decided (R-86).
   public let lateCompletions: Int
 
-  public static func from(_ outcome: KRunOutcome) -> RunOutcome {
+  static func from(_ outcome: KRunOutcome) -> RunOutcome {
     RunOutcome(
       result: RunResult.from(outcome),
       runId: outcome.runId,
@@ -541,7 +541,7 @@ public enum OpenResult: Sendable, Equatable {
   case closed
   case unknown(String)
 
-  public static func from(_ outcome: KOpenOutcome) -> OpenResult {
+  static func from(_ outcome: KOpenOutcome) -> OpenResult {
     let error = outcome.error.map(StoreError.from)
     switch outcome.kind.name {
     case "OPENED": return .opened(outcome.snapshot.map(SessionSnapshot.from))
@@ -555,7 +555,7 @@ public enum OpenResult: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KOpenOutcomeKind] {
+  static var allKotlinValues: [KOpenOutcomeKind] {
     kotlinArrayToList(KOpenOutcomeKind.values())
   }
 }
@@ -564,7 +564,7 @@ public struct OpenOutcome: Sendable, Equatable {
   public let result: OpenResult
   public let lateCompletions: Int
 
-  public static func from(_ outcome: KOpenOutcome) -> OpenOutcome {
+  static func from(_ outcome: KOpenOutcome) -> OpenOutcome {
     OpenOutcome(
       result: OpenResult.from(outcome),
       lateCompletions: Int(outcome.lateCompletions)
@@ -588,7 +588,7 @@ public enum ReconcileResult: Sendable, Equatable {
   case closed
   case unknown(String)
 
-  public static func from(_ outcome: KReconcileOutcome) -> ReconcileResult {
+  static func from(_ outcome: KReconcileOutcome) -> ReconcileResult {
     let error = outcome.error.map(StoreError.from)
     switch outcome.kind.name {
     case "RECONCILED": return .reconciled(outcome.snapshot.map(SessionSnapshot.from))
@@ -606,7 +606,7 @@ public enum ReconcileResult: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KReconcileOutcomeKind] {
+  static var allKotlinValues: [KReconcileOutcomeKind] {
     kotlinArrayToList(KReconcileOutcomeKind.values())
   }
 }
@@ -615,7 +615,7 @@ public struct ReconcileOutcome: Sendable, Equatable {
   public let result: ReconcileResult
   public let lateCompletions: Int
 
-  public static func from(_ outcome: KReconcileOutcome) -> ReconcileOutcome {
+  static func from(_ outcome: KReconcileOutcome) -> ReconcileOutcome {
     ReconcileOutcome(
       result: ReconcileResult.from(outcome),
       lateCompletions: Int(outcome.lateCompletions)
@@ -642,7 +642,7 @@ public enum EventKind: Sendable, Equatable {
   case runFinished(RunOutcome?)
   case unknown(String)
 
-  public static func from(_ event: KEvent) -> EventKind {
+  static func from(_ event: KEvent) -> EventKind {
     switch event.kind.name {
     case "RUN_STARTED":
       return .runStarted
@@ -683,7 +683,7 @@ public enum EventKind: Sendable, Equatable {
     }
   }
 
-  public static var allKotlinValues: [KEventKind] { kotlinArrayToList(KEventKind.values()) }
+  static var allKotlinValues: [KEventKind] { kotlinArrayToList(KEventKind.values()) }
 }
 
 public struct Event: Sendable, Equatable {
@@ -691,7 +691,7 @@ public struct Event: Sendable, Equatable {
   /// Null only on a synthesised `runFinished` whose run core never started.
   public let runId: String?
 
-  public static func from(_ event: KEvent) -> Event {
+  static func from(_ event: KEvent) -> Event {
     Event(kind: EventKind.from(event), runId: event.runId)
   }
 }

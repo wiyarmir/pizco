@@ -1,6 +1,14 @@
 import Foundation
 import PizcoKotlin
 
+/// What `Session.close()` reached.
+public enum CloseOutcome: Sendable, Equatable {
+  case closed
+  /// The close itself was cancelled; the session is still closing or closed.
+  case cancelled
+  case failed(String)
+}
+
 /// A model adapter, built and owned by the caller.
 ///
 /// The session never closes one: an adapter may outlive a session, and a host adapter owns
@@ -163,8 +171,18 @@ public actor Session {
 
   /// Cancels every run, open and reconcile in flight, ends the snapshot subscriptions and refuses
   /// anything started afterwards with `.closed`. Idempotent.
-  public func close() async {
-    try? await handle.close()
+  ///
+  /// The result is discardable because closing is what a host does on the way out, but it is not
+  /// swallowed: a Kotlin cancellation while `close()` was in flight is `.cancelled`, and anything
+  /// else — which the facade should never produce — is reported rather than dropped.
+  @discardableResult
+  public func close() async -> CloseOutcome {
+    do {
+      try await handle.close()
+      return .closed
+    } catch {
+      return isKotlinCancellation(error) ? .cancelled : .failed(String(describing: error))
+    }
   }
 
   // MARK: Runs

@@ -1,7 +1,7 @@
 import Foundation
 import PizcoKotlin
 import PizcoScripted
-import PizcoSwift
+@testable import PizcoSwift
 import Testing
 
 //
@@ -233,8 +233,11 @@ struct ConsumerSubsetTests {
     let observed = await tool.recorder.observedCancellation
     #expect(observed, "the tool's task was never cancelled")
 
-    // Nothing arrives after the terminal event: the tool never completed, `runFinished` is last if
-    // it was seen at all, and a second pass yields nothing but that same terminal event.
+    // Nothing arrives after the terminal event. The synthesised `runFinished` is delivered
+    // exactly once across both passes — to the consumer if its parked `nextEvent()` returned it
+    // before the task noticed its own cancellation, otherwise to the second pass — and it is the
+    // last thing either pass sees. Counting it over both passes is what stops an empty second
+    // pass satisfying this vacuously.
     let duringRun = await collected.events
     #expect(!duringRun.contains { $0.name == "actionCompleted" })
     if let terminal = duringRun.firstIndex(where: { $0.name == "runFinished" }) {
@@ -243,7 +246,10 @@ struct ConsumerSubsetTests {
     var afterwards: [Event] = []
     for try await event in stream { afterwards.append(event) }
     #expect(afterwards.allSatisfy { $0.name == "runFinished" })
-    #expect(afterwards.count <= 1)
+    let terminals =
+      duringRun.filter { $0.name == "runFinished" }.count
+      + afterwards.filter { $0.name == "runFinished" }.count
+    #expect(terminals == 1)
 
     await fixture.session.close()
   }
