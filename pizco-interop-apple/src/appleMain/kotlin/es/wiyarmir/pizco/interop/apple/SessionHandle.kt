@@ -170,6 +170,7 @@ public class ReconcileHandle internal constructor() {
 public class RunHandle internal constructor(internal val pull: Boolean) {
   internal val events: Channel<Event> = Channel(EVENT_BUFFER)
   private val drainJob = AtomicReference<Job?>(null)
+  private val drainScope = AtomicReference<CoroutineScope?>(null)
   private val runIdRef = AtomicReference<String?>(null)
   private val detachedNote = AtomicReference<String?>(null)
   private val callbackFailure = AtomicReference<String?>(null)
@@ -258,6 +259,10 @@ public class RunHandle internal constructor(internal val pull: Boolean) {
     detachedNote.compareAndSet(null, "consumer stalled for $millis ms")
   }
 
+  internal fun noteDrainStalled(millis: Long) {
+    detachedNote.compareAndSet(null, "consumer stalled during drain for $millis ms")
+  }
+
   /** True once this run's stream was detached from a stalled consumer. */
   internal val detached: Boolean
     get() = detachedNote.load() != null
@@ -275,12 +280,22 @@ public class RunHandle internal constructor(internal val pull: Boolean) {
       events.close()
     } else {
       closeEvents()
-      drainJob.load()?.cancel()
+      cancelDrain()
     }
   }
 
-  internal fun attachDrain(job: Job) {
+  /**
+   * The drain runs in a scope of its own, deliberately outside both the run's job and the session's
+   * (spec §2.3): a host `onEvent` that blocks its thread cannot be cancelled by anyone, so neither
+   * this run's completion nor `close()` may wait on it.
+   */
+  internal fun attachDrain(scope: CoroutineScope, job: Job) {
+    drainScope.store(scope)
     drainJob.store(job)
+  }
+
+  private fun cancelDrain() {
+    drainScope.load()?.cancel()
   }
 
   /**
@@ -289,20 +304,29 @@ public class RunHandle internal constructor(internal val pull: Boolean) {
    */
   internal fun detachDrainAndClose() {
     events.close()
-    drainJob.load()?.cancel()
+    cancelDrain()
   }
 
   /**
-   * Waits for the push drain to finish delivering, but only for as long as its outcome can still
-   * matter: [bound] is what is left of the run's stall budget. A host `onEvent` that never returns
-   * blocks a thread, which nothing can cancel, so the drain is abandoned rather than waited on and
-   * the terminal outcome is published without it.
+   * Waits for the push drain to hand the buffered events to the sink after the run ended.
+   *
+   * The budget is [DRAIN_BUDGET_MILLIS], fixed and independent of the run's wall deadline: a run
+   * that ended *because* its wall deadline elapsed has nothing left of it, and bounding the drain
+   * by that would cut a perfectly healthy sink off mid-buffer and blame it for a stall of zero
+   * milliseconds. A sink already detached by a mid-run stall is not drained at all — it has been
+   * told the stream is over.
+   *
+   * A host `onEvent` that never returns blocks a thread, which nothing can cancel, so on expiry the
+   * drain is abandoned and the terminal outcome is published without it, with the real elapsed time
+   * in the note.
    */
-  internal suspend fun awaitDrain(bound: Long) {
+  internal suspend fun awaitDrain() {
     val job = drainJob.load() ?: return
-    if (withTimeoutOrNull(bound.coerceAtLeast(1L)) { job.join() } == null) {
-      noteDetached(bound)
-      job.cancel()
+    if (detached) return
+    val started = TimeSource.Monotonic.markNow()
+    if (withTimeoutOrNull(DRAIN_BUDGET_MILLIS) { job.join() } == null) {
+      noteDrainStalled(started.elapsedNow().inWholeMilliseconds)
+      cancelDrain()
     }
   }
 
@@ -342,7 +366,7 @@ internal constructor(
   /** The session-level counter every bridge is bound to; rebound per operation (R-86). */
   private val counters: LateCompletionCounter,
   private val wallDeadlineMillis: Long,
-  dispatcher: CoroutineDispatcher,
+  private val dispatcher: CoroutineDispatcher,
 ) {
   internal constructor(
     session: CoreSession,
@@ -558,10 +582,13 @@ internal constructor(
       }
       counters.bindTo(handle.operation.counter)
       val events = ChannelEventSink(handle, wallDeadlineMillis)
-      // `Job()` deliberately detaches the drain from this run and from the session scope: a host
-      // `onEvent` that blocks its thread cannot be cancelled by anyone, and neither this run's
-      // completion nor `close()` may wait on it. The handle cancels it on every terminal path.
-      if (sink != null) handle.attachDrain(scope.launch(Job()) { drain(handle, sink) })
+      // A scope of the drain's own, outside this run and outside the session: a host `onEvent`
+      // that blocks its thread cannot be cancelled by anyone, and neither this run's completion nor
+      // `close()` may wait on it. The handle cancels that scope on every terminal path.
+      if (sink != null) {
+        val drainScope = CoroutineScope(SupervisorJob() + dispatcher)
+        handle.attachDrain(drainScope, drainScope.launch { drain(handle, sink) })
+      }
       val result = catch({ call(events).toOutcome() }) { failure -> hostFailure(handle, failure) }
       // The outcome is published even if a close() lands right here: the deferred's first
       // completion wins, and waiting on the drain first - but only for what is left of the stall
@@ -569,7 +596,7 @@ internal constructor(
       // race with it.
       withContext(NonCancellable) {
         handle.events.close()
-        handle.awaitDrain(events.remainingBound())
+        handle.awaitDrain()
         handle.operation.complete(handle.withBridge(result))
       }
     }
@@ -621,6 +648,13 @@ private suspend fun drain(handle: RunHandle, sink: EventSink) {
     }
   }
 }
+
+/**
+ * How long a push sink is given, after the run ended, to take the events still in the buffer (spec
+ * §2.3). Fixed rather than a slice of the wall deadline, because the commonest reason a run ends
+ * with a full buffer is that the deadline is gone.
+ */
+internal const val DRAIN_BUDGET_MILLIS: Long = 2_000
 
 /**
  * How long the facade waits for the consumer, out of what is left of the run's wall deadline.

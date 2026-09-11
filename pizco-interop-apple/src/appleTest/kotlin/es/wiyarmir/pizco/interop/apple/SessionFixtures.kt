@@ -8,6 +8,7 @@ import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -143,6 +144,23 @@ internal class BlockingSink(private val blockFrom: Int) : EventSink {
 
   fun release() {
     gate.store(true)
+  }
+}
+
+/**
+ * A push sink that takes [perEventMillis] to handle each event and always returns. Deliberately a
+ * spin: `onEvent` is not suspending, so a slow host callback occupies its thread.
+ */
+@OptIn(ExperimentalAtomicApi::class)
+internal class SlowSink(private val perEventMillis: Long) : EventSink {
+  val events: MutableList<Event> = mutableListOf()
+
+  override fun onEvent(event: Event) {
+    val until = TimeSource.Monotonic.markNow()
+    while (until.elapsedNow().inWholeMilliseconds < perEventMillis) {
+      // busy-wait: a host callback that takes its time
+    }
+    events += event
   }
 }
 

@@ -136,11 +136,12 @@ class HeaderCheckTest {
     // The very shapes that are exempt inside PizcoKotlinThrowable are leaks inside a facade class:
     // the exemption is scoped by the enclosing @interface, not by the line alone.
     assertEquals(
-      listOf(ViolationKind.FORBIDDEN_SUBSTRING, ViolationKind.FORBIDDEN_SUBSTRING),
+      List(3) { ViolationKind.FORBIDDEN_SUBSTRING },
       violations.map { it.kind },
       "got $violations",
     )
-    assertEquals(listOf(7, 8), violations.map { it.line }, "got $violations")
+    // The two exempt member shapes and a plain method returning a Throwable, all three rejected.
+    assertEquals(listOf(7, 8, 9), violations.map { it.line }, "got $violations")
   }
 
   @Test

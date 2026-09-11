@@ -258,7 +258,12 @@ End-to-end contract, one mechanism, no unbounded queue anywhere:
   receives from the channel. There is no push queue on the Swift side and no `AsyncStream` buffer:
   demand comes from the consumer. The exported push form `EventSink.onEvent` exists only for
   hosts that want callbacks; it is fed by the same drain coroutine, one event at a time, awaiting
-  the callback's return, so a slow callback also applies backpressure. A run is **either** pull
+  the callback's return, so a slow callback also applies backpressure. After the run ends, a push
+  sink is given a fixed drain budget of 2 s for the events still buffered — fixed, not a slice of
+  the wall deadline, because a run that ended *at* its deadline has none of it left and a healthy
+  sink would be cut off and blamed for a stall of zero milliseconds; on expiry the outcome carries
+  `sinkDetached = "consumer stalled during drain for <ms> ms"` with the real elapsed time, and a
+  sink already detached by a mid-run stall is not drained at all. A run is **either** pull
   (no sink) **or** push (a sink): on a push run the events go to the sink and `nextEvent()` returns
   only the synthesised `RUN_FINISHED`, then null (R-93).
 - **Stalled consumer.** A producer blocked on `send` is bounded by the run's remaining wall

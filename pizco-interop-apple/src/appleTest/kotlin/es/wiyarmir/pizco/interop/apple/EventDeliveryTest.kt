@@ -1,5 +1,7 @@
 package es.wiyarmir.pizco.interop.apple
 
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.ModelResponse
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
@@ -10,6 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -28,6 +31,18 @@ private fun manyDeltas(count: Int): ScriptedStep =
     ModelResponse("done", finishReason = FinishReason.STOP),
     deltas = List(count) { "d$it" },
   )
+
+/**
+ * Asserts the run reported a stall of the given shape and that the duration it names is real: a
+ * note of "0 ms" would mean the deadline was gone before the first send, not that anyone waited.
+ */
+private fun assertStalled(note: String?, prefix: String = "consumer stalled for "): Long {
+  val text = assertNotNull(note)
+  assertTrue(text.startsWith(prefix), "got $text")
+  val millis = text.removePrefix(prefix).removeSuffix(" ms").toLong()
+  assertTrue(millis > 0, "got $text")
+  return millis
+}
 
 private suspend fun RunHandle.drainEvents(): List<Event> = buildList {
   while (true) add(nextEvent() ?: break)
@@ -218,7 +233,7 @@ class EventDeliveryTest {
       outcome.kind == RunOutcomeKind.COMPLETED || outcome.kind == RunOutcomeKind.EXHAUSTED,
       "the run reached its own end, not a cancellation: ${outcome.kind}",
     )
-    assertContains(assertNotNull(outcome.sinkDetached), "consumer stalled for")
+    assertStalled(outcome.sinkDetached)
     val events = run.drainEvents()
     assertEquals(
       EVENT_BUFFER,
@@ -322,7 +337,7 @@ class EventDeliveryTest {
     val run = session.startRun("go", sink)
     val outcome = withRealTimeout(20_000) { run.await() }
 
-    assertContains(assertNotNull(outcome.sinkDetached), "consumer stalled for")
+    assertStalled(outcome.sinkDetached)
     assertTrue(
       outcome.kind != RunOutcomeKind.CANCELLED && outcome.kind != RunOutcomeKind.CLOSED,
       "the run ended by itself: ${outcome.kind}",
@@ -330,6 +345,75 @@ class EventDeliveryTest {
     val delivered = sink.delivered
     sleep(100)
     assertEquals(delivered, sink.delivered, "a detached sink is fed nothing more")
+
+    sink.release()
+    withRealTimeout(20_000) { session.close() }
+  }
+
+  @Test
+  fun aRunThatRanOutOfWallStillDrainsItsPushSink() = runTest {
+    val tool = EchoToolHandler()
+    val (adapter, _) =
+      scriptedAdapter(
+        // Forty deltas and a tool call: more than a slow sink can take while the run lasts, but
+        // fewer than the 64 the buffer holds, so nothing stalls mid-run.
+        ScriptedStep.Respond(
+          ModelResponse(
+            "",
+            actions = listOf(ActionRequest(ActionId("a1"), "note", ONE)),
+            finishReason = FinishReason.TOOL_CALLS,
+          ),
+          deltas = List(40) { "d$it" },
+        ),
+        // The second turn outlives the wall deadline, so the run ends EXHAUSTED with events still
+        // in the buffer - the case where a wall-derived drain budget would be zero.
+        ScriptedStep.Respond(
+          ModelResponse("late", finishReason = FinishReason.STOP),
+          delay = 2.seconds,
+        ),
+      )
+    val session =
+      handleOf(
+        adapter,
+        registryOfBindings(toolBinding("note", ToolKind.WRITE, tool)),
+        config = sessionConfig(wallDeadlineMillis = 300),
+      )
+    val sink = SlowSink(perEventMillis = 10)
+
+    val run = session.startRun("go", sink)
+    val outcome = withRealTimeout(30_000) { run.await() }
+
+    assertEquals(RunOutcomeKind.EXHAUSTED, outcome.kind)
+    assertEquals("WALL_DEADLINE", outcome.exhaustedLimit)
+    assertNull(outcome.sinkDetached, "a sink that finishes inside the drain budget is not stalled")
+    assertEquals(
+      List(40) { "d$it" },
+      sink.events.filter { it.kind == EventKind.TEXT_DELTA }.map { it.text },
+      "every buffered event reached the sink, in order",
+    )
+    session.close()
+  }
+
+  @Test
+  fun aSinkThatWedgesDuringTheDrainIsReportedWithItsRealDuration() = runTest {
+    val (adapter, _) =
+      scriptedAdapter(
+        ScriptedStep.Respond(
+          ModelResponse("done", finishReason = FinishReason.STOP),
+          deltas = List(20) { "d$it" },
+        )
+      )
+    val session = handleOf(adapter, config = sessionConfig(wallDeadlineMillis = 30_000))
+    // Twenty-odd events, so the buffer never fills and nothing stalls mid-run; the sink wedges on
+    // its second event, which leaves the rest of them for the post-run drain to fail to deliver.
+    val sink = BlockingSink(blockFrom = 2)
+
+    val run = session.startRun("go", sink)
+    val outcome = withRealTimeout(30_000) { run.await() }
+
+    assertEquals(RunOutcomeKind.COMPLETED, outcome.kind, "a wedged sink never fails a run")
+    val stalled = assertStalled(outcome.sinkDetached, "consumer stalled during drain for ")
+    assertTrue(stalled >= 1_000, "the drain budget was actually spent: $stalled ms")
 
     sink.release()
     withRealTimeout(20_000) { session.close() }
