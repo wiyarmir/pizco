@@ -1,0 +1,25 @@
+# Allow-list for :pizco-interop-apple:headerCheck. Reviewed like an API dump: a new line here is a
+# new symbol on the Swift boundary. Blank lines and lines starting with `#` are comments.
+
+# runtime — classes Kotlin/Native always emits into the header, whatever the module declares.
+PizcoBase
+PizcoBaseCopying
+PizcoMutableSet
+PizcoMutableDictionary
+PizcoNumber
+PizcoByte
+PizcoUByte
+PizcoShort
+PizcoUShort
+PizcoInt
+PizcoUInt
+PizcoLong
+PizcoULong
+PizcoFloat
+PizcoDouble
+PizcoBoolean
+# runtime — the `kotlinException` category the runtime adds to Foundation's NSError.
+NSError
+
+# facade
+PizcoPizco
