@@ -496,11 +496,13 @@ effects through the store (state JSON) and handler records, not only outcome tex
    `idempotencyKey`; `COMPLETED`; state holds one completed action.
 2. Business validation: handler returns `INVALID`; `ACTION_REJECTED`; scripted repair succeeds;
    one execution.
-3. Operation-key deduplication: two calls, different argument order, same `operationKey`; one
-   execution; `ACTION_DEDUPLICATED`.
+3. Operation-key deduplication: two calls on **successive turns** (core repairs a response
+   carrying more than one action), different argument order, same `operationKey`; one execution;
+   `ACTION_DEDUPLICATED`.
 4. Streamed deltas in order; `RUN_FINISHED` last; stream outcome equals `await()`.
-5. Cancellation from Swift: handler suspended; consumer `Task.cancel()` then `Session.cancel`;
-   handler observes cancellation; `CANCELLED`; nothing after.
+5. Cancellation from Swift: a suspended **READ** handler; consumer `Task.cancel()` then
+   `Session.cancel`; handler observes cancellation; `CANCELLED`; nothing after. A cancelled WRITE
+   leaves an `Uncertain` record and reports `RECOVERY_REQUIRED` instead (R-87), which is item 8.
 6. Cancellation from Kotlin: `RunHandle.cancel()` from another task while a handler is suspended;
    same assertions; handler's token was invoked.
 7. Cancel-before-start: `CANCELLED`, `runId == nil`, adapter recorded no request.
@@ -551,8 +553,9 @@ happened; deltas arrived; cancellation ended the run; the revision advanced). Ev
 ## 5. Build, CI and distribution
 
 - `./gradlew :pizco-interop-apple:assemblePizcoReleaseXCFramework :pizco-interop-apple:headerCheck`,
-  then `swift/PizcoSwift/build.sh`: `xcodebuild test -scheme PizcoSwift -destination 'platform=macOS'`
-  and `-destination 'platform=iOS Simulator,name=<first available iPhone>'`. `Package.swift`
+  then `swift/PizcoSwift/build.sh`: `xcodebuild test -scheme PizcoSwift-Package -destination
+  'platform=macOS'` and `-destination 'platform=iOS Simulator,id=<first eligible iPhone>'`
+  (R-99: SwiftPM's per-product schemes carry no test action). `Package.swift`
   points at `../../pizco-interop-apple/build/XCFrameworks/release/Pizco.xcframework`; the script
   greps the resolved framework path from the build log to prove the package consumed the built
   artifact and fails otherwise.
