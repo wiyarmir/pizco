@@ -1,0 +1,265 @@
+{
+    "taskId": "diet-changed-to-vegan",
+    "taskVersion": 1,
+    "category": "changed_preference",
+    "heldOut": true,
+    "model": {
+        "name": "qwen3.8:27b-mlx",
+        "digest": "5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e\",\"model\":\"qwen3.8:27b-mlx\",\"name\":\"qwen3.8:27b-mlx\",\"size\":34689506964,\"size_vram\":34689506964}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "STATE_DEPENDENT_TOOLS",
+    "attemptIndex": 1,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 2
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.8:27b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSequence",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "5bbee6fc186cee2d487f018229d6c148",
+            "actionId": "call_yoy83g32",
+            "actionKey": "564c07a81d98eec47a53ec37a29854b4",
+            "toolName": "search_recipes",
+            "arguments": {
+                "limit": 10,
+                "tags": [
+                    "vegetarian"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "5bbee6fc186cee2d487f018229d6c148",
+            "actionId": "call_kzebhsp4",
+            "actionKey": "619b1ff14121bce47b0b49028b53df01",
+            "toolName": "save_plan",
+            "arguments": {
+                "baseRevision": 0,
+                "planId": "week-4",
+                "recipeIds": [
+                    "veg-chickpea-curry",
+                    "veg-shakshuka",
+                    "veg-lentil-soup"
+                ],
+                "servings": 4
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "504875d57c75ceb061250463dfe261de",
+            "actionId": "call_6jpexst4",
+            "actionKey": "121960feb6a01d5dba77ec8728b7549d",
+            "toolName": "get_plan",
+            "arguments": {
+                "planId": "week-4"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "504875d57c75ceb061250463dfe261de",
+            "actionId": "call_vs3ni2c6",
+            "actionKey": "e9fc33feb09b485a36c66757c512ac34",
+            "toolName": "save_plan",
+            "arguments": {
+                "baseRevision": 1,
+                "planId": "week-4",
+                "recipeIds": [
+                    "veg-chickpea-curry",
+                    "veg-tofu-stir-fry",
+                    "veg-lentil-soup"
+                ],
+                "servings": 4
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Plan three vegetarian dinners for four people and save them as week-4."
+        },
+        {
+            "role": "assistant",
+            "text": "I'll search for vegetarian recipes to build your plan."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]}]}"
+        },
+        {
+            "role": "assistant",
+            "text": "I found plenty of vegetarian options. I'll pick three varied dinners and save the plan for 4 people."
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"week-4\",\"revision\":1,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "Saved plan **week-4** (revision 1) for **4 people** with 3 vegetarian dinners:\n\n1. **Chickpea coconut curry** (25 min)\n2. **Shakshuka** (25 min)\n3. **Red lentil soup** (20 min)\n\nLet me know if you'd like to swap any of these or adjust the servings!"
+        },
+        {
+            "role": "user",
+            "text": "Make them all vegan, please."
+        },
+        {
+            "role": "assistant",
+            "text": "I need to check the current plan's revision and find a vegan replacement for Shakshuka (which isn't vegan). Let me get the plan first."
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"week-4\",\"servings\":4,\"recipeIds\":[\"veg-chickpea-curry\",\"veg-shakshuka\",\"veg-lentil-soup\"],\"revision\":1}"
+        },
+        {
+            "role": "assistant",
+            "text": "Shakshuka isn't vegan, so I'll swap it for a vegan option. Chickpea curry and lentil soup are already vegan. I'll replace Shakshuka with the spicy tofu stir-fry (vegan)."
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"week-4\",\"revision\":2,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "Updated plan **week-4** (revision 2) for **4 people** — all three dinners are now vegan:\n\n1. **Chickpea coconut curry** (25 min) — vegan\n2. **Spicy tofu stir-fry** (18 min) — vegan (replaced Shakshuka, which wasn't vegan)\n3. **Red lentil soup** (20 min) — vegan\n\nAnything else you'd like to adjust?"
+        }
+    ],
+    "usage": {
+        "turns": 6,
+        "toolCalls": 4,
+        "repairs": 0,
+        "elapsedMillis": 22042
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 4,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 1472,
+        "firstActionableToolCallMillis": 2128,
+        "endToEndMillis": 22046,
+        "usage": {
+            "inputTokens": 8612,
+            "outputTokens": 1101,
+            "responses": 6
+        },
+        "sampledRunnerHeapMaxBytes": 57343288,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "gateEvidence": {
+        "candidatesResolved": true,
+        "servingsStated": true,
+        "servingsFromClarification": false,
+        "decodeFailure": false
+    },
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789076285155,
+    "finishedAt": 1789076307201
+}

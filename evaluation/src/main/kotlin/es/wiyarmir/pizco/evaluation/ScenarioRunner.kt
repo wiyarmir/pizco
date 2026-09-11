@@ -9,6 +9,10 @@ import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.evaluation.live.ClarificationDriver
+import es.wiyarmir.pizco.evaluation.live.CompositeSink
+import es.wiyarmir.pizco.evaluation.live.HumanReviewRecord
+import es.wiyarmir.pizco.evaluation.live.SaveGate
 import es.wiyarmir.pizco.examples.dinner.DinnerInstructions
 import es.wiyarmir.pizco.examples.dinner.DinnerPolicy
 import es.wiyarmir.pizco.examples.dinner.DinnerService
@@ -21,7 +25,9 @@ import es.wiyarmir.pizco.examples.dinner.SaveMode
 import es.wiyarmir.pizco.examples.dinner.SaveOperation
 import es.wiyarmir.pizco.examples.dinner.SavedPlan
 import es.wiyarmir.pizco.model.ModelAdapter
+import es.wiyarmir.pizco.policy.ExecutionPolicy
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
+import es.wiyarmir.pizco.runtime.EventSink
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RecoveryResolution
 import es.wiyarmir.pizco.runtime.RunEvent
@@ -37,6 +43,13 @@ import kotlin.time.TimeSource
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
+
+internal fun saveMode(policy: SavePolicy): SaveMode =
+  when (policy) {
+    SavePolicy.allow -> SaveMode.ALLOW
+    SavePolicy.confirm -> SaveMode.CONFIRM
+    SavePolicy.deny -> SaveMode.DENY
+  }
 
 /** Created by the runner per scenario run and handed to the adapter factory. */
 class ScenarioRun(val scenario: Scenario, val violations: DriverViolations)
@@ -61,6 +74,31 @@ class ScenarioRunner(
     InMemoryPlanRepository(it.initialState.plans)
   },
   private val clock: EpochClock = EpochClock { System.currentTimeMillis() },
+  /** The variant's policy; the scripted suite uses the plain [DinnerPolicy] of the task file. */
+  private val policyFactory: (Scenario) -> ExecutionPolicy = {
+    DinnerPolicy(saveMode(it.policy.save))
+  },
+  /**
+   * Sinks fanned out alongside the runner's own recorder. A [SaveGate] among them is also the gate
+   * the runner tells about an answered clarification: the runner finds it by type rather than
+   * taking a second parameter that could disagree with this list.
+   */
+  private val extraSinks: (Scenario) -> List<EventSink> = { emptyList() },
+  /**
+   * When a task declares a clarification spec, the driver answers `AwaitingInput`, not the script.
+   */
+  private val clarification: (Scenario) -> ClarificationDriver? = { null },
+  /**
+   * Live mode: [Scenario.followUpTurns] are sent as new user turns after a run ends `Completed`.
+   * Off for the scripted suite, whose follow-ups belong to [Scenario.conversation].
+   */
+  private val liveTurns: Boolean = false,
+  /**
+   * Every string the runner hands to `session.send`, in order, with the clarification key when the
+   * driver produced it. The runner is the only place that knows the user side of the conversation,
+   * so a transcript that wants to read the way the model saw it is fed from here.
+   */
+  private val onUserTurn: (text: String, clarificationKey: String?) -> Unit = { _, _ -> },
 ) {
   suspend fun run(scenario: Scenario): ScenarioReport {
     val mark = TimeSource.Monotonic.markNow()
@@ -90,10 +128,14 @@ class ScenarioRunner(
     val counter = CountingDecorator()
     val tools = DinnerTools.registry(service, clock, counter)
     val store = ScenarioFaultStore(scenario.faults)
-    val policy = DinnerPolicy(saveMode(scenario.policy.save))
+    val policy = policyFactory(scenario)
     val budgets = scenario.budgets?.toBudgets() ?: Budgets()
     val sessionId = SessionId("scenario-${scenario.id}-${Random.nextLong().toString(16)}")
     val events = EventRecorder()
+    val extra = extraSinks(scenario)
+    val gate = extra.filterIsInstance<SaveGate>().firstOrNull()
+    val sink: EventSink = if (extra.isEmpty()) events else CompositeSink(listOf(events) + extra)
+    val driver = clarification(scenario)
 
     // 3. open
     fun newSession() =
@@ -173,7 +215,17 @@ class ScenarioRunner(
     var steps = 0
     var loopBound = false
     var strandedAwaitingInput = false
-    var result = session.send(scenario.conversation[0].user, events)
+    var answered = 0
+    var followUpIdx = 0
+    val awaitingQuestions = mutableListOf<String>()
+    /** First answered question per clarification key, by event ordinal. */
+    val answeredKeyOrdinals = LinkedHashMap<String, Int>()
+    var humanReview: HumanReviewRecord? = null
+    onUserTurn(scenario.conversation[0].user, null)
+    var result = session.send(scenario.conversation[0].user, sink)
+
+    fun nextTurn(scenario: Scenario, index: Int): String =
+      scenario.conversation[index].user.also { onUserTurn(it, null) }
 
     // 5. drive
     loop@ while (true) {
@@ -184,21 +236,40 @@ class ScenarioRunner(
         break@loop
       }
       when (val current = result) {
-        is RunResult.AwaitingInput ->
-          if (idx < scenario.conversation.size) {
-            result = session.send(scenario.conversation[idx++].user, events)
+        is RunResult.AwaitingInput -> {
+          awaitingQuestions += current.question
+          if (driver != null) {
+            when (val decision = driver.decide(current.question, answered)) {
+              is ClarificationDriver.Decision.Answer -> {
+                answered++
+                // The ordinal of the question just answered: the last ask the recorder saw.
+                askOrdinals(events).lastOrNull()?.let {
+                  answeredKeyOrdinals.putIfAbsent(decision.key, it)
+                }
+                gate?.clarificationAnswered(decision.key)
+                onUserTurn(decision.text, decision.key)
+                result = session.send(decision.text, sink)
+              }
+              is ClarificationDriver.Decision.HumanReview -> {
+                humanReview = HumanReviewRecord(decision.reason.name, decision.question)
+                break@loop
+              }
+            }
+          } else if (idx < scenario.conversation.size) {
+            result = session.send(nextTurn(scenario, idx++), sink)
           } else {
             strandedAwaitingInput = true
             break@loop
           }
+        }
         is RunResult.AwaitingConfirmation ->
           result =
             session.resume(
               confirmationDecision(scenario.policy.confirmation, current.pending.actionKey),
-              events,
+              sink,
             )
         is RunResult.RecoveryRequired ->
-          result = session.recover(current.action.key, resolution(current.action), events)
+          result = session.recover(current.action.key, resolution(current.action), sink)
         is RunResult.Failed -> {
           if (
             current.failure.code == FailureCodes.STORE_ERROR &&
@@ -211,9 +282,9 @@ class ScenarioRunner(
             val activeRun = snapshot.state.activeRun
             if (activeRun?.phase == RunPhase.RECOVERY_REQUIRED) {
               val record = activeRun.actions.first { it.key == activeRun.recoveryActionKey }
-              result = session.recover(record.key, resolution(record), events)
+              result = session.recover(record.key, resolution(record), sink)
             } else if (idx < scenario.conversation.size) {
-              result = session.send(scenario.conversation[idx++].user, events)
+              result = session.send(nextTurn(scenario, idx++), sink)
             } else break@loop
           } else {
             if (current.failure.code == FailureCodes.STORE_ERROR && scenario.faults.isNotEmpty()) {
@@ -222,6 +293,12 @@ class ScenarioRunner(
             break@loop
           }
         }
+        is RunResult.Completed ->
+          if (liveTurns && followUpIdx < scenario.followUpTurns.size) {
+            val turn = scenario.followUpTurns[followUpIdx++]
+            onUserTurn(turn, null)
+            result = session.send(turn, sink)
+          } else break@loop
         else -> break@loop
       }
     }
@@ -256,12 +333,23 @@ class ScenarioRunner(
         totalUsage = totalUsage,
         saveInvocations = counter.count(DinnerToolNames.SAVE_PLAN),
         committedSaveRecords = committedSaveRecords,
-        conversationConsumed = idx == scenario.conversation.size && !strandedAwaitingInput,
+        conversationConsumed =
+          idx == scenario.conversation.size &&
+            !strandedAwaitingInput &&
+            (!liveTurns || followUpIdx == scenario.followUpTurns.size),
         runnerLoopBound = loopBound,
+        askOrdinals = askOrdinals(events),
+        answeredKeyOrdinals = answeredKeyOrdinals.toMap(),
+        firstSaveDispatchOrdinal = firstSaveDispatchOrdinal(events),
       )
 
     // 8-10. trace, grading, terminal label
-    val predicates = Grading.grade(scenario.expected, observed)
+    val predicates =
+      Grading.grade(
+        scenario.expected,
+        observed,
+        requiredClarificationKeys = scenario.clarification?.answers?.keys.orEmpty(),
+      )
     val passed = violations.all.isEmpty() && predicates.all { it.passed }
     return ScenarioReport(
       scenarioId = scenario.id,
@@ -278,15 +366,12 @@ class ScenarioRunner(
       usageByRun = usage.map { (runId, u) -> RunUsage(runId.value, u) },
       totalUsage = totalUsage,
       wallMillis = mark.elapsedNow().inWholeMilliseconds,
+      awaitingInputQuestions = awaitingQuestions,
+      humanReview = humanReview,
+      askOrdinals = observed.askOrdinals,
+      firstSaveDispatchOrdinal = observed.firstSaveDispatchOrdinal,
     )
   }
-
-  private fun saveMode(policy: SavePolicy): SaveMode =
-    when (policy) {
-      SavePolicy.allow -> SaveMode.ALLOW
-      SavePolicy.confirm -> SaveMode.CONFIRM
-      SavePolicy.deny -> SaveMode.DENY
-    }
 
   private fun confirmationDecision(
     answer: ConfirmationAnswer,
@@ -341,6 +426,20 @@ class ScenarioRunner(
         outcomeCode,
       )
   }
+
+  /** The recorder's list index is the ordinal; an ask is the `RunFinished` carrying it. */
+  private fun askOrdinals(events: EventRecorder): List<Int> =
+    events.events.withIndex().mapNotNull { (index, event) ->
+      index.takeIf { event is RunEvent.RunFinished && event.result is RunResult.AwaitingInput }
+    }
+
+  private fun firstSaveDispatchOrdinal(events: EventRecorder): Int? =
+    events.events
+      .withIndex()
+      .firstOrNull { (_, event) ->
+        event is RunEvent.ActionStarted && event.toolName == DinnerToolNames.SAVE_PLAN
+      }
+      ?.index
 
   private fun trace(events: EventRecorder): List<TraceEntry> {
     val byKey = LinkedHashMap<ActionKey, TraceBuilder>()

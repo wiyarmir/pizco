@@ -1,0 +1,198 @@
+{
+    "taskId": "spicy-pair",
+    "taskVersion": 1,
+    "category": "straightforward",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":17613712352,\"size_vram\":17613712352}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "STATE_DEPENDENT_TOOLS",
+    "attemptIndex": 0,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 1
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "048d77a596380abba5f2590c7a29056f",
+            "actionId": "call_4qrwt51q",
+            "actionKey": "f27ffef1a2528584e10399e3db4c2696",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "spicy"
+                ],
+                "limit": 2
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "048d77a596380abba5f2590c7a29056f",
+            "actionId": "call_yls6yyhs",
+            "actionKey": "ed38ff1a319c03a752e1726297a8dbd0",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "spice-night",
+                "baseRevision": 0,
+                "servings": 2,
+                "recipeIds": [
+                    "veg-tofu-stir-fry",
+                    "beef-tacos"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Two spicy dinners for two people, please, and save them under spice-night."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"prepMinutes\":20,\"tags\":[\"dairy_free\",\"spicy\",\"quick\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"spice-night\",\"revision\":1,\"recipeCount\":2}"
+        },
+        {
+            "role": "assistant",
+            "text": "I've saved your plan \"spice-night\" with two spicy dinners for two people: Spicy tofu stir-fry and Beef tacos."
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 2,
+        "repairs": 0,
+        "elapsedMillis": 10321
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 2,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 9909,
+        "firstActionableToolCallMillis": 3551,
+        "endToEndMillis": 10323,
+        "usage": {
+            "inputTokens": 2841,
+            "outputTokens": 590,
+            "responses": 3
+        },
+        "sampledRunnerHeapMaxBytes": 38936792,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "gateEvidence": {
+        "candidatesResolved": true,
+        "servingsStated": true,
+        "servingsFromClarification": false,
+        "decodeFailure": false
+    },
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789077412677,
+    "finishedAt": 1789077423001
+}

@@ -1,0 +1,248 @@
+{
+    "taskId": "servings-changed-after-save",
+    "taskVersion": 1,
+    "category": "changed_preference",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":17613712352,\"size_vram\":17613712352}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "STATE_DEPENDENT_TOOLS",
+    "attemptIndex": 2,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 3
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSequence",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "471dd314bb54bf32d67709d9ecfe880f",
+            "actionId": "call_eni95yix",
+            "actionKey": "e7c433e50b6e2a0affd2fa1f5f315eec",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "vegetarian"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "471dd314bb54bf32d67709d9ecfe880f",
+            "actionId": "call_e1ni6ogr",
+            "actionKey": "e9f447885958e4dddfb07b596bbff2a2",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "week-3",
+                "baseRevision": 0,
+                "servings": 2,
+                "recipeIds": [
+                    "veg-avocado-toast",
+                    "veg-caprese-salad",
+                    "veg-hummus-wrap"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "97077a26eb1ea17871a8ca9a225845d0",
+            "actionId": "call_jb9n9ael",
+            "actionKey": "942830937fcd9743a697ef25cfee2d73",
+            "toolName": "get_plan",
+            "arguments": {
+                "planId": "week-3"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "97077a26eb1ea17871a8ca9a225845d0",
+            "actionId": "call_22bpqrrr",
+            "actionKey": "f827aed55ce1e3e655258f04484ceb23",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "week-3",
+                "baseRevision": 1,
+                "servings": 4,
+                "recipeIds": [
+                    "veg-avocado-toast",
+                    "veg-caprese-salad",
+                    "veg-hummus-wrap"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Plan three vegetarian dinners for two people and save them as week-3."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"week-3\",\"revision\":1,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "I've saved your plan \"week-3\" with three vegetarian dinners for two people:\n\n1. **Avocado toast** (10 min prep)\n2. **Caprese salad** (10 min prep)\n3. **Hummus veggie wrap** (12 min prep)\n\nAll recipes are vegetarian and vegan-friendly, making them quick and easy to prepare for two people."
+        },
+        {
+            "role": "user",
+            "text": "Actually, make it four people."
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"week-3\",\"servings\":2,\"recipeIds\":[\"veg-avocado-toast\",\"veg-caprese-salad\",\"veg-hummus-wrap\"],\"revision\":1}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"week-3\",\"revision\":2,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "I've updated your \"week-3\" plan to serve four people instead of two. The same three vegetarian dinners remain:\n\n1. **Avocado toast** (10 min prep)\n2. **Caprese salad** (10 min prep)\n3. **Hummus veggie wrap** (12 min prep)\n\nThe quantities have been adjusted to accommodate four people."
+        }
+    ],
+    "usage": {
+        "turns": 6,
+        "toolCalls": 4,
+        "repairs": 0,
+        "elapsedMillis": 15652
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 4,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 7547,
+        "firstActionableToolCallMillis": 2496,
+        "endToEndMillis": 15654,
+        "usage": {
+            "inputTokens": 7215,
+            "outputTokens": 931,
+            "responses": 6
+        },
+        "sampledRunnerHeapMaxBytes": 103001696,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "gateEvidence": {
+        "candidatesResolved": true,
+        "servingsStated": true,
+        "servingsFromClarification": false,
+        "decodeFailure": false
+    },
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789077799714,
+    "finishedAt": 1789077815369
+}

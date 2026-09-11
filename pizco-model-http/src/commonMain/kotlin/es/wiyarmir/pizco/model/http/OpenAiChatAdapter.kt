@@ -45,10 +45,16 @@ import kotlinx.serialization.json.jsonPrimitive
  * `execute` block on the engine's own dispatcher on some targets (Node.js among them), which a
  * plain flow rejects as an emission from another coroutine. The rendezvous capacity keeps the
  * backpressure of a plain flow, so the reader still stops as soon as the collector stops.
+ *
+ * When [metadataSink] is given, it is invoked exactly once for a turn whose terminal event is
+ * [ModelEvent.Complete] — with the first observed `system_fingerprint`/`model`, or both null if no
+ * chunk carried either — and never for a turn that ends in [ModelEvent.Failed], an HTTP error, a
+ * timeout, a transport error, or the reserved-tool-name failure before any request is sent.
  */
 public class OpenAiChatAdapter(
   private val client: HttpClient,
   private val config: OpenAiChatConfig,
+  private val metadataSink: ResponseMetadataSink? = null,
 ) : ModelAdapter {
 
   override val identity: ModelIdentity =
@@ -72,6 +78,10 @@ public class OpenAiChatAdapter(
    */
   private class Turn {
     var terminal: ModelEvent? = null
+    var metadataReported = false
+    var metadataCaptured = false
+    var capturedFingerprint: String? = null
+    var capturedModel: String? = null
 
     /** Records the first terminal event only; later ones are dropped. */
     fun fail(code: String, message: String, retryable: Boolean = false, cause: Throwable? = null) {
@@ -191,7 +201,7 @@ public class OpenAiChatAdapter(
       if (dispatch(parser.feed(buffer.copyOf(read)), assembler, turn)) return
     }
     if (dispatch(parser.finish(), assembler, turn)) return
-    assembler.onEnd().forEach { turn.terminal = it }
+    assembler.onEnd().forEach { completeTerminal(turn, it) }
   }
 
   /**
@@ -210,12 +220,40 @@ public class OpenAiChatAdapter(
           is SseParser.Event.Data -> assembler.onData(event.payload)
           SseParser.Event.Done -> assembler.onDone()
         }
+      if (event is SseParser.Event.Data) captureMetadata(assembler.lastChunkMetadata, turn)
       for (single in produced) {
-        if (single is ModelEvent.TextDelta) send(single) else turn.terminal = single
+        if (single is ModelEvent.TextDelta) send(single) else completeTerminal(turn, single)
       }
       if (assembler.terminated) return true
     }
     return false
+  }
+
+  /**
+   * Captures the fields of the first chunk carrying a `system_fingerprint` or `model`, for
+   * [completeTerminal] to hand to [metadataSink] if the turn ends in [ModelEvent.Complete].
+   */
+  private fun captureMetadata(observed: ResponseMetadata?, turn: Turn) {
+    if (metadataSink == null || turn.metadataCaptured || observed == null) return
+    if (observed.systemFingerprint != null || observed.model != null) {
+      turn.metadataCaptured = true
+      turn.capturedFingerprint = observed.systemFingerprint
+      turn.capturedModel = observed.model
+    }
+  }
+
+  /**
+   * Records [event] as the turn's terminal, and — only for [ModelEvent.Complete] — invokes
+   * [metadataSink] once with the captured fingerprint/model, or both null when no chunk carried
+   * either. A [ModelEvent.Failed] terminal never reaches the sink: a stream that ended in failure
+   * never confirms which backend, if any, produced it.
+   */
+  private fun completeTerminal(turn: Turn, event: ModelEvent) {
+    turn.terminal = event
+    if (event is ModelEvent.Complete && !turn.metadataReported) {
+      turn.metadataReported = true
+      metadataSink?.onMetadata(ResponseMetadata(turn.capturedFingerprint, turn.capturedModel))
+    }
   }
 
   /** The first [limit] bytes of the body, decoded; the rest is never read. */

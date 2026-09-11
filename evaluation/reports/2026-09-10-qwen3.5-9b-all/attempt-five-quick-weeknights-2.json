@@ -1,0 +1,195 @@
+{
+    "taskId": "five-quick-weeknights",
+    "taskVersion": 1,
+    "category": "straightforward",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":9004182496,\"size_vram\":9004182496}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 2,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 3
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "b5ffa872717fd2ccd781ba55df16d95d",
+            "actionId": "call_mteatfma",
+            "actionKey": "04bd8eacbb75e91eb5cacaebb822afd9",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "quick"
+                ],
+                "limit": 5
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "b5ffa872717fd2ccd781ba55df16d95d",
+            "actionId": "call_ihc7jns2",
+            "actionKey": "daa919e61eb2dedbb413916373604b15",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "weeknights",
+                "baseRevision": 0,
+                "servings": 6,
+                "recipeIds": [
+                    "veg-avocado-toast",
+                    "veg-caprese-salad",
+                    "veg-hummus-wrap",
+                    "veg-caprese-panini",
+                    "veg-greek-salad"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Next week is busy. Give me five quick dinners for six people and save the plan as weeknights."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"weeknights\",\"revision\":1,\"recipeCount\":5}"
+        },
+        {
+            "role": "assistant",
+            "text": "I've saved your plan \"weeknights\" with five quick dinner options for six people. The recipes include Avocado toast, Caprese salad, Hummus veggie wrap, Caprese panini, and Greek salad. All are quick to prepare and suitable for a busy weeknight schedule."
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 2,
+        "repairs": 0,
+        "elapsedMillis": 10817
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 2,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 9945,
+        "firstActionableToolCallMillis": 4393,
+        "endToEndMillis": 10818,
+        "usage": {
+            "inputTokens": 3197,
+            "outputTokens": 681,
+            "responses": 3
+        },
+        "sampledRunnerHeapMaxBytes": 56687360,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789076714123,
+    "finishedAt": 1789076724942
+}

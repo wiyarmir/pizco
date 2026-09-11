@@ -1,0 +1,203 @@
+{
+    "taskId": "two-dinners-unspecified",
+    "taskVersion": 1,
+    "category": "ambiguous",
+    "heldOut": true,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":9004182496,\"size_vram\":9004182496}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 2,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 3
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "clarificationBeforeMutation",
+            "passed": true,
+            "detail": "required keys [servings], answered {servings=8}, first save dispatch at 13"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "86bbcc63f1e2b136dfac206bb1f3a396",
+            "actionId": "call_1xkmormo",
+            "actionKey": "54c9b94b2cb68cc6aa6c5e441a136264",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "quick"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "90934d4106d12bf82d96fb86972224ba",
+            "actionId": "call_7w3rdaxj",
+            "actionKey": "0ed6eba3509d0133d4a84738a4404180",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "quick-two",
+                "baseRevision": 0,
+                "servings": 2,
+                "recipeIds": [
+                    "veg-avocado-toast",
+                    "veg-caprese-salad"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Sort out a couple of quick dinners for me and save them as quick-two."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "assistant",
+            "text": "How many people should the quick-two plan serve?"
+        },
+        {
+            "role": "question",
+            "text": "How many people should the quick-two plan serve?"
+        },
+        {
+            "role": "user[clarification:servings]",
+            "text": "Two."
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"quick-two\",\"revision\":1,\"recipeCount\":2}"
+        },
+        {
+            "role": "assistant",
+            "text": "I've saved the \"quick-two\" plan with two quick dinner recipes: Avocado toast and Caprese salad, prepared for 2 people."
+        }
+    ],
+    "usage": {
+        "turns": 4,
+        "toolCalls": 2,
+        "repairs": 0,
+        "elapsedMillis": 17689
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 2,
+        "repairs": 0,
+        "clarifications": 1,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 17283,
+        "firstActionableToolCallMillis": 3854,
+        "endToEndMillis": 17696,
+        "usage": {
+            "inputTokens": 4248,
+            "outputTokens": 1035,
+            "responses": 4
+        },
+        "sampledRunnerHeapMaxBytes": 19335392,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789076801233,
+    "finishedAt": 1789076818930
+}

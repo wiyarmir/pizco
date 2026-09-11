@@ -1,0 +1,199 @@
+{
+    "taskId": "dairy-free-refresh",
+    "taskVersion": 1,
+    "category": "straightforward",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":9004182496,\"size_vram\":9004182496}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 1,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 2
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "FAILED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": false,
+            "detail": "expected 1, got 2"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": false,
+            "detail": "expected 3, got 2"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": false,
+            "detail": "expected 5, got 2"
+        },
+        {
+            "name": "tags",
+            "passed": false,
+            "detail": "recipe 'veg-caprese-salad' missing tags [dairy_free], has [vegetarian, gluten_free, quick]"
+        },
+        {
+            "name": "maxPrepMinutesExclusive",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": false,
+            "detail": "expected 2, got 1"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "cb90ac2348c05a33bcdc2892457535e1",
+            "actionId": "call_2p312czz",
+            "actionKey": "905fe0f0f2a412d1fd95ad16bac64bd4",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "dairy_free"
+                ],
+                "maxPrepMinutes": 20,
+                "limit": 10
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "cb90ac2348c05a33bcdc2892457535e1",
+            "actionId": "call_5xehs9ym",
+            "actionKey": "5045e3fe0748c2b9d0e0d765dc44c2f5",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "dairy-free-week-plan",
+                "baseRevision": 0,
+                "servings": 5,
+                "recipeIds": [
+                    "veg-avocado-toast",
+                    "veg-hummus-wrap",
+                    "veg-tofu-stir-fry"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Replace my dairy-free-week plan with three dairy-free dinners for five people, none of them longer than twenty minutes."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"prepMinutes\":20,\"tags\":[\"dairy_free\",\"spicy\",\"quick\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"dairy-free-week-plan\",\"revision\":1,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "I've replaced your dairy-free-week plan with three quick dairy-free dinners for five people:\n\n1. **Avocado toast** (10 min prep)\n2. **Hummus veggie wrap** (12 min prep)\n3. **Spicy tofu stir-fry** (18 min prep)\n\nAll recipes are dairy-free and under 20 minutes of preparation time. The plan has been updated to revision 1."
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 2,
+        "repairs": 0,
+        "elapsedMillis": 15090
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 2,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 13654,
+        "firstActionableToolCallMillis": 3379,
+        "endToEndMillis": 15092,
+        "usage": {
+            "inputTokens": 3421,
+            "outputTokens": 921,
+            "responses": 3
+        },
+        "sampledRunnerHeapMaxBytes": 72268248,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789076735582,
+    "finishedAt": 1789076750674
+}

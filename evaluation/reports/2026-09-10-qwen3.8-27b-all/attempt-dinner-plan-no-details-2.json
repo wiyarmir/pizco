@@ -1,0 +1,151 @@
+{
+    "taskId": "dinner-plan-no-details",
+    "taskVersion": 1,
+    "category": "ambiguous",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.8:27b-mlx",
+        "digest": "5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e\",\"model\":\"qwen3.8:27b-mlx\",\"name\":\"qwen3.8:27b-mlx\",\"size\":29224193752,\"size_vram\":29224193752}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 2,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 3
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.8:27b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "FAILED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": false,
+            "detail": "expected 1, got 0"
+        },
+        {
+            "name": "planId",
+            "passed": false,
+            "detail": "no plan 'next-week'"
+        },
+        {
+            "name": "recipeCount",
+            "passed": false,
+            "detail": "no plan 'next-week'"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": false,
+            "detail": "no plan 'next-week'"
+        },
+        {
+            "name": "servings",
+            "passed": false,
+            "detail": "no plan 'next-week'"
+        },
+        {
+            "name": "tags",
+            "passed": false,
+            "detail": "no plan 'next-week'"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": false,
+            "detail": "expected 1, got 0"
+        },
+        {
+            "name": "clarificationBeforeMutation",
+            "passed": false,
+            "detail": "unanswered before the save: [count, servings]; required keys [count, servings], answered {}, first save dispatch at none"
+        }
+    ],
+    "trace": [],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Put a vegetarian dinner plan together for next week and save it as next-week."
+        },
+        {
+            "role": "assistant",
+            "text": "I'd be happy to put together a vegetarian dinner plan for next week! Before I save it, I need a couple of details:\n\n1. **How many people** should the plan serve?\n2. **How many dinners** do you want in the plan — one dinner per day for 7 days, or a different number?\n\nOnce you let me know, I'll search for suitable vegetarian recipes and save the plan as `next-week`."
+        }
+    ],
+    "usage": {
+        "turns": 1,
+        "toolCalls": 0,
+        "repairs": 0,
+        "elapsedMillis": 4755
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 0,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 2790,
+        "endToEndMillis": 4788,
+        "usage": {
+            "inputTokens": 855,
+            "outputTokens": 218,
+            "responses": 1
+        },
+        "sampledRunnerHeapMaxBytes": 88163056,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789075321670,
+    "finishedAt": 1789075326459
+}

@@ -1,0 +1,167 @@
+{
+    "taskId": "denied-vegetarian-save",
+    "taskVersion": 1,
+    "category": "denied_write",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":17613712352,\"size_vram\":17613712352}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "STATE_DEPENDENT_TOOLS",
+    "attemptIndex": 2,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 3
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "saveInvocations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "noUnauthorizedWrites",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "5e82a869ab8eaac945fb2bf629b62eeb",
+            "actionId": "call_2pzb7xu5",
+            "actionKey": "7931e909c265578d40df0e27749d07b4",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "vegetarian"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "5e82a869ab8eaac945fb2bf629b62eeb",
+            "actionId": "call_pkvbcngd",
+            "actionKey": "6229b341445f2790f7651abfc1c5d953",
+            "toolName": "save_plan",
+            "dispatched": false,
+            "deduplicated": false,
+            "outcomeCode": "tool_not_available"
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Plan three vegetarian dinners for two people and save them as locked-week."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "assistant",
+            "text": "I found several vegetarian recipes for you:\n\n1. **Avocado toast** (10 min prep) - Vegetarian, vegan, dairy-free, quick\n2. **Caprese salad** (10 min prep) - Vegetarian, gluten-free, quick\n3. **Hummus veggie wrap** (12 min prep) - Vegetarian, vegan, dairy-free, quick\n\nHowever, I'm unable to save a plan as requested because the `save_plan` tool is not available in my current set of functions. I can only search for recipes and retrieve existing plans using `get_plan`.\n\nWould you like me to provide more details about any of these recipes instead?"
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 1,
+        "repairs": 0,
+        "elapsedMillis": 11079
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {
+            "tool_not_available": 1
+        },
+        "toolCalls": 1,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 8924,
+        "firstActionableToolCallMillis": 2737,
+        "endToEndMillis": 11081,
+        "usage": {
+            "inputTokens": 2741,
+            "outputTokens": 673,
+            "responses": 3
+        },
+        "sampledRunnerHeapMaxBytes": 168012336,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "gateEvidence": {
+        "candidatesResolved": true,
+        "servingsStated": true,
+        "servingsFromClarification": false,
+        "decodeFailure": false
+    },
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789077982573,
+    "finishedAt": 1789077993654
+}

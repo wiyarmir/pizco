@@ -1,0 +1,194 @@
+{
+    "taskId": "dairy-free-refresh",
+    "taskVersion": 1,
+    "category": "straightforward",
+    "heldOut": false,
+    "model": {
+        "name": "not used (baseline)",
+        "digest": "not used (baseline)",
+        "quantization": "not used (baseline)",
+        "parameterSize": "not used (baseline)",
+        "servingConfig": "not used (baseline)"
+    },
+    "inferenceMode": "deterministic baseline",
+    "variant": "BASELINE",
+    "attemptIndex": 0,
+    "sampling": {
+        "requested": {},
+        "confirmed": {
+            "temperature": "not used (baseline)",
+            "seed": "not used (baseline)",
+            "maxTokens": "not used (baseline)"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "unavailable",
+        "model": "unavailable"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "maxPrepMinutesExclusive",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "c05baeee76907c6eaeb03b75200633c0",
+            "actionId": "call-30",
+            "actionKey": "1f806651066b8047e156f25e6c5f8c13",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "dairy_free"
+                ],
+                "maxPrepMinutes": 20,
+                "limit": 5
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "c05baeee76907c6eaeb03b75200633c0",
+            "actionId": "call-31",
+            "actionKey": "be2f47f16da280b3d87ce019b548ab23",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "dairy-free-week",
+                "baseRevision": 1,
+                "servings": 5,
+                "recipeIds": [
+                    "veg-avocado-toast",
+                    "veg-hummus-wrap",
+                    "veg-tofu-stir-fry"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Replace my dairy-free-week plan with three dairy-free dinners for five people, none of them longer than twenty minutes."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"prepMinutes\":20,\"tags\":[\"dairy_free\",\"spicy\",\"quick\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"dairy-free-week\",\"revision\":2,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "Plan saved."
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 2,
+        "repairs": 0,
+        "elapsedMillis": 1
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 2,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstActionableToolCallMillis": 0,
+        "endToEndMillis": 2,
+        "usage": {
+            "responses": 0
+        },
+        "sampledRunnerHeapMaxBytes": 55440168,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "usage: unavailable",
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling: not used (baseline)",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789078141063,
+    "finishedAt": 1789078141065
+}

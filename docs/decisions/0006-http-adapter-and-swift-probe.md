@@ -79,7 +79,8 @@ again."`.
 Every `ToolSpec` is rendered through the same JSON-Schema renderer as the synthetic tool, so domain
 and synthetic tools cannot drift apart. Flags are fixed: `stream: true`,
 `stream_options: { include_usage: true }`, `tool_choice: "auto"`, `parallel_tool_calls: false`;
-`max_tokens` only when `limits.maxOutputTokens` is set, `temperature` only when configured.
+`max_tokens` only when `limits.maxOutputTokens` is set, `temperature` and `seed` only when
+configured.
 
 Credentials appear only in headers. A caller-supplied `Authorization` in `extraHeaders` **overrides**
 the adapter's bearer rather than being sent alongside it (Ktor's `header()` appends; the adapter

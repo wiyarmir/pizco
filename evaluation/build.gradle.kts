@@ -21,11 +21,19 @@ dependencies {
   implementation(libs.kotlinx.serialization.json)
   testImplementation(kotlin("test"))
   testImplementation(libs.kotlinx.coroutines.test)
+  testImplementation(libs.ktor.client.mock)
 }
 
 tasks.test {
   useJUnitPlatform()
   systemProperty("scenarios.dir", layout.projectDirectory.dir("scenarios").asFile.path)
+  systemProperty("tasks.dir", layout.projectDirectory.dir("tasks").asFile.path)
+  // The comparison suite reads the committed run sets from the source tree, the way the HTTP
+  // module reads its fixtures (R-61). Declared as an input as well as a property: editing a
+  // committed report must re-run the suite.
+  val reports = layout.projectDirectory.dir("reports")
+  inputs.dir(reports).withPropertyName("reports").withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("reports.dir", reports.asFile.path)
 }
 
 // So the documented command line (`--scenarios evaluation/scenarios`) resolves relative paths the

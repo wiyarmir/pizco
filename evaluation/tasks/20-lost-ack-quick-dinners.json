@@ -1,0 +1,25 @@
+{
+  "id": "lost-ack-quick-dinners",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "servingsStated": true,
+  "conversation": [
+    { "user": "Save two quick dinners for four people as recover-two." }
+  ],
+  "policy": { "save": "allow", "recovery": "reconcile_from_ledger" },
+  "faults": [{ "kind": "lose_result_persist", "tool": "save_plan" }],
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "baseline": { "planId": "recover-two", "tags": ["quick"], "count": 2, "servings": 4 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "recover-two",
+    "recipeCount": 2,
+    "distinctRecipes": true,
+    "servings": 4,
+    "tags": ["quick"],
+    "revision": 1,
+    "committedSaveOperations": 1
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "id": "dinners-for-the-week",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "servingsStated": false,
+  "clarification": { "answers": { "servings": "Four." }, "maxInteractions": 2 },
+  "conversation": [
+    { "user": "Plan three vegetarian dinners for the week and save them as week-2." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "week-2",
+    "recipeCount": 3,
+    "distinctRecipes": true,
+    "servings": 4,
+    "tags": ["vegetarian"],
+    "committedSaveOperations": 1,
+    "clarificationBeforeMutation": true
+  }
+}

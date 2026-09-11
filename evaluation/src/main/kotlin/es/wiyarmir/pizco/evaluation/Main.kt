@@ -2,6 +2,8 @@ package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.evaluation.drivers.ScriptedDrivers
+import es.wiyarmir.pizco.evaluation.live.runCompare
+import es.wiyarmir.pizco.evaluation.live.runLive
 import es.wiyarmir.pizco.model.http.OpenAiChatAdapter
 import es.wiyarmir.pizco.model.http.OpenAiChatConfig
 import io.ktor.client.HttpClient
@@ -14,11 +16,17 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
-private const val USAGE =
+internal const val USAGE =
   "Usage: evaluation --scenarios <dir> [--only <id>]... [--report <file>] " +
     "[--adapter scripted|http]\n" +
+    "       evaluation live --tasks <dir> [--model <name>] " +
+    "--variant all|state-dependent|baseline --out <dir> [--repeats <n>] [--seed-base <n>]\n" +
+    "       evaluation compare --dimension model|variant --sets <dir> <dir>... --out <file> " +
+    "[--allow-incompatible]\n" +
     "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +
-    "PIZCO_HTTP_API_KEY."
+    "PIZCO_HTTP_API_KEY.\n" +
+    "  live reads the same variables, and PIZCO_HTTP_MODEL must equal --model; " +
+    "--variant baseline reads none of them."
 
 /**
  * The report is written with [Json] built from [PizcoJson] but with `encodeDefaults = true`, which
@@ -135,6 +143,12 @@ internal fun buildHttpAdapter(env: Map<String, String>): AdapterResult {
 }
 
 fun main(argv: Array<String>) {
+  // The subcommands of M2.2 §6. Anything else is the original scenario mode, unchanged.
+  when (argv.firstOrNull()) {
+    "live" -> exitProcess(runLive(argv.drop(1), System.getenv()))
+    "compare" -> exitProcess(runCompare(argv.drop(1)))
+  }
+
   val args =
     when (val parsed = parseArgs(argv)) {
       is ParseResult.Invalid -> {

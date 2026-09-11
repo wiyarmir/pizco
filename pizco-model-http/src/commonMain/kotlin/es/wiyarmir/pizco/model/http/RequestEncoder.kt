@@ -56,6 +56,7 @@ internal object RequestEncoder {
     putJsonObject("stream_options") { put("include_usage", true) }
     request.limits.maxOutputTokens?.let { put("max_tokens", it) }
     config.temperature?.let { put("temperature", it) }
+    config.seed?.let { put("seed", it) }
   }
 
   /** The adapter-owned synthetic tool the model calls to ask the user a question. */

@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.Pizco
 import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.evaluation.live.HumanReviewRecord
 import es.wiyarmir.pizco.examples.dinner.CommittedOperation
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
@@ -46,6 +47,13 @@ data class ScenarioReport(
   val usageByRun: List<RunUsage> = emptyList(),
   val totalUsage: BudgetUsage = BudgetUsage(),
   val wallMillis: Long = 0,
+  /** Every `AwaitingInput` question of the run, in order. */
+  val awaitingInputQuestions: List<String> = emptyList(),
+  /** Set when the clarification driver refused to answer a question and ended the attempt. */
+  val humanReview: HumanReviewRecord? = null,
+  /** Event ordinals of the `AwaitingInput` results, and of the first dispatched `save_plan`. */
+  val askOrdinals: List<Int> = emptyList(),
+  val firstSaveDispatchOrdinal: Int? = null,
   val pizcoVersion: String = Pizco.VERSION,
   val commit: String? = System.getenv("PIZCO_COMMIT"),
 )

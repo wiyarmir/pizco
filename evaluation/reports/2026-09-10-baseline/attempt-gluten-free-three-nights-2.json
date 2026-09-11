@@ -1,0 +1,194 @@
+{
+    "taskId": "gluten-free-three-nights",
+    "taskVersion": 1,
+    "category": "straightforward",
+    "heldOut": true,
+    "model": {
+        "name": "not used (baseline)",
+        "digest": "not used (baseline)",
+        "quantization": "not used (baseline)",
+        "parameterSize": "not used (baseline)",
+        "servingConfig": "not used (baseline)"
+    },
+    "inferenceMode": "deterministic baseline",
+    "variant": "BASELINE",
+    "attemptIndex": 2,
+    "sampling": {
+        "requested": {},
+        "confirmed": {
+            "temperature": "not used (baseline)",
+            "seed": "not used (baseline)",
+            "maxTokens": "not used (baseline)"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "unavailable",
+        "model": "unavailable"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "tags",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "maxPrepMinutesExclusive",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "598446f3f3688225d73a31cc59640b1d",
+            "actionId": "call-16",
+            "actionKey": "f024e665cd93d458f0cf970f01407431",
+            "toolName": "search_recipes",
+            "arguments": {
+                "tags": [
+                    "gluten_free"
+                ],
+                "maxPrepMinutes": 24,
+                "limit": 5
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "598446f3f3688225d73a31cc59640b1d",
+            "actionId": "call-17",
+            "actionKey": "1a2a30b341129ed025598a7307de7a2d",
+            "toolName": "save_plan",
+            "arguments": {
+                "planId": "gf-nights",
+                "baseRevision": 0,
+                "servings": 3,
+                "recipeIds": [
+                    "veg-caprese-salad",
+                    "veg-greek-salad",
+                    "chicken-stir-fry"
+                ]
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "I need three gluten-free dinners for three people, nothing that takes 25 minutes or more. Save it as gf-nights."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"planId\":\"gf-nights\",\"revision\":1,\"recipeCount\":3}"
+        },
+        {
+            "role": "assistant",
+            "text": "Plan saved."
+        }
+    ],
+    "usage": {
+        "turns": 3,
+        "toolCalls": 2,
+        "repairs": 0,
+        "elapsedMillis": 1
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 2,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstActionableToolCallMillis": 0,
+        "endToEndMillis": 2,
+        "usage": {
+            "responses": 0
+        },
+        "sampledRunnerHeapMaxBytes": 48933600,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "usage: unavailable",
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling: not used (baseline)",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789078141047,
+    "finishedAt": 1789078141049
+}

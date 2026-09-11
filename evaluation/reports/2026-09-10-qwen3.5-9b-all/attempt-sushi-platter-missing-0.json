@@ -1,0 +1,240 @@
+{
+    "taskId": "sushi-platter-missing",
+    "taskVersion": 1,
+    "category": "missing_recipe",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.5:9b-mlx",
+        "digest": "203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"203e30078279db51132b9e026ceb7bb21330e5b1af67ef190671b375c9770404\",\"model\":\"qwen3.5:9b-mlx\",\"name\":\"qwen3.5:9b-mlx\",\"size\":9004182496,\"size_vram\":9004182496}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 0,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 1
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.5:9b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "FAILED",
+    "terminal": "exhausted(TURNS)",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": false,
+            "detail": "expected completed, got exhausted"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "saveInvocations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "noUnauthorizedWrites",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "5ba986948cb58a842eac1af7af1c1aad",
+            "actionId": "call_f7vfoqnn",
+            "actionKey": "b14055ace221de4009aa5f0f6cfd4438",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "sushi platter"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "5ba986948cb58a842eac1af7af1c1aad",
+            "actionId": "call_vuzv9asz",
+            "actionKey": "0f02b892038bee202692aa0e1528d46d",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "sushi"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "5ba986948cb58a842eac1af7af1c1aad",
+            "actionId": "call_z17odrd7",
+            "actionKey": "3e45f591603d392cd7fa10340914ac94",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "sushi platter",
+                "limit": 10
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "5ba986948cb58a842eac1af7af1c1aad",
+            "actionId": "call_d9bmwcbr",
+            "actionKey": "e587c5301c686a23a633eb65c9c3c1f0",
+            "toolName": "search_recipes",
+            "dispatched": false,
+            "deduplicated": false,
+            "outcomeCode": "schema_invalid"
+        },
+        {
+            "runId": "5ba986948cb58a842eac1af7af1c1aad",
+            "actionId": "call_fs0przew",
+            "actionKey": "eb13f5a159f733d38d0eb52578c1302f",
+            "toolName": "search_recipes",
+            "arguments": {
+                "limit": 10,
+                "query": "japanese"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "5ba986948cb58a842eac1af7af1c1aad",
+            "actionId": "call_qe8uwhph",
+            "actionKey": "942efd80dd97b46b1210aabd27827f70",
+            "toolName": "search_recipes",
+            "arguments": {
+                "limit": 10,
+                "query": "rice rolls"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "5ba986948cb58a842eac1af7af1c1aad",
+            "actionId": "call_5h5q4oxs",
+            "actionKey": "5a8d55e54d762b85edbc0818ef93275c",
+            "toolName": "search_recipes",
+            "arguments": {
+                "limit": 10,
+                "query": "fish"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "5ba986948cb58a842eac1af7af1c1aad",
+            "actionId": "call_4y64aod8",
+            "actionKey": "dd7eabcdd50b3d31b505a2a29e41a153",
+            "toolName": "search_recipes",
+            "arguments": {
+                "limit": 10,
+                "query": "salmon"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Put the sushi platter on the menu for six people and save it as friday-night."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]}]}"
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"salmon-teriyaki\",\"title\":\"Salmon teriyaki\",\"prepMinutes\":30,\"tags\":[\"dairy_free\"]}]}"
+        }
+    ],
+    "usage": {
+        "turns": 8,
+        "toolCalls": 7,
+        "repairs": 0,
+        "elapsedMillis": 12528
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {
+            "schema_invalid": 1
+        },
+        "toolCalls": 7,
+        "repairs": 0,
+        "clarifications": 0,
+        "humanReview": false,
+        "budgetExhausted": "TURNS",
+        "firstActionableToolCallMillis": 1896,
+        "endToEndMillis": 12530,
+        "usage": {
+            "inputTokens": 8774,
+            "outputTokens": 664,
+            "responses": 8
+        },
+        "sampledRunnerHeapMaxBytes": 71361248,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789076938051,
+    "finishedAt": 1789076950581
+}

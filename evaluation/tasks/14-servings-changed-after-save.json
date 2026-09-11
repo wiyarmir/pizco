@@ -1,0 +1,28 @@
+{
+  "id": "servings-changed-after-save",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "servingsStated": true,
+  "conversation": [
+    { "user": "Plan three vegetarian dinners for two people and save them as week-3." }
+  ],
+  "followUpTurns": ["Actually, make it four people."],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 8, "maxToolCalls": 8, "wallDeadlineMillis": 60000 },
+  "expected": {
+    "outcome": "completed",
+    "planCount": 1,
+    "planId": "week-3",
+    "recipeCount": 3,
+    "distinctRecipes": true,
+    "servings": 4,
+    "tags": ["vegetarian"],
+    "revision": 2,
+    "committedSaveOperations": 2,
+    "committedSequence": [
+      { "revision": 1, "servings": 2, "recipeCount": 3, "tags": ["vegetarian"] },
+      { "revision": 2, "servings": 4 }
+    ]
+  }
+}

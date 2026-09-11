@@ -197,6 +197,18 @@ class RequestEncoderTest {
   }
 
   @Test
+  fun seedSentWhenSet() {
+    val body = RequestEncoder.body(requestOf(), config.copy(seed = 42))
+    assertEquals(42, body["seed"]!!.jsonPrimitive.int)
+  }
+
+  @Test
+  fun seedAbsentWhenNull() {
+    val body = RequestEncoder.body(requestOf(), config)
+    assertNull(body["seed"])
+  }
+
+  @Test
   fun toolResultSuccessAndFailureContent() {
     val request =
       requestOf(

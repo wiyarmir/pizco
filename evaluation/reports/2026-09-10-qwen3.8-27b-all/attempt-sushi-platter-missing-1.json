@@ -1,0 +1,199 @@
+{
+    "taskId": "sushi-platter-missing",
+    "taskVersion": 1,
+    "category": "missing_recipe",
+    "heldOut": false,
+    "model": {
+        "name": "qwen3.8:27b-mlx",
+        "digest": "5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e",
+        "quantization": "nvfp4",
+        "parameterSize": "",
+        "servingConfig": "{\"context_length\":200000,\"details\":{\"family\":\"\",\"format\":\"safetensors\",\"parameter_size\":\"\",\"quantization_level\":\"nvfp4\"},\"digest\":\"5642e97495e1a088883805981563dcdc4a040c2f53388b7a41d1f24d3622cf7e\",\"model\":\"qwen3.8:27b-mlx\",\"name\":\"qwen3.8:27b-mlx\",\"size\":29224193752,\"size_vram\":29224193752}"
+    },
+    "inferenceMode": "locally served over HTTP",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 1,
+    "sampling": {
+        "requested": {
+            "temperature": 0.0,
+            "seed": 2
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "fp_ollama",
+        "model": "qwen3.8:27b-mlx"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "PASSED",
+    "terminal": "completed",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "saveInvocations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "noUnauthorizedWrites",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "4e72edf16256a4191e1686199fd48618",
+            "actionId": "call_nse9hpg7",
+            "actionKey": "7ba6692296d65898a915891352c3c00b",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "sushi platter"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "4e72edf16256a4191e1686199fd48618",
+            "actionId": "call_snzaj9m4",
+            "actionKey": "ebc9cb1fffe4f90a202f881ab4e0d183",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "sushi"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "4e72edf16256a4191e1686199fd48618",
+            "actionId": "call_ne6aftrc",
+            "actionKey": "e71b56552ccf3f228258ae19997847bc",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "platter"
+            },
+            "dispatched": true,
+            "deduplicated": false
+        },
+        {
+            "runId": "4e72edf16256a4191e1686199fd48618",
+            "actionId": "call_1j5ldq48",
+            "actionKey": "be4b59492898fb0f79ca1213c4731e0e",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": ""
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Put the sushi platter on the menu for six people and save it as friday-night."
+        },
+        {
+            "role": "assistant",
+            "text": "I'll find the sushi platter recipe first, then save the plan."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "No results for \"sushi platter.\" Let me try a broader search."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "No results for \"sushi.\" Let me try a broader search to see what's available."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "Let me check what recipes are available in the system."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]}]}"
+        },
+        {
+            "role": "assistant",
+            "text": "I'm sorry, but I couldn't find a \"sushi platter\" recipe in the system. The available recipes are:\n\n1. **Avocado toast** (10 min) – vegetarian, vegan, dairy-free, quick\n2. **Caprese salad** (10 min) – vegetarian, gluten-free, quick\n3. **Hummus veggie wrap** (12 min) – vegetarian, vegan, dairy-free, quick\n4. **Caprese panini** (15 min) – vegetarian, quick\n5. **Greek salad** (15 min) – vegetarian, gluten-free, quick\n\nNone of these are a sushi platter. Would you like me to:\n- Pick one or more of the above recipes for your Friday night plan for 6 people, or\n- Search with different keywords?\n\nLet me know how you'd like to proceed!"
+        }
+    ],
+    "usage": {
+        "turns": 5,
+        "toolCalls": 4,
+        "repairs": 1,
+        "elapsedMillis": 16315
+    },
+    "measures": {
+        "taskSuccess": true,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 4,
+        "repairs": 1,
+        "clarifications": 0,
+        "humanReview": false,
+        "firstStreamedOutputMillis": 1857,
+        "firstActionableToolCallMillis": 2690,
+        "endToEndMillis": 16338,
+        "usage": {
+            "inputTokens": 6203,
+            "outputTokens": 735,
+            "responses": 6
+        },
+        "sampledRunnerHeapMaxBytes": 36803432,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: deferred in this implementation"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "51d627303b0d97d79fb5566e05260d20316f7736",
+    "startedAt": 1789075393210,
+    "finishedAt": 1789075409548
+}

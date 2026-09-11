@@ -44,7 +44,7 @@ The repository currently ships five modules and one spike:
 | `pizco-testing` | Scripted model responses and runtime test fixtures |
 | `pizco-model-http` | OpenAI-compatible chat completions over an injected Ktor client, with a fixture recorder and replayer (JVM) |
 | `examples/shared-domain` | The dinner-planner reference domain: recipe catalogue, four tools, plan repositories with a committed-operation ledger |
-| `evaluation` | JSON scenarios, Kotlin grading predicates, scripted drivers, and the runner CLI (JVM only) |
+| `evaluation` | JSON scenarios and live tasks, Kotlin grading predicates, scripted drivers, and the runner, `live` and `compare` CLI modes (JVM only) |
 | `spikes/swift-probe` | A Kotlin/Native framework and a Swift executable that call the API from Swift and record what does not export |
 
 Start with the [greeting example](docs/getting-started.md): define a tool, register it, and send a
@@ -147,6 +147,65 @@ The runner exits 0 only when every scenario passed. `--only <id>` narrows the se
 `--report <file>` writes the reports as JSON. The design and the grading rules are in
 [ADR 0005](docs/decisions/0005-reference-application-and-scenario-runner.md); the full specification
 is in [the milestone 2 design](docs/superpowers/specs/2026-09-09-m2-reference-app-design.md).
+
+## Live task set
+
+`evaluation/tasks/` holds twenty reviewed live tasks — six straightforward, four ambiguous, three
+missing-recipe, three changed-preference, two denied-write and two lost-acknowledgement — graded by
+the same repository-and-ledger predicates plus three evidence predicates over the run trace. Six of
+them are held out and frozen; `evaluation/tasks/HELD_OUT.md` lists them and names the freezing
+commit. The design, the measures and their labels are in
+[ADR 0007](docs/decisions/0007-initial-live-task-set.md).
+
+Two CLI modes drive them. `live` runs one model under one variant over the corpus and writes a run
+set; `compare` reads two or more run sets and writes a comparison document.
+
+The `baseline` variant is a deterministic planner and reaches no model server, so it needs no
+environment at all:
+
+```sh
+./gradlew :evaluation:run --args="live --tasks evaluation/tasks --variant baseline --repeats 1 --out reports/baseline"
+cp -R reports/baseline reports/baseline-copy
+./gradlew :evaluation:run --args="compare --dimension variant --sets reports/baseline reports/baseline-copy --out reports/COMPARE.md"
+```
+
+That sequence was run over the real corpus while this section was written: the baseline set is
+twenty attempts, eight of them model outcomes and all eight passed, and the comparison of the set
+against a copy of itself exits 0 over the six non-held-out baseline tasks (held-out results are a
+section of their own). Comparing a set with a copy of itself is only a smoke check of the plumbing;
+a real comparison names two different run sets.
+
+A run set directory holds one JSON file per attempt, `runset.json` and a generated `SUMMARY.md`.
+**`runset.json` carries the raw attempt records only; every aggregate is derived at render time.**
+Tasks the baseline does not apply to (ambiguous, changed-preference, missing-recipe and denied-write)
+are recorded as `UNSUPPORTED_CAPABILITY` with the reason "not applicable", never as failures.
+
+`live` against a model reads `PIZCO_HTTP_BASE_URL` and `PIZCO_HTTP_MODEL` (and the optional
+`PIZCO_HTTP_API_KEY`), and `PIZCO_HTTP_MODEL` must equal `--model`. Unconfigured, it exits 2 naming
+the variables:
+
+```sh
+./gradlew :evaluation:run --args="live --tasks evaluation/tasks --model x --variant all --out reports/x"
+```
+
+(The application exits 2; `gradlew` reports its own failure exit 1 around it.)
+
+The first model and baseline report sets are committed in [evaluation/reports](evaluation/reports/README.md),
+including failed attempts and explicitly incompatible variant comparisons. CI never runs a live set.
+The run procedure is:
+
+```sh
+export PIZCO_HTTP_BASE_URL=http://localhost:11434/v1
+export PIZCO_HTTP_MODEL=<model id>       # must equal --model below
+export PIZCO_HTTP_API_KEY=<key>          # optional; local servers usually need none
+
+./gradlew :evaluation:run --args="live --tasks evaluation/tasks --model <model id> --variant all --repeats 3 --out evaluation/reports/<yyyy-mm-dd>-<model>-all"
+./gradlew :evaluation:run --args="live --tasks evaluation/tasks --model <model id> --variant state-dependent --repeats 3 --out evaluation/reports/<yyyy-mm-dd>-<model>-state-dependent"
+```
+
+`compare` exits 0 when the run sets are comparable, 1 when they differ outside the selected
+dimension (nothing is written unless `--allow-incompatible` asked for the labelled document), and 2
+for a usage error. Three repeats show counts and spread only; they support no statistical claim.
 
 ## Platforms
 
