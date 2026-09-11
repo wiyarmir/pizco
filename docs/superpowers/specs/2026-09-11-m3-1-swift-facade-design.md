@@ -529,8 +529,8 @@ effects through the store (state JSON) and handler records, not only outcome tex
     by the registry naming the path.
 14. Close races: `close()` during a run → `CLOSED` (not `CANCELLED`: `close()` cancels its
     children with its own cause and the two outcomes are deliberately distinguishable, R-103),
-    snapshots complete; `startRun` racing `close()` (100 iterations) never leaves a live child
-    after `close()` returns; `open`/`reconcile` in flight are cancelled and report `CANCELLED`
+    snapshots complete; `startRun` racing `close()` (50 iterations, R-106) never leaves a live
+    child after `close()` returns; `open`/`reconcile` in flight are cancelled and report `CANCELLED`
     (from Swift, by cancelling the calling task, R-102); later `startRun` is `CLOSED`.
 15. Stalled consumer through the emitter: `PizcoScripted` produces 10,000 deltas awaiting each
     ack; the consumer stops pulling after 10; the producer's acks slow to the deadline; the sink
@@ -547,6 +547,13 @@ effects through the store (state JSON) and handler records, not only outcome tex
     parking one uniquely identified delta, then resuming collection delivers every acknowledged
     event exactly once and in order, and the same holds with a terminal in the pending slot.
 19. Enum parity (Swift) and header check (Gradle).
+20. Push delivery through a Swift `EventSink` (`run(_:sink:)`, `resume(_:sink:)`): the sink is
+    called one event at a time, never concurrently, in core order, and is never handed
+    `RUN_FINISHED` — the outcome is the return value (R-93); a sink that blocks its third call is
+    detached, the run still ends, `sinkDetached` names a real duration and the sink is fed nothing
+    afterwards. A **throwing** push sink stays a Kotlin-side test: the Swift sink type is
+    non-throwing and an Objective-C exception raised from it aborts the process, so
+    `hostCallbackFailure` is unreachable from Swift (R-107).
 
 Live subset (env-gated, macOS and iOS Simulator; skipped without `PIZCO_HTTP_*`): the Swift tool
 round trip with a prompt asking the model to call `swift_echo`, streamed deltas observed,

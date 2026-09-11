@@ -120,6 +120,12 @@ run_tests() {
     exit $status
   fi
   verify_products "$derived-$label/Build/Products/$products" "$slice"
+  # The env-gated live subset must be reported as *skipped*, never as passed (spec §4). The count
+  # is read back out of this destination's own log so the evidence is in the script's output.
+  local skipped
+  skipped="$(grep -c '➜ Test .* skipped\.' "$log" || true)"
+  echo "tests skipped on $label: $skipped"
+  grep -o 'live subset [A-Z]* on [^:]*' "$log" | head -1 || true
   # Secondary, and absent on a warm build that re-ran no link step.
   if grep -q "$xcframework" "$log"; then
     echo "log also names the artifact"

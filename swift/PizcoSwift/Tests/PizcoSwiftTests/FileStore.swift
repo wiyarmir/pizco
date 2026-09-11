@@ -22,6 +22,12 @@ import Foundation
 //  between the compare and the write. Item 11 uses it to show what the obligation buys and what the
 //  facade can and cannot see when it is broken.
 //
+//  `load` returns bytes and a revision, or `missing`, or throws a `StoreFailure` — and nothing
+//  else. Deciding that a state was written by another format version is the facade's job, not a
+//  store's: `HostStore.decode` reads `formatVersion` out of the state and raises
+//  `IncompatibleFormat` itself. `FailingStore.incompatibleFormatOnLoad` covers the other half of
+//  the taxonomy, a host that knows up front it holds a foreign format.
+//
 
 /// What one session's file holds: the revision, and the opaque state text the facade gave us.
 private struct StoredRow: Codable {
@@ -159,19 +165,12 @@ final class FileStore: PizcoSessionStore {
 
   // MARK: Internals
 
+  /// Bytes and revision, nothing else. `stateJson` is opaque to a store: the **facade** decodes it
+  /// and compares its `formatVersion` with core's, and reports `incompatibleFormat` itself
+  /// (`HostStore.decode`). A store that second-guessed that would be asserting something about a
+  /// format it does not own.
   private static func loadResult(_ row: StoredRow) -> LoadResult {
-    // The facade decodes the state and checks the version itself; a store only has to be able to
-    // say "this is not a format I wrote". Reading the version out of the JSON is exactly what a
-    // real store does before handing bytes back.
-    guard let value = try? JSONValue(jsonString: row.state),
-      let found = value["formatVersion"]?.integerValue
-    else {
-      return .found(revision: row.revision, stateJson: row.state)
-    }
-    guard Int(found) == sessionFormatVersion else {
-      return .incompatibleFormat(found: Int(found), expected: sessionFormatVersion)
-    }
-    return .found(revision: row.revision, stateJson: row.state)
+    .found(revision: row.revision, stateJson: row.state)
   }
 
   private func readRow(_ sessionId: String) throws -> StoredRow? {
@@ -217,10 +216,6 @@ final class FileStore: PizcoSessionStore {
     }
   }
 }
-
-/// Core's `SESSION_FORMAT_VERSION`. The facade compares the `formatVersion` inside the state
-/// against this value and reports `incompatibleFormat` itself; the store only mirrors it.
-let sessionFormatVersion = 1
 
 // MARK: - Deliberate failures
 

@@ -1046,12 +1046,14 @@ struct RecoveryAndStoreTests {
     #expect(store.counters.writes == 1, "exactly one write reached the medium")
   }
 
-  /// The negative control for R-90 and spec §2.5's atomicity obligation. A store that suspends
-  /// between its compare and its write loses one of two concurrent writes, **and the facade cannot
-  /// see it**: both calls report `stored(1)`, which is the revision the facade asked for, so its
-  /// revision check passes on both. This is why atomicity is stated as the host's obligation and
-  /// not as something the runtime can enforce.
-  @Test("11: an unlocked store loses a write, and nothing in the facade can detect it")
+  /// The negative control for R-90 and spec §2.5's atomicity obligation, measured on the store
+  /// itself rather than through a session: a store that suspends between its compare and its write
+  /// loses one of two concurrent writes. The second half of the assertion is about what such a
+  /// store *reports* — both calls answer `stored(1)`, which is exactly the revision the facade
+  /// asked for, so `HostStore`'s revision check passes on both and the lost update is invisible
+  /// from Kotlin. That is why atomicity is the host's obligation and not something the runtime can
+  /// enforce.
+  @Test("11: an unlocked store double-stores, and reports nothing a caller could act on")
   func unlockedStoreLosesAWrite() async throws {
     let store = FileStore(directory: temporaryDirectory(), unlocked: true)
     let id = "cas-race-unlocked"
@@ -1301,8 +1303,8 @@ struct DeliveryAndRegistrationTests {
 
     let outcome = try await stream.outcome
     // `close()` cancels its children with a cause of its own, so a run it ended reports CLOSED,
-    // not CANCELLED — the two are deliberately distinguishable (task 6). Spec §4 item 14 says
-    // "CANCELLED"; the facade's own rule is the one asserted here.
+    // not CANCELLED — the two are deliberately distinguishable (task 6, R-103), and spec §4 item
+    // 14 now says so.
     #expect(outcome.result == .closed)
     // The Kotlin side does not wait for the Swift task it cancelled, so the handler's own record
     // of its cancellation lands a moment later.
@@ -1321,7 +1323,10 @@ struct DeliveryAndRegistrationTests {
 
   @Test("14: a run racing close never survives it")
   func runRacingClose() async throws {
-    for attempt in 0..<20 {
+    // Fifty uncontended iterations here; the *contended* orders (a test hook holds the admission
+    // guard while both are issued) are the Kotlin `SessionHandleLifecycleTest`'s, which can reach
+    // the guard this package cannot (R-106).
+    for attempt in 0..<50 {
       let rig = try makeRig(
         id: "race-\(attempt)-\(UUID().uuidString)",
         steps: [.respond(text: "maybe"), .respond(text: "maybe")],
@@ -1370,9 +1375,11 @@ struct DeliveryAndRegistrationTests {
 
   // MARK: 15 — Stalled consumer
 
-  /// Timing-sensitive, and bounded on purpose: the wall deadline is 3 s and the facade's stall
-  /// bound is half of what is left of it (R-92), so the detach lands around 1.4 s. The
-  /// acknowledgement sample is taken at 1 s, while the consumer is provably still stalled.
+  /// Timing-sensitive, and synchronised rather than slept through: the sample is taken when the
+  /// adapter has *observably* had more than ten emissions acknowledged, polled with a five-second
+  /// ceiling, not after a fixed wall-clock pause. The wall deadline is 3 s and the facade's stall
+  /// bound is half of what is left of it (R-92), so the detach lands around 1.4 s — but no
+  /// assertion here depends on that number.
   @Test("15: a stalled consumer is detached, the run still ends, and the producer was slowed")
   func stalledConsumer() async throws {
     let scripted = ScriptedAdapter([
@@ -1397,15 +1404,23 @@ struct DeliveryAndRegistrationTests {
 
     // Stop pulling, but keep the iterator alive: the stream is neither released nor cancelled,
     // which is exactly the "consumer that walked away" the detach exists for.
-    try await Task.sleep(for: .seconds(1))
+    //
+    // Sample when the producer has provably got going, not at a fixed instant.
+    #expect(
+      await eventually(timeout: .seconds(5)) { await scripted.recorder.accepted > 10 },
+      "the producer never got past ten acknowledgements")
     let ackedWhileStalled = await scripted.recorder.accepted
+    // Below the pipeline's structural ceiling — the facade's 64-event buffer plus the emitter's
+    // 16-slot channel plus the ten already pulled. A producer whose sink had *already* been
+    // detached would be running free and far past this, so this bound is also the evidence that
+    // the sink was still attached and applying backpressure when the sample was taken.
     #expect(
       ackedWhileStalled < 500,
       "the producer was slowed to the consumer's pace, not buffered: \(ackedWhileStalled)")
-    #expect(ackedWhileStalled > 10, "some deltas did get through before the pipe filled")
     #expect(await scripted.recorder.rejections.isEmpty, "nothing was refused, only slowed")
 
     let outcome = try await stream.outcome
+    let ackedAfterTheRun = await scripted.recorder.accepted
     let note = try #require(outcome.sinkDetached, "the stalled stream was never detached")
     #expect(note.hasPrefix("consumer stalled for "))
     let millis = Int(String(note.split(separator: " ").dropLast().last ?? ""))
@@ -1415,6 +1430,19 @@ struct DeliveryAndRegistrationTests {
       break
     default:
       Issue.record("a detached stream must not fail the run; got \(outcome.result)")
+    }
+    // Once the sink is detached the facade's `emit` returns at once, so whether the remaining
+    // deltas flush before the wall deadline is a property of the machine, not of the contract.
+    // Either the script never ran out — the acks stopped short — or it did, and the evidence that
+    // the producer was ever slowed is the sample taken above, while the sink was still attached.
+    if ackedAfterTheRun >= 10_000 {
+      #expect(
+        ackedWhileStalled < 500,
+        "the flush completed after the detach, so the mid-stall sample is the evidence")
+    } else {
+      #expect(
+        ackedAfterTheRun < 10_000,
+        "the acknowledgements stopped short of the script: \(ackedAfterTheRun)")
     }
     withExtendedLifetime(iterator) {}
     await session.close()
@@ -1600,6 +1628,172 @@ struct DeliveryAndRegistrationTests {
     let message = try #require(names.firstIndex(of: "assistantMessage"))
     #expect(message > lastDelta)
     #expect(names.last == "runFinished")
+    await rig.shutDown()
+  }
+}
+
+// MARK: - Item 20: push delivery
+
+/// What a Swift push sink was handed, and whether two calls ever overlapped.
+///
+/// `EventSink.onEvent` is synchronous and the facade calls it from **one** drain coroutine, one
+/// event at a time, waiting for each call to return. `depth` is what proves that: it is raised on
+/// entry and lowered on exit, and `maxConcurrent` would be 2 if the facade ever ran two deliveries
+/// at once. Each call also spends a little time inside, so an overlap would have a window to
+/// happen in rather than being missed by luck.
+final class PushSinkRecorder: Sendable {
+  private let lock = NSLock()
+  nonisolated(unsafe) private var received: [Event] = []
+  nonisolated(unsafe) private var depth = 0
+  nonisolated(unsafe) private var peakDepth = 0
+
+  /// From this call onwards (1-based), block the calling thread for `blockSeconds`.
+  private let blockFrom: Int?
+  private let blockSeconds: TimeInterval
+
+  init(blockFrom: Int? = nil, blockSeconds: TimeInterval = 0) {
+    self.blockFrom = blockFrom
+    self.blockSeconds = blockSeconds
+  }
+
+  func onEvent(_ event: Event) {
+    let ordinal: Int = lock.withLock {
+      received.append(event)
+      depth += 1
+      peakDepth = max(peakDepth, depth)
+      return received.count
+    }
+    if let blockFrom, ordinal >= blockFrom {
+      // A real thread block: `onEvent` cannot suspend, so this is what a wedged host looks like.
+      Thread.sleep(forTimeInterval: blockSeconds)
+    } else {
+      usleep(200)
+    }
+    lock.withLock { depth -= 1 }
+  }
+
+  var events: [Event] { lock.withLock { received } }
+  var count: Int { lock.withLock { received.count } }
+  var maxConcurrent: Int { lock.withLock { peakDepth } }
+}
+
+@Suite("Consumer subset (item 20): push delivery through a Swift EventSink")
+struct PushDeliveryTests {
+
+  @Test("20: a push sink receives every event in core order, one at a time")
+  func pushSinkOrdering() async throws {
+    let tool = TestTool(kind: .write)
+    let rig = try makeRig(
+      id: "push-\(UUID().uuidString)",
+      steps: [
+        .respond(text: "", calls: [callEcho("a1", "row-1")], deltas: ["d0", "d1", "d2"]),
+        .respond(text: "done"),
+      ],
+      tools: [tool],
+      store: FileStore(directory: temporaryDirectory())
+    )
+    _ = await rig.session.open()
+
+    let sink = PushSinkRecorder()
+    let outcome = await rig.session.run("go", sink: sink.onEvent)
+
+    #expect(outcome.result == .completed(text: "done"))
+    #expect(outcome.hostCallbackFailure == nil)
+    #expect(outcome.sinkDetached == nil)
+    #expect(sink.maxConcurrent == 1, "the facade delivered two events at once")
+
+    let names = sink.events.map(\.name)
+    #expect(names.first == "runStarted")
+    #expect(sink.events.compactMap(\.textDeltaValue) == ["d0", "d1", "d2"])
+    let started = try #require(names.firstIndex(of: "actionStarted"))
+    let completed = try #require(names.firstIndex(of: "actionCompleted"))
+    #expect(started < completed, "core order is preserved end to end")
+    // Spec §2.3: the terminal outcome is not an event, so a push sink is never handed
+    // `runFinished`; it is synthesised for a *pull* consumer only. The outcome is the return value.
+    #expect(names.contains("runFinished") == false)
+    #expect(sink.events.allSatisfy { $0.runId == outcome.runId })
+
+    #expect(await tool.recorder.executions == 1)
+    await rig.shutDown()
+  }
+
+  /// A push sink that wedges is detached, the run is not held hostage by it, and the note says so.
+  /// Which of the two stall paths lands — mid-run (`"consumer stalled for …"`) or post-run drain
+  /// (`"consumer stalled during drain for …"`, bounded by `DRAIN_BUDGET_MILLIS`) — depends on how
+  /// far the run got before the buffer filled, so only the common prefix and a real duration are
+  /// asserted.
+  @Test("20: a push sink that blocks its third call is detached and the run still ends")
+  func blockingPushSinkIsDetached() async throws {
+    let scripted = ScriptedAdapter([
+      .respond(text: "done", deltas: (0..<200).map { "d\($0)" })
+    ])
+    let adapter = scripted.makeAdapter()
+    let session = try Session(
+      id: "push-stall-\(UUID().uuidString)",
+      config: SessionConfig(
+        instructions: "be brief",
+        budgets: Budgets(maxTurns: 2, maxToolCalls: 0, wallDeadlineMillis: 3_000)),
+      adapter: adapter,
+      store: FileStore(directory: temporaryDirectory())
+    )
+    _ = await session.open()
+
+    let sink = PushSinkRecorder(blockFrom: 3, blockSeconds: 5)
+    let outcome = await session.run("stream a lot", sink: sink.onEvent)
+
+    let note = try #require(outcome.sinkDetached, "the wedged sink was never detached")
+    #expect(note.hasPrefix("consumer stalled"))
+    let millis = Int(String(note.split(separator: " ").dropLast().last ?? ""))
+    #expect((millis ?? 0) > 0, "the note must report a real wait, not 0 ms: \(note)")
+    #expect(outcome.hostCallbackFailure == nil, "a slow sink is not a throwing one")
+
+    // Nothing more is handed to a sink that has been declared stalled.
+    let delivered = sink.count
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(sink.count == delivered)
+    #expect(delivered < 200, "the sink was cut off well short of the script")
+
+    await session.close()
+    adapter.close()
+  }
+
+  @Test("20: resume delivers to a push sink too")
+  func resumePushesToASink() async throws {
+    let tool = TestTool(kind: .write)
+    let file = FileStore(directory: temporaryDirectory())
+    let rig = try makeRig(
+      id: "push-resume-\(UUID().uuidString)",
+      steps: [.respond(text: "", calls: [callEcho("a1", "row-1")]), .respond(text: "written")],
+      tools: [tool],
+      policy: ConfirmWrites(prompt: "write row-1?"),
+      store: file
+    )
+    _ = await rig.session.open()
+
+    let pending = try await (await rig.session.run("write it")).outcome
+    guard case .awaitingConfirmation(let confirmation?) = pending.result else {
+      Issue.record("expected a pending confirmation, got \(pending.result)")
+      await rig.shutDown()
+      return
+    }
+
+    let sink = PushSinkRecorder()
+    let outcome = await rig.session.resume(
+      .approve(actionKey: confirmation.actionKey), sink: sink.onEvent)
+
+    #expect(outcome.result == .completed(text: "written"))
+    #expect(sink.maxConcurrent == 1)
+    let names = sink.events.map(\.name)
+    #expect(names.contains("actionStarted"))
+    #expect(names.contains("actionCompleted"))
+    #expect(names.contains("runFinished") == false)
+    #expect(await tool.recorder.executions == 1)
+
+    let state = try #require(file.storedState(rig.session.id))
+    #expect(
+      (state["completedActions"]?.arrayValue ?? []).contains {
+        $0["status"]?["type"]?.stringValue == "completed"
+      })
     await rig.shutDown()
   }
 }
