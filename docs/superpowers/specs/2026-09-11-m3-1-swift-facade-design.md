@@ -1,6 +1,6 @@
 # Milestone 3.1 — Swift facade and Apple packaging
 
-Status: draft for design review (revision 3, after the second PR #8 review) · 2026-09-11 · branch
+Status: draft for design review (revision 4, after the third PR #8 review) · 2026-09-11 · branch
 `m3-1-swift-facade` · PR #8
 
 ## Goal
@@ -63,6 +63,11 @@ device evidence.
   `AsyncSequence` handles cancellation in `next()` and exposes explicit release (§3); recovery
   after recreation is `open() → OPENED` with an unresolved-action snapshot, then
   `RECOVERY_REQUIRED` on the next run (§4 item 8).
+- Fourth review adjustments: the emitter keeps the pending *(event, ack)* pair and acknowledges
+  only after a suspending `send` returned, with one in-flight sender per generation (§2.7);
+  handles cancelled before their body ran complete through a job completion handler registered
+  outside the body (§2.1); `ModelResponse` is serializable, only the request side needs facade
+  DTOs (§2.7).
 
 ## Research record (observations, not binding)
 
@@ -189,8 +194,13 @@ work outside the lock. The handle's outcome is a `CompletableDeferred`:
 - the coroutine was cancelled while still waiting for the mutex (by `close()` or by the handle's
   own `cancel()`) → `CLOSED` when `close()` cancelled it, `CANCELLED` with `runId == null` when the
   caller did; the two are distinguished by the cancellation cause the facade attaches;
-- launching into a scope whose children were already cancelled yields an immediately cancelled
-  coroutine, which takes the same path.
+- cancelling the session job's children does not cancel the scope or future launches: a launch
+  after step 1 of `close()` runs, reads `CLOSING` under the mutex, and reports `CLOSED`; that is
+  the admission check doing its job, not the scope;
+- a handle cancelled before its coroutine body ever ran (`cancel()` right after `startRun`) is
+  completed `CANCELLED` by a completion handler registered on the job **outside** the body
+  (`job.invokeOnCompletion`), so the outcome is published even though no body code executed;
+  the cancel-before-start test (§4 item 7) asserts this path.
 
 `close()`:
 
@@ -397,30 +407,35 @@ public interface ModelEmitter {
 public interface ModelAdapterHandler { public fun startGenerate(requestJson: String, emitter: ModelEmitter): HostCancelToken? }
 ```
 
-The emitter is an **acknowledged** protocol so backpressure reaches a Swift producer: the facade's
-host adapter implements core `generate()` as a `callbackFlow` with a bounded buffer (capacity 16);
-`textDelta` performs `trySend` and, when the buffer is full, parks the `ack` in a single-slot
-waiter that is resumed with `accepted()` when the collector frees a slot. A producer that awaits
-its ack (the Swift protocol makes each emission `async` and does exactly that) is slowed to the
-collector's pace; a producer that fires without awaiting is out of contract, and the facade
-refuses the second in-flight emission with `rejected("overrun")` rather than buffering or launching
-send jobs. Shutdown and terminal ordering: a terminal (`complete`/`fail`/`cancelled`) is accepted
-only after every earlier delta was acked; after a terminal, further emissions are `rejected(
-"after_terminal")` and counted; when `generate()` is cancelled, the token is cancelled, any parked
-ack is resumed with `rejected("cancelled")`, and later emissions are rejected. The stalled-consumer
-test (§4 item 15) runs through `PizcoScripted` and this exact interface, not through a Kotlin
-`Flow`.
+The emitter is an **acknowledged** protocol so backpressure reaches a Swift producer. Algorithm,
+lossless by construction: the facade's host adapter implements core `generate()` as a
+`channelFlow` with a bounded buffer (capacity 16) and **one** in-flight sender coroutine per
+generation. An emission call hands over the pair *(event, ack)*: if no pair is pending, it becomes
+the pending pair and the sender coroutine is resumed to `send(event)` — a suspending send that
+waits for buffer space, so no collector-freed-slot callback is needed — and only **after `send`
+returned** is `ack.accepted()` called and the slot cleared; if a pair is already pending, the new
+call is refused immediately with `rejected("overrun")` and nothing is allocated. A producer that
+awaits its ack (the Swift protocol makes each emission `async` and does exactly that) is slowed to
+the collector's pace. Shutdown and terminal ordering: a terminal (`complete`/`fail`/`cancelled`)
+goes through the same pending slot, so it is delivered after every accepted delta; after a
+terminal was accepted, further emissions are `rejected("after_terminal")` and counted; when
+`generate()` is cancelled, the token is cancelled, the pending pair (if any) is dropped and its ack
+resumed with `rejected("cancelled")`, and later emissions are rejected. A losslessness test fills
+the buffer, parks one uniquely identified delta, resumes collection and asserts every acknowledged
+event arrived exactly once and in order, and repeats it with a terminal in the pending slot. The
+stalled-consumer test (§4 item 15) runs through `PizcoScripted` and this exact interface, not
+through a Kotlin `Flow`.
 
 `Adapters.host` is a production capability (a host may bring its own inference; 3.3 uses it for
 on-device engines) and is what makes deterministic consumer tests possible without a second
 framework: `PizcoScripted` (pure Swift, in the package) implements `ModelAdapterHandler` from a
 list of scripted steps (`respond(text, calls)`, `fail(code)`, `malformed`, `hang`) mirroring
-`pizco-testing`'s step vocabulary, and records every request. Core `ModelRequest`,
-`GenerationLimits` and `ModelResponse` are not `@Serializable`; the facade owns
-`@Serializable` DTOs `HostModelRequest` (instructions, messages, tool specs with their JSON
-schemas, limits, repair hint) and `HostModelResponse` (text, actions, finish reason, usage) with a
-documented, versioned JSON shape (`"format": 1`), converts to and from the core types, and applies
-the same validation core applies to any adapter. Adapters are caller-owned and closed after the
+`pizco-testing`'s step vocabulary, and records every request. Core `ModelRequest` and
+`GenerationLimits` are not `@Serializable` (`ModelResponse` is); the facade owns `@Serializable`
+DTOs `HostModelRequest` (instructions, messages, tool specs with their JSON schemas, limits,
+repair hint) and `HostModelResponse` (text, actions, finish reason, usage, encoded with the core
+serializer) with a documented, versioned JSON shape (`"format": 1`), converts to and from the core
+types, and applies the same validation core applies to any adapter. Adapters are caller-owned and closed after the
 sessions using them.
 
 ## 3. Swift package
@@ -500,9 +515,11 @@ effects through the store (state JSON) and handler records, not only outcome tex
 17. Full buffer, nobody reading: a run that emits more than 64 events completes with no
     `nextEvent()` call and `await()` returns; the same with `cancel()` issued mid-run; afterwards
     `nextEvent()` drains the buffered events, then `RUN_FINISHED`, then nil.
-18. Emitter contract: a scripted step that emits a second delta without awaiting the first ack
-    gets `rejected("overrun")`; emissions after a terminal are rejected and counted; cancelling the
-    run resumes a parked ack with `rejected("cancelled")`.
+18. Emitter contract and losslessness: a scripted step that emits a second delta without awaiting
+    the first ack gets `rejected("overrun")`; emissions after a terminal are rejected and counted;
+    cancelling the run resumes a parked ack with `rejected("cancelled")`; filling the buffer,
+    parking one uniquely identified delta, then resuming collection delivers every acknowledged
+    event exactly once and in order, and the same holds with a terminal in the pending slot.
 19. Enum parity (Swift) and header check (Gradle).
 
 Live subset (env-gated, macOS and iOS Simulator; skipped without `PIZCO_HTTP_*`): the Swift tool
