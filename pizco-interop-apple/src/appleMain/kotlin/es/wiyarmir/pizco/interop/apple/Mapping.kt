@@ -19,8 +19,10 @@ import kotlin.time.Duration.Companion.milliseconds
 import kotlinx.serialization.json.JsonObject
 
 /**
- * Core → facade (and back) translation. This file is the only place that names a `pizco-core` type;
- * everything it produces is export-safe (spec §1).
+ * Core → facade (and back) translation of the outcome and snapshot models; everything it produces
+ * is export-safe (spec §1). The other files that name a `pizco-core` type are `Tools.kt` and
+ * `SchemaSubset.kt`, which adapt the host's tools onto core's `Tool`/`Schema` rather than translate
+ * results.
  *
  * `hostCallbackFailure`, `sinkDetached` and `lateCompletions` describe the bridge, not core, so
  * they are absent/zero here — the session handle (task 6) fills them in.

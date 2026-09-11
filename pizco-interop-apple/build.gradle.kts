@@ -37,7 +37,13 @@ kotlin {
       implementation(project(":pizco-model-http"))
       implementation(libs.ktor.client.darwin)
     }
-    appleTest.dependencies { implementation(kotlin("test")) }
+    appleTest.dependencies {
+      implementation(kotlin("test"))
+      // Test-only: `ScriptedModelAdapter` drives a real core `Session` through the facade's tool
+      // adapter. It also brings `kotlinx-coroutines-test` (its own `api` dependency), which the
+      // cancellation tests need. Nothing here reaches `appleMain` or the framework.
+      implementation(project(":pizco-testing"))
+    }
   }
 }
 

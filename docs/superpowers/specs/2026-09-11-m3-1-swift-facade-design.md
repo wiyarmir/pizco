@@ -318,8 +318,10 @@ cont.invokeOnCancellation { token?.cancel() } }` with a completion that resumes 
   commits after cancellation does **not** change what core recorded.
 - Genuine run cancellation is **preserved** through the bridge: the coroutine is cancelled with
   `CancellationException`, core records the action `Uncertain("cancelled during execution")` for a
-  write, the unresolved-write barrier stands, and the next `open`/run reports
-  `RECOVERY_REQUIRED` with the identifiers. It is never mapped to `host_error`. A read tool's
+  write, the unresolved-write barrier stands, and the next `open` reports
+  `RECOVERY_REQUIRED` with the identifiers through the snapshot's `unresolvedActions` — a second
+  `send` is failed closed by core with `invalid_resume` rather than repeating the barrier as a run
+  outcome (R-87). It is never mapped to `host_error`. A read tool's
   cancellation leaves no barrier (core semantics). Test: a Swift write handler that ignores its
   token and commits to its store 500 ms after cancellation; the session must still require
   recovery, and a naive retry must be refused by the barrier until `reconcile`.

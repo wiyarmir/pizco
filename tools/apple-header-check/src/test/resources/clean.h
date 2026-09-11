@@ -6,9 +6,9 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class PizcoBudgetUsage, PizcoBudgets, PizcoConfirmationDecisionKind, PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoKotlinEnumCompanion, PizcoOpenOutcomeKind, PizcoPendingConfirmation, PizcoPizco, PizcoReconcileOutcomeKind, PizcoRecoveryRequest, PizcoRecoveryResolutionKind, PizcoRunFailure, PizcoRunOutcomeKind, PizcoRunSummaryRecord, PizcoSessionSnapshot, PizcoStoreError, PizcoStoreErrorKind, PizcoUnresolvedAction;
+@class PizcoBudgetUsage, PizcoBudgets, PizcoConfirmationDecisionKind, PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoKotlinEnumCompanion, PizcoOpenOutcomeKind, PizcoPendingConfirmation, PizcoPizco, PizcoReconcileOutcomeKind, PizcoRecoveryRequest, PizcoRecoveryResolutionKind, PizcoRegistrationError, PizcoRegistrationOutcome, PizcoRetryHint, PizcoRunFailure, PizcoRunOutcomeKind, PizcoRunSummaryRecord, PizcoSessionSnapshot, PizcoStoreError, PizcoStoreErrorKind, PizcoToolBinding, PizcoToolContext, PizcoToolDefinition, PizcoToolKind, PizcoToolRegistryHandle, PizcoToolRegistryHandleCompanion, PizcoToolResultKind, PizcoUnresolvedAction, PizcoValidationOutcome;
 
-@protocol PizcoKotlinComparable, PizcoKotlinIterator;
+@protocol PizcoHostCancelToken, PizcoKotlinComparable, PizcoKotlinIterator, PizcoToolCompletion, PizcoToolHandler;
 
 NS_ASSUME_NONNULL_BEGIN
 #pragma clang diagnostic push
@@ -214,6 +214,22 @@ __attribute__((swift_name("ConfirmationDecisionKind")))
 @property (class, readonly) NSArray<PizcoConfirmationDecisionKind *> *entries __attribute__((swift_name("entries")));
 @end
 
+
+/**
+ * The host's handle on a call that is still running (spec §2.4). Every host interface method that
+ * may take time is start / completion / cancel token, never a bare `suspend` method Swift cannot
+ * cancel: [cancel] is what the Kotlin side calls when its coroutine is cancelled.
+ *
+ * [cancel] is invoked at most once per call and may arrive on any thread. It is advisory: a host
+ * that ignores it is bounded by core's own deadline, and a completion arriving after the
+ * cancellation is counted (see [LateCompletionCounter]) and otherwise ignored.
+ */
+__attribute__((swift_name("HostCancelToken")))
+@protocol PizcoHostCancelToken
+@required
+- (void)cancel __attribute__((swift_name("cancel()")));
+@end
+
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("OpenOutcome")))
 @interface PizcoOpenOutcome : PizcoBase
@@ -350,6 +366,40 @@ __attribute__((swift_name("RecoveryResolutionKind")))
 @property (class, readonly) PizcoRecoveryResolutionKind *abort __attribute__((swift_name("abort")));
 + (PizcoKotlinArray<PizcoRecoveryResolutionKind *> *)values __attribute__((swift_name("values()")));
 @property (class, readonly) NSArray<PizcoRecoveryResolutionKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/** [path] is a JSON pointer into the offending `inputSchemaJson`, or null for a naming error. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RegistrationError")))
+@interface PizcoRegistrationError : PizcoBase
+- (instancetype)initWithName:(NSString *)name path:(NSString * _Nullable)path message:(NSString *)message __attribute__((swift_name("init(name:path:message:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString *message __attribute__((swift_name("message")));
+@property (readonly) NSString *name __attribute__((swift_name("name")));
+@property (readonly) NSString * _Nullable path __attribute__((swift_name("path")));
+@end
+
+
+/** Exactly one of [registry] and a non-empty [errors] is present. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RegistrationOutcome")))
+@interface PizcoRegistrationOutcome : PizcoBase
+- (instancetype)initWithRegistry:(PizcoToolRegistryHandle * _Nullable)registry errors:(NSArray<PizcoRegistrationError *> *)errors __attribute__((swift_name("init(registry:errors:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSArray<PizcoRegistrationError *> *errors __attribute__((swift_name("errors")));
+@property (readonly) PizcoToolRegistryHandle * _Nullable registry __attribute__((swift_name("registry")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RetryHint")))
+@interface PizcoRetryHint : PizcoKotlinEnum<PizcoRetryHint *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoRetryHint *never __attribute__((swift_name("never")));
+@property (class, readonly) PizcoRetryHint *adjustArguments __attribute__((swift_name("adjustArguments")));
+@property (class, readonly) PizcoRetryHint *later __attribute__((swift_name("later")));
++ (PizcoKotlinArray<PizcoRetryHint *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoRetryHint *> *entries __attribute__((swift_name("entries")));
 @end
 
 
@@ -506,6 +556,156 @@ __attribute__((swift_name("StoreErrorKind")))
 @property (class, readonly) NSArray<PizcoStoreErrorKind *> *entries __attribute__((swift_name("entries")));
 @end
 
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ToolBinding")))
+@interface PizcoToolBinding : PizcoBase
+- (instancetype)initWithDefinition:(PizcoToolDefinition *)definition handler:(id<PizcoToolHandler>)handler __attribute__((swift_name("init(definition:handler:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoToolDefinition *definition __attribute__((swift_name("definition")));
+@property (readonly) id<PizcoToolHandler> handler __attribute__((swift_name("handler")));
+@end
+
+
+/**
+ * How a host finishes one tool call. Exactly one method decides the call; every later invocation is
+ * counted as a late completion and otherwise ignored, so a Swift write that commits after the run
+ * was cancelled cannot change what core recorded.
+ *
+ * [cancelled] means the host itself abandoned the call: the run sees a genuine cancellation, which
+ * for a WRITE tool leaves the unresolved-write barrier core would leave for any other cancellation.
+ */
+__attribute__((swift_name("ToolCompletion")))
+@protocol PizcoToolCompletion
+@required
+- (void)cancelled __attribute__((swift_name("cancelled()")));
+- (void)failCode:(NSString *)code message:(NSString *)message retry:(PizcoRetryHint *)retry __attribute__((swift_name("fail(code:message:retry:)")));
+- (void)succeedOutputJson:(NSString *)outputJson __attribute__((swift_name("succeed(outputJson:)")));
+- (void)uncertainMessage:(NSString *)message __attribute__((swift_name("uncertain(message:)")));
+@end
+
+
+/**
+ * Core's [CoreToolContext], flattened for export: ids are their `String` values and the remaining
+ * wall budget is whole milliseconds. [idempotencyKey] is core's, unchanged — `"name@version:key"`,
+ * stable across retries and across later model turns requesting the same logical action.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ToolContext")))
+@interface PizcoToolContext : PizcoBase
+- (instancetype)initWithSessionId:(NSString *)sessionId runId:(NSString *)runId actionId:(NSString *)actionId idempotencyKey:(NSString *)idempotencyKey remainingTurns:(int32_t)remainingTurns remainingToolCalls:(int32_t)remainingToolCalls remainingWallMillis:(int64_t)remainingWallMillis __attribute__((swift_name("init(sessionId:runId:actionId:idempotencyKey:remainingTurns:remainingToolCalls:remainingWallMillis:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString *actionId __attribute__((swift_name("actionId")));
+@property (readonly) NSString *idempotencyKey __attribute__((swift_name("idempotencyKey")));
+@property (readonly) int32_t remainingToolCalls __attribute__((swift_name("remainingToolCalls")));
+@property (readonly) int32_t remainingTurns __attribute__((swift_name("remainingTurns")));
+@property (readonly) int64_t remainingWallMillis __attribute__((swift_name("remainingWallMillis")));
+@property (readonly) NSString *runId __attribute__((swift_name("runId")));
+@property (readonly) NSString *sessionId __attribute__((swift_name("sessionId")));
+@end
+
+
+/**
+ * [inputSchemaJson] is the JSON Schema the model is shown and core validates arguments against. It
+ * must be in the subset core's own `Schema.toJsonSchema()` emits; anything else is a
+ * [RegistrationError] at registration, never a surprise at run time.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ToolDefinition")))
+@interface PizcoToolDefinition : PizcoBase
+- (instancetype)initWithName:(NSString *)name version:(int32_t)version description:(NSString *)description kind:(PizcoToolKind *)kind inputSchemaJson:(NSString *)inputSchemaJson __attribute__((swift_name("init(name:version:description:kind:inputSchemaJson:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString *description_ __attribute__((swift_name("description_")));
+@property (readonly) NSString *inputSchemaJson __attribute__((swift_name("inputSchemaJson")));
+@property (readonly) PizcoToolKind *kind __attribute__((swift_name("kind")));
+@property (readonly) NSString *name __attribute__((swift_name("name")));
+@property (readonly) int32_t version __attribute__((swift_name("version")));
+@end
+
+__attribute__((swift_name("ToolHandler")))
+@protocol PizcoToolHandler
+@required
+
+/**
+ * The application-level operation these arguments identify, for idempotency; `null` falls back to
+ * the canonical arguments JSON, exactly as in core.
+ */
+- (NSString * _Nullable)operationKeyInputJson:(NSString *)inputJson __attribute__((swift_name("operationKey(inputJson:)")));
+
+/**
+ * Starts the call and returns immediately. The returned token, if any, is invoked when the run is
+ * cancelled — including when the cancellation happened before this method returned.
+ */
+- (id<PizcoHostCancelToken> _Nullable)startInputJson:(NSString *)inputJson context:(PizcoToolContext *)context completion:(id<PizcoToolCompletion>)completion __attribute__((swift_name("start(inputJson:context:completion:)")));
+
+/** Synchronous business validation of the canonical arguments JSON. */
+- (PizcoValidationOutcome *)validateInputJson:(NSString *)inputJson __attribute__((swift_name("validate(inputJson:)")));
+@end
+
+
+/**
+ * Tools authored in Swift (spec §2.4).
+ *
+ * Every exported class here is final, has no generic parameters, no default arguments and no
+ * `pizco-core` type in any signature; core names are reached through `Core…` aliases. Work that may
+ * take time is expressed as start / completion / cancel token ([ToolHandler.start],
+ * [ToolCompletion], [HostCancelToken]) rather than a `suspend` method Swift cannot cancel.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ToolKind")))
+@interface PizcoToolKind : PizcoKotlinEnum<PizcoToolKind *>
++ (instancetype)alloc __attribute__((unavailable));
+
+/**
+ * Tools authored in Swift (spec §2.4).
+ *
+ * Every exported class here is final, has no generic parameters, no default arguments and no
+ * `pizco-core` type in any signature; core names are reached through `Core…` aliases. Work that may
+ * take time is expressed as start / completion / cancel token ([ToolHandler.start],
+ * [ToolCompletion], [HostCancelToken]) rather than a `suspend` method Swift cannot cancel.
+ */
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoToolKind *read __attribute__((swift_name("read")));
+@property (class, readonly) PizcoToolKind *write __attribute__((swift_name("write")));
++ (PizcoKotlinArray<PizcoToolKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoToolKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/**
+ * An opaque, already-validated tool registry. Reserved names are deliberately not checked here:
+ * they belong to the model adapter, so a registry built once can be reused with another adapter.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ToolRegistryHandle")))
+@interface PizcoToolRegistryHandle : PizcoBase
+@property (class, readonly, getter=companion) PizcoToolRegistryHandleCompanion *companion __attribute__((swift_name("companion")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ToolRegistryHandle.Companion")))
+@interface PizcoToolRegistryHandleCompanion : PizcoBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)companion __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) PizcoToolRegistryHandleCompanion *shared __attribute__((swift_name("shared")));
+- (PizcoRegistrationOutcome *)buildBindings:(NSArray<PizcoToolBinding *> *)bindings __attribute__((swift_name("build(bindings:)")));
+@end
+
+
+/** The shape of a finished tool call, for hosts that model the outcome before reporting it. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ToolResultKind")))
+@interface PizcoToolResultKind : PizcoKotlinEnum<PizcoToolResultKind *>
++ (instancetype)alloc __attribute__((unavailable));
+
+/** The shape of a finished tool call, for hosts that model the outcome before reporting it. */
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoToolResultKind *success __attribute__((swift_name("success")));
+@property (class, readonly) PizcoToolResultKind *failure __attribute__((swift_name("failure")));
+@property (class, readonly) PizcoToolResultKind *uncertain __attribute__((swift_name("uncertain")));
++ (PizcoKotlinArray<PizcoToolResultKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoToolResultKind *> *entries __attribute__((swift_name("entries")));
+@end
+
 
 /**
  * A write barrier the runtime could not resolve: the action was `Started` or `Uncertain` when its
@@ -529,6 +729,19 @@ __attribute__((swift_name("UnresolvedAction")))
 @property (readonly) NSString *status __attribute__((swift_name("status")));
 @property (readonly) NSString *toolName __attribute__((swift_name("toolName")));
 @property (readonly) int32_t toolVersion __attribute__((swift_name("toolVersion")));
+@end
+
+
+/**
+ * Business validation, after core has already checked the arguments against the declared schema.
+ * [message] is shown to the model when [valid] is false and is ignored otherwise.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ValidationOutcome")))
+@interface PizcoValidationOutcome : PizcoBase
+- (instancetype)initWithValid:(BOOL)valid message:(NSString * _Nullable)message __attribute__((swift_name("init(valid:message:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString * _Nullable message __attribute__((swift_name("message")));
+@property (readonly) BOOL valid __attribute__((swift_name("valid")));
 @end
 
 __attribute__((objc_subclassing_restricted))
