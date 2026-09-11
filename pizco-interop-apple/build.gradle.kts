@@ -3,6 +3,9 @@ import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
+  // The facade owns the `@Serializable` DTOs the host adapters exchange as JSON text
+  // (`HostModelRequest`); core's `ModelRequest` is not serializable.
+  alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.ktfmt)
 }
 

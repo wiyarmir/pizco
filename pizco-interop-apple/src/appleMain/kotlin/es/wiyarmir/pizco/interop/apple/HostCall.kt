@@ -95,7 +95,7 @@ internal suspend fun <T> hostCall(
  * and guarantees [HostCancelToken.cancel] runs at most once.
  */
 @OptIn(ExperimentalAtomicApi::class)
-private class CancelTokenSlot {
+internal class CancelTokenSlot {
   private val cancelRequested = AtomicBoolean(false)
   private val token = AtomicReference<HostCancelToken?>(null)
 

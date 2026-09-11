@@ -6,9 +6,9 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class PizcoActionToDecide, PizcoBudgetUsage, PizcoBudgets, PizcoConfirmationDecisionKind, PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoKotlinEnumCompanion, PizcoOpenOutcomeKind, PizcoPendingConfirmation, PizcoPizco, PizcoPolicyOutcomeKind, PizcoReconcileOutcomeKind, PizcoRecoveryRequest, PizcoRecoveryResolutionKind, PizcoRegistrationError, PizcoRegistrationOutcome, PizcoRetryHint, PizcoRunFailure, PizcoRunOutcomeKind, PizcoRunSummaryRecord, PizcoSessionSnapshot, PizcoStoreError, PizcoStoreErrorKind, PizcoToolBinding, PizcoToolContext, PizcoToolDefinition, PizcoToolKind, PizcoToolRegistryHandle, PizcoToolRegistryHandleCompanion, PizcoToolResultKind, PizcoUnresolvedAction, PizcoValidationOutcome;
+@class PizcoActionToDecide, PizcoAdapters, PizcoBudgetUsage, PizcoBudgets, PizcoConfirmationDecisionKind, PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoKotlinEnumCompanion, PizcoModelAdapterHandle, PizcoOpenOutcomeKind, PizcoPendingConfirmation, PizcoPizco, PizcoPolicyOutcomeKind, PizcoReconcileOutcomeKind, PizcoRecoveryRequest, PizcoRecoveryResolutionKind, PizcoRegistrationError, PizcoRegistrationOutcome, PizcoRetryHint, PizcoRunFailure, PizcoRunOutcomeKind, PizcoRunSummaryRecord, PizcoSessionSnapshot, PizcoStoreError, PizcoStoreErrorKind, PizcoToolBinding, PizcoToolContext, PizcoToolDefinition, PizcoToolKind, PizcoToolRegistryHandle, PizcoToolRegistryHandleCompanion, PizcoToolResultKind, PizcoUnresolvedAction, PizcoValidationOutcome;
 
-@protocol PizcoCasCompletion, PizcoDecisionCompletion, PizcoHostCancelToken, PizcoKotlinComparable, PizcoKotlinIterator, PizcoLoadCompletion, PizcoToolCompletion, PizcoToolHandler;
+@protocol PizcoCasCompletion, PizcoDecisionCompletion, PizcoEmitAck, PizcoHostCancelToken, PizcoKotlinComparable, PizcoKotlinIterator, PizcoLoadCompletion, PizcoModelAdapterHandler, PizcoModelEmitter, PizcoToolCompletion, PizcoToolHandler;
 
 NS_ASSUME_NONNULL_BEGIN
 #pragma clang diagnostic push
@@ -163,6 +163,41 @@ __attribute__((swift_name("ActionToDecide")))
 @property (readonly) int32_t toolVersion __attribute__((swift_name("toolVersion")));
 @end
 
+
+/** Constructors for the adapters the facade offers. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("Adapters")))
+@interface PizcoAdapters : PizcoBase
++ (instancetype)alloc __attribute__((unavailable));
+
+/** Constructors for the adapters the facade offers. */
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)adapters __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) PizcoAdapters *shared __attribute__((swift_name("shared")));
+
+/**
+ * An adapter implemented by the host (spec §2.7): a bring-your-own-inference production
+ * capability, and what makes a deterministic Swift test double possible without a second
+ * framework.
+ *
+ * [structuredActions] and [streaming] are core's capability flags. [reservedToolNames] are the
+ * names the handler uses for itself, if any. The handle owns nothing, so `close()` is a no-op.
+ */
+- (PizcoModelAdapterHandle *)hostHandler:(id<PizcoModelAdapterHandler>)handler identity:(NSString *)identity structuredActions:(BOOL)structuredActions streaming:(BOOL)streaming reservedToolNames:(NSArray<NSString *> *)reservedToolNames __attribute__((swift_name("host(handler:identity:structuredActions:streaming:reservedToolNames:)")));
+
+/**
+ * An OpenAI-compatible chat-completions adapter over Ktor's Darwin engine.
+ *
+ * The handle owns the HTTP client it creates, and [ModelAdapterHandle.close] closes it. [apiKey]
+ * reaches only the request's `Authorization` header: it is never part of [identity], a log line
+ * or a `toString`.
+ *
+ * [baseUrl] and [model] must not be blank; a blank one is a programming error and throws, exactly
+ * as core's own `OpenAiChatConfig` does.
+ */
+- (PizcoModelAdapterHandle *)httpBaseUrl:(NSString *)baseUrl model:(NSString *)model apiKey:(NSString * _Nullable)apiKey temperature:(PizcoDouble * _Nullable)temperature seed:(PizcoInt * _Nullable)seed __attribute__((swift_name("http(baseUrl:model:apiKey:temperature:seed:)")));
+@end
+
 __attribute__((objc_subclassing_restricted))
 __attribute__((swift_name("BudgetUsage")))
 @interface PizcoBudgetUsage : PizcoBase
@@ -199,7 +234,10 @@ __attribute__((swift_name("Budgets")))
  * [StoreErrorKind.REVISION_MISMATCH], not silently accepted.
  *
  * [conflict] carries the state the store actually holds when it knows it; both arguments are null
- * when it does not (a create-if-absent that found something it could not read back, say).
+ * when it does not (a create-if-absent that found something it could not read back, say). A
+ * `currentStateJson` the facade cannot decode — malformed, or written by another format version —
+ * is treated the same way: the failure stays a conflict, with no current state attached, because a
+ * conflict the caller cannot see the state of is still a conflict and never an I/O failure.
  */
 __attribute__((swift_name("CasCompletion")))
 @protocol PizcoCasCompletion
@@ -273,6 +311,28 @@ __attribute__((swift_name("DecisionCompletion")))
 
 
 /**
+ * How the facade answers one emission. Exactly one of the two methods is called for every emission,
+ * possibly on another thread and possibly long after the emission returned.
+ *
+ * A producer **must await its acknowledgement before emitting again**: that is the whole of the
+ * backpressure protocol. Emitting while an emission is still unacknowledged is refused immediately
+ * with [rejected] `"overrun"` and the event is dropped.
+ *
+ * [rejected] reasons, all of them meaning the event was **not** delivered:
+ * - `"overrun"` — another emission was still unacknowledged.
+ * - `"after_terminal"` — a terminal event had already been delivered.
+ * - `"cancelled"` — the run cancelled this generation.
+ * - `"closed"` — the generation is over.
+ */
+__attribute__((swift_name("EmitAck")))
+@protocol PizcoEmitAck
+@required
+- (void)accepted __attribute__((swift_name("accepted()")));
+- (void)rejectedReason:(NSString *)reason __attribute__((swift_name("rejected(reason:)")));
+@end
+
+
+/**
  * The host's handle on a call that is still running (spec §2.4). Every host interface method that
  * may take time is start / completion / cancel token, never a bare `suspend` method Swift cannot
  * cancel: [cancel] is what the Kotlin side calls when its coroutine is cancelled.
@@ -308,6 +368,70 @@ __attribute__((swift_name("LoadCompletion")))
 - (void)incompatibleFormatFound:(int32_t)found expected:(int32_t)expected __attribute__((swift_name("incompatibleFormat(found:expected:)")));
 - (void)ioMessage:(NSString *)message __attribute__((swift_name("io(message:)")));
 - (void)missing __attribute__((swift_name("missing()")));
+@end
+
+
+/**
+ * Model adapters (spec §2.7).
+ *
+ * A [ModelAdapterHandle] is caller-owned: it is created before the sessions that use it and
+ * [ModelAdapterHandle.close]d after the last of them is done. Nothing here exposes a `pizco-core`
+ * or Ktor type on the Swift boundary.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ModelAdapterHandle")))
+@interface PizcoModelAdapterHandle : PizcoBase
+
+/** Releases whatever the adapter owns (an HTTP client, say). Idempotent. */
+- (void)close __attribute__((swift_name("close()")));
+
+/** The adapter's stable identity. Never contains a credential. */
+@property (readonly) NSString *identity __attribute__((swift_name("identity")));
+
+/**
+ * Tool names this adapter uses for itself. A registry that declares one of them collides with the
+ * adapter, which is checked when the session is opened (spec §2.4) — not by the registry, which
+ * knows nothing about the adapter it will be paired with.
+ */
+@property (readonly) NSArray<NSString *> *reservedToolNames __attribute__((swift_name("reservedToolNames")));
+@end
+
+
+/**
+ * A model adapter authored by the host (spec §2.7). [startGenerate] is start / emitter / cancel
+ * token, never a `suspend` method Swift cannot cancel; the returned token is cancelled when the run
+ * cancels the generation.
+ *
+ * [requestJson] is a versioned `HostModelRequest`: instructions, the message history, the tool
+ * specs with their JSON schemas, the generation limits and the repair hint.
+ */
+__attribute__((swift_name("ModelAdapterHandler")))
+@protocol PizcoModelAdapterHandler
+@required
+- (id<PizcoHostCancelToken> _Nullable)startGenerateRequestJson:(NSString *)requestJson emitter:(id<PizcoModelEmitter>)emitter __attribute__((swift_name("startGenerate(requestJson:emitter:)")));
+@end
+
+
+/** What a [ModelAdapterHandler] emits during one generation. */
+__attribute__((swift_name("ModelEmitter")))
+@protocol PizcoModelEmitter
+@required
+
+/**
+ * The host abandoned this generation. It is reported to the run as a retryable model failure
+ * (`model_cancelled`), **not** as a cancellation of the run: the run's owner did not cancel it.
+ */
+- (void)cancelledAck:(id<PizcoEmitAck>)ack __attribute__((swift_name("cancelled(ack:)")));
+
+/**
+ * The terminal success. [responseJson] is a `ModelResponse` in the facade's canonical encoding;
+ * one the facade cannot decode still ends the generation, as a `host_response_malformed` failure.
+ */
+- (void)completeResponseJson:(NSString *)responseJson ack:(id<PizcoEmitAck>)ack __attribute__((swift_name("complete(responseJson:ack:)")));
+
+/** The terminal failure. [code] is the host's own; [retryable] lets the run try another turn. */
+- (void)failCode:(NSString *)code message:(NSString *)message retryable:(BOOL)retryable ack:(id<PizcoEmitAck>)ack __attribute__((swift_name("fail(code:message:retryable:ack:)")));
+- (void)textDeltaText:(NSString *)text ack:(id<PizcoEmitAck>)ack __attribute__((swift_name("textDelta(text:ack:)")));
 @end
 
 __attribute__((objc_subclassing_restricted))
