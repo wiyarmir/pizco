@@ -1,14 +1,16 @@
 # Milestone 3.1 — Swift facade and Apple packaging
 
-Status: draft for design review · 2026-09-11 · branch `m3-1-swift-facade` · PR #8
+Status: draft for design review (revision 2, after the PR #8 review) · 2026-09-11 · branch
+`m3-1-swift-facade` · PR #8
 
 ## Goal
 
 Let a Swift application use Pizco through a packaged artifact: create a session, supply a
-Swift-authored tool and a Swift-authored store, receive streamed events, cancel a run, control
-approvals, recreate the session and continue. Prove it with a Swift test suite that consumes the
-built release XCFramework through Swift Package Manager on macOS and on an iOS Simulator, with the
-scripted adapter in CI and the HTTP adapter over Ktor Darwin when a local server is configured.
+Swift-authored tool, store, policy and, when it wants, model adapter; receive streamed events;
+cancel a run; control approvals; recreate the session and continue. Prove it with a Swift test
+suite that consumes the built release XCFramework through Swift Package Manager on macOS and on an
+iOS Simulator, with a scripted adapter in CI and the HTTP adapter over Ktor Darwin when a local
+server is configured.
 
 Milestone 3 is split (decision 2026-09-11): 3.1 is this spec; 3.2 is the Android consumer; 3.3 is
 embedded inference on named devices, which is also where process-death recovery evidence lives.
@@ -23,29 +25,34 @@ device evidence.
 ## Decisions taken with the maintainer (2026-09-11)
 
 - Facade approach: a Kotlin interop module presenting export-safe shapes over the classic
-  Objective-C export, plus a thin Swift package on top. Not SKIE, not Swift Export, and no change to
-  `pizco-core` for export reasons. The Kotlin shapes are chosen so that Swift Export would export
-  them cleanly, making a later switch a packaging change rather than an API change.
-- Consumer subset runs against the scripted adapter in CI and against the HTTP adapter when
+  Objective-C export, plus a thin Swift package on top. Not SKIE, not Swift Export, no change to
+  `pizco-core` for export reasons. Shapes are chosen so that Swift Export would export them
+  cleanly, making a later switch a packaging change rather than an API change.
+- Consumer subset runs against a scripted adapter in CI and against the HTTP adapter when
   `PIZCO_HTTP_*` is set; skipped otherwise, never passed.
 - Consumer form: a SwiftPM package with a test target, no UI.
-- Restart in 3.1 means **session recreation** over a Swift-implemented store; process-death recovery
-  is 3.3.
+- Restart in 3.1 means **session recreation** over a Swift-implemented store; process death is 3.3.
 - Targets `iosArm64`, `iosSimulatorArm64`, `macosArm64`; deployment targets iOS 17 and macOS 14; no
   x86_64.
-- Maintainer review adjustments (applied throughout): core types never enter facade signatures,
-  enforced by private delegates, `implementation` dependencies and a generated-header check;
-  `@HiddenFromObjC` is for deliberate Kotlin-only entry points only; scripted inference lives in a
-  test-support artifact, not the production API; every core semantic the facade exposes has an
-  explicit equivalent (business validation, operation keys, idempotency key, schema subset, store
+- First review adjustments: core types never enter facade signatures (private delegates,
+  `implementation` dependencies, generated-header check); `@HiddenFromObjC` only for deliberate
+  Kotlin-only entry points; scripted inference outside the production API; explicit equivalents for
+  business validation, operation keys, the idempotency key, a declared schema subset, the store
   failure taxonomy with create-if-absent and returned revision, policy configuration, per-operation
-  outcome types, recovery identifiers); `startRun → handle → await/cancel` is the single
-  cancellation primitive; the facade owns its scope and the Swift caller owns the facade;
-  cancellation is tested in both directions; event ordering, buffering, termination and
-  subscription ownership are specified; consumer evidence adds business validation and
-  operation-key deduplication, CAS conflict and store-failure propagation, confirmation rejection
-  and uncertain-write recovery, and cancellation reaching a suspended Swift handler; findings are
-  recorded as observations and only the facade constraints are binding.
+  outcomes with recovery identifiers; `startRun → handle → await/cancel` as the single primitive;
+  facade-owned scope, caller-owned facade; cancellation tested in both directions; event ordering,
+  buffering, termination and subscription ownership specified; consumer evidence extended;
+  findings recorded as observations, only facade constraints binding.
+- Second review adjustments (this revision): end-to-end backpressure instead of a formula bound
+  (§2.3); classic export imports Kotlin enums as classes, so Swift conversion has an explicit
+  unknown path plus a parity test (§3); the scripted adapter for consumer tests is pure Swift over
+  an exported host-adapter interface, so there is one production artifact and no second framework
+  (§1, §2.7); an explicit start/completion/cancel-token handshake for every host call, applied to
+  tools, store and policy, with cancellation preserved through the bridge and late completions
+  tested (§2.4–2.6); `OPEN → CLOSING → CLOSED` admission with `open` and `reconcile` owned by the
+  session scope (§2.1); `ToolBinding` instead of a generic `Pair` (§2.4); adapter-owned reserved
+  names separated from registry validation (§2.4, §2.7); the schema subset uses core's exact
+  nullable form (§2.4); outcomes for runs that never reached core carry no run id (§2.2).
 
 ## Research record (observations, not binding)
 
@@ -60,9 +67,19 @@ design:
   `KotlinTypedStateFlow`; `Either` is erased; `Tool.validate` erases to `KotlinBridgeable?`;
   `Tool.execute` (a context parameter) is absent; the compile step failed on opt-in requirements
   inside the generated coroutines and stdlib bridges. Swift Export is Alpha in 2.4.x.
+- Classic export type-check on the 2.1 spike framework (`swiftc -typecheck`, macOS 14 target,
+  `-strict-concurrency=complete`, zero diagnostics): a Swift `final class … : NSObject, EventSink`
+  implementing `func emit(event:) async throws` and a class implementing `IdGenerator` both
+  conform and can be passed where Kotlin expects the interface. Swift can implement exported
+  Kotlin interfaces whose methods are non-generic; the 2.1 `Tool` failure was generics and the
+  context parameter, not conformance.
+- Classic export imports a Kotlin `enum class` as an Objective-C class with static instances; a
+  Swift `switch` over it needs a `default`
+  (kotlinlang.org/docs/native-objc-interop.html#enums). The 2.1 header confirms it
+  (`PizcoProbeToolKind *kind`).
 - SKIE 0.10.14 supports Kotlin 2.0–2.4.10 (Apache-2) and generates enums and `AsyncSequence`, but
   is a compiler plugin tied to Kotlin releases, has no `Sendable` story, and does not address
-  generic interface members or context parameters — the two constructs that actually block a
+  generic interface members or context parameters — the two constructs that block a
   Swift-authored tool.
 - JetBrains interop guidance: generics only on classes, prefer final classes, `@ObjCName` and
   `@HiddenFromObjC` for surface control; Swift-implementable extension points converge on
@@ -70,335 +87,421 @@ design:
 - Distribution: release-only static XCFramework through a SwiftPM `binaryTarget`; debug
   Kotlin/Native binaries can fail to load on newer SDKs (seen in the 2.1 spike); CocoaPods trunk
   goes read-only on 2026-12-02; Kotlin 2.4.20 generates `Package.swift` from
-  `assembleSharedXCFramework` (not used here; we stay on 2.4.10).
+  `assembleSharedXCFramework` (not used; we stay on 2.4.10).
 - Swift 6 strict concurrency: exported Kotlin classes are not `Sendable`; the recommended consumer
-  shape is one actor owning SDK access with continuations and `AsyncStream` at the boundary.
+  shape is one actor owning SDK access with continuations and streams at the boundary.
+- Core facts the contracts mirror: `Schema.Nullable` renders as `{"anyOf":[inner,{"type":"null"}]}`;
+  a `CancellationException` inside a write tool's `execute` leaves the action
+  `Uncertain("cancelled during execution")` (TurnEngine), which is the unresolved-write barrier;
+  `EventSink.emit` is `suspend`, so a slow sink already applies backpressure to the run; the
+  `ask_user` reservation is owned by the HTTP adapter (`OpenAiChatConfig`), not by core.
 
 ## 1. Modules and boundary
 
 ```
 pizco-interop-apple/            Kotlin, explicitApi, targets iosArm64 iosSimulatorArm64 macosArm64
-  src/appleMain/kotlin/es/wiyarmir/pizco/interop/apple/   the exported facade (package flattened to `Pizco` prefix)
-  src/appleTest/kotlin/...                                 Kotlin-side tests of the adapters (run as macosArm64Test / iosSimulatorArm64Test)
-pizco-interop-apple-testing/    Kotlin, same targets; scripted adapter factory for consumers' tests
+  src/appleMain/kotlin/es/wiyarmir/pizco/interop/apple/   the exported facade
+  src/appleTest/kotlin/...                                 Kotlin-side tests (macosArm64Test, iosSimulatorArm64Test)
+  exported-symbols.txt                                     allow-list for the generated-header check
 swift/PizcoSwift/               SwiftPM package
-  Package.swift                 binaryTarget "Pizco" (local path to the built XCFramework), library "PizcoSwift", test target "PizcoSwiftTests"
+  Package.swift                 binaryTarget "Pizco" (local path to the built XCFramework); library "PizcoSwift"; library "PizcoScripted" (test support, pure Swift); test target "PizcoSwiftTests"
   Sources/PizcoSwift/           idiomatic Swift API over the Pizco module
+  Sources/PizcoScripted/        a scripted ModelAdapterHandler in Swift for deterministic consumer tests
   Tests/PizcoSwiftTests/        the consumer subset
-  build.sh                      assembles the XCFramework(s) and runs xcodebuild test on both destinations
+  build.sh                      assembles the XCFramework and runs xcodebuild test on both destinations
   release.sh                    zips the release XCFramework and prints its checksum (maintainer publishes)
 ```
+
+One Kotlin artifact. There is no test framework: consumer tests get determinism from
+`PizcoScripted`, Swift code implementing the exported host-adapter interface (§2.7). `pizco-testing`
+is not linked into anything Apple.
 
 Binding boundary rules (checked, not aspirational):
 
 - `pizco-interop-apple` depends on `pizco-core` and `pizco-model-http` with `implementation`, never
-  `api`, and the framework exports **only** `pizco-interop-apple`. `pizco-interop-apple-testing`
-  depends on `pizco-testing` with `implementation` and is exported only into the test XCFramework
-  (`PizcoTesting`), never into `Pizco`.
-- No public declaration in either module mentions a `pizco-core`, `pizco-testing`,
-  `pizco-model-http`, Arrow, kotlinx-coroutines or kotlinx-serialization type in its signature.
-  Wrapping is by private delegates. This is what keeps core out of the header; `@HiddenFromObjC` is
-  used only where a Kotlin-only convenience is deliberately offered (documented per use).
-- **Generated-header check.** A JVM test task `:pizco-interop-apple:headerCheck` (Gradle task that
-  depends on the macOS framework link) parses `Pizco.framework/Headers/Pizco.h` and fails if any
-  declaration references an identifier matching `Pizco(Es_wiyarmir_pizco_)?(Session|RunResult|
-  Tool|ModelAdapter|EventSink|SessionStore|Either|StateFlow|Flow|Json|KSerializer)` other than the
-  facade's own `Pizco`-prefixed classes, and if the header declares more than the allow-listed
-  facade symbols. The allow-list is a committed file, `pizco-interop-apple/exported-symbols.txt`,
-  reviewed like an API dump.
-- The framework is **static**, **release**, with `binaryOption("bundleId")` set and
-  `baseName = "Pizco"`; deployment targets iOS 17.0 and macOS 14.0.
+  `api`; the framework exports only `pizco-interop-apple`.
+- No public declaration mentions a `pizco-core`, `pizco-model-http`, Arrow, kotlinx-coroutines or
+  kotlinx-serialization type in its signature, and no exported signature uses a generic type
+  (`Pair`, `List<T>` of non-facade `T`, `Map`). Wrapping is by private delegates.
+  `@HiddenFromObjC` marks only deliberate Kotlin-only conveniences, each documented.
+- **Generated-header check.** Gradle task `:pizco-interop-apple:headerCheck` (depends on the macOS
+  framework link) parses `Pizco.framework/Headers/Pizco.h` and fails if the set of declared
+  classes and protocols differs from `exported-symbols.txt`, or if any signature references an
+  identifier outside that list plus Foundation/ObjC primitives (`NSString`, `NSArray<Pizco…>`,
+  `BOOL`, `int32_t`, `int64_t`, `double`, `id<Pizco…>`). The allow-list is reviewed like an API
+  dump.
+- Static release framework, `baseName = "Pizco"`, `binaryOption("bundleId")`, deployment targets
+  iOS 17.0 and macOS 14.0.
 
 ## 2. Interop contracts (Kotlin side, exported)
 
 Naming: Kotlin classes are unprefixed inside `es.wiyarmir.pizco.interop.apple` (`SessionHandle`,
-`RunHandle`, …); the framework's Objective-C prefix is the framework name, so Swift sees
-`PizcoSessionHandle`, and the Swift package re-exports them under short names. Shapes:
+`RunHandle`, …); the framework prefix makes them `PizcoSessionHandle` in Swift; the Swift package
+re-exports them under short names. Shapes: final classes; no generics, value classes, default
+arguments, context parameters, `Flow` or `Either` in signatures; enums are Kotlin `enum class`
+(imported as classes, see §3); ids are `String`; optionals are nullable properties; every host
+interface method that may suspend uses the host-call handshake (§2.4).
 
-- Final classes only, no generics, no value classes or default arguments in exported signatures,
-  no context parameters, no `Flow` in signatures, no Kotlin `Either`. Enums are Kotlin `enum class`
-  (they export as ObjC enums usable in a Swift `switch` via the generated wrapper). Optional fields
-  are nullable properties. Ids are `String`.
-
-### 2.1 Session
+### 2.1 Session lifecycle and admission
 
 ```kotlin
-public class SessionConfig(
-  public val instructions: String,
-  public val budgets: Budgets,              // final class mirroring core Budgets (maxTurns, maxToolCalls, maxRepairs, wallDeadlineMillis, maxArgumentBytes, maxToolResultBytes)
-  public val deduplicateWrites: Boolean,
-  public val maxTranscriptMessages: Int,
-)
+public class SessionConfig(instructions: String, budgets: Budgets, deduplicateWrites: Boolean, maxTranscriptMessages: Int)
 
 public class SessionHandle internal constructor(...) {
   public val id: String
-  public suspend fun open(): OpenOutcome                               // kind: OPENED | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO; snapshot? ; error?
-  public fun startRun(text: String, sink: EventSink?): RunHandle      // the single run primitive
+  public fun open(): OperationHandle<OpenOutcome>             // see below: not generic in the export; concretely `OpenHandle`
+  public fun startRun(text: String, sink: EventSink?): RunHandle
   public fun startResume(decision: ConfirmationDecision, sink: EventSink?): RunHandle
   public fun startRecover(actionKey: String, resolution: RecoveryResolution, sink: EventSink?): RunHandle
-  public suspend fun reconcile(actionKey: String, resolution: RecoveryResolution): ReconcileOutcome  // kind: RECONCILED | NOT_FOUND | NOT_UNRESOLVED | BUSY | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO
+  public fun startReconcile(actionKey: String, resolution: RecoveryResolution): ReconcileHandle
   public fun observeSnapshots(observer: SnapshotObserver): Subscription
   public fun currentSnapshot(): SessionSnapshot?
-  public suspend fun close()                                           // cancels and joins every run, ends every subscription, then rejects new operations
-}
-
-public class RunHandle internal constructor(...) {
-  public val runId: String?            // null until the core assigned it (available after the first event)
-  public suspend fun await(): RunOutcome
-  public fun cancel()                   // idempotent; before start → outcome CANCELLED; after completion → no effect
+  public suspend fun close()
 }
 ```
 
-`SessionHandle` is created by `Pizco.createSession(id: String?, config: SessionConfig, adapter: ModelAdapterHandle, tools: ToolRegistryHandle, policy: PolicyHandle?, store: SessionStoreHandle?)`. A null store uses the in-memory store; a null policy allows everything.
+Every operation returns a handle (`OpenHandle`, `RunHandle`, `ReconcileHandle`: three final
+classes, each with `suspend fun await(): <Outcome>` and `fun cancel()`), so every potentially long
+call, including `open` and `reconcile` (they call the store, which may be Swift), is cancellable
+and owned by the session scope. `Pizco.createSession(id: String?, config: SessionConfig, adapter:
+ModelAdapterHandle, tools: ToolRegistryHandle, policy: PolicyHandler?, store: SessionStoreHandler?):
+CreateOutcome` validates reserved names (§2.7) and returns the handle or a `CreateError`.
+
+Admission: the handle has a state `OPEN → CLOSING → CLOSED`, held in a coroutine `Mutex` around
+the whole transaction (AGENTS.md: one mechanism per protected state; no JVM locks). `start*` and
+`open` run under the mutex only to check `OPEN` and register the child job; the guard is released
+before any work runs. `close()`:
+
+1. under the mutex, switch to `CLOSING` (new `start*`/`open` calls now return a handle whose
+   `await()` is the `CLOSED` outcome without touching core or the store);
+2. outside the mutex, under `NonCancellable`: cancel every registered child job (runs, opens,
+   reconciles) and join them; end every subscription with `onCompleted()`;
+3. under the mutex, switch to `CLOSED`.
+
+Because registration and the state check are one critical section, a `startRun` racing `close()`
+either registers before step 1 and is cancelled in step 2, or observes `CLOSING` and never starts.
+The guard is never held while joining. Adapters and stores are caller-owned and closed by the
+caller after `close()` returns; a session never closes them.
 
 Ownership: the facade owns a `SupervisorJob` + `Dispatchers.Default` scope per `SessionHandle`;
-every run is a child job. The Swift caller owns the `SessionHandle` and must call `close()`.
-`close()` runs under `NonCancellable`: it cancels children, joins them, completes every
-subscription's `onCompleted`, closes nothing the caller owns (adapters and stores are the caller's,
-see below), and afterwards `startRun`/`open`/`reconcile` return `CLOSED` outcomes without touching
-the core session. Concurrency rule (AGENTS.md): state guarded by a coroutine `Mutex` around the
-whole transaction where it has no natural owner; no JVM locks; no stacked mechanisms.
+runs, opens and reconciles are child jobs; the Swift caller owns the `SessionHandle`.
 
 ### 2.2 Outcomes (one final class per core return type)
 
-- `OpenOutcome(kind, snapshot: SessionSnapshot?, error: StoreError?)`.
-- `RunOutcome(kind: RunOutcomeKind, runId: String, text: String?, question: String?, pendingConfirmation: PendingConfirmation?, exhaustedLimit: String?, failure: RunFailure?, recovery: RecoveryRequest?, usage: BudgetUsage?)` with `RunOutcomeKind { COMPLETED, AWAITING_INPUT, AWAITING_CONFIRMATION, EXHAUSTED, FAILED, RECOVERY_REQUIRED, BUSY, CANCELLED, CLOSED }`. Exactly the field(s) for the kind are non-null; the mapping table is in ADR 0008 and asserted by a Kotlin test over every `RunResult` subclass.
-- `PendingConfirmation(actionId, actionKey, toolName, toolVersion, argumentsJson, prompt, expiresAtEpochMillis?)`; `RecoveryRequest(actionId, actionKey, toolName, toolVersion, argumentsJson, idempotencyKey, startedAtEpochMillis)` — every identifier `recover`/`reconcile` need, so a host can resolve after recreation.
-- `ConfirmationDecision(kind: APPROVE | REJECT, actionKey: String, reason: String?)`; `RecoveryResolution(kind: SUCCEEDED | DID_NOT_HAPPEN | ABORT, outputJson: String?, message: String?)`; `reconcile` rejects `ABORT` with a `ReconcileOutcome` of kind `INVALID_ARGUMENT` (the facade validates before calling core, whose `require` would otherwise surface as an exception).
-- `RunFailure(code: String, message: String)` carrying the core `FailureCodes` strings unchanged; `BudgetUsage` and `SessionSnapshot` are final classes with the core fields (revision, transcript size, pending confirmation, unresolved actions, last run summary) and the raw `stateJson` for hosts that want everything.
-- `StoreError(kind: CONFLICT | INCOMPATIBLE_FORMAT | IO, message, currentRevision: Long?)`.
+- `OpenOutcome(kind: OPENED | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO | STORE_ERROR | CANCELLED | CLOSED, snapshot?, error: StoreError?)`.
+- `RunOutcome(kind: RunOutcomeKind, runId: String?, text?, question?, pendingConfirmation: PendingConfirmation?, exhaustedLimit: String?, failure: RunFailure?, recovery: RecoveryRequest?, usage: BudgetUsage?, hostCallbackFailure: String?, sinkDetached: String?)` with
+  `RunOutcomeKind { COMPLETED, AWAITING_INPUT, AWAITING_CONFIRMATION, EXHAUSTED, FAILED, RECOVERY_REQUIRED, BUSY, CANCELLED, CLOSED }`. `runId` is null exactly when core never assigned one (`CANCELLED` before start, `CLOSED`); no id is fabricated. Exactly the fields for the kind are non-null; the mapping table is in ADR 0008 and asserted by a Kotlin test over every `RunResult` subclass.
+- `ReconcileOutcome(kind: RECONCILED | NOT_FOUND | NOT_UNRESOLVED | BUSY | STORE_CONFLICT | STORE_INCOMPATIBLE_FORMAT | STORE_IO | STORE_ERROR | INVALID_ARGUMENT | CANCELLED | CLOSED, snapshot?, error?)`; `ABORT` is `INVALID_ARGUMENT` (validated before core's `require`).
+- `PendingConfirmation(actionId, actionKey, toolName, toolVersion, argumentsJson, prompt, expiresAtEpochMillis?)`; `RecoveryRequest(actionId, actionKey, toolName, toolVersion, argumentsJson, idempotencyKey, startedAtEpochMillis)` — everything `recover`/`reconcile` need after recreation.
+- `ConfirmationDecision(kind: APPROVE | REJECT, actionKey, reason?)`; `RecoveryResolution(kind: SUCCEEDED | DID_NOT_HAPPEN | ABORT, outputJson?, message?)`.
+- `RunFailure(code, message)` with core `FailureCodes` unchanged; `BudgetUsage`; `SessionSnapshot` (revision, transcript size, pending confirmation, unresolved actions, last run summary, raw `stateJson`); `StoreError(kind: CONFLICT | INCOMPATIBLE_FORMAT | IO | REVISION_MISMATCH, message, currentRevision: Long?)`.
 
-`CANCELLED` is a facade outcome: when `cancel()` wins, `await()` returns `RunOutcome(CANCELLED)`
-and never throws. Swift callers receive an outcome, not `CancellationError`, because cancellation
-crossing the bridge as an exception is exactly the case Kotlin/Native interop documents as
-error-prone. Cancel-before-start yields `CANCELLED` without invoking core. A completion that races
-`cancel()` keeps the completed outcome (the core run finished; the facade reports what happened).
+`CANCELLED` is an outcome, never an exception across the bridge. Cancel-before-start yields
+`CANCELLED` with `runId == null` and no core call. A completion racing `cancel()` keeps the
+completed outcome.
 
-### 2.3 Events, ordering and subscriptions
+### 2.3 Events: ordering, backpressure, termination, ownership
 
 ```kotlin
-public interface EventSink { public fun onEvent(event: Event) }   // non-suspending; called on the facade's dispatcher, never on the caller's thread
-public class Event(kind: EventKind, runId: String, text: String?, toolName: String?, actionId: String?, actionKey: String?, argumentsJson: String?, reason: String?, resultJson: String?, outcome: RunOutcome?)
+public interface EventSink { public fun onEvent(event: Event) }       // push form, see below
+public class RunHandle { public val runId: String?; public suspend fun await(): RunOutcome; public fun cancel(); public suspend fun nextEvent(): Event? }  // pull form
+public class Event(kind: EventKind, runId: String, text?, toolName?, actionId?, actionKey?, argumentsJson?, reason?, resultJson?, outcome: RunOutcome?)
 public enum class EventKind { RUN_STARTED, TURN_STARTED, TEXT_DELTA, ASSISTANT_MESSAGE, REPAIR_REQUESTED, ACTION_REJECTED, ACTION_VALIDATED, CONFIRMATION_REQUIRED, ACTION_STARTED, ACTION_DEDUPLICATED, ACTION_COMPLETED, RUN_FINISHED }
 public interface SnapshotObserver { public fun onSnapshot(snapshot: SessionSnapshot?); public fun onCompleted() }
 public class Subscription { public fun cancel() }
 ```
 
-- Events are delivered **in core order**, one at a time, from a per-run `Channel(UNLIMITED)` drained by
-  a single consumer coroutine; the sink is never invoked concurrently for one run. `UNLIMITED` is
-  bounded in practice by the run's budget (`maxTurns`, `maxToolCalls`, `maxToolResultBytes`): the
-  facade documents that bound and a test asserts the queue size never exceeds
-  `2 × maxTurns + 4 × maxToolCalls + 2` events for a scripted run. Nothing is dropped.
-- `RUN_FINISHED` is always the last event, carries the `RunOutcome`, and is delivered **before**
-  `await()` returns. After `cancel()`, the sink receives whatever core emitted up to the
-  cancellation point, then `RUN_FINISHED(CANCELLED)`, then nothing; "no further events" is
-  asserted after `await()` returned, not after `cancel()` was requested.
-- Snapshot subscriptions are owned by the caller (`Subscription.cancel()`) and are also ended by
-  `close()` with `onCompleted()`. Observers receive the current value on subscribe (conflated, like
-  `StateFlow`), then every change, on the facade dispatcher.
-- An exception thrown by a sink or observer is caught with Arrow `catch`; the callback is detached
-  after its first throw, the run continues, and the `RunOutcome` carries
-  `hostCallbackFailure: String?` naming the exception. A host callback never fails a run. (Ruling
-  to record.)
+End-to-end contract, one mechanism, no unbounded queue anywhere:
 
-### 2.4 Tools authored in Swift
+- Core emits through a `suspend` `EventSink.emit`; the facade's sink sends into a **bounded**
+  `Channel(capacity = 64)` per run. When the channel is full the core producer suspends, so
+  backpressure reaches the model turn itself (a fast delta producer slows down; nothing is
+  buffered beyond 64 events).
+- Delivery is **pull**: the Swift consumer's `AsyncSequence` iterator calls `nextEvent()`, which
+  receives from the channel. There is no push queue on the Swift side and no `AsyncStream` buffer:
+  demand comes from the consumer. The exported push form `EventSink.onEvent` exists only for
+  hosts that want callbacks; it is fed by the same drain coroutine, one event at a time, awaiting
+  the callback's return, so a slow callback also applies backpressure.
+- **Stalled consumer.** A producer blocked on `send` is bounded by the run's remaining wall
+  deadline: `send` runs under `withTimeoutOrNull(remainingWall)`. On timeout the facade **detaches**
+  the sink: the channel is closed with a `sinkDetached = "consumer stalled for <ms>"` note, later
+  events are dropped, and the run continues to its natural end. The terminal outcome is never
+  lost: `await()` returns it regardless of event consumption, and `RunOutcome.sinkDetached` says
+  what happened. A high-delta producer (10,000 deltas) with a stalled consumer is a test.
+- **Abandoning consumer.** If the Swift task consuming the stream is cancelled, `onTermination`
+  calls `RunHandle.releaseEvents()`; the channel is cancelled, events are dropped, the run itself
+  is **not** cancelled (leaving the stream is not cancelling the run; `cancel()` is), and the
+  outcome remains available from `await()`. A consumer that wants both leaves the stream after
+  `cancel()`.
+- **Ordering and termination.** Events are delivered in core order by a single drain per run. The
+  facade appends `RUN_FINISHED` carrying the `RunOutcome` as the last event, enqueued before
+  `await()` completes; after it, `nextEvent()` returns null. After `cancel()`, the consumer
+  receives what core emitted up to the cancellation point, then `RUN_FINISHED(CANCELLED)`, then
+  null; "no further events" is asserted after `await()` returned.
+- **Throwing callbacks.** A push `EventSink.onEvent` or `SnapshotObserver` that throws is caught
+  with Arrow `catch` and detached after the first throw; the run continues and
+  `RunOutcome.hostCallbackFailure` names the exception. A host callback never fails a run.
+- **Subscriptions.** Snapshot observers receive the current value on subscribe, then every change,
+  one at a time from a conflated channel (`Channel.CONFLATED`: a slow observer sees the latest
+  state, never a backlog, matching `StateFlow` semantics). Owned by the caller
+  (`Subscription.cancel()`) and ended by `close()` with `onCompleted()`.
+
+### 2.4 Host-call handshake, and tools authored in Swift
+
+Every host interface method that may take time is expressed as **start / completion / cancel
+token**, never as a bare `suspend` method the Swift side cannot cancel:
 
 ```kotlin
-public class ToolDefinition(name: String, version: Int, description: String, kind: ToolKind, inputSchemaJson: String)
+public interface HostCancelToken { public fun cancel() }
+public interface ToolCompletion { public fun succeed(outputJson: String); public fun fail(code: String, message: String, retry: RetryHint); public fun uncertain(message: String); public fun cancelled() }
 public interface ToolHandler {
-  public fun validate(inputJson: String): ValidationOutcome           // business validation; VALID or INVALID(message)
-  public fun operationKey(inputJson: String): String?                 // null → canonical arguments JSON, as in core
-  public suspend fun execute(inputJson: String, context: ToolContext): ToolResult
+  public fun validate(inputJson: String): ValidationOutcome                 // synchronous business validation
+  public fun operationKey(inputJson: String): String?                       // null → canonical arguments JSON, as in core
+  public fun start(inputJson: String, context: ToolContext, completion: ToolCompletion): HostCancelToken?
 }
-public class ToolContext(sessionId, runId, actionId, idempotencyKey, remainingTurns, remainingToolCalls, remainingWallMillis)
-public class ToolResult(kind: SUCCESS | FAILURE | UNCERTAIN, outputJson: String?, code: String?, message: String?, retry: RetryHint?)
-public class ToolRegistryHandle { companion fun build(definitions: List<Pair<ToolDefinition, ToolHandler>>): RegistrationOutcome }  // RegistrationOutcome: registry or a list of RegistrationError(name, message)
 ```
 
-- The adapter implements core `Tool<JsonElement, JsonElement>`: `validate` runs schema validation
-  (core) then `ToolHandler.validate` (business), `operationKey` delegates, and `execute` decodes the
-  input to canonical JSON text, calls the handler, and maps the result to the core return or
-  `raise(ToolFailure.Failure/Uncertain)`. The `idempotencyKey` in `ToolContext` is core's
-  (`"$name@$version:$key"`), unchanged.
-- **Schema subset.** `inputSchemaJson` is JSON Schema draft-2020-12 restricted to what core's
-  `Schema` models: `type` in `object|string|number|integer|boolean|array`, `properties`,
-  `required`, `additionalProperties: false` (implied), `description`, `enum` (strings),
-  `minimum`/`maximum` (inclusive), `minLength`/`maxLength`, `items`, `minItems`/`maxItems`,
-  nullability via `type: [T, "null"]`. Anything else (`$ref`, `oneOf`, `anyOf`, `allOf`,
-  `pattern`, `format`, `const`, nested `additionalProperties` schemas) is rejected at registration
-  with `RegistrationError` naming the path. A reserved tool name (`ask_user`) is rejected at
-  registration too.
-- Cancellation in both directions: if the core run is cancelled while a Swift `execute` is
-  suspended, the Kotlin `suspend execute` is cancelled, which the Swift bridge turns into
-  cancellation of the Swift `Task` running the handler (the Swift package wraps the handler in a
-  `Task` and cancels it from the Kotlin `invokeOnCancellation`, since imported async functions do
-  not provide that bridge on their own). A handler that ignores cancellation is abandoned by the
-  facade after `wallDeadline` and the run ends `CANCELLED`; the abandonment is recorded in the
-  outcome (`abandonedHandlers: Int`).
+Kotlin side: `execute` = `suspendCancellableCoroutine { cont -> val token = handler.start(...);
+cont.invokeOnCancellation { token?.cancel() } }` with a completion that resumes exactly once
+(later calls are ignored and counted). Races, all tested:
+
+- Cancellation before `start` returned a token: the token is checked against a cancellation flag
+  when it arrives and cancelled immediately.
+- Completion racing cancellation: the first of the two wins; a completion after cancellation is
+  recorded as `lateCompletions += 1` on the run and otherwise ignored, so a Swift write that
+  commits after cancellation does **not** change what core recorded.
+- Genuine run cancellation is **preserved** through the bridge: the coroutine is cancelled with
+  `CancellationException`, core records the action `Uncertain("cancelled during execution")` for a
+  write, the unresolved-write barrier stands, and the next `open`/run reports
+  `RECOVERY_REQUIRED` with the identifiers. It is never mapped to `host_error`. A read tool's
+  cancellation leaves no barrier (core semantics). Test: a Swift write handler that ignores its
+  token and commits to its store 500 ms after cancellation; the session must still require
+  recovery, and a naive retry must be refused by the barrier until `reconcile`.
+- A handler that never completes and ignores its token is bounded by core's `withTimeoutOrNull(
+  remainingWall)`; the deadline path is core's, unchanged.
+
+Registration:
+
+```kotlin
+public class ToolDefinition(name, version, description, kind: ToolKind, inputSchemaJson: String)
+public class ToolBinding(definition: ToolDefinition, handler: ToolHandler)
+public class ToolRegistryHandle { companion fun build(bindings: List<ToolBinding>): RegistrationOutcome }   // registry or RegistrationError(name, path?, message) list
+```
+
+The adapter implements core `Tool<JsonElement, JsonElement>`: `validate` runs schema validation
+(core) then `ToolHandler.validate` (business); `operationKey` delegates; `execute` decodes to
+canonical JSON text, runs the handshake, maps the completion to the core return or
+`raise(ToolFailure.Failure/Uncertain)`. The `idempotencyKey` in `ToolContext` is core's,
+unchanged. Registry validation is generic: duplicate names, empty names, unsupported schema
+constructs. Reserved names are **adapter-owned** and checked in `createSession` against
+`ModelAdapterHandle.reservedToolNames` (§2.7), not in the registry, so a registry built for one
+adapter can be reused with another.
+
+**Schema subset.** `inputSchemaJson` is exactly the JSON that core's `Schema.toJsonSchema()`
+produces, and round-trips to it: `type` in `object|string|number|integer|boolean|array`,
+`properties`, `required`, `additionalProperties: false`, `description`, `enum` (strings),
+`minimum`/`maximum` (inclusive), `minLength`/`maxLength`, `items`, `minItems`/`maxItems`, and
+nullability as `{"anyOf": [inner, {"type": "null"}]}` — the one `anyOf` form core emits. Anything
+else (`$ref`, `oneOf`, `allOf`, other `anyOf` shapes, `pattern`, `format`, `const`, a type array,
+nested `additionalProperties` schemas) is rejected at registration with `RegistrationError` naming
+the path. `SchemaSubsetTest` proves `parse(toJsonSchema(s)) == s` for every core `Schema` shape.
 
 ### 2.5 Store authored in Swift
 
 ```kotlin
+public interface LoadCompletion { public fun found(revision: Long, stateJson: String); public fun missing(); public fun incompatibleFormat(found: Int, expected: Int); public fun io(message: String); public fun cancelled() }
+public interface CasCompletion { public fun stored(newRevision: Long); public fun conflict(currentRevision: Long?, currentStateJson: String?); public fun incompatibleFormat(found: Int, expected: Int); public fun io(message: String); public fun cancelled() }
 public interface SessionStoreHandler {
-  public suspend fun load(sessionId: String): LoadOutcome          // kind: FOUND(revision, stateJson) | MISSING | INCOMPATIBLE_FORMAT(found, expected) | IO(message)
-  public suspend fun compareAndSet(sessionId: String, expectedRevision: Long?, stateJson: String): CasOutcome   // kind: STORED(newRevision) | CONFLICT(currentRevision?, currentStateJson?) | INCOMPATIBLE_FORMAT | IO
+  public fun startLoad(sessionId: String, completion: LoadCompletion): HostCancelToken?
+  public fun startCompareAndSet(sessionId: String, expectedRevision: Long?, stateJson: String, completion: CasCompletion): HostCancelToken?
 }
 ```
 
-- `expectedRevision == null` means create-if-absent (core semantics). The handler returns the
-  **new** revision; the facade checks it equals `expected + 1` (or `1` for create) and maps any
-  other value to `STORE_ERROR` with a message, so a store cannot silently reorder revisions.
-- Atomicity is the handler's obligation and is stated in its KDoc and the Swift protocol doc: the
-  compare and the write must be one atomic step against the storage medium (file rename, SQLite
-  transaction). The Swift test store implements it with a temp file + atomic rename and a
-  per-session lock held across the compare and write; an actor alone is not enough because the
-  method suspends between them, and the test asserts a conflict under two concurrent CAS calls.
-- `stateJson` is the same serialised `SessionState` the in-memory store produces (`PizcoJson`), with
-  the format version inside it; the facade owns encode/decode and the handler stores bytes.
+- `expectedRevision == null` is create-if-absent (core semantics). The facade checks the returned
+  revision equals `expected + 1` (or `1` on create) and maps anything else to
+  `StoreError(REVISION_MISMATCH)`, so a store cannot silently reorder revisions.
+- Atomicity is the handler's obligation, stated in KDoc and the Swift protocol doc: compare and
+  write are one atomic step against the medium. The Swift test store uses a per-session lock held
+  across compare and write plus temp-file + atomic rename; an actor alone is not enough because the
+  method suspends between the two. Two concurrent CAS calls on one session yield exactly one
+  `stored` and one `conflict` (test).
+- `stateJson` is the serialised `SessionState` the in-memory store produces (`PizcoJson`, format
+  version inside); the facade owns encode/decode; the handler stores bytes.
+- Missing state, I/O failure, incompatible format and CAS conflict are four distinct completions
+  and four distinct outcome kinds; none is folded into another.
 
 ### 2.6 Policy authored in Swift
 
 ```kotlin
+public interface DecisionCompletion { public fun allow(); public fun deny(reason: String); public fun requireConfirmation(prompt: String, ttlMillis: Long?); public fun cancelled() }
 public interface PolicyHandler {
-  public fun allowedTools(sessionId: String, runId: String, turn: Int, registered: List<String>): List<String>
-  public suspend fun decide(action: ActionToDecide, sessionId: String, runId: String, turn: Int): PolicyOutcome   // ALLOW | DENY(reason) | REQUIRE_CONFIRMATION(prompt, ttlMillis?)
+  public fun allowedTools(sessionId: String, runId: String, turn: Int, registered: List<String>): List<String>     // synchronous
+  public fun startDecide(action: ActionToDecide, sessionId: String, runId: String, turn: Int, completion: DecisionCompletion): HostCancelToken?
 }
 public class ActionToDecide(toolName, toolVersion, kind: ToolKind, argumentsJson, operationKey: String?)
 ```
 
-A null policy is `AllowAllPolicy`. With this and `ConfirmationDecision`, hosts control approvals end
-to end: require, receive `AWAITING_CONFIRMATION` with the `actionKey`, resume with approve/reject.
+A null policy is `AllowAllPolicy`. With `ConfirmationDecision`, hosts control approvals end to end.
 
-### 2.7 Adapters
+### 2.7 Model adapters
 
-- `ModelAdapterHandle` is an opaque final class with `close()`. Production factory:
-  `Pizco.httpAdapter(baseUrl, model, apiKey?, temperature?, seed?)` builds the HTTP adapter on the
-  Ktor Darwin engine; the caller owns and closes it (separately from sessions; a session must be
-  closed before its adapter). The key only ever goes into the request header, per R-59.
-- `pizco-interop-apple-testing` exposes `ScriptedAdapters.fromJson(stepsJson)` — the scripted step
-  script as JSON (`respond` with text and/or tool calls, `fail` with code, `malformed`) — so
-  consumer tests are deterministic without importing `pizco-testing` types. It ships in a second,
-  test-only XCFramework `PizcoTesting`.
+```kotlin
+public class ModelAdapterHandle internal constructor(...) { public val identity: String; public val reservedToolNames: List<String>; public fun close() }
+public object Adapters {
+  public fun http(baseUrl: String, model: String, apiKey: String?, temperature: Double?, seed: Int?): ModelAdapterHandle   // Ktor Darwin; reservedToolNames = ["ask_user"]
+  public fun host(handler: ModelAdapterHandler, identity: String, structuredActions: Boolean, streaming: Boolean, reservedToolNames: List<String>): ModelAdapterHandle
+}
+public interface ModelEmitter { public fun textDelta(text: String); public fun complete(responseJson: String); public fun fail(code: String, message: String, retryable: Boolean); public fun cancelled() }
+public interface ModelAdapterHandler { public fun startGenerate(requestJson: String, emitter: ModelEmitter): HostCancelToken? }
+```
+
+`Adapters.host` is a production capability (a host may bring its own inference; 3.3 uses it for
+on-device engines) and is what makes deterministic consumer tests possible without a second
+framework: `PizcoScripted` (pure Swift, in the package) implements `ModelAdapterHandler` from a
+list of scripted steps (`respond(text, calls)`, `fail(code)`, `malformed`) mirroring
+`pizco-testing`'s step vocabulary, and records every request. The `requestJson`/`responseJson`
+formats are the core `ModelRequest`/`ModelResponse` serialised with `PizcoJson`; the facade owns
+decode and applies the same validation core applies to any adapter. Adapters are caller-owned and
+closed after the sessions using them.
 
 ## 3. Swift package
 
-- `PizcoSwift` re-exports the facade under short names and adds: `enum RunOutcome` with associated
-  values built by exhaustive mapping over `RunOutcomeKind` (a `switch` with no `default`, so a new
-  kind breaks the package build, which is intended); `enum Event`; `enum ToolResult`; `enum
-  StoreError`; `struct SessionSnapshot`.
-- Streams: `Session.run(_ text:) -> RunStream` where `RunStream: AsyncSequence` of `Event`,
-  produced from `AsyncThrowingStream(bufferingPolicy: .unbounded)` fed by the Kotlin sink on the
-  facade dispatcher, terminated by `RUN_FINISHED`; the `RunOutcome` is available as
-  `try await stream.outcome`. Cancelling the consuming `Task` calls `RunHandle.cancel()` via
-  `onTermination`. `Session.snapshots: AsyncStream<SessionSnapshot?>`, same pattern, with
-  `Subscription.cancel()` on termination. Unbounded is justified by the bound in §2.3, and stated.
-- Concurrency: `Session` is an `actor`. Kotlin callbacks arrive on the facade dispatcher and hop
-  onto the actor through the stream continuations (continuations are `Sendable`); no facade class
-  is marked `@unchecked Sendable`. The Kotlin handle is held by the actor and never escapes.
-  Reentrancy: the actor issues no awaits while holding stream state; every `await` happens outside
-  `actor`-isolated mutation (the mutations are enqueues into continuations). The package builds
-  with `-strict-concurrency=complete` and `SWIFT_STRICT_CONCURRENCY = complete` in the test
-  scheme; warnings are errors in CI.
-- Protocols: `PizcoTool { func validate(_ input: JSONValue) -> ValidationResult; func operationKey(_ input: JSONValue) -> String?; func execute(_ input: JSONValue, context: ToolContext) async throws -> JSONValue }` with `Sendable` requirements; `PizcoSessionStore { func load(_ id:) async throws -> LoadResult; func compareAndSet(...) async throws -> CasResult }`; `PizcoPolicy`. Adapters to the Kotlin interfaces are `final class` conformers held privately by the actor. A Swift handler that throws `CancellationError` maps to `UNCERTAIN` for writes and `FAILURE(host_error)` for reads, per the core rule that a write with unknown outcome is uncertain.
+- `PizcoSwift` re-exports the facade under short names and converts every Kotlin enum to a Swift
+  enum through an explicit function with an `.unknown(rawName)` case (classic export imports
+  Kotlin enums as classes; a `switch` over them needs a `default`). A parity test iterates each
+  Kotlin enum's `values()` and asserts no entry maps to `.unknown`, so a new Kotlin kind fails the
+  Swift test suite rather than compiling silently.
+- `enum RunOutcome`, `enum Event`, `enum ToolResult`, `enum StoreError` with associated values;
+  `struct SessionSnapshot`.
+- Streams: `Session.run(_ text:) -> RunStream`, an `AsyncSequence` whose iterator awaits
+  `RunHandle.nextEvent()` (pull; no buffer), with `outcome` awaited from the handle;
+  `onTermination` of the consuming task calls `releaseEvents()`, and `Session.cancel(run)` calls
+  `cancel()`. `Session.snapshots: AsyncStream<SessionSnapshot?>` over the conflated subscription.
+- Concurrency: `Session` is an `actor`. Kotlin callbacks arrive on the facade dispatcher and reach
+  the actor only through `Sendable` continuations and handshake completions; no facade class is
+  `@unchecked Sendable`; the Kotlin handle never escapes the actor. Reentrancy: actor-isolated
+  mutation never spans an `await`. The package builds with `-strict-concurrency=complete`;
+  warnings are errors in CI.
+- Protocols: `PizcoTool { validate; operationKey; func execute(_ input: JSONValue, context:) async throws -> JSONValue }`,
+  `PizcoSessionStore`, `PizcoPolicy`, `PizcoModelAdapter` — all `Sendable`. Adapters to the Kotlin
+  handshake interfaces run the Swift method in a `Task`, complete through the completion object,
+  and return a token whose `cancel()` cancels that `Task`; `CancellationError` from the Swift
+  method completes as `cancelled()`, which the facade turns into `CancellationException` (writes
+  become `Uncertain`, per core). Completion after cancellation is a no-op by the handshake rule.
 
 ## 4. Consumer subset (Swift tests)
 
-Deterministic, scripted adapter, run on macOS and iOS Simulator. Each test asserts domain effects
-through the store (state JSON) and tool invocation records, not only outcome text:
+Deterministic, `PizcoScripted` adapter, run on macOS and iOS Simulator. Each test asserts domain
+effects through the store (state JSON) and handler records, not only outcome text:
 
-1. Swift tool round trip: a scripted `call` to `swift_echo`, the handler records its input and the
-   `idempotencyKey`, the outcome is `COMPLETED`, the store state holds one completed action.
-2. Business validation: handler returns `INVALID`, core emits `ACTION_REJECTED`, the scripted
-   repair turn succeeds, exactly one execution.
-3. Operation-key deduplication: two calls with different argument order but equal `operationKey`
-   execute once; the second emits `ACTION_DEDUPLICATED`.
-4. Streamed deltas in order; `RUN_FINISHED` last; the outcome equals the stream's outcome.
-5. Cancellation from Swift: a handler that suspends on a continuation; `Task.cancel()` on the
-   consumer; the handler observes `Task.isCancelled`; `await()` gives `CANCELLED`; no event after.
-6. Cancellation from Kotlin: `RunHandle.cancel()` called from a second task while a Swift handler
-   is suspended; same assertions.
-7. Cancel-before-start returns `CANCELLED` without adapter calls (scripted adapter records none).
-8. Confirmation: policy requires confirmation; `AWAITING_CONFIRMATION` carries the `actionKey`;
-   reject → the run ends with no execution and the transcript records the rejection; approve → executes.
-9. Uncertain write and recovery: handler returns `UNCERTAIN`; outcome `RECOVERY_REQUIRED` with
-   identifiers; `recover(SUCCEEDED, output)` completes; `reconcile(DID_NOT_HAPPEN)` after
-   recreation clears the barrier; `ABORT` via `reconcile` is `INVALID_ARGUMENT`.
-10. Store failures: a store returning `CONFLICT` on the second CAS makes `open`/run report
-    `STORE_CONFLICT`; `IO` propagates as `STORE_IO`; `INCOMPATIBLE_FORMAT` as such; a CAS returning
-    a wrong revision is reported as `STORE_ERROR`.
-11. Session recreation: run, drop the `Session`, create a new `Session` with the same id and the
-    same file store, `open()` returns the persisted revision, the next run continues the
-    transcript and the revision chain is contiguous. Labelled "session recreation".
-12. Reserved name `ask_user` and an unsupported schema construct are rejected at registration.
-13. `close()` during a run: the run ends `CANCELLED`, snapshots complete, a later `startRun` is
-    `CLOSED`.
-14. Header check (Gradle, not Swift): no leaked core/Arrow/coroutines symbols.
+1. Swift tool round trip: scripted call to `swift_echo`; handler records input and
+   `idempotencyKey`; `COMPLETED`; state holds one completed action.
+2. Business validation: handler returns `INVALID`; `ACTION_REJECTED`; scripted repair succeeds;
+   one execution.
+3. Operation-key deduplication: two calls, different argument order, same `operationKey`; one
+   execution; `ACTION_DEDUPLICATED`.
+4. Streamed deltas in order; `RUN_FINISHED` last; stream outcome equals `await()`.
+5. Cancellation from Swift: handler suspended; consumer `Task.cancel()` then `Session.cancel`;
+   handler observes cancellation; `CANCELLED`; nothing after.
+6. Cancellation from Kotlin: `RunHandle.cancel()` from another task while a handler is suspended;
+   same assertions; handler's token was invoked.
+7. Cancel-before-start: `CANCELLED`, `runId == nil`, adapter recorded no request.
+8. Late commit after cancellation: write handler ignores its token and commits 500 ms later;
+   outcome `CANCELLED`; next `open` → `RECOVERY_REQUIRED` with identifiers; a retry is refused
+   until `reconcile`; `lateCompletions == 1`.
+9. Confirmation: policy requires confirmation; `AWAITING_CONFIRMATION` carries `actionKey`; reject
+   → no execution, transcript records rejection; approve → executes.
+10. Uncertain write and recovery: `UNCERTAIN`; `RECOVERY_REQUIRED`; `recover(SUCCEEDED)`
+    completes; `reconcile(DID_NOT_HAPPEN)` after recreation clears the barrier; `ABORT` via
+    `reconcile` is `INVALID_ARGUMENT`.
+11. Store failures: `conflict` on the second CAS → `STORE_CONFLICT`; `io` → `STORE_IO`;
+    `incompatibleFormat` → as such; wrong returned revision → `REVISION_MISMATCH`; concurrent CAS →
+    one stored, one conflict.
+12. Session recreation: run; drop the `Session`; new `Session`, same id, same file store; `open()`
+    returns the persisted revision; next run continues the transcript; revision chain contiguous.
+    Labelled "session recreation".
+13. Registration: reserved `ask_user` rejected by `createSession` with the HTTP adapter and
+    accepted with a host adapter that reserves nothing; an unsupported schema construct is rejected
+    by the registry naming the path.
+14. Close races: `close()` during a run → `CANCELLED`, snapshots complete; `startRun` racing
+    `close()` (100 iterations) never leaves a live child after `close()` returns; `open`/`reconcile`
+    in flight are cancelled and report `CANCELLED`; later `startRun` is `CLOSED`.
+15. Stalled consumer: 10,000 deltas, consumer stops pulling after 10; producer bounded; run ends;
+    `sinkDetached` set; `await()` returns.
+16. Abandoning consumer: consuming task cancelled without `Session.cancel`; run completes;
+    `await()` returns `COMPLETED`.
+17. Enum parity (Swift) and header check (Gradle).
 
-Live subset (env-gated, macOS and iOS Simulator, reported skipped without `PIZCO_HTTP_*`): the Swift
-tool round trip with a prompt that asks the model to call `swift_echo`, streamed deltas observed,
-cancellation of a real run, and session recreation. Assertions are compatibility assertions
-(a tool call happened; deltas arrived; cancellation ended the run; the store revision advanced),
-never a reproduction of a scripted sequence. Evidence is labelled "iOS Simulator" or "macOS";
-never "device".
+Live subset (env-gated, macOS and iOS Simulator; skipped without `PIZCO_HTTP_*`): the Swift tool
+round trip with a prompt asking the model to call `swift_echo`, streamed deltas observed,
+cancellation of a real run, session recreation. Compatibility assertions only (a tool call
+happened; deltas arrived; cancellation ended the run; the revision advanced). Evidence labelled
+"iOS Simulator" or "macOS", never "device".
 
 ## 5. Build, CI and distribution
 
-- `./gradlew :pizco-interop-apple:assemblePizcoReleaseXCFramework :pizco-interop-apple-testing:assemblePizcoTestingReleaseXCFramework` then `swift/PizcoSwift/build.sh`, which runs
-  `xcodebuild test -scheme PizcoSwift -destination 'platform=macOS'` and
-  `-destination 'platform=iOS Simulator,name=<first available iPhone>'`. `Package.swift` points at
-  `../../pizco-interop-apple/build/XCFrameworks/release/Pizco.xcframework` by path; the script
-  verifies the package resolved that artifact (checks the linked framework's path in the build log)
-  so a stale or system copy cannot masquerade as the built one.
-- CI: after the existing native steps, run the two Gradle tasks, `headerCheck`, and `build.sh`.
-  The self-hosted runner has Xcode 26.4; the recorded toolchain (Xcode, Swift, simulator runtime)
-  is printed by `build.sh` and committed in ADR 0008 from the maintainer's run.
+- `./gradlew :pizco-interop-apple:assemblePizcoReleaseXCFramework :pizco-interop-apple:headerCheck`,
+  then `swift/PizcoSwift/build.sh`: `xcodebuild test -scheme PizcoSwift -destination 'platform=macOS'`
+  and `-destination 'platform=iOS Simulator,name=<first available iPhone>'`. `Package.swift`
+  points at `../../pizco-interop-apple/build/XCFrameworks/release/Pizco.xcframework`; the script
+  greps the resolved framework path from the build log to prove the package consumed the built
+  artifact and fails otherwise.
+- CI: after the existing native steps, the Gradle tasks and `build.sh`. The self-hosted runner has
+  Xcode 26.4; `build.sh` prints Xcode, Swift and simulator runtime versions, recorded in ADR 0008
+  from the maintainer's run.
 - `release.sh` zips `Pizco.xcframework`, prints `swift package compute-checksum`, and writes a
-  `Package.swift` template with `url` + `checksum` for a GitHub release. Publishing is a maintainer
-  action; nothing in this milestone uploads.
-- The 2.1 spike stays as it is (observation record); its CI step remains.
+  `Package.swift` template with `url` + `checksum`. Publishing is a maintainer action.
+- The 2.1 spike stays as it is; its CI step remains.
 
 ## 6. Documentation and rulings
 
-- ADR 0008 "Swift facade and Apple packaging": the research table (observations), the binding
-  export rules (§1), the contract equivalence table (core construct → facade construct →
-  consumer test number), the cancellation and ownership model, the event delivery guarantees, the
-  schema subset, the store atomicity obligation, the "session recreation, not process death" label,
-  the toolchain and deployment targets actually tested, and the Swift Export migration note.
-- Rulings: the next free number after checking `docs/decisions/rulings.md` at implementation time
-  (R-79 is the last at spec time), one row per decision above that is not derivable from code.
-- README: Swift consumption section with the exact commands run. Roadmap: 3.1 row, 3.2 and 3.3
-  rows split out. ADR 0006's per-target evidence table gains the Apple rows this milestone earns.
+- ADR 0008 "Swift facade and Apple packaging": research table (observations), binding export
+  rules, contract equivalence table (core construct → facade construct → consumer test number),
+  admission and ownership model, event delivery contract, host-call handshake and race rules,
+  schema subset, store atomicity obligation, enum conversion rule, the "session recreation, not
+  process death" label, toolchain and deployment targets actually tested, Swift Export migration
+  note.
+- Rulings: next free number after checking `docs/decisions/rulings.md` at implementation time
+  (R-79 at spec time), one row per decision not derivable from code.
+- README: Swift consumption section with the exact commands run. Roadmap: 3.1 row; 3.2 and 3.3
+  split out. ADR 0006's per-target evidence table gains the Apple rows this milestone earns.
 
 ## 7. Tests (Kotlin side, `pizco-interop-apple` appleTest)
 
-- `RunOutcomeMappingTest`: every `RunResult` subclass maps to exactly one kind with the right
-  non-null fields (exhaustive `when`).
-- `ToolAdapterTest`: schema then business validation order; `operationKey` delegation; result
-  mapping incl. `UNCERTAIN → ToolFailure.Uncertain`; cancellation of a suspended handler cancels the
-  handler's continuation; abandonment after the deadline.
-- `StoreAdapterTest`: create-if-absent, returned revision check, each failure kind, concurrent CAS
-  conflict against a test handler.
-- `EventDeliveryTest`: order, single consumer, `RUN_FINISHED` last and before `await`, detach of a
-  throwing sink, queue bound.
-- `SessionHandleLifecycleTest`: `close()` cancels/joins, subscriptions complete, operations after
-  close are `CLOSED`, cancel-before-start, completion race keeps the completed outcome.
-- `SchemaSubsetTest`: accepted subset round-trips to core `Schema`; each rejected construct names
-  its path.
-- `HeaderCheckTest` (JVM task): parses the header; fails on leaked symbols and on unlisted exports.
+- `RunOutcomeMappingTest`: every `RunResult` subclass → exactly one kind with the right non-null
+  fields; `runId` null only for `CANCELLED`-before-start and `CLOSED`.
+- `HostCallTest`: handshake races (cancel before token, completion vs cancel, late completion
+  counted and ignored), cancellation preserved as `CancellationException`, deadline path.
+- `ToolAdapterTest`: schema then business validation; `operationKey` delegation; result mapping incl.
+  `uncertain` → `ToolFailure.Uncertain`; write cancelled mid-flight leaves `Uncertain` in state.
+- `StoreAdapterTest`: create-if-absent, revision check, four failure kinds, concurrent CAS.
+- `EventDeliveryTest`: order; single drain; `RUN_FINISHED` last and enqueued before `await`
+  completes; bounded channel (capacity observed ≤ 64 under a fast producer); stalled-consumer
+  detachment; abandoning consumer keeps the run alive; throwing sink detached.
+- `SessionHandleLifecycleTest`: `OPEN → CLOSING → CLOSED`; close cancels/joins runs, opens and
+  reconciles; subscriptions complete; start/open/reconcile racing close; operations after close
+  are `CLOSED`; guard not held while joining (a close during a run whose sink calls `currentSnapshot()`
+  does not deadlock).
+- `SchemaSubsetTest`: round-trip for every core shape; each rejected construct names its path.
+- `AdapterHandleTest`: `Adapters.host` request/response JSON round-trip; reserved names honoured
+  by `createSession`.
+- `HeaderCheckTest` (Gradle task): leaked symbols; unlisted exports.
 
 ## Acceptance criteria
 
 - Framework header contains only allow-listed facade symbols; no core, Arrow, coroutines or
-  serialization types.
+  serialization types; no generics.
 - Every core semantic in §2 has a facade equivalent covered by a Kotlin test and a Swift consumer
-  test; the consumer subset (14 items) passes on macOS and on an iOS Simulator from the built
-  release XCFramework through SwiftPM, under strict concurrency.
-- Cancellation is proven in both directions with a suspended Swift handler; `CANCELLED` is an
-  outcome; no event after `await()` returned.
-- The live subset ran on at least one Apple target against a local server (maintainer), labelled by
-  target; skipped is reported as skipped.
-- `pizco-core`, `pizco-testing`, `pizco-model-http` unchanged except where a defect is found (then a
-  ruling); scripted inference is not part of the `Pizco` framework.
+  test; the 17-item consumer subset passes on macOS and on an iOS Simulator from the built release
+  XCFramework through SwiftPM under strict concurrency.
+- Cancellation is preserved through the bridge in both directions with a suspended Swift handler;
+  `CANCELLED` is an outcome; a late commit after cancellation leaves the barrier in place.
+- No unbounded queue: a stalled consumer cannot grow memory or stall the run past its deadline; an
+  abandoning consumer does not cancel the run.
+- The live subset ran on at least one Apple target against a local server (maintainer), labelled
+  by target; skipped is reported as skipped.
+- `pizco-core`, `pizco-testing`, `pizco-model-http` unchanged except where a defect is found (then
+  a ruling); scripted inference is Swift test code, not part of the `Pizco` framework.
 
 ## Out of scope
 
