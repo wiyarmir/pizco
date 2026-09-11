@@ -301,7 +301,7 @@ subset, is its own suite in `LiveSubsetTests.swift`. The Kotlin column names the
 | `RunResult` (terminal) | `CompletableDeferred` apart from the buffer, synthesised `RUN_FINISHED` | `EventDeliveryTest`, `RunOutcomeMappingTest` | 17 |
 | `ModelAdapter.generate(): Flow<ModelEvent>` | `ModelAdapterHandler` + acknowledged single-sender `ModelEmitter` | `EmitterTest`, `AdapterHandleTest` | 18 |
 | every core enum (`RunOutcomeKind`, `ToolKind`, …) | Kotlin `enum class` → Swift enum with `.unknown` + parity | none (the parity claim is Swift-only) | 19 |
-| `SessionSnapshot` / `StateFlow` | `SnapshotObserver` over a conflated channel, `Subscription` | `SnapshotMappingTest` | 12, 14 |
+| `SessionSnapshot` / `StateFlow` | `SnapshotObserver` collecting core's `StateFlow` directly (conflated by nature), `Subscription` | `SnapshotMappingTest` | 12, 14 |
 | `Policy.decide` | `PolicyHandler.startDecide` + `DecisionCompletion` | `PolicyAdapterTest` | 9 |
 
 ## What was tested, on what
