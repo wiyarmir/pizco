@@ -1,0 +1,255 @@
+package es.wiyarmir.pizco.interop.apple
+
+import es.wiyarmir.pizco.ActionKey
+import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.budget.BudgetUsage as CoreBudgetUsage
+import es.wiyarmir.pizco.budget.Budgets as CoreBudgets
+import es.wiyarmir.pizco.runtime.ConfirmationDecision as CoreConfirmationDecision
+import es.wiyarmir.pizco.runtime.ReconcileFailure
+import es.wiyarmir.pizco.runtime.RecoveryResolution as CoreRecoveryResolution
+import es.wiyarmir.pizco.runtime.RunResult
+import es.wiyarmir.pizco.runtime.SessionSnapshot as CoreSessionSnapshot
+import es.wiyarmir.pizco.session.ActionRecord
+import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.PendingConfirmation as CorePendingConfirmation
+import es.wiyarmir.pizco.session.RunSummary
+import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.StoreFailure
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.json.JsonObject
+
+/**
+ * Core → facade (and back) translation. This file is the only place that names a `pizco-core` type;
+ * everything it produces is export-safe (spec §1).
+ *
+ * `hostCallbackFailure`, `sinkDetached` and `lateCompletions` describe the bridge, not core, so
+ * they are absent/zero here — the session handle (task 6) fills them in.
+ */
+internal fun RunResult.toOutcome(): RunOutcome =
+  when (this) {
+    is RunResult.Completed ->
+      runOutcome(RunOutcomeKind.COMPLETED, runId.value, text = text, usage = usage.toFacade())
+    is RunResult.AwaitingInput ->
+      runOutcome(
+        RunOutcomeKind.AWAITING_INPUT,
+        runId.value,
+        question = question,
+        usage = usage.toFacade(),
+      )
+    is RunResult.AwaitingConfirmation ->
+      runOutcome(
+        RunOutcomeKind.AWAITING_CONFIRMATION,
+        runId.value,
+        pendingConfirmation = pending.toFacade(),
+        usage = usage.toFacade(),
+      )
+    is RunResult.Exhausted ->
+      runOutcome(
+        RunOutcomeKind.EXHAUSTED,
+        runId.value,
+        exhaustedLimit = limit.name,
+        usage = usage.toFacade(),
+      )
+    is RunResult.Failed ->
+      runOutcome(
+        RunOutcomeKind.FAILED,
+        runId.value,
+        failure = RunFailure(failure.code, failure.message),
+        usage = usage.toFacade(),
+      )
+    is RunResult.RecoveryRequired ->
+      runOutcome(
+        RunOutcomeKind.RECOVERY_REQUIRED,
+        runId.value,
+        recovery = action.toRecoveryRequest(),
+        usage = usage.toFacade(),
+      )
+    is RunResult.Busy -> runOutcome(RunOutcomeKind.BUSY, runId.value)
+  }
+
+/** Named-argument builder so each branch above lists exactly the fields its kind carries. */
+private fun runOutcome(
+  kind: RunOutcomeKind,
+  runId: String?,
+  text: String? = null,
+  question: String? = null,
+  pendingConfirmation: PendingConfirmation? = null,
+  exhaustedLimit: String? = null,
+  failure: RunFailure? = null,
+  recovery: RecoveryRequest? = null,
+  usage: BudgetUsage? = null,
+): RunOutcome =
+  RunOutcome(
+    kind = kind,
+    runId = runId,
+    text = text,
+    question = question,
+    pendingConfirmation = pendingConfirmation,
+    exhaustedLimit = exhaustedLimit,
+    failure = failure,
+    recovery = recovery,
+    usage = usage,
+    hostCallbackFailure = null,
+    sinkDetached = null,
+    lateCompletions = 0,
+  )
+
+internal fun StoreFailure.toStoreError(): StoreError =
+  when (this) {
+    is StoreFailure.Conflict ->
+      StoreError(
+        StoreErrorKind.CONFLICT,
+        "store revision conflict",
+        current?.revision,
+      )
+    is StoreFailure.IncompatibleFormat ->
+      StoreError(
+        StoreErrorKind.INCOMPATIBLE_FORMAT,
+        "session format version $found is not supported (expected $expected)",
+        null,
+      )
+    is StoreFailure.Io -> StoreError(StoreErrorKind.IO, message, null)
+  }
+
+internal fun StoreError.toReconcileOutcomeKind(): ReconcileOutcomeKind =
+  when (kind) {
+    StoreErrorKind.CONFLICT -> ReconcileOutcomeKind.STORE_CONFLICT
+    StoreErrorKind.INCOMPATIBLE_FORMAT -> ReconcileOutcomeKind.STORE_INCOMPATIBLE_FORMAT
+    StoreErrorKind.IO -> ReconcileOutcomeKind.STORE_IO
+    StoreErrorKind.REVISION_MISMATCH -> ReconcileOutcomeKind.STORE_ERROR
+  }
+
+internal fun ReconcileFailure.toReconcileOutcome(): ReconcileOutcome =
+  when (this) {
+    ReconcileFailure.NotFound -> ReconcileOutcome(ReconcileOutcomeKind.NOT_FOUND, null, null)
+    is ReconcileFailure.NotUnresolved ->
+      ReconcileOutcome(ReconcileOutcomeKind.NOT_UNRESOLVED, null, null)
+    ReconcileFailure.Busy -> ReconcileOutcome(ReconcileOutcomeKind.BUSY, null, null)
+    is ReconcileFailure.Store ->
+      failure.toStoreError().let { ReconcileOutcome(it.toReconcileOutcomeKind(), null, it) }
+  }
+
+internal fun CoreSessionSnapshot.toFacade(): SessionSnapshot =
+  SessionSnapshot(
+    sessionId = sessionId.value,
+    revision = revision,
+    modelId = state.modelId,
+    transcriptSize = state.transcript.size,
+    cumulativeUsage = state.cumulativeUsage.toFacade(),
+    pendingConfirmation = state.activeRun?.pendingConfirmation?.toFacade(),
+    unresolvedActions =
+      state.completedActions.filter { it.isUnresolved() }.map { it.toUnresolvedAction() },
+    lastRun = state.lastRun?.toFacade(),
+    droppedMessages = state.droppedMessages,
+    stateJson = PizcoJson.encodeToString(SessionState.serializer(), state),
+  )
+
+internal fun CoreBudgetUsage.toFacade(): BudgetUsage =
+  BudgetUsage(
+    turns = turns,
+    toolCalls = toolCalls,
+    repairs = repairs,
+    elapsedMillis = elapsedMillis,
+  )
+
+internal fun Budgets.toCore(): CoreBudgets =
+  CoreBudgets(
+    maxTurns = maxTurns,
+    maxToolCalls = maxToolCalls,
+    maxRepairs = maxRepairs,
+    wallDeadline = wallDeadlineMillis.milliseconds,
+    maxArgumentBytes = maxArgumentBytes,
+    maxToolResultBytes = maxToolResultBytes,
+  )
+
+internal fun ConfirmationDecision.toCore(): CoreConfirmationDecision =
+  when (kind) {
+    ConfirmationDecisionKind.APPROVE -> CoreConfirmationDecision.Approve(ActionKey(actionKey))
+    ConfirmationDecisionKind.REJECT ->
+      reason?.let { CoreConfirmationDecision.Reject(ActionKey(actionKey), it) }
+        ?: CoreConfirmationDecision.Reject(ActionKey(actionKey))
+  }
+
+/**
+ * `ABORT` maps to core's `Abort` here; `reconcile` rejects it as `INVALID_ARGUMENT` before core's
+ * `require` is reached, and that validation belongs to the caller, not to this translation.
+ */
+internal fun RecoveryResolution.toCore(): CoreRecoveryResolution =
+  when (kind) {
+    RecoveryResolutionKind.SUCCEEDED ->
+      CoreRecoveryResolution.Succeeded(
+        PizcoJson.parseToJsonElement(
+          requireNotNull(outputJson) { "RecoveryResolution.SUCCEEDED requires outputJson" }
+        )
+      )
+    RecoveryResolutionKind.DID_NOT_HAPPEN ->
+      CoreRecoveryResolution.DidNotHappen(
+        requireNotNull(message) { "RecoveryResolution.DID_NOT_HAPPEN requires a message" }
+      )
+    RecoveryResolutionKind.ABORT -> CoreRecoveryResolution.Abort
+  }
+
+private fun CorePendingConfirmation.toFacade(): PendingConfirmation =
+  PendingConfirmation(
+    actionId = actionId.value,
+    actionKey = actionKey.value,
+    toolName = toolName,
+    toolVersion = toolVersion,
+    argumentsJson = arguments.encode(),
+    prompt = prompt,
+    createdAtEpochMillis = createdAtMillis,
+    expiresAtEpochMillis = expiresAtMillis,
+  )
+
+/**
+ * Core records no start time for an action, so `RecoveryRequest` carries none: `ActionRecord` has
+ * `actionId`, `key`, `toolName`, `toolVersion`, `kind`, `arguments`, `idempotencyKey`, `status` and
+ * `committed`, and `ActionStatus.Started` is a `data object`.
+ */
+private fun ActionRecord.toRecoveryRequest(): RecoveryRequest =
+  RecoveryRequest(
+    actionId = actionId.value,
+    actionKey = key.value,
+    toolName = toolName,
+    toolVersion = toolVersion,
+    argumentsJson = arguments.encode(),
+    idempotencyKey = idempotencyKey,
+  )
+
+private fun ActionRecord.isUnresolved(): Boolean =
+  status is ActionStatus.Started || status is ActionStatus.Uncertain
+
+private fun ActionRecord.toUnresolvedAction(): UnresolvedAction =
+  UnresolvedAction(
+    actionId = actionId.value,
+    actionKey = key.value,
+    toolName = toolName,
+    toolVersion = toolVersion,
+    argumentsJson = arguments.encode(),
+    idempotencyKey = idempotencyKey,
+    status = status.durableName(),
+  )
+
+/** Core's `@SerialName` for the status, i.e. the name a host also reads out of `stateJson`. */
+private fun ActionStatus.durableName(): String =
+  when (this) {
+    ActionStatus.Validated -> "validated"
+    ActionStatus.AwaitingConfirmation -> "awaiting_confirmation"
+    ActionStatus.Started -> "started"
+    is ActionStatus.Completed -> "completed"
+    is ActionStatus.Uncertain -> "uncertain"
+    is ActionStatus.Rejected -> "rejected"
+    ActionStatus.Cancelled -> "cancelled"
+  }
+
+private fun RunSummary.toFacade(): RunSummaryRecord =
+  RunSummaryRecord(
+    runId = runId.value,
+    outcome = outcome.name,
+    failureCode = failureCode,
+    message = message,
+    usage = usage.toFacade(),
+    finishedAtEpochMillis = finishedAtMillis,
+  )
+
+private fun JsonObject.encode(): String = PizcoJson.encodeToString(JsonObject.serializer(), this)

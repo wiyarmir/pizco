@@ -33,7 +33,17 @@ object HeaderCheck {
       Regex("""NSArray<Pizco[A-Z]\w* \*>"""),
       Regex("""NSArray<NSString \*>"""),
       Regex("""id<Pizco[A-Z]\w*>"""),
+      // `+ (PizcoKotlinArray<PizcoSomeKind *> *)values` is the boilerplate Kotlin/Native emits for
+      // every exported `enum class`; the array is the runtime's, the element is a facade type the
+      // allow-list already carries.
+      Regex("""PizcoKotlinArray<Pizco[A-Z]\w* \*>"""),
     )
+  /**
+   * `@class A, B<T>, C;` / `@protocol X, Y;` forward-declaration lists. Their angle brackets are
+   * the runtime's own generic parameters, not signatures - the same reason declaration lines are
+   * skipped. A leaked type in the list is still caught by the identifier rule.
+   */
+  private val FORWARD_DECLARATION = Regex("""^@class\b""")
   /**
    * `__attribute__((swift_name("…")))` payloads are Swift renames, not types: Kotlin/Native names
    * its own root class `KotlinBase` there even when the ObjC prefix is `Pizco`. Only the payload is
@@ -75,9 +85,10 @@ object HeaderCheck {
         if (name !in allowList) {
           violations += Violation(ViolationKind.UNLISTED_TYPE, line, name, text)
         }
-      } else {
-        // Conformance lists and the runtime's own generic parameters live on declaration lines and
-        // are not signatures; every other angle-bracket group is a parameterised type.
+      } else if (!FORWARD_DECLARATION.containsMatchIn(text)) {
+        // Conformance lists and the runtime's own generic parameters live on declaration and
+        // forward-declaration lines and are not signatures; every other angle-bracket group is a
+        // parameterised type.
         violations += genericLeaks(line, text)
       }
 
@@ -93,14 +104,14 @@ object HeaderCheck {
   }
 
   /**
-   * Reports every parameterised type on a signature line that is not one of the three permitted
+   * Reports every parameterised type on a signature line that is not one of the four permitted
    * forms.
    *
    * A bracket-depth scan, not a regex: a regex over `<[^<>]*>` sees only the innermost group, so
    * `NSArray<NSArray<PizcoPizco *> *>` would read as the permitted `NSArray<Pizco… *>`. Each
    * outermost group is matched to its closing `>` and checked whole, which rejects nesting (the
-   * permitted forms contain no `<`) as well as every parameterised type other than `NSArray` and
-   * `id`.
+   * permitted forms contain no `<`) as well as every parameterised type other than `NSArray`,
+   * `PizcoKotlinArray` and `id`.
    */
   private fun genericLeaks(line: Int, text: String): List<Violation> {
     val violations = mutableListOf<Violation>()

@@ -6,7 +6,9 @@
 #import <Foundation/NSString.h>
 #import <Foundation/NSValue.h>
 
-@class PizcoPizco;
+@class PizcoBudgetUsage, PizcoBudgets, PizcoConfirmationDecisionKind, PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoKotlinEnumCompanion, PizcoOpenOutcomeKind, PizcoPendingConfirmation, PizcoPizco, PizcoReconcileOutcomeKind, PizcoRecoveryRequest, PizcoRecoveryResolutionKind, PizcoRunFailure, PizcoRunOutcomeKind, PizcoRunSummaryRecord, PizcoSessionSnapshot, PizcoStoreError, PizcoStoreErrorKind, PizcoUnresolvedAction;
+
+@protocol PizcoKotlinComparable, PizcoKotlinIterator;
 
 NS_ASSUME_NONNULL_BEGIN
 #pragma clang diagnostic push
@@ -142,6 +144,118 @@ __attribute__((swift_name("KotlinBoolean")))
 + (instancetype)numberWithBool:(BOOL)value;
 @end
 
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("BudgetUsage")))
+@interface PizcoBudgetUsage : PizcoBase
+- (instancetype)initWithTurns:(int32_t)turns toolCalls:(int32_t)toolCalls repairs:(int32_t)repairs elapsedMillis:(int64_t)elapsedMillis __attribute__((swift_name("init(turns:toolCalls:repairs:elapsedMillis:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) int64_t elapsedMillis __attribute__((swift_name("elapsedMillis")));
+@property (readonly) int32_t repairs __attribute__((swift_name("repairs")));
+@property (readonly) int32_t toolCalls __attribute__((swift_name("toolCalls")));
+@property (readonly) int32_t turns __attribute__((swift_name("turns")));
+@end
+
+
+/**
+ * Core's `Budgets` with the `Duration` fields flattened to milliseconds. Core's `maxOutputTokens`
+ * and `cleanupDeadline` are not on the boundary; [toCore] leaves them at their core defaults.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("Budgets")))
+@interface PizcoBudgets : PizcoBase
+- (instancetype)initWithMaxTurns:(int32_t)maxTurns maxToolCalls:(int32_t)maxToolCalls maxRepairs:(int32_t)maxRepairs wallDeadlineMillis:(int64_t)wallDeadlineMillis maxArgumentBytes:(int32_t)maxArgumentBytes maxToolResultBytes:(int32_t)maxToolResultBytes __attribute__((swift_name("init(maxTurns:maxToolCalls:maxRepairs:wallDeadlineMillis:maxArgumentBytes:maxToolResultBytes:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) int32_t maxArgumentBytes __attribute__((swift_name("maxArgumentBytes")));
+@property (readonly) int32_t maxRepairs __attribute__((swift_name("maxRepairs")));
+@property (readonly) int32_t maxToolCalls __attribute__((swift_name("maxToolCalls")));
+@property (readonly) int32_t maxToolResultBytes __attribute__((swift_name("maxToolResultBytes")));
+@property (readonly) int32_t maxTurns __attribute__((swift_name("maxTurns")));
+@property (readonly) int64_t wallDeadlineMillis __attribute__((swift_name("wallDeadlineMillis")));
+@end
+
+
+/**
+ * [reason] is used by [ConfirmationDecisionKind.REJECT] only; null falls back to core's default.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ConfirmationDecision")))
+@interface PizcoConfirmationDecision : PizcoBase
+- (instancetype)initWithKind:(PizcoConfirmationDecisionKind *)kind actionKey:(NSString *)actionKey reason:(NSString * _Nullable)reason __attribute__((swift_name("init(kind:actionKey:reason:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString *actionKey __attribute__((swift_name("actionKey")));
+@property (readonly) PizcoConfirmationDecisionKind *kind __attribute__((swift_name("kind")));
+@property (readonly) NSString * _Nullable reason __attribute__((swift_name("reason")));
+@end
+
+__attribute__((swift_name("KotlinComparable")))
+@protocol PizcoKotlinComparable
+@required
+- (int32_t)compareToOther:(id _Nullable)other __attribute__((swift_name("compareTo(other:)")));
+@end
+
+__attribute__((swift_name("KotlinEnum")))
+@interface PizcoKotlinEnum<E> : PizcoBase <PizcoKotlinComparable>
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer));
+@property (class, readonly, getter=companion) PizcoKotlinEnumCompanion *companion __attribute__((swift_name("companion")));
+- (int32_t)compareToOther:(E)other __attribute__((swift_name("compareTo(other:)")));
+- (BOOL)isEqual:(id _Nullable)other __attribute__((swift_name("isEqual(_:)")));
+- (NSUInteger)hash __attribute__((swift_name("hash()")));
+- (NSString *)description __attribute__((swift_name("description()")));
+@property (readonly) NSString *name __attribute__((swift_name("name")));
+@property (readonly) int32_t ordinal __attribute__((swift_name("ordinal")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ConfirmationDecisionKind")))
+@interface PizcoConfirmationDecisionKind : PizcoKotlinEnum<PizcoConfirmationDecisionKind *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoConfirmationDecisionKind *approve __attribute__((swift_name("approve")));
+@property (class, readonly) PizcoConfirmationDecisionKind *reject __attribute__((swift_name("reject")));
++ (PizcoKotlinArray<PizcoConfirmationDecisionKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoConfirmationDecisionKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("OpenOutcome")))
+@interface PizcoOpenOutcome : PizcoBase
+- (instancetype)initWithKind:(PizcoOpenOutcomeKind *)kind snapshot:(PizcoSessionSnapshot * _Nullable)snapshot error:(PizcoStoreError * _Nullable)error __attribute__((swift_name("init(kind:snapshot:error:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoStoreError * _Nullable error __attribute__((swift_name("error")));
+@property (readonly) PizcoOpenOutcomeKind *kind __attribute__((swift_name("kind")));
+@property (readonly) PizcoSessionSnapshot * _Nullable snapshot __attribute__((swift_name("snapshot")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("OpenOutcomeKind")))
+@interface PizcoOpenOutcomeKind : PizcoKotlinEnum<PizcoOpenOutcomeKind *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoOpenOutcomeKind *opened __attribute__((swift_name("opened")));
+@property (class, readonly) PizcoOpenOutcomeKind *storeConflict __attribute__((swift_name("storeConflict")));
+@property (class, readonly) PizcoOpenOutcomeKind *storeIncompatibleFormat __attribute__((swift_name("storeIncompatibleFormat")));
+@property (class, readonly) PizcoOpenOutcomeKind *storeIo __attribute__((swift_name("storeIo")));
+@property (class, readonly) PizcoOpenOutcomeKind *storeError __attribute__((swift_name("storeError")));
+@property (class, readonly) PizcoOpenOutcomeKind *cancelled __attribute__((swift_name("cancelled")));
+@property (class, readonly) PizcoOpenOutcomeKind *closed __attribute__((swift_name("closed")));
++ (PizcoKotlinArray<PizcoOpenOutcomeKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoOpenOutcomeKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/** A write awaiting the host's approval. [argumentsJson] is a canonical JSON object. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("PendingConfirmation")))
+@interface PizcoPendingConfirmation : PizcoBase
+- (instancetype)initWithActionId:(NSString *)actionId actionKey:(NSString *)actionKey toolName:(NSString *)toolName toolVersion:(int32_t)toolVersion argumentsJson:(NSString *)argumentsJson prompt:(NSString *)prompt createdAtEpochMillis:(int64_t)createdAtEpochMillis expiresAtEpochMillis:(PizcoLong * _Nullable)expiresAtEpochMillis __attribute__((swift_name("init(actionId:actionKey:toolName:toolVersion:argumentsJson:prompt:createdAtEpochMillis:expiresAtEpochMillis:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString *actionId __attribute__((swift_name("actionId")));
+@property (readonly) NSString *actionKey __attribute__((swift_name("actionKey")));
+@property (readonly) NSString *argumentsJson __attribute__((swift_name("argumentsJson")));
+@property (readonly) int64_t createdAtEpochMillis __attribute__((swift_name("createdAtEpochMillis")));
+@property (readonly) PizcoLong * _Nullable expiresAtEpochMillis __attribute__((swift_name("expiresAtEpochMillis")));
+@property (readonly) NSString *prompt __attribute__((swift_name("prompt")));
+@property (readonly) NSString *toolName __attribute__((swift_name("toolName")));
+@property (readonly) int32_t toolVersion __attribute__((swift_name("toolVersion")));
+@end
+
 
 /** Entry point of the Apple facade. The skeleton exposes only the artifact's version. */
 __attribute__((objc_subclassing_restricted))
@@ -154,6 +268,278 @@ __attribute__((swift_name("Pizco")))
 + (instancetype)pizco __attribute__((swift_name("init()")));
 @property (class, readonly, getter=shared) PizcoPizco *shared __attribute__((swift_name("shared")));
 @property (readonly) NSString *version __attribute__((swift_name("version")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ReconcileOutcome")))
+@interface PizcoReconcileOutcome : PizcoBase
+- (instancetype)initWithKind:(PizcoReconcileOutcomeKind *)kind snapshot:(PizcoSessionSnapshot * _Nullable)snapshot error:(PizcoStoreError * _Nullable)error __attribute__((swift_name("init(kind:snapshot:error:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoStoreError * _Nullable error __attribute__((swift_name("error")));
+@property (readonly) PizcoReconcileOutcomeKind *kind __attribute__((swift_name("kind")));
+@property (readonly) PizcoSessionSnapshot * _Nullable snapshot __attribute__((swift_name("snapshot")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("ReconcileOutcomeKind")))
+@interface PizcoReconcileOutcomeKind : PizcoKotlinEnum<PizcoReconcileOutcomeKind *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoReconcileOutcomeKind *reconciled __attribute__((swift_name("reconciled")));
+@property (class, readonly) PizcoReconcileOutcomeKind *notFound __attribute__((swift_name("notFound")));
+@property (class, readonly) PizcoReconcileOutcomeKind *notUnresolved __attribute__((swift_name("notUnresolved")));
+@property (class, readonly) PizcoReconcileOutcomeKind *busy __attribute__((swift_name("busy")));
+@property (class, readonly) PizcoReconcileOutcomeKind *storeConflict __attribute__((swift_name("storeConflict")));
+@property (class, readonly) PizcoReconcileOutcomeKind *storeIncompatibleFormat __attribute__((swift_name("storeIncompatibleFormat")));
+@property (class, readonly) PizcoReconcileOutcomeKind *storeIo __attribute__((swift_name("storeIo")));
+@property (class, readonly) PizcoReconcileOutcomeKind *storeError __attribute__((swift_name("storeError")));
+@property (class, readonly) PizcoReconcileOutcomeKind *invalidArgument __attribute__((swift_name("invalidArgument")));
+@property (class, readonly) PizcoReconcileOutcomeKind *cancelled __attribute__((swift_name("cancelled")));
+@property (class, readonly) PizcoReconcileOutcomeKind *closed __attribute__((swift_name("closed")));
++ (PizcoKotlinArray<PizcoReconcileOutcomeKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoReconcileOutcomeKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/**
+ * Everything `recover`/`reconcile` need after a session was recreated: the durable identifiers of
+ * the write whose outcome is unknown. [argumentsJson] is a canonical JSON object.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RecoveryRequest")))
+@interface PizcoRecoveryRequest : PizcoBase
+- (instancetype)initWithActionId:(NSString *)actionId actionKey:(NSString *)actionKey toolName:(NSString *)toolName toolVersion:(int32_t)toolVersion argumentsJson:(NSString *)argumentsJson idempotencyKey:(NSString *)idempotencyKey __attribute__((swift_name("init(actionId:actionKey:toolName:toolVersion:argumentsJson:idempotencyKey:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString *actionId __attribute__((swift_name("actionId")));
+@property (readonly) NSString *actionKey __attribute__((swift_name("actionKey")));
+@property (readonly) NSString *argumentsJson __attribute__((swift_name("argumentsJson")));
+@property (readonly) NSString *idempotencyKey __attribute__((swift_name("idempotencyKey")));
+@property (readonly) NSString *toolName __attribute__((swift_name("toolName")));
+@property (readonly) int32_t toolVersion __attribute__((swift_name("toolVersion")));
+@end
+
+
+/**
+ * [outputJson] is required by [RecoveryResolutionKind.SUCCEEDED], [message] by
+ * [RecoveryResolutionKind.DID_NOT_HAPPEN]; [RecoveryResolutionKind.ABORT] needs neither and is
+ * rejected by `reconcile` (spec §2.2: `INVALID_ARGUMENT`), validated by the caller.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RecoveryResolution")))
+@interface PizcoRecoveryResolution : PizcoBase
+- (instancetype)initWithKind:(PizcoRecoveryResolutionKind *)kind outputJson:(NSString * _Nullable)outputJson message:(NSString * _Nullable)message __attribute__((swift_name("init(kind:outputJson:message:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoRecoveryResolutionKind *kind __attribute__((swift_name("kind")));
+@property (readonly) NSString * _Nullable message __attribute__((swift_name("message")));
+@property (readonly) NSString * _Nullable outputJson __attribute__((swift_name("outputJson")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RecoveryResolutionKind")))
+@interface PizcoRecoveryResolutionKind : PizcoKotlinEnum<PizcoRecoveryResolutionKind *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoRecoveryResolutionKind *succeeded __attribute__((swift_name("succeeded")));
+@property (class, readonly) PizcoRecoveryResolutionKind *didNotHappen __attribute__((swift_name("didNotHappen")));
+@property (class, readonly) PizcoRecoveryResolutionKind *abort __attribute__((swift_name("abort")));
++ (PizcoKotlinArray<PizcoRecoveryResolutionKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoRecoveryResolutionKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/** [code] is one of core's `FailureCodes` values, unchanged. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RunFailure")))
+@interface PizcoRunFailure : PizcoBase
+- (instancetype)initWithCode:(NSString *)code message:(NSString *)message __attribute__((swift_name("init(code:message:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString *code __attribute__((swift_name("code")));
+@property (readonly) NSString *message __attribute__((swift_name("message")));
+@end
+
+
+/**
+ * The terminal outcome of a run. Exactly the fields listed for [kind] are non-null; everything else
+ * is null.
+ *
+ * [runId] is null exactly when core never assigned one (`CANCELLED` before start, `CLOSED`); no id
+ * is fabricated.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RunOutcome")))
+@interface PizcoRunOutcome : PizcoBase
+- (instancetype)initWithKind:(PizcoRunOutcomeKind *)kind runId:(NSString * _Nullable)runId text:(NSString * _Nullable)text question:(NSString * _Nullable)question pendingConfirmation:(PizcoPendingConfirmation * _Nullable)pendingConfirmation exhaustedLimit:(NSString * _Nullable)exhaustedLimit failure:(PizcoRunFailure * _Nullable)failure recovery:(PizcoRecoveryRequest * _Nullable)recovery usage:(PizcoBudgetUsage * _Nullable)usage hostCallbackFailure:(NSString * _Nullable)hostCallbackFailure sinkDetached:(NSString * _Nullable)sinkDetached lateCompletions:(int32_t)lateCompletions __attribute__((swift_name("init(kind:runId:text:question:pendingConfirmation:exhaustedLimit:failure:recovery:usage:hostCallbackFailure:sinkDetached:lateCompletions:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString * _Nullable exhaustedLimit __attribute__((swift_name("exhaustedLimit")));
+@property (readonly) PizcoRunFailure * _Nullable failure __attribute__((swift_name("failure")));
+@property (readonly) NSString * _Nullable hostCallbackFailure __attribute__((swift_name("hostCallbackFailure")));
+@property (readonly) PizcoRunOutcomeKind *kind __attribute__((swift_name("kind")));
+@property (readonly) int32_t lateCompletions __attribute__((swift_name("lateCompletions")));
+@property (readonly) PizcoPendingConfirmation * _Nullable pendingConfirmation __attribute__((swift_name("pendingConfirmation")));
+@property (readonly) NSString * _Nullable question __attribute__((swift_name("question")));
+@property (readonly) PizcoRecoveryRequest * _Nullable recovery __attribute__((swift_name("recovery")));
+@property (readonly) NSString * _Nullable runId __attribute__((swift_name("runId")));
+@property (readonly) NSString * _Nullable sinkDetached __attribute__((swift_name("sinkDetached")));
+@property (readonly) NSString * _Nullable text __attribute__((swift_name("text")));
+@property (readonly) PizcoBudgetUsage * _Nullable usage __attribute__((swift_name("usage")));
+@end
+
+
+/**
+ * Export-safe outcome models (spec §2.2).
+ *
+ * Every class here is final, has no generic parameters, no value classes, no default arguments and
+ * no `pizco-core` type in any signature. Ids are `String`, JSON payloads are `String` in the
+ * canonical `PizcoJson` encoding, kinds are Kotlin `enum class` (imported by Swift as classes with
+ * static instances, so a Swift `switch` needs a `default`; see spec §3).
+ *
+ * Facade names deliberately shadow their core counterparts: this is the Swift-facing vocabulary.
+ * Inside the module the core types are reached through aliases (see `Mapping.kt`).
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RunOutcomeKind")))
+@interface PizcoRunOutcomeKind : PizcoKotlinEnum<PizcoRunOutcomeKind *>
++ (instancetype)alloc __attribute__((unavailable));
+
+/**
+ * Export-safe outcome models (spec §2.2).
+ *
+ * Every class here is final, has no generic parameters, no value classes, no default arguments and
+ * no `pizco-core` type in any signature. Ids are `String`, JSON payloads are `String` in the
+ * canonical `PizcoJson` encoding, kinds are Kotlin `enum class` (imported by Swift as classes with
+ * static instances, so a Swift `switch` needs a `default`; see spec §3).
+ *
+ * Facade names deliberately shadow their core counterparts: this is the Swift-facing vocabulary.
+ * Inside the module the core types are reached through aliases (see `Mapping.kt`).
+ */
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoRunOutcomeKind *completed __attribute__((swift_name("completed")));
+@property (class, readonly) PizcoRunOutcomeKind *awaitingInput __attribute__((swift_name("awaitingInput")));
+@property (class, readonly) PizcoRunOutcomeKind *awaitingConfirmation __attribute__((swift_name("awaitingConfirmation")));
+@property (class, readonly) PizcoRunOutcomeKind *exhausted __attribute__((swift_name("exhausted")));
+@property (class, readonly) PizcoRunOutcomeKind *failed __attribute__((swift_name("failed")));
+@property (class, readonly) PizcoRunOutcomeKind *recoveryRequired __attribute__((swift_name("recoveryRequired")));
+@property (class, readonly) PizcoRunOutcomeKind *busy __attribute__((swift_name("busy")));
+@property (class, readonly) PizcoRunOutcomeKind *cancelled __attribute__((swift_name("cancelled")));
+@property (class, readonly) PizcoRunOutcomeKind *closed __attribute__((swift_name("closed")));
++ (PizcoKotlinArray<PizcoRunOutcomeKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoRunOutcomeKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/** The outcome of the most recently archived run. [outcome] is core's `RunOutcome` enum name. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("RunSummaryRecord")))
+@interface PizcoRunSummaryRecord : PizcoBase
+- (instancetype)initWithRunId:(NSString *)runId outcome:(NSString *)outcome failureCode:(NSString * _Nullable)failureCode message:(NSString * _Nullable)message usage:(PizcoBudgetUsage *)usage finishedAtEpochMillis:(int64_t)finishedAtEpochMillis __attribute__((swift_name("init(runId:outcome:failureCode:message:usage:finishedAtEpochMillis:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString * _Nullable failureCode __attribute__((swift_name("failureCode")));
+@property (readonly) int64_t finishedAtEpochMillis __attribute__((swift_name("finishedAtEpochMillis")));
+@property (readonly) NSString * _Nullable message __attribute__((swift_name("message")));
+@property (readonly) NSString *outcome __attribute__((swift_name("outcome")));
+@property (readonly) NSString *runId __attribute__((swift_name("runId")));
+@property (readonly) PizcoBudgetUsage *usage __attribute__((swift_name("usage")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SessionConfig")))
+@interface PizcoSessionConfig : PizcoBase
+- (instancetype)initWithInstructions:(NSString *)instructions budgets:(PizcoBudgets *)budgets deduplicateWrites:(BOOL)deduplicateWrites maxTranscriptMessages:(int32_t)maxTranscriptMessages __attribute__((swift_name("init(instructions:budgets:deduplicateWrites:maxTranscriptMessages:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoBudgets *budgets __attribute__((swift_name("budgets")));
+@property (readonly) BOOL deduplicateWrites __attribute__((swift_name("deduplicateWrites")));
+@property (readonly) NSString *instructions __attribute__((swift_name("instructions")));
+@property (readonly) int32_t maxTranscriptMessages __attribute__((swift_name("maxTranscriptMessages")));
+@end
+
+
+/**
+ * The authoritative session state a host can read without subscribing to events.
+ *
+ * [stateJson] is the whole core `SessionState` in the canonical `PizcoJson` encoding — the escape
+ * hatch for anything the flattened fields do not carry, and the value a Swift store round-trips.
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("SessionSnapshot")))
+@interface PizcoSessionSnapshot : PizcoBase
+- (instancetype)initWithSessionId:(NSString *)sessionId revision:(int64_t)revision modelId:(NSString *)modelId transcriptSize:(int32_t)transcriptSize cumulativeUsage:(PizcoBudgetUsage *)cumulativeUsage pendingConfirmation:(PizcoPendingConfirmation * _Nullable)pendingConfirmation unresolvedActions:(NSArray<PizcoUnresolvedAction *> *)unresolvedActions lastRun:(PizcoRunSummaryRecord * _Nullable)lastRun droppedMessages:(int32_t)droppedMessages stateJson:(NSString *)stateJson __attribute__((swift_name("init(sessionId:revision:modelId:transcriptSize:cumulativeUsage:pendingConfirmation:unresolvedActions:lastRun:droppedMessages:stateJson:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoBudgetUsage *cumulativeUsage __attribute__((swift_name("cumulativeUsage")));
+@property (readonly) int32_t droppedMessages __attribute__((swift_name("droppedMessages")));
+@property (readonly) PizcoRunSummaryRecord * _Nullable lastRun __attribute__((swift_name("lastRun")));
+@property (readonly) NSString *modelId __attribute__((swift_name("modelId")));
+@property (readonly) PizcoPendingConfirmation * _Nullable pendingConfirmation __attribute__((swift_name("pendingConfirmation")));
+@property (readonly) int64_t revision __attribute__((swift_name("revision")));
+@property (readonly) NSString *sessionId __attribute__((swift_name("sessionId")));
+@property (readonly) NSString *stateJson __attribute__((swift_name("stateJson")));
+@property (readonly) int32_t transcriptSize __attribute__((swift_name("transcriptSize")));
+@property (readonly) NSArray<PizcoUnresolvedAction *> *unresolvedActions __attribute__((swift_name("unresolvedActions")));
+@end
+
+
+/** [currentRevision] is set only when the store knew the revision it conflicted with. */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("StoreError")))
+@interface PizcoStoreError : PizcoBase
+- (instancetype)initWithKind:(PizcoStoreErrorKind *)kind message:(NSString *)message currentRevision:(PizcoLong * _Nullable)currentRevision __attribute__((swift_name("init(kind:message:currentRevision:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) PizcoLong * _Nullable currentRevision __attribute__((swift_name("currentRevision")));
+@property (readonly) PizcoStoreErrorKind *kind __attribute__((swift_name("kind")));
+@property (readonly) NSString *message __attribute__((swift_name("message")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("StoreErrorKind")))
+@interface PizcoStoreErrorKind : PizcoKotlinEnum<PizcoStoreErrorKind *>
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (instancetype)initWithName:(NSString *)name ordinal:(int32_t)ordinal __attribute__((swift_name("init(name:ordinal:)"))) __attribute__((objc_designated_initializer)) __attribute__((unavailable));
+@property (class, readonly) PizcoStoreErrorKind *conflict __attribute__((swift_name("conflict")));
+@property (class, readonly) PizcoStoreErrorKind *incompatibleFormat __attribute__((swift_name("incompatibleFormat")));
+@property (class, readonly) PizcoStoreErrorKind *io __attribute__((swift_name("io")));
+@property (class, readonly) PizcoStoreErrorKind *revisionMismatch __attribute__((swift_name("revisionMismatch")));
++ (PizcoKotlinArray<PizcoStoreErrorKind *> *)values __attribute__((swift_name("values()")));
+@property (class, readonly) NSArray<PizcoStoreErrorKind *> *entries __attribute__((swift_name("entries")));
+@end
+
+
+/**
+ * A write barrier the runtime could not resolve: the action was `Started` or `Uncertain` when its
+ * run ended. [status] is core's durable status name (`started`, `uncertain`).
+ */
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("UnresolvedAction")))
+@interface PizcoUnresolvedAction : PizcoBase
+- (instancetype)initWithActionId:(NSString *)actionId actionKey:(NSString *)actionKey toolName:(NSString *)toolName toolVersion:(int32_t)toolVersion argumentsJson:(NSString *)argumentsJson idempotencyKey:(NSString *)idempotencyKey status:(NSString *)status __attribute__((swift_name("init(actionId:actionKey:toolName:toolVersion:argumentsJson:idempotencyKey:status:)"))) __attribute__((objc_designated_initializer));
+@property (readonly) NSString *actionId __attribute__((swift_name("actionId")));
+@property (readonly) NSString *actionKey __attribute__((swift_name("actionKey")));
+@property (readonly) NSString *argumentsJson __attribute__((swift_name("argumentsJson")));
+@property (readonly) NSString *idempotencyKey __attribute__((swift_name("idempotencyKey")));
+@property (readonly) NSString *status __attribute__((swift_name("status")));
+@property (readonly) NSString *toolName __attribute__((swift_name("toolName")));
+@property (readonly) int32_t toolVersion __attribute__((swift_name("toolVersion")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("KotlinEnumCompanion")))
+@interface PizcoKotlinEnumCompanion : PizcoBase
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
++ (instancetype)companion __attribute__((swift_name("init()")));
+@property (class, readonly, getter=shared) PizcoKotlinEnumCompanion *shared __attribute__((swift_name("shared")));
+@end
+
+__attribute__((objc_subclassing_restricted))
+__attribute__((swift_name("KotlinArray")))
+@interface PizcoKotlinArray<T> : PizcoBase
++ (instancetype)arrayWithSize:(int32_t)size init:(T _Nullable (^)(PizcoInt *))init __attribute__((swift_name("init(size:init:)")));
++ (instancetype)alloc __attribute__((unavailable));
++ (instancetype)allocWithZone:(struct _NSZone *)zone __attribute__((unavailable));
+- (T _Nullable)getIndex:(int32_t)index __attribute__((swift_name("get(index:)")));
+- (id<PizcoKotlinIterator>)iterator __attribute__((swift_name("iterator()")));
+- (void)setIndex:(int32_t)index value:(T _Nullable)value __attribute__((swift_name("set(index:value:)")));
+@property (readonly) int32_t size __attribute__((swift_name("size")));
+@end
+
+__attribute__((swift_name("KotlinIterator")))
+@protocol PizcoKotlinIterator
+@required
+- (BOOL)hasNext __attribute__((swift_name("hasNext()")));
+- (id _Nullable)next __attribute__((swift_name("next()")));
 @end
 
 __attribute__((swift_name("Shapes")))

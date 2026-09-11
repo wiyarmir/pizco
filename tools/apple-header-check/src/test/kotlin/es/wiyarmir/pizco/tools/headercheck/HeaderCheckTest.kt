@@ -92,6 +92,24 @@ class HeaderCheckTest {
   }
 
   @Test
+  fun `a forward-declaration list skips the generic rule but not the identifier rule`() {
+    val violations = HeaderCheck.run(fixture("forward-declaration-leak.h"), allowList)
+    // `@class A, B<T>;` carries the runtime's own generic parameters, not signatures.
+    assertEquals(
+      listOf(
+        Violation(
+          ViolationKind.UNLISTED_IDENTIFIER,
+          3,
+          "PizcoStray",
+          "@class PizcoKotlinArray<T>, PizcoKotlinEnum<E>, PizcoStray;",
+        )
+      ),
+      violations,
+      "got $violations",
+    )
+  }
+
+  @Test
   fun `a leaked type in a conformance list is caught by the identifier and substring rules`() {
     val violations = HeaderCheck.run(fixture("conformance-leak.h"), allowList)
     // The declaration-line skip means no GENERIC_LEAK here; the other two rules must still fire.
