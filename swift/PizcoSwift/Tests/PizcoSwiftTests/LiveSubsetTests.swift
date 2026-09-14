@@ -174,7 +174,16 @@ struct LiveSubsetTests {
 
     let stream = await rig.session.run("Write a very long essay about the sea, at least 2000 words.")
     let iterator = stream.makeAsyncIterator()
-    _ = try await iterator.next()
+    // RunStarted precedes the HTTP request. Wait for output from the model so this proves
+    // cancellation during real inference, rather than cancellation before generation starts.
+    var receivedModelOutput = false
+    while let event = try await iterator.next() {
+      if event.isTextDelta {
+        receivedModelOutput = true
+        break
+      }
+    }
+    #expect(receivedModelOutput, "no model output arrived before cancellation")
     rig.session.cancel(stream)
     let outcome = await stream.outcome
 
