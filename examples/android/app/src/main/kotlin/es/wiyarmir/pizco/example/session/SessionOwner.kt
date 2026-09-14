@@ -174,12 +174,18 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
       }
       .stateIn(viewModelScope, SharingStarted.Eagerly, SessionUiState())
 
-  init {
-    // Not admitted into the slot: opening is not one of the operations the slot serialises, and
-    // core's own run lock already makes open() safe against a concurrent send (it then returns the
-    // live snapshot untouched). Admitting it would refuse the app's very first send instead.
-    viewModelScope.launch { openSession(session) }
-  }
+  /**
+   * The first [Session.open], started at construction so the screen has a revision to draw before
+   * anything is sent.
+   *
+   * It is deliberately **not** admitted into the slot — admitting it would refuse the app's very
+   * first `send` with [RefusalReason.Busy] — but every admitted operation joins it before touching
+   * core. Core's run lock is held for the whole of `open()`, and a `send` that races it is not
+   * merely delayed: it comes back `RunResult.Busy`, which the user sees as "another run owns the
+   * session" on a freshly launched app (R-119). Joining is the ordering the slot cannot express,
+   * and it is one-way: the job completes once and every later operation passes straight through.
+   */
+  private val initialOpen: Job = viewModelScope.launch { openSession(session) }
 
   fun send(text: String): OperationStart = admit { runOperation { session.send(text, events) } }
 
@@ -282,7 +288,11 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
       refuse(RefusalReason.Closed, "closed: the session owner was cleared")
       return OperationStart.Refused(RefusalReason.Closed)
     }
-    val job = viewModelScope.launch(start = CoroutineStart.LAZY) { body() }
+    val job =
+      viewModelScope.launch(start = CoroutineStart.LAZY) {
+        initialOpen.join()
+        body()
+      }
     if (!activeOperation.compareAndSet(null, job)) {
       job.cancel()
       refuse(RefusalReason.Busy, "busy: another operation is already running")

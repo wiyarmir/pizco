@@ -1,6 +1,5 @@
 package es.wiyarmir.pizco.example.domain
 
-import arrow.core.raise.Raise
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.IdGenerator
 import es.wiyarmir.pizco.SessionId
@@ -10,9 +9,7 @@ import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.session.InMemorySessionStore
-import es.wiyarmir.pizco.tool.Tool
 import es.wiyarmir.pizco.tool.ToolContext
-import es.wiyarmir.pizco.tool.ToolFailure
 import es.wiyarmir.pizco.tool.ToolRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -24,26 +21,20 @@ import kotlinx.coroutines.test.runTest
  * The app's tools driven by a real core [Session], so the app-owned contracts are exercised the way
  * the instrumented tests will exercise them.
  *
- * The idempotency key is recorded by a decorating [Tool] rather than by a [ToolHooks] callback:
- * [ToolHooks] deliberately carries only the decoded input (it exists so tests can suspend around
- * the commit), and [ToolContext] is what carries the key. See the task report.
+ * The idempotency key is read from the [ToolHooks] callback, which carries core's own
+ * [ToolContext]: the hook runs once per execution and inside the tool, so it records exactly the
+ * key core assigned to the call that ran.
  */
-private class RecordingAddItemTool(private val delegate: AddItemTool) :
-  Tool<AddItemInput, AddItemOutput> by delegate {
-  var idempotencyKeys: MutableList<String> = mutableListOf()
+private class RecordingHooks : ToolHooks {
+  val idempotencyKeys: MutableList<String> = mutableListOf()
 
-  context(_: Raise<ToolFailure>)
-  override suspend fun execute(input: AddItemInput, context: ToolContext): AddItemOutput {
+  override suspend fun beforeCommit(input: AddItemInput, context: ToolContext) {
     idempotencyKeys += context.idempotencyKey
-    return delegate.execute(input, context)
   }
 }
 
 class ToolsThroughCoreTest {
-  private fun session(
-    tool: Tool<AddItemInput, AddItemOutput>,
-    adapter: ScriptedModelAdapter,
-  ): Session {
+  private fun session(tool: AddItemTool, adapter: ScriptedModelAdapter): Session {
     var counter = 0
     return Session(
       SessionId("session-1"),
@@ -61,7 +52,8 @@ class ToolsThroughCoreTest {
   @Test
   fun addItemRunsEndToEndThroughASession() = runTest {
     val list = ShoppingList()
-    val tool = RecordingAddItemTool(AddItemTool(list))
+    val hooks = RecordingHooks()
+    val tool = AddItemTool(list, hooks)
     val adapter =
       ScriptedModelAdapter(
         listOf(
@@ -82,13 +74,14 @@ class ToolsThroughCoreTest {
     val entry = list.ledger.single()
     assertEquals("add_item:req-1", entry.operationKey)
     assertEquals(1, entry.sequence)
-    assertEquals(listOf("add_item@1:add_item:req-1"), tool.idempotencyKeys)
+    assertEquals(listOf("add_item@1:add_item:req-1"), hooks.idempotencyKeys)
   }
 
   @Test
   fun anOverLargeQuantityIsRejectedAsBusinessValidationAndTheRepairSucceeds() = runTest {
     val list = ShoppingList()
-    val tool = RecordingAddItemTool(AddItemTool(list))
+    val hooks = RecordingHooks()
+    val tool = AddItemTool(list, hooks)
     val adapter =
       ScriptedModelAdapter(
         listOf(
@@ -123,12 +116,12 @@ class ToolsThroughCoreTest {
     assertEquals(ErrorCodes.INVALID_ARGUMENTS, rejection.code)
     assertEquals("add_item", rejection.toolName)
     assertEquals("quantity must be between 1 and 99", rejection.message)
-    assertTrue(tool.idempotencyKeys.none { it.endsWith("req-1") }, "${tool.idempotencyKeys}")
+    assertTrue(hooks.idempotencyKeys.none { it.endsWith("req-1") }, "${hooks.idempotencyKeys}")
 
     // The repaired call executes exactly once.
     assertIs<RunResult.Completed>(result)
     assertEquals(listOf(Item("milk", 5)), list.items.value)
     assertEquals("add_item:req-2", list.ledger.single().operationKey)
-    assertEquals(listOf("add_item@1:add_item:req-2"), tool.idempotencyKeys)
+    assertEquals(listOf("add_item@1:add_item:req-2"), hooks.idempotencyKeys)
   }
 }

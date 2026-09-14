@@ -35,11 +35,15 @@ data class AddItemInput(
  * Suspension points the instrumented cancellation tests gate on: [beforeCommit] runs before the
  * repository is touched at all, [afterCommit] after the item and its ledger entry are committed but
  * before the tool acknowledges success. The ordinary app uses [NONE].
+ *
+ * Both callbacks receive the same [ToolContext] core handed the tool, so a test can observe the
+ * runtime-owned facts of the call — above all [ToolContext.idempotencyKey] — from the hook itself
+ * rather than from a decorating [Tool].
  */
 interface ToolHooks {
-  suspend fun beforeCommit(input: AddItemInput) {}
+  suspend fun beforeCommit(input: AddItemInput, context: ToolContext) {}
 
-  suspend fun afterCommit(input: AddItemInput) {}
+  suspend fun afterCommit(input: AddItemInput, context: ToolContext) {}
 
   companion object {
     val NONE: ToolHooks = object : ToolHooks {}
@@ -111,10 +115,10 @@ class AddItemTool(private val list: ShoppingList, private val hooks: ToolHooks =
 
   context(_: Raise<ToolFailure>)
   override suspend fun execute(input: AddItemInput, context: ToolContext): AddItemOutput {
-    hooks.beforeCommit(input)
+    hooks.beforeCommit(input, context)
     val item = Item(name = input.name.trim(), quantity = input.quantity)
     list.commit(item, operationKey(input))
-    hooks.afterCommit(input)
+    hooks.afterCommit(input, context)
     return AddItemOutput(accepted = item, total = list.snapshot().items.size)
   }
 }

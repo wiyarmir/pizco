@@ -13,6 +13,7 @@ import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.Versioned
+import es.wiyarmir.pizco.tool.ToolContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
@@ -62,7 +63,7 @@ class SessionOwnerAdmissionTest {
     val release = CompletableDeferred<Unit>()
     val cancelled = CompletableDeferred<Unit>()
 
-    override suspend fun beforeCommit(input: AddItemInput) {
+    override suspend fun beforeCommit(input: AddItemInput, context: ToolContext) {
       if (reached.isCompleted) return
       reached.complete(Unit)
       try {
