@@ -157,9 +157,11 @@ emulator_serials() {
 # behind. `ro.boot.qemu.avd_name` is set by the emulator itself at boot and survives both windows.
 avd_name() {
   local name
-  name="$("$adb" -s "$1" shell getprop ro.boot.qemu.avd_name 2>/dev/null | head -n 1 | tr -d '\r')"
+  # `|| true`: a device that is offline or vanished between listing and query "will not name
+  # itself"; under `pipefail` a failing adb must not abort the run from inside this function.
+  name="$({ "$adb" -s "$1" shell getprop ro.boot.qemu.avd_name 2>/dev/null || true; } | head -n 1 | tr -d '\r')"
   if [[ -z "$name" ]]; then
-    name="$("$adb" -s "$1" emu avd name 2>/dev/null | head -n 1 | tr -d '\r')"
+    name="$({ "$adb" -s "$1" emu avd name 2>/dev/null || true; } | head -n 1 | tr -d '\r')"
   fi
   # `emu avd name` prints the name and then "OK"; a bare "OK" is an empty answer.
   if [[ "$name" == "OK" ]]; then name=""; fi
