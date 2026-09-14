@@ -22,6 +22,14 @@ val pizcoEvidenceMode = project.extra["pizcoEvidenceMode"] as Boolean
 
 val pizcoRepoPath = project.extra["pizcoRepoPath"] as String
 
+val pizcoHttpBaseUrl = providers.gradleProperty("pizcoHttpBaseUrl").getOrElse("")
+
+val pizcoHttpModel = providers.gradleProperty("pizcoHttpModel").getOrElse("")
+
+/** A Gradle property value as a Java string literal for `buildConfigField`. */
+fun javaString(value: String): String =
+  "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
   namespace = "es.wiyarmir.pizco.example"
   compileSdk = 36
@@ -38,6 +46,22 @@ android {
   buildFeatures {
     compose = true
     buildConfig = true
+  }
+
+  // The app's HTTP configuration at build time. Debug only: the release build type gets empty
+  // constants, and the release manifest names no network security config, so a release build has
+  // no baked-in endpoint and cannot reach a plain-HTTP server. PIZCO_HTTP_API_KEY is deliberately
+  // absent from every build type — a key is entered in the settings sheet and stored in
+  // SharedPreferences, never compiled in (R-59).
+  buildTypes {
+    getByName("debug") {
+      buildConfigField("String", "PIZCO_HTTP_BASE_URL", javaString(pizcoHttpBaseUrl))
+      buildConfigField("String", "PIZCO_HTTP_MODEL", javaString(pizcoHttpModel))
+    }
+    getByName("release") {
+      buildConfigField("String", "PIZCO_HTTP_BASE_URL", javaString(""))
+      buildConfigField("String", "PIZCO_HTTP_MODEL", javaString(""))
+    }
   }
 
   compileOptions {

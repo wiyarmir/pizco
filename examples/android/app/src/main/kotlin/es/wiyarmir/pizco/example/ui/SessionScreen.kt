@@ -1,0 +1,246 @@
+package es.wiyarmir.pizco.example.ui
+
+import android.content.Context
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import es.wiyarmir.pizco.example.config.HttpConfig
+import es.wiyarmir.pizco.example.session.Phase
+import es.wiyarmir.pizco.example.session.SessionOwner
+import es.wiyarmir.pizco.runtime.ConfirmationDecision
+import es.wiyarmir.pizco.runtime.RecoveryResolution
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * The whole app. Every control carries a `testTag`, because the instrumented tests drive this
+ * screen and assert on the repository, not on the text a model produced.
+ */
+@Composable
+fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
+  val state by owner.state.collectAsStateWithLifecycle()
+  val scope = rememberCoroutineScope()
+  var prompt by remember { mutableStateOf("") }
+  var settingsOpen by remember { mutableStateOf(false) }
+  var resolveOpen by remember { mutableStateOf(false) }
+  val phase = state.phase
+
+  Column(
+    modifier = modifier.fillMaxSize().padding(16.dp),
+    verticalArrangement = Arrangement.spacedBy(8.dp),
+  ) {
+    Text(text = phaseLabel(phase), modifier = Modifier.testTag("phase"))
+    if (state.busyRefusals > 0) {
+      Text(
+        text = "Busy: ${state.busyRefusals} request(s) refused while an operation was running",
+        modifier = Modifier.testTag("busy"),
+      )
+    }
+
+    TextField(
+      value = prompt,
+      onValueChange = { prompt = it },
+      label = { Text("Prompt") },
+      modifier = Modifier.fillMaxWidth().testTag("prompt"),
+    )
+
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      Button(
+        onClick = {
+          owner.send(prompt)
+          prompt = ""
+        },
+        modifier = Modifier.testTag("send"),
+      ) {
+        Text("Send")
+      }
+      OutlinedButton(
+        onClick = { scope.launch { owner.cancel() } },
+        enabled = phase is Phase.Running,
+        modifier = Modifier.testTag("cancel"),
+      ) {
+        Text("Cancel")
+      }
+      OutlinedButton(
+        onClick = { owner.recreateSession() },
+        enabled = phase is Phase.Idle || phase is Phase.Failed,
+        modifier = Modifier.testTag("recreate"),
+      ) {
+        Text("Recreate session")
+      }
+      OutlinedButton(onClick = { settingsOpen = true }, modifier = Modifier.testTag("settings")) {
+        Text("Settings")
+      }
+    }
+
+    if (phase is Phase.AwaitingConfirmation) {
+      Text(phase.prompt)
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(
+          onClick = { owner.resume(ConfirmationDecision.Approve(phase.actionKey)) },
+          modifier = Modifier.testTag("approve"),
+        ) {
+          Text("Approve")
+        }
+        OutlinedButton(
+          onClick = { owner.resume(ConfirmationDecision.Reject(phase.actionKey)) },
+          modifier = Modifier.testTag("reject"),
+        ) {
+          Text("Reject")
+        }
+      }
+    }
+
+    if (phase is Phase.RecoveryRequired) {
+      Button(onClick = { resolveOpen = true }, modifier = Modifier.testTag("resolve")) {
+        Text("Resolve ${phase.toolName}")
+      }
+    }
+
+    Text(text = state.streamedText, modifier = Modifier.fillMaxWidth().testTag("streamed"))
+
+    Text("Items (${state.items.size}), ledger ${state.ledgerSize}, revision ${state.revision}")
+    LazyColumn(modifier = Modifier.fillMaxWidth().testTag("items")) {
+      items(state.items) { item ->
+        Text(
+          text = "${item.quantity} × ${item.name}",
+          modifier = Modifier.testTag("item-${item.name}"),
+        )
+      }
+    }
+  }
+
+  if (resolveOpen && phase is Phase.RecoveryRequired) {
+    // The host resolves an uncertain write from its own evidence: "it happened" records the
+    // success core never saw, "it did not happen" clears the barrier so the model can retry.
+    AlertDialog(
+      onDismissRequest = { resolveOpen = false },
+      title = { Text("Did ${phase.toolName} happen?") },
+      text = { Text("Check the list below before answering.") },
+      confirmButton = {
+        TextButton(
+          onClick = {
+            owner.recover(
+              phase.actionKey,
+              RecoveryResolution.Succeeded(JsonPrimitive("confirmed by the user")),
+            )
+            resolveOpen = false
+          },
+          modifier = Modifier.testTag("resolve-succeeded"),
+        ) {
+          Text("It happened (output)")
+        }
+      },
+      dismissButton = {
+        TextButton(
+          onClick = {
+            owner.recover(
+              phase.actionKey,
+              RecoveryResolution.DidNotHappen("the user confirmed nothing was committed"),
+            )
+            resolveOpen = false
+          },
+          modifier = Modifier.testTag("resolve-did-not-happen"),
+        ) {
+          Text("It did not happen")
+        }
+      },
+    )
+  }
+
+  if (settingsOpen) {
+    SettingsSheet(onDismiss = { settingsOpen = false })
+  }
+}
+
+/**
+ * Base URL, model and API key, stored in `SharedPreferences`. The API key is never a `BuildConfig`
+ * field and is never logged. Changes take effect the next time the owner is created, because the
+ * adapter and its HTTP client are owned for the ViewModel's whole life.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsSheet(onDismiss: () -> Unit) {
+  val context = LocalContext.current
+  val prefs =
+    remember(context) {
+      context.getSharedPreferences(SessionOwner.PREFERENCES, Context.MODE_PRIVATE)
+    }
+  var baseUrl by remember { mutableStateOf(prefs.getString(HttpConfig.KEY_BASE_URL, "").orEmpty()) }
+  var model by remember { mutableStateOf(prefs.getString(HttpConfig.KEY_MODEL, "").orEmpty()) }
+  var apiKey by remember { mutableStateOf(prefs.getString(HttpConfig.KEY_API_KEY, "").orEmpty()) }
+
+  ModalBottomSheet(onDismissRequest = onDismiss) {
+    Column(
+      modifier = Modifier.fillMaxWidth().padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+      TextField(
+        value = baseUrl,
+        onValueChange = { baseUrl = it },
+        label = { Text("Base URL") },
+        modifier = Modifier.fillMaxWidth().testTag("settings-base-url"),
+      )
+      TextField(
+        value = model,
+        onValueChange = { model = it },
+        label = { Text("Model") },
+        modifier = Modifier.fillMaxWidth().testTag("settings-model"),
+      )
+      TextField(
+        value = apiKey,
+        onValueChange = { apiKey = it },
+        label = { Text("API key") },
+        modifier = Modifier.fillMaxWidth().testTag("settings-api-key"),
+      )
+      Button(
+        onClick = {
+          prefs
+            .edit()
+            .putString(HttpConfig.KEY_BASE_URL, baseUrl)
+            .putString(HttpConfig.KEY_MODEL, model)
+            .putString(HttpConfig.KEY_API_KEY, apiKey)
+            .apply()
+          onDismiss()
+        },
+        modifier = Modifier.testTag("settings-save"),
+      ) {
+        Text("Save")
+      }
+    }
+  }
+}
+
+private fun phaseLabel(phase: Phase): String =
+  when (phase) {
+    is Phase.Idle -> "Idle"
+    is Phase.Running -> "Running ${phase.runId?.value ?: ""}".trim()
+    is Phase.AwaitingConfirmation -> "Awaiting confirmation"
+    is Phase.RecoveryRequired -> "Recovery required"
+    is Phase.Failed -> "Failed: ${phase.code} ${phase.message}"
+    is Phase.Closed -> "Closed"
+  }
