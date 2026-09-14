@@ -1,0 +1,111 @@
+# Allow-list for :pizco-interop-apple:headerCheck. Reviewed like an API dump: a new line here is a
+# new symbol on the Swift boundary. Blank lines and lines starting with `#` are comments.
+
+# runtime — classes Kotlin/Native always emits into the header, whatever the module declares.
+PizcoBase
+PizcoBaseCopying
+PizcoMutableSet
+PizcoMutableDictionary
+PizcoNumber
+PizcoByte
+PizcoUByte
+PizcoShort
+PizcoUShort
+PizcoInt
+PizcoUInt
+PizcoLong
+PizcoULong
+PizcoFloat
+PizcoDouble
+PizcoBoolean
+# runtime — the boilerplate Kotlin/Native emits for every exported `enum class`.
+PizcoKotlinEnum
+PizcoKotlinEnumCompanion
+PizcoKotlinComparable
+PizcoKotlinArray
+PizcoKotlinIterator
+# runtime — the exception hierarchy Kotlin/Native emits into any header that exports a `suspend`
+# function: the completion handler surfaces a Kotlin exception through NSError and cancellation is
+# KotlinCancellationException. Declarations only; no facade signature names them (checked).
+PizcoKotlinThrowable
+PizcoKotlinException
+PizcoKotlinRuntimeException
+PizcoKotlinIllegalStateException
+PizcoKotlinCancellationException
+# runtime — the `kotlinException` category the runtime adds to Foundation's NSError.
+NSError
+
+# facade
+PizcoPizco
+
+# outcomes (task 2, spec §2.2)
+PizcoRunOutcome
+PizcoRunOutcomeKind
+PizcoOpenOutcome
+PizcoOpenOutcomeKind
+PizcoReconcileOutcome
+PizcoReconcileOutcomeKind
+PizcoStoreError
+PizcoStoreErrorKind
+PizcoRunFailure
+PizcoBudgetUsage
+PizcoBudgets
+PizcoSessionConfig
+PizcoPendingConfirmation
+PizcoRecoveryRequest
+PizcoConfirmationDecision
+PizcoConfirmationDecisionKind
+PizcoRecoveryResolution
+PizcoRecoveryResolutionKind
+
+# snapshots (task 2, spec §2.2)
+PizcoSessionSnapshot
+PizcoUnresolvedAction
+PizcoRunSummaryRecord
+
+# host-call handshake and Swift-authored tools (task 3, spec §2.4)
+PizcoHostCancelToken
+PizcoToolKind
+PizcoToolDefinition
+PizcoToolBinding
+PizcoValidationOutcome
+PizcoToolContext
+PizcoToolResultKind
+PizcoRetryHint
+PizcoToolCompletion
+PizcoToolHandler
+PizcoRegistrationError
+PizcoRegistrationOutcome
+PizcoToolRegistryHandle
+PizcoToolRegistryHandleCompanion
+
+# Swift-authored session store and policy (task 4, spec §2.5 and §2.6)
+PizcoLoadCompletion
+PizcoCasCompletion
+PizcoSessionStoreHandler
+PizcoActionToDecide
+PizcoPolicyOutcomeKind
+PizcoDecisionCompletion
+PizcoPolicyHandler
+
+# model adapters and the acknowledged emitter (task 5, spec §2.7)
+PizcoModelAdapterHandle
+PizcoAdapters
+PizcoEmitAck
+PizcoModelEmitter
+PizcoModelAdapterHandler
+
+# session handle, admission, events and creation (task 6, spec §2.1 and §2.3)
+PizcoSessionHandle
+PizcoOpenHandle
+PizcoRunHandle
+PizcoReconcileHandle
+PizcoEvent
+PizcoEventKind
+PizcoEventSink
+PizcoSnapshotObserver
+PizcoSubscription
+PizcoCreateOutcome
+PizcoCreateError
+PizcoCreateErrorKind
+PizcoAdapterOutcome

@@ -21,5 +21,7 @@ include(
   ":pizco-model-http",
   ":examples:shared-domain",
   ":evaluation",
+  ":pizco-interop-apple",
+  ":tools:apple-header-check",
   ":spikes:swift-probe:kotlin",
 )
