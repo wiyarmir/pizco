@@ -200,6 +200,23 @@ func eventually(
   return await condition()
 }
 
+/// Runs `work` against a deadline; returns whether it finished in time. Used where the point of
+/// the test is that something ends *promptly*, not merely eventually.
+///
+/// `work` runs in a task of its own that this function does not wait for: a `work` that never
+/// returns must fail the assertion, not hang the suite.
+func finishes(
+  within timeout: Duration = .seconds(1),
+  _ work: @escaping @Sendable () async -> Void
+) async -> Bool {
+  let done = Gate()
+  Task {
+    await work()
+    await done.signal()
+  }
+  return await eventually(timeout: timeout) { await done.isOpen }
+}
+
 extension Event {
   var isTextDelta: Bool {
     if case .textDelta = kind { return true }

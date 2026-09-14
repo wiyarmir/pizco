@@ -200,7 +200,11 @@ work outside the lock. The handle's outcome is a `CompletableDeferred`:
 - a handle cancelled before its coroutine body ever ran (`cancel()` right after `startRun`) is
   completed `CANCELLED` by a completion handler registered on the job **outside** the body
   (`job.invokeOnCompletion`), so the outcome is published even though no body code executed;
-  the cancel-before-start test (§4 item 7) asserts this path.
+  the cancel-before-start test (§4 item 7) asserts this path;
+- `observeSnapshots` is admitted the same way (R-112): the subscription's coroutine takes the
+  mutex, a subscription that finds the session past `OPEN` collects nothing, and
+  `SnapshotObserver.onCompleted()` comes from a completion handler registered outside the body, so
+  it fires exactly once whether the body ran or not.
 
 `close()`:
 
@@ -275,11 +279,11 @@ End-to-end contract, one mechanism, no unbounded queue anywhere:
   events are dropped, and the run continues to its natural end. The terminal outcome is never
   lost: `await()` returns it regardless of event consumption, and `RunOutcome.sinkDetached` says
   what happened. A high-delta producer (10,000 deltas) with a stalled consumer is a test.
-- **Abandoning consumer.** If the Swift task consuming the stream is cancelled, `onTermination`
-  calls `RunHandle.releaseEvents()`; the channel is cancelled, events are dropped, the run itself
-  is **not** cancelled (leaving the stream is not cancelling the run; `cancel()` is), and the
-  outcome remains available from `await()`. A consumer that wants both leaves the stream after
-  `cancel()`.
+- **Abandoning consumer.** If the Swift task consuming the stream is cancelled, its cancellation
+  handler calls `RunHandle.releaseEvents()`; the channel is cancelled, events are dropped, a read
+  parked in `nextEvent()` ends at once, the run itself is **not** cancelled (leaving the stream is
+  not cancelling the run; `cancel()` is), and the outcome remains available from `await()`. A
+  consumer that wants both leaves the stream after `cancel()`.
 - **Terminal outcome is independent of the buffer.** The outcome lives in a
   `CompletableDeferred<RunOutcome>` owned by the handle, never in the channel. `await()` awaits the
   deferred. The run coroutine completes it in a completion handler that runs under
@@ -296,8 +300,12 @@ End-to-end contract, one mechanism, no unbounded queue anywhere:
   `RUN_FINISHED(CANCELLED)`, then null. A **detached** stream keeps what it already buffered — the
   consumer that never came back may still read it after `await()` — and only later events are
   dropped; a **released** stream drops its buffer, because releasing is the consumer saying it does
-  not want them. Either way `nextEvent()` returns `RUN_FINISHED` once the outcome is known, then
-  null.
+  not want them. A detached stream still yields `RUN_FINISHED` once the outcome is known, then
+  null. A **released** stream ends the read that is parked in `nextEvent()` when the release lands:
+  that read yields `RUN_FINISHED` only if the outcome was already known at release, and otherwise
+  returns null immediately rather than waiting for a run the consumer has walked away from. A later
+  call, once the outcome is known, still yields the terminal event once. `await()` remains the way
+  to obtain the outcome (R-111).
 - **Throwing callbacks.** A push `EventSink.onEvent` or `SnapshotObserver` that throws is caught
   with Arrow `catch` and detached after the first throw; the run continues and
   `RunOutcome.hostCallbackFailure` names the exception. A host callback never fails a run.
@@ -305,7 +313,14 @@ End-to-end contract, one mechanism, no unbounded queue anywhere:
   one at a time: each subscription collects core's `StateFlow` directly (conflated by nature, so a
   slow observer sees the latest state and never a backlog) rather than through a `Channel.CONFLATED`
   of its own, which would be a second conflation over the first. Owned by the caller
-  (`Subscription.cancel()`) and ended by `close()` with `onCompleted()`.
+  (`Subscription.cancel()`) and ended by `close()` with `onCompleted()`. A subscription is
+  **admitted exactly as an operation is**: its coroutine takes the admission mutex, and one issued
+  when the session is no longer `OPEN` collects nothing and is completed at once, so no collector
+  outlives `close()`. `onCompleted()` is called from a completion handler registered on the job
+  outside the body, so it runs exactly once whether the body ran or not (R-112).
+  On the Swift side the `AsyncStream` carrying them buffers the **newest value only**
+  (`.bufferingNewest(1)`): the Kotlin observer yields as soon as core's `StateFlow` emits, so
+  upstream conflation says nothing about what a paused Swift consumer finds queued (R-113).
 
 ### 2.4 Host-call handshake, and tools authored in Swift
 
@@ -474,8 +489,9 @@ sessions using them.
   `AsyncStream.onTermination`, so release is explicit: `RunStream.release()` for consumers that
   stop early without cancelling their task, and `deinit` of the iterator as the last resort
   (documented as best effort). `outcome` is awaited from the handle; `Session.cancel(run)` calls
-  `cancel()`. `Session.snapshots: AsyncStream<SessionSnapshot?>` over the conflated subscription
-  (here `onTermination` exists and cancels the subscription).
+  `cancel()`. `Session.snapshots: AsyncStream<SessionSnapshot?>` over the conflated subscription,
+  built with `bufferingPolicy: .bufferingNewest(1)` so the stream conflates too (R-113); here
+  `onTermination` exists and cancels the subscription.
 - Concurrency: `Session` is an `actor`. Kotlin callbacks arrive on the facade dispatcher and reach
   the actor only through `Sendable` continuations and handshake completions; no facade class is
   `@unchecked Sendable`; the Kotlin handle never escapes the actor. Reentrancy: actor-isolated

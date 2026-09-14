@@ -221,8 +221,9 @@ struct ConsumerSubsetTests {
     }
 
     await started.wait()
-    // Cancelling the consuming task releases the event buffer; it does not end the run, so the
-    // task stays parked in `nextEvent()` until the run finishes. The run is ended next.
+    // This is the "cancel the run" case: cancelling the consuming task only releases the event
+    // buffer (the abandon-only case is `abandoningConsumerEndsWhileTheRunGoesOn`), so the run is
+    // ended explicitly next.
     consumer.cancel()
     fixture.session.cancel(stream)
 
@@ -250,6 +251,54 @@ struct ConsumerSubsetTests {
       duringRun.filter { $0.name == "runFinished" }.count
       + afterwards.filter { $0.name == "runFinished" }.count
     #expect(terminals == 1)
+
+    await fixture.session.close()
+  }
+
+  @Test("5: cancelling the consuming task alone ends it at once and leaves the run running")
+  func abandoningConsumerEndsWhileTheRunGoesOn() async throws {
+    let started = Gate()
+    let release = Gate()
+    let tool = TestTool(kind: .read, body: { input, _, _ in
+      await started.signal()
+      await release.wait()
+      return input
+    })
+    let fixture = try makeFixture(
+      steps: [
+        .respond(
+          text: "",
+          calls: [
+            ModelAction(
+              id: "a1", toolName: "swift_echo", arguments: .object(["text": .string("slow")]))
+          ]),
+        .respond(text: "finished anyway"),
+      ],
+      tools: [tool]
+    )
+    defer { fixture.adapter.close() }
+    _ = await fixture.session.open()
+
+    let stream = await fixture.session.run("go")
+    let consumer = Task {
+      for try await event in stream { _ = event }
+    }
+
+    // The tool holds the run open, so the consumer is parked on an empty stream.
+    await started.wait()
+    consumer.cancel()
+
+    // Abandoning the stream must end the consumer now, not when the run ends: the tool is still
+    // gated while this is asserted, so a consumer that waited for the outcome would time out.
+    let ended = await finishes(within: .seconds(1)) { _ = await consumer.result }
+    #expect(ended, "the abandoned consumer stayed parked until the run finished")
+
+    // The run itself was untouched, and still reaches its own outcome.
+    await release.signal()
+    let outcome = await stream.outcome
+    #expect(outcome.result == .completed(text: "finished anyway"))
+    #expect(await tool.recorder.executions == 1)
+    #expect(outcome.sinkDetached == nil, "leaving a stream is not stalling it")
 
     await fixture.session.close()
   }
@@ -1315,10 +1364,52 @@ struct DeliveryAndRegistrationTests {
     #expect(await eventually { await finished.isOpen }, "the snapshot stream never finished")
     _ = await snapshotTask.value
 
+    // The other ordering: a subscription taken after close() collects nothing and finishes at
+    // once, rather than starting a collector the session will never end.
+    let afterClose = Gate()
+    let afterCloseTask = Task {
+      for await _ in await rig.session.snapshots {}
+      await afterClose.signal()
+    }
+    #expect(
+      await eventually(timeout: .seconds(2)) { await afterClose.isOpen },
+      "a snapshot stream subscribed after close never finished")
+    _ = await afterCloseTask.value
+
     let afterwards = await (await rig.session.run("again")).outcome
     #expect(afterwards.result == .closed)
     #expect(afterwards.runId == nil, "core never assigned an id to a run it never started")
     rig.adapter.close()
+  }
+
+  @Test("12: a paused snapshot consumer resumes on the latest revision, not a queued one")
+  func snapshotsKeepOnlyTheNewest() async throws {
+    let rig = try makeRig(
+      id: "snapshots-newest-\(UUID().uuidString)",
+      steps: [.respond(text: "one"), .respond(text: "two"), .respond(text: "three")],
+      store: FileStore(directory: temporaryDirectory())
+    )
+    _ = await rig.session.open()
+
+    // Subscribed, then never pulled: the stream must not queue the revisions it misses.
+    var iterator = await rig.session.snapshots.makeAsyncIterator()
+
+    for text in ["a", "b", "c"] {
+      let outcome = await (await rig.session.run(text)).outcome
+      #expect(outcome.runId != nil)
+    }
+    let latest = try #require(await rig.session.currentSnapshot)
+    #expect(latest.revision > 1, "the state moved through several revisions")
+    // Let every yield the observer made land before the consumer comes back.
+    try await Task.sleep(for: .milliseconds(300))
+
+    let resumed = try #require(await iterator.next())
+    #expect(
+      resumed?.revision == latest.revision,
+      "a paused consumer resumed on revision \(String(describing: resumed?.revision)), not \(latest.revision)"
+    )
+
+    await rig.shutDown()
   }
 
   @Test("14: a run racing close never survives it")

@@ -146,13 +146,19 @@ Adapters and stores are caller-owned; a session never closes them.
   exception. A host callback never fails a run.
 - **Abandoning is not cancelling.** A consumer that walks away releases the stream
   (`releaseEvents()`); the run continues and `await()` still returns its outcome. A **released**
-  stream drops its buffer. What a **detached** stream does depends on which form it is: a *pull*
+  stream drops its buffer and ends the read already parked in `nextEvent()`: that read yields
+  `RUN_FINISHED` only if the outcome was known at release and otherwise returns null at once, so a
+  consumer never waits on a run it has left; a later call once the outcome is known still yields
+  the terminal event once (R-111). What a **detached** stream does depends on which form it is: a *pull*
   stream keeps what it already buffered, so a consumer that comes back late can still read it after
   `await()`, while a *push* stream drops it and stops its drain at once — the sink has been declared
   stalled, and feeding it the rest of the buffer is exactly what the detach exists to stop.
 - Snapshot observers collect core's `StateFlow` directly: each gets the current value on
   subscribe and then every change, one at a time, and a slow observer sees the latest state rather
-  than a backlog. `close()` ends them with `onCompleted()`.
+  than a backlog. A subscription is admitted under the same mutex as an operation, so one taken
+  when the session is no longer `OPEN` collects nothing; `onCompleted()` comes from a completion
+  handler on the job, exactly once, whether the body ran or not (R-112). `close()` ends the rest
+  the same way.
 
 ### Host-call handshake and races
 
@@ -240,7 +246,9 @@ owner (R-108).
   `RunStream`, a custom pull `AsyncSequence` whose `next()` awaits `nextEvent()` inside
   `withTaskCancellationHandler` and whose cancellation releases the stream. `RunStream` is a
   custom sequence with no buffer of its own, so run-event demand comes from the consumer;
-  `Session.snapshots` is an `AsyncStream`, which is a different path with different semantics.
+  `Session.snapshots` is an `AsyncStream`, which is a different path with different semantics: it
+  buffers the newest value only, because the Kotlin observer yields immediately and a paused Swift
+  consumer would otherwise resume on a stale revision (R-113).
 - Every Kotlin enum is converted through an explicit function with an `.unknown(rawName)` case
   (classic export imports enums as classes), and a **parity test** iterates each Kotlin enum's
   `values()` and asserts nothing maps to `.unknown`, so a new Kotlin kind fails the Swift suite
@@ -297,11 +305,11 @@ subset, is its own suite in `LiveSubsetTests.swift`. The Kotlin column names the
 | adapter-reserved tool names (`ask_user`) | `ModelAdapterHandle.reservedToolNames`, checked in `createSession` | `AdapterHandleTest` | 13 |
 | session lifetime | `OPEN → CLOSING → CLOSED` admission, handle-owned coroutines | `SessionHandleLifecycleTest` | 14 |
 | wall deadline vs a slow sink | half-wall stall bound (R-92), detach, `sinkDetached` | `EventDeliveryTest` | 15 |
-| a collector that walks away | `releaseEvents()`; the run is not cancelled | `EventDeliveryTest` | 16 |
+| a collector that walks away | `releaseEvents()`; the run is not cancelled and a parked read ends at once (R-111) | `EventDeliveryTest` | 16 |
 | `RunResult` (terminal) | `CompletableDeferred` apart from the buffer, synthesised `RUN_FINISHED` | `EventDeliveryTest`, `RunOutcomeMappingTest` | 17 |
 | `ModelAdapter.generate(): Flow<ModelEvent>` | `ModelAdapterHandler` + acknowledged single-sender `ModelEmitter` | `EmitterTest`, `AdapterHandleTest` | 18 |
 | every core enum (`RunOutcomeKind`, `ToolKind`, …) | Kotlin `enum class` → Swift enum with `.unknown` + parity | none (the parity claim is Swift-only) | 19 |
-| `SessionSnapshot` / `StateFlow` | `SnapshotObserver` collecting core's `StateFlow` directly (conflated by nature), `Subscription` | `SnapshotMappingTest` | 12, 14 |
+| `SessionSnapshot` / `StateFlow` | `SnapshotObserver` collecting core's `StateFlow` directly (conflated by nature), admitted like an operation (R-112), `Subscription`; the Swift `AsyncStream` keeps the newest value only (R-113) | `SnapshotMappingTest`, `SessionHandleLifecycleTest` | 12, 14 |
 | `Policy.decide` | `PolicyHandler.startDecide` + `DecisionCompletion` | `PolicyAdapterTest` | 9 |
 
 ## What was tested, on what

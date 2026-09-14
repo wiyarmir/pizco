@@ -280,9 +280,14 @@ public actor Session {
   /// Every change to the authoritative state, conflated: a slow consumer sees the latest value,
   /// never a backlog. The first value arrives on subscription. Ending the stream — by breaking out
   /// of the loop, or by cancelling the consuming task — cancels the subscription.
+  ///
+  /// The stream keeps the newest value only (R-113). The Kotlin observer yields as soon as core's
+  /// `StateFlow` emits, so upstream conflation says nothing about what a paused Swift consumer
+  /// finds waiting for it; an unbounded stream would hand it the oldest queued revision instead of
+  /// the current state.
   public var snapshots: AsyncStream<SessionSnapshot?> {
     let slot = SendableSlot<KSubscription>()
-    return AsyncStream<SessionSnapshot?> { continuation in
+    return AsyncStream<SessionSnapshot?>(bufferingPolicy: .bufferingNewest(1)) { continuation in
       let observer = SnapshotObserverBridge(
         onSnapshot: { continuation.yield($0) },
         onFinished: { continuation.finish() }

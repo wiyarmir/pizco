@@ -9,6 +9,7 @@ import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -100,6 +101,27 @@ internal class EchoToolHandler(
   ): HostCancelToken? {
     starts++
     completion.succeed("""{"ok":true}""")
+    return null
+  }
+}
+
+/**
+ * A tool that hands its completion to the test and answers only when the test says so, so a test
+ * can hold a run open at a known point.
+ */
+internal class GatedToolHandler : ToolHandler {
+  val started: CompletableDeferred<ToolCompletion> = CompletableDeferred()
+
+  override fun validate(inputJson: String): ValidationOutcome = ValidationOutcome(true, null)
+
+  override fun operationKey(inputJson: String): String? = null
+
+  override fun start(
+    inputJson: String,
+    context: ToolContext,
+    completion: ToolCompletion,
+  ): HostCancelToken? {
+    started.complete(completion)
     return null
   }
 }

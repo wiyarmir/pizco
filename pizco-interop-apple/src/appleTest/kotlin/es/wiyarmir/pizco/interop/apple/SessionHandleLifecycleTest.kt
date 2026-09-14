@@ -50,24 +50,6 @@ private class HangingToolHandler : ToolHandler {
   }
 }
 
-/** A tool that hands its completion to the test and answers only when the test says so. */
-private class GatedToolHandler : ToolHandler {
-  val started: CompletableDeferred<ToolCompletion> = CompletableDeferred()
-
-  override fun validate(inputJson: String): ValidationOutcome = ValidationOutcome(true, null)
-
-  override fun operationKey(inputJson: String): String? = null
-
-  override fun start(
-    inputJson: String,
-    context: ToolContext,
-    completion: ToolCompletion,
-  ): HostCancelToken? {
-    started.complete(completion)
-    return null
-  }
-}
-
 /** A tool that answers twice: the second completion is late and must be counted, not applied. */
 private class DoubleCompletingToolHandler : ToolHandler {
   override fun validate(inputJson: String): ValidationOutcome = ValidationOutcome(true, null)
@@ -353,6 +335,42 @@ class SessionHandleLifecycleTest {
     assertEquals(1, observer.snapshots.size, "delivery stopped at the first throw")
     assertEquals(1, observer.completed)
     session.close()
+  }
+
+  @Test
+  fun aSubscriptionAfterCloseIsCompletedOnceAndCollectsNothing() = runTest {
+    val (adapter, _) = scriptedAdapter(ScriptedModelAdapter.text("hi"))
+    // A dispatcher this test controls: the subscription's coroutine runs only when told.
+    val session = handleOf(adapter, dispatcher = StandardTestDispatcher(testScheduler))
+    session.close()
+    val observer = RecordingObserver()
+
+    val subscription = session.observeSnapshots(observer)
+    runCurrent()
+
+    assertEquals(1, observer.completed, "a subscription that lost admission is completed once")
+    assertTrue(observer.snapshots.isEmpty(), "and it collected nothing")
+    assertEquals(0, session.liveChildren, "a refused subscription leaves no collector behind")
+    subscription.cancel()
+    runCurrent()
+    assertEquals(1, observer.completed, "cancelling an ended subscription completes it no further")
+    session.close()
+  }
+
+  @Test
+  fun aSubscriptionCancelledBeforeItsBodyRanIsStillCompletedOnce() = runTest {
+    val (adapter, _) = scriptedAdapter(ScriptedModelAdapter.text("hi"))
+    val session = handleOf(adapter, dispatcher = StandardTestDispatcher(testScheduler))
+    val observer = RecordingObserver()
+
+    // Nothing the session launched has run yet, so `close()` cancels a body that never started.
+    session.observeSnapshots(observer)
+    session.close()
+    runCurrent()
+
+    assertEquals(1, observer.completed, "the completion handler runs whether the body did or not")
+    assertTrue(observer.snapshots.isEmpty())
+    assertEquals(0, session.liveChildren)
   }
 
   @Test

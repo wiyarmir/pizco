@@ -17,6 +17,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
@@ -24,6 +25,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.ClosedSendChannelException
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.SelectClause1
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -124,6 +127,15 @@ internal class Operation<T>(
 
   fun completeEnd(end: OperationEnd): Boolean = outcome.complete(terminal(end))
 
+  /** The outcome if it is already known, without suspending; null while it is not. */
+  @OptIn(ExperimentalCoroutinesApi::class)
+  fun completedOrNull(): T? =
+    if (!outcome.isCompleted) null else runCatching { outcome.getCompleted() }.getOrNull()
+
+  /** Selects on the outcome, for a caller that must also watch something else. */
+  val onOutcome: SelectClause1<T>
+    get() = outcome.onAwait
+
   fun cancel() {
     jobRef.load()?.cancel()
   }
@@ -195,6 +207,8 @@ public class RunHandle internal constructor(internal val pull: Boolean) {
   private val detachedNote = AtomicReference<String?>(null)
   private val callbackFailure = AtomicReference<String?>(null)
   private val finishedDelivered = AtomicBoolean(false)
+  /** Completed by [releaseEvents]; what frees a read parked on an outcome that is still to come. */
+  private val released = CompletableDeferred<Unit>()
   private val counter = LateCompletionCounter()
 
   internal val operation: Operation<RunOutcome> =
@@ -241,6 +255,10 @@ public class RunHandle internal constructor(internal val pull: Boolean) {
    * known, one synthesised [EventKind.RUN_FINISHED] carrying it; then null forever. On a push run
    * (one started with an [EventSink]) only the `RUN_FINISHED` is returned: the events went to the
    * sink.
+   *
+   * A read parked here when [releaseEvents] lands ends promptly: it yields the `RUN_FINISHED` if
+   * the outcome was already known at that moment, and null otherwise (R-111). The run is untouched
+   * either way; [await] remains the way to obtain its outcome.
    */
   public suspend fun nextEvent(): Event? {
     if (pull) {
@@ -249,18 +267,36 @@ public class RunHandle internal constructor(internal val pull: Boolean) {
     }
     // The outcome is awaited *before* the flag is claimed: a caller cancelled while waiting here
     // has delivered nothing, and the next call must still be able to deliver the terminal event.
-    val outcome = operation.await()
+    val outcome = awaitOutcomeOrRelease() ?: return null
     if (!finishedDelivered.compareAndSet(false, true)) return null
     return finishedEvent(outcome)
   }
 
   /**
+   * The outcome, or null if the stream was released before it was known.
+   *
+   * The release branch reads the outcome rather than assuming it is absent: a release racing a
+   * completion still hands the terminal event over, which is what keeps `RUN_FINISHED` deliverable
+   * exactly once whichever of the two the `select` happened to pick.
+   */
+  private suspend fun awaitOutcomeOrRelease(): RunOutcome? =
+    if (released.isCompleted) operation.completedOrNull()
+    else
+      select {
+        operation.onOutcome { it }
+        released.onJoin { operation.completedOrNull() }
+      }
+
+  /**
    * Stops event delivery and drops whatever is buffered, **without** cancelling the run: leaving
-   * the stream is not cancelling (spec §2.3). [await] still returns the outcome, and [nextEvent]
-   * still yields the synthesised `RUN_FINISHED` once it is known.
+   * the stream is not cancelling (spec §2.3). [await] still returns the outcome.
+   *
+   * A [nextEvent] already parked on the outcome returns as soon as this lands, with the synthesised
+   * `RUN_FINISHED` if the outcome was known by then and null otherwise (R-111).
    */
   public fun releaseEvents() {
     closeEvents()
+    released.complete(Unit)
   }
 
   /** Closes the stream and drops the buffer; the producer's next send is refused, not cancelled. */
@@ -525,26 +561,32 @@ internal constructor(
    * Observes the authoritative state: the current value, then every change, conflated. An observer
    * that throws is detached after the first throw and still receives
    * [SnapshotObserver.onCompleted].
+   *
+   * A subscription is admitted exactly as an operation is (R-112): its coroutine takes the guard,
+   * and one issued once the session is no longer `OPEN` collects nothing and is completed at once.
+   * [SnapshotObserver.onCompleted] is called from a completion handler registered on the job
+   * **outside** the body, so it runs whether the body ran or not, and exactly once.
    */
   public fun observeSnapshots(observer: SnapshotObserver): Subscription {
     val subscription = Subscription()
+    val completed = AtomicBoolean(false)
     val job = scope.launch {
-      try {
-        session.snapshots.collect { snapshot ->
-          val delivered =
-            catch({
-              observer.onSnapshot(snapshot?.toFacade())
-              true
-            }) {
-              false
-            }
-          // Detaching is cancelling this subscription and nothing else; the `finally` below
-          // still tells the observer it is over.
-          if (!delivered) coroutineContext.cancel(null)
-        }
-      } finally {
-        catch({ observer.onCompleted() }) {}
+      if (!admit()) return@launch
+      session.snapshots.collect { snapshot ->
+        val delivered =
+          catch({
+            observer.onSnapshot(snapshot?.toFacade())
+            true
+          }) {
+            false
+          }
+        // Detaching is cancelling this subscription and nothing else; the completion handler
+        // still tells the observer it is over.
+        if (!delivered) coroutineContext.cancel(null)
       }
+    }
+    job.invokeOnCompletion {
+      if (completed.compareAndSet(false, true)) catch({ observer.onCompleted() }) {}
     }
     subscription.attach(job)
     return subscription

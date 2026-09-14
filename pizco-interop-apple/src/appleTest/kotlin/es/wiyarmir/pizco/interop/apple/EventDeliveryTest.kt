@@ -307,6 +307,40 @@ class EventDeliveryTest {
   }
 
   @Test
+  fun releasingTheStreamEndsAPendingReadWhileTheRunIsStillGoing() = runTest {
+    val tool = GatedToolHandler()
+    val (adapter, _) =
+      scriptedAdapter(
+        ScriptedModelAdapter.call("note", ONE, id = "a1"),
+        ScriptedModelAdapter.text("done"),
+      )
+    val session = handleOf(adapter, registryOfBindings(toolBinding("note", ToolKind.WRITE, tool)))
+
+    val run = session.startRun("go", null)
+    // The run is held open inside the tool, so the outcome is a long way off and the consumer
+    // below ends up parked in `nextEvent()` on an empty channel.
+    val completion = withRealTimeout(20_000) { tool.started.await() }
+    val seen = mutableListOf<Event>()
+    val consumer = async(Dispatchers.Default) { while (true) seen += run.nextEvent() ?: break }
+    sleep(200)
+    assertTrue(consumer.isActive, "the consumer is parked on an empty channel")
+
+    run.releaseEvents()
+
+    withRealTimeout(2_000) { consumer.await() }
+    assertTrue(
+      seen.none { it.kind == EventKind.RUN_FINISHED },
+      "the outcome was not known at release, so nothing terminal was synthesised: ${seen.map { it.kind }}",
+    )
+    assertNull(run.nextEvent(), "a released stream stays ended")
+
+    // Releasing left the run alone: it is still gated, and it still reaches its own outcome.
+    completion.succeed("""{"ok":true}""")
+    assertEquals(RunOutcomeKind.COMPLETED, withRealTimeout(20_000) { run.await() }.kind)
+    session.close()
+  }
+
+  @Test
   fun aPushSinkSeesEveryEventAndNextEventOnlyTheTerminal() = runTest {
     val (adapter, _) = scriptedAdapter(ScriptedModelAdapter.text("hi"))
     val session = handleOf(adapter)
