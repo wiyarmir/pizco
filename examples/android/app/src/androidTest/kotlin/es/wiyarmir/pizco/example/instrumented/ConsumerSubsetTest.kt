@@ -840,8 +840,14 @@ class ConsumerSubsetTest {
       val sessionBefore = owner.sessionForTests
       val listBefore = owner.list
       val ledgerBefore = ledger
-      val revisionBefore = assertNotNull(owner.state.value.revision)
-      assertEquals(revisionBefore, storedRevision())
+      // The store is the authority here, and the published state follows it a moment later: the
+      // combine that builds SessionUiState runs on the ViewModel's own scope, so sampling
+      // `state.value` the instant `send` returns can read the revision before the run's last
+      // write reached it. Wait for the two to agree instead of assuming they already do.
+      val revisionBefore = assertNotNull(storedRevision())
+      awaitState("the published revision to catch up with the store") {
+        it.revision == revisionBefore
+      }
 
       recreate()
 

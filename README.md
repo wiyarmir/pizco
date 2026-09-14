@@ -221,8 +221,9 @@ harness):
 | macOS | Tests (arm64), for core, testing and the HTTP adapter |
 | JavaScript | Node tests |
 
-Android app integration and browser execution are future milestones. These checks do not establish
-mobile process-death recovery. Wasm is deferred.
+Android application integration is covered separately by the packaged-artifact consumer below.
+Browser execution is a future milestone. These checks do not establish mobile process-death
+recovery. Wasm is deferred.
 
 ## Swift consumption
 
@@ -290,6 +291,69 @@ PIZCO_HTTP_BASE_URL=http://127.0.0.1:11434/v1 PIZCO_HTTP_MODEL=qwen3.8:27b-mlx \
 `PIZCO_HTTP_API_KEY` is optional. The result is labelled by target in ADR 0008: macOS and iOS
 Simulator evidence, never device evidence.
 
+## Android consumption
+
+`examples/android` is a standalone Gradle build — its own settings, wrapper and properties — holding
+a small Compose application that uses `pizco-core` directly. There is no helper library: the app
+writes its own tool, policy, `SessionStore` and ViewModel ownership over the core API, and the
+friction that produced is recorded in
+[ADR 0009](docs/decisions/0009-android-consumer-and-maven-packaging.md).
+
+The build has two modes. In **iteration mode** it includes the library build, so a change to
+`pizco-core` is picked up immediately:
+
+```bash
+cd examples/android && ./gradlew :app:testDebugUnitTest
+```
+
+In **evidence mode** it resolves `es.wiyarmir.pizco:pizco-core` and `…:pizco-model-http` from a
+fresh, build-local Maven repository and nothing else — never `mavenLocal()`, never the source tree.
+That is what the evidence script does, end to end:
+
+```bash
+examples/android/build.sh
+```
+
+It publishes both modules into a `mktemp -d` repository, kills any stale gradle-managed emulator,
+then runs `:app:verifyPizcoResolution :app:testDebugUnitTest :app:api34DebugAndroidTest` against
+that repository alone and prints the record: the resolved coordinates with the SHA-256 that matched
+each published file, the revision, the emulator AVD, API level, ABI and system image, and
+executed / skipped / failure counts per suite. `verifyPizcoResolution` fails if any Pizco component
+resolves to a project instead of a module, is at the wrong version, or is not byte-identical to a
+file in the evidence repository. CI runs this step.
+
+**What the consumer proves.** Twenty instrumented cases on a headless Pixel 6 / API 34 AOSP
+arm64-v8a Gradle Managed Device, plus JVM unit tests for the domain, the store, the admission slot
+and the HTTP configuration: a host-authored tool round trip carrying core's idempotency key,
+business validation and repair, operation-key deduplication against an intentional repeat, streamed
+deltas in core order, cancellation of a WRITE both after and before its commit with the unresolved-
+write barrier and its two recoveries, a cancelled READ leaving no barrier, confirmation rejected
+then approved, an active recovery pause surviving session recreation against historical
+reconciliation after an abort, four store failure kinds including a concurrent compare-and-set on
+the real file store, session recreation over the same store with contiguous revisions, recreation
+refused while an operation runs, activity recreation keeping the same run and executing the tool
+once, and a Compose interaction from typing to streamed text.
+
+**What it does not prove.** It is **emulator evidence, never device evidence** — one API level, one
+ABI, one AOSP image. It is **session recreation, not process death**: the tests drop the `Session`
+and recreate the `Activity`, but no process is killed, and process-death recovery is milestone 3.3.
+The deterministic subset uses a scripted adapter, so it says nothing about a real model.
+
+**Live subset (maintainer procedure, not run in this PR).** Four instrumented cases talk to a
+locally served model through the OkHttp adapter and report themselves as *skipped* — never as
+passed — unless the endpoint and model are supplied. CI never supplies them. The procedure is:
+
+```bash
+PIZCO_LIVE=1 PIZCO_LIVE_BASE_URL=http://10.0.2.2:11434/v1 PIZCO_LIVE_MODEL=<model> \
+  examples/android/build.sh
+```
+
+`PIZCO_LIVE_API_KEY` is optional and travels only as an instrumentation argument and a request
+header — never into `BuildConfig`, never into a log. A requested live run whose cases skipped fails
+the script rather than being recorded as a run. **This command was not run against a server in this
+PR:** every run recorded here reports all four live cases as skipped, and the exit criterion for
+milestone 3.2 is the maintainer's live run and its committed record.
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md) — tool definition and a complete session example.
@@ -306,6 +370,9 @@ Simulator evidence, never device evidence.
   failure semantics, fixtures, and what the API looks like from Swift.
 - [ADR 0008](docs/decisions/0008-swift-facade-and-apple-packaging.md) — the Apple facade, its
   export boundary, the event and handshake contracts, and how the Swift package is built.
+- [ADR 0009](docs/decisions/0009-android-consumer-and-maven-packaging.md) — the Android consumer,
+  the Maven publications and the isolation assertion, ownership and recreation on Android, and the
+  friction of consuming core directly.
 
 ## Inspiration
 

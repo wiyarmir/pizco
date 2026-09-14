@@ -61,3 +61,6 @@ jobs:
 
       - name: Swift probe log is current
         run: git diff --exit-code -- spikes/swift-probe/direct-probe.log
+
+      - name: Android consumer
+        run: examples/android/build.sh

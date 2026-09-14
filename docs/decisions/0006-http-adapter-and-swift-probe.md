@@ -241,10 +241,15 @@ network, and the two are not written as if they were.
 | JS (Node) | yes | yes | no | no |
 | macOS facade consumer (`macosArm64`, ADR 0008) | yes | yes — 32 scripted consumer tests against the packaged XCFramework | yes — Ktor Darwin, local HTTP | passed: four live tests against Ollama `qwen3.8:27b-mlx` |
 | iOS Simulator facade consumer (`iosSimulatorArm64`, ADR 0008) | yes | yes — the same 32 scripted tests on iPhone 16 / iOS 18.4 | yes — Ktor Darwin, local HTTP | passed: the same four live tests |
+| Android emulator consumer (API 34 arm64-v8a, ADR 0009) | yes | yes — 20 instrumented consumer cases against artifacts resolved from the evidence Maven repository, plus 38 JVM unit tests | not run in this PR (the live subset is the maintainer's) | not run in this PR |
 
 The facade rows record milestone 3.1's packaged consumer evidence. The 2026-09-14 maintainer
 run passed all 36 tests per destination with zero skips. Model identity, commands and result
 excerpts are in [the evidence report](../evidence/2026-09-14-apple-live.md).
+The Android row records milestone 3.2's packaged consumer evidence (ADR 0009): emulator
+evidence, never device evidence, with its four live cases reported as skipped in every run
+recorded there.
+
 These are local-server compatibility checks on macOS and iOS Simulator, not device or embedded
 inference evidence. The HTTP module's fault-server suite remains JVM-only.
 
