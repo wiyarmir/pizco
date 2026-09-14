@@ -275,17 +275,20 @@ through a Swift `EventSink`.
 recovery is milestone 3.3. It is **iOS Simulator and macOS evidence, never device evidence**. And
 it uses a scripted in-Swift model adapter, so it says nothing about a real model.
 
-**Live subset (maintainer procedure, not run in this PR).** Four of the thirty-four tests talk to a
-locally served model and report themselves as *skipped* — never as passed — unless the environment
-is set. The commands below were **not run in this PR**:
+**Live subset (maintainer procedure).** Four of the thirty-six tests talk to a locally served model
+and report themselves as *skipped* — never as passed — unless the environment is set. CI never sets
+it. The maintainer ran it on 2026-09-14 against local Ollama (`qwen3.8:27b-mlx`) on macOS and on the
+iPhone 16 / iOS 18.4 Simulator, with the command recorded in
+[docs/evidence/2026-09-14-apple-live.md](docs/evidence/2026-09-14-apple-live.md):
 
 ```bash
-# not run in this PR
-PIZCO_HTTP_BASE_URL=http://127.0.0.1:8080/v1 PIZCO_HTTP_MODEL=<model> \
-  swift/PizcoSwift/build.sh
+PIZCO_HTTP_BASE_URL=http://127.0.0.1:11434/v1 PIZCO_HTTP_MODEL=qwen3.8:27b-mlx \
+  TEST_RUNNER_PIZCO_HTTP_BASE_URL=http://127.0.0.1:11434/v1 TEST_RUNNER_PIZCO_HTTP_MODEL=qwen3.8:27b-mlx \
+  bash swift/PizcoSwift/build.sh
 ```
 
-`PIZCO_HTTP_API_KEY` is optional. Results from such a run are labelled by target in ADR 0008.
+`PIZCO_HTTP_API_KEY` is optional. The result is labelled by target in ADR 0008: macOS and iOS
+Simulator evidence, never device evidence.
 
 ## Documentation
 
