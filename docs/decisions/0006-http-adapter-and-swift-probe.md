@@ -239,16 +239,14 @@ network, and the two are not written as if they were.
 | iOS (`iosArm64` compile, `iosSimulatorArm64` tests) | yes | yes | no | no |
 | macOS (`macosArm64`) | yes | yes | no | no |
 | JS (Node) | yes | yes | no | no |
-| macOS facade consumer (`macosArm64`, ADR 0008) | yes | yes — 34 PizcoSwift consumer tests against the packaged XCFramework, 30 run and 4 live tests skipped without `PIZCO_HTTP_*` | not run in this PR | not run in this PR |
-| iOS Simulator facade consumer (`iosSimulatorArm64`, ADR 0008) | yes | yes — the same 34 tests on an iPhone 16 / iOS 18.4 Simulator, 30 run and 4 live tests skipped | not run in this PR | not run in this PR |
+| macOS facade consumer (`macosArm64`, ADR 0008) | yes | yes — 32 scripted consumer tests against the packaged XCFramework | yes — Ktor Darwin, local HTTP | passed: four live tests against Ollama `qwen3.8:27b-mlx` |
+| iOS Simulator facade consumer (`iosSimulatorArm64`, ADR 0008) | yes | yes — the same 32 scripted tests on iPhone 16 / iOS 18.4 | yes — Ktor Darwin, local HTTP | passed: the same four live tests |
 
-The two facade rows are milestone 3.1's ([ADR 0008](0008-swift-facade-and-apple-packaging.md)).
-They record what the Swift consumer suite proves on each Apple target: the packaged artifact is
-consumed and every consumer item passes with a scripted, in-Swift model adapter. **Network evidence
-on Apple remains "not run in this PR"**: the consumer's live subset is gated on `PIZCO_HTTP_*`,
-those variables were never set, and no model server was contacted. The four live tests are reported
-as skipped, never as passed. The maintainer's run against a local server is recorded in ADR 0008
-when it exists.
+The facade rows record milestone 3.1's packaged consumer evidence. The 2026-09-14 maintainer
+run passed all 36 tests per destination with zero skips. Model identity, commands and result
+excerpts are in [the evidence report](../evidence/2026-09-14-apple-live.md).
+These are local-server compatibility checks on macOS and iOS Simulator, not device or embedded
+inference evidence. The HTTP module's fault-server suite remains JVM-only.
 
 `macosArm64` was added to `pizco-core` and `pizco-testing` for this milestone (neither had
 platform-specific code, so it was one line each) — the Swift probe needs it, and it joins the
@@ -319,9 +317,8 @@ erase to `Any`, which is why the left side needs a cast.
   chunkings. The five synthetic fixtures retain deterministic protocol and UTF-8 coverage.
   This proves adapter interoperability with that local server, not dinner-task quality or
   small-model reliability; those remain milestone 2.2 work.
-- Only the JVM has network evidence. A host shipping this adapter on iOS, Android or Node is
-  relying on Ktor's engine for that target, not on anything this repository has tested. The table
-  above says so, and milestone 3 is where that changes.
+- Network evidence covers JVM and the Swift facade on macOS and iOS Simulator. Android,
+  Node and physical iOS devices still have no live-network evidence in this repository.
 - No transport retries means a flaky endpoint surfaces as a retryable `ModelFailure` on every turn.
   That is deliberate: a retry policy belongs where the budget and the deadline live.
 - The Swift observations are the input to the milestone 3 facade: value classes, default arguments,

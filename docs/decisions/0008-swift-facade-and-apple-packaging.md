@@ -327,12 +327,16 @@ Kotlin version, which is `gradle/libs.versions.toml`:
 | Deployment targets | `macos-arm64` minos 14.0, `ios-arm64` minos 17.0, `ios-arm64-simulator` minos 17.0 — read back from each linked slice's `LC_BUILD_VERSION`, verified with `otool -l` on the framework and `xcrun vtool -show-build` on the extracted archive member, the framework being a static archive `vtool` cannot read in place (R-80 verified them that way in task 1) |
 | Kotlin / Gradle | Gradle 9.7.1 and JDK 21 from `./gradlew --version`; Kotlin 2.4.10 from `gradle/libs.versions.toml` |
 
-What ran: 34 Swift tests in 5 suites on each destination, of which the 4 live-subset tests report
-as **skipped** (unset `PIZCO_HTTP_*`), plus the twelve Kotlin appleTest classes on `macosArm64`
-and `iosSimulatorArm64`, the header check, and its own fixture tests in `tools:apple-header-check`.
+The 2026-09-14 maintainer run passed all 36 Swift tests in 5 suites on each destination,
+including all four live-subset tests with zero skips, against local Ollama `qwen3.8:27b-mlx`
+(MLX nvfp4). The live cancellation check waited for a model delta before cancelling (R-114).
+Formatting, JVM tests, Kotlin facade tests on macOS and iOS Simulator, and both header checks
+also passed. Commands, source revision, model digest, result excerpts and artifact checks are
+recorded in [the evidence report](../evidence/2026-09-14-apple-live.md).
 
-The maintainer's CI run on the self-hosted runner (Xcode 26.4) is **still to be recorded here**;
-the CI steps that produce it are in `.github/workflows/ci.yml`.
+[Self-hosted CI run 34834999329](https://github.com/wiyarmir/pizco/actions/runs/34834999329)
+passed at `3010a72`, including the Swift consumer and probe steps. That run precedes the
+additional live cancellation assertion; the maintainer run exercises it.
 
 Labels, which the evidence does not outgrow:
 
@@ -341,10 +345,9 @@ Labels, which the evidence does not outgrow:
   process. Process-death recovery is milestone 3.3.
 - **iOS Simulator / macOS, never device.** The consumer suite runs on `platform=macOS` and on an
   iPhone simulator. No physical device was involved; 3.3 owns device evidence.
-- **The live subset was not run in this PR.** `LiveSubsetTests` is gated on `PIZCO_HTTP_BASE_URL`
-  and `PIZCO_HTTP_MODEL` and reports itself as *skipped* — never as passed — when they are unset,
-  which is what happened on both destinations. The maintainer's run against a local server, and the
-  target labels it earns, are recorded here when they exist.
+- **Live evidence uses a locally served model.** All four checks passed on macOS and iOS
+  Simulator through Ktor Darwin. This demonstrates compatibility, not embedded inference or
+  model reliability. Unconfigured runs still report the live tests as skipped.
 
 ## Known limits
 
