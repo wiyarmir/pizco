@@ -77,15 +77,20 @@ The root target matrix is unchanged; the consumer build never touches it.
 produces a **root publication** (Gradle module metadata pointing at the targets) and one
 **target publication** per target; for these modules that is `jvm`, `android` (the AGP KMP library
 plugin's release variant), `iosArm64`, `iosSimulatorArm64`, `macosArm64`, `js`. All of them are
-published so the root metadata is complete, but only the root, `jvm` and `android` publications
-are *consumed and tested* by this milestone; the Apple and JS publications are produced, not
-evidenced (the Apple consumer is the XCFramework of 3.1). Coordinates: `es.wiyarmir.pizco:pizco-core`
+published so the root metadata is complete, but only the **root metadata and the `android`
+publication** are *consumed and tested* by this milestone: the app's Android classpaths select the
+Android variants. The `jvm`, Apple and JS publications are **produced, not evidenced** (the
+`app/src/test` JVM unit tests exercise app code against the Android-variant classpath Gradle
+selects for unit tests, not the published `jvm` variant; the Apple consumer is the XCFramework of
+3.1). A JVM artifact consumer is a follow-up. Coordinates: `es.wiyarmir.pizco:pizco-core`
 and `es.wiyarmir.pizco:pizco-model-http`, version `pizcoVersion`. Publishing task for evidence:
 `./gradlew publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo=<fresh dir>` where the
 `evidence` repository is declared from that property; `publishToMavenLocal` remains for developers.
 
 The consumer asserts isolation with a Gradle task `verifyPizcoResolution` in `app`: it walks
-`debugCompileClasspath` and `debugRuntimeClasspath`, requires every `es.wiyarmir.pizco:*` component
+`debugCompileClasspath`, `debugRuntimeClasspath`, `debugUnitTestRuntimeClasspath`,
+`debugAndroidTestCompileClasspath` and `debugAndroidTestRuntimeClasspath` (every classpath the
+evidence run executes against), requires every `es.wiyarmir.pizco:*` component
 to be a `ModuleComponentIdentifier` whose repository name is the evidence repository (never a
 `ProjectComponentIdentifier`, never a substituted included build), requires both coordinates to be
 present at `pizcoVersion`, and writes the resolved list to `build/pizco-resolution.txt`. The evidence
@@ -119,10 +124,14 @@ the KDoc says so. Format-version mismatch → `StoreFailure.IncompatibleFormat`;
 
 **Ownership.** `SessionOwner : ViewModel` owns, in this order of creation: the `ShoppingList`, the
 `FileSessionStore`, the `HttpClient` (when the HTTP adapter is selected), the `ModelAdapter`, and
-the `Session`. `viewModelScope` is the caller-owned scope. `send(text)` launches one child job in
-that scope and remembers it as the *active operation*; `cancel()` cancels **that job only** and
-joins it; the ViewModel scope, repository, store and client live on. `resume(decision)`,
-`recover(...)` and `reconcile(...)` are operations in the same sense. Activity recreation retains
+the `Session`. `viewModelScope` is the caller-owned scope. `send(text)`, `resume(decision)`,
+`recover(...)` and `reconcile(...)` are *operations* sharing one admission: a coroutine `Mutex`
+guards a single `activeOperation: Job?` slot; an operation is admitted only when the slot is empty
+(otherwise the call is refused with a `Busy` UI state and does not touch core), the launched child
+job is stored in the slot, and the slot is cleared by the job's completion handler. A second call
+therefore cannot replace the active job handle while the first is running. `cancel()` cancels
+**the job in the slot only** and joins it; the ViewModel scope, repository, store and client live
+on. Activity recreation retains
 the ViewModel and therefore every owner and any active operation. `recreateSession()` waits for the
 active operation to finish or be cancelled and joined, then replaces only the `Session` (same id,
 same store, same adapter, same repository) and calls `open()`; it is refused while an operation is
@@ -162,21 +171,37 @@ core's own vocabulary (`RunResult.Completed`, `RecoveryRequired`, `Failed(INVALI
    the same name and quantity but different `request_id`s → two executions, two items.
 4. Streamed deltas arrive in order through the `EventSink`; `RunFinished` last with the same result
    `send` returned.
-5. Cancellation via the caller-owned scope, WRITE: a gated `add_item` handler; `cancel()` cancels
-   the active child job only; assert separately: (i) the caller observed the job cancelled and
-   `send` did not return a result; (ii) the persisted state holds the action as
-   `ActionStatus.Uncertain("cancelled during execution")` with `activeRun.phase == RECOVERY_REQUIRED`;
-   (iii) a subsequent `send` is `Failed(INVALID_RESUME)` and the handler is not invoked; (iv)
-   `recover(actionKey, Succeeded(output))` completes and the item appears once; the ViewModel scope
-   is still active throughout.
+5. Cancellation via the caller-owned scope, WRITE, committed before the gate: the `add_item`
+   handler **commits the item and the ledger entry, then suspends on a gate before acknowledging
+   success**. `cancel()` at that gate cancels the active child job only. Assert separately: (i) the
+   caller observed the job cancelled and `send` did not return a result; (ii) the persisted state
+   holds the action as `ActionStatus.Uncertain("cancelled during execution")` with
+   `activeRun.phase == RECOVERY_REQUIRED`; (iii) a subsequent `send` is `Failed(INVALID_RESUME)` and
+   the handler is not invoked again; (iv) the repository already holds the item and one ledger entry
+   — that is the evidence the host uses to resolve — and `recover(actionKey, Succeeded(output))`
+   records the supplied success and resumes generation (core does not re-execute the tool); item
+   and ledger counts stay at one; the ViewModel scope is still active throughout.
+5b. Cancellation, WRITE, before the commit: the handler suspends on a gate **before** touching the
+   repository; cancel at that gate; same assertions (i)–(iii); the repository holds nothing;
+   `recover(actionKey, DidNotHappen("cancelled before commit"))` clears the barrier and the next
+   `send` retries the addition, which executes once. A host never invents `Succeeded` without
+   domain evidence; the two cases together are the lesson.
 6. Cancellation, READ: a gated `list_items`; cancel; no barrier; the next `send` proceeds.
 7. Confirmation: quantity 20 → `AwaitingConfirmation` with the `actionKey`; `Reject` → no
    execution and the rejection is in the state; a fresh run then `Approve` → one execution.
-8. Uncertain write and reconciliation: handler returns `Uncertain`; `RecoveryRequired`; recreate the
-   session (after the operation finished); `reconcile(actionKey, DidNotHappen)` clears the barrier;
-   the next `send` executes. Core's `reconcile` requires a non-`Abort` resolution, so the
-   ViewModel guards it: `reconcile(actionKey, Abort)` never reaches core and yields a `Failed`
-   UI state; the test asserts the guard and that the store saw no load.
+8. Uncertain write: active recovery versus historical reconciliation (core semantics, not changed
+   for this fixture). (a) *Active pause survives recreation*: handler returns `Uncertain`;
+   `RecoveryRequired`; recreate the session after the operation finished; core's
+   `normaliseInterrupted` preserves the paused `RECOVERY_REQUIRED` run, so `reconcile(actionKey, …)`
+   returns `ReconcileFailure.NotUnresolved` (the key still belongs to `activeRun`); the app resolves
+   it with `recover(actionKey, DidNotHappen)`, which clears the barrier; the next `send` executes.
+   (b) *Historical reconciliation*: handler returns `Uncertain`; `recover(actionKey, Abort)` archives
+   the unresolved action (`Failed(RECOVERY_ABORTED)`, the barrier survives in `completedActions`);
+   recreate; `reconcile(actionKey, DidNotHappen)` clears it; the next `send` executes; a `send`
+   between the abort and the reconciliation is refused, proving the barrier survived the abort.
+   (c) Core's `reconcile` requires a non-`Abort` resolution, so the ViewModel guards it:
+   `reconcile(actionKey, Abort)` never reaches core and yields a `Failed` UI state; the store saw
+   no load.
 9. Store failures through a wrapping store: conflict on the second CAS → `Failed(STORE_CONFLICT)`
    on the run; I/O → `STORE_ERROR`; incompatible format on load → `open()` returns
    `Left(IncompatibleFormat)` and the UI shows the failure; two concurrent CAS calls on the real
@@ -227,14 +252,17 @@ evidence table gains the Android row (network evidence when the live run is reco
 `app/src/test` (JVM): `FileSessionStore` transaction semantics with a test dispatcher (create,
 CAS, conflict, format mismatch, corrupt file, concurrent CAS); `ShoppingList` ledger; the
 operation-key rule; `HttpConfig` precedence (settings sheet over `BuildConfig`, never instrumentation
-arguments). Root build: publication smoke — a JVM test in `pizco-core` is not needed; the consumer's
-`verifyPizcoResolution` is the publication test.
+arguments). These JVM unit tests run against the classpath Gradle selects for Android unit tests
+and are not evidence for the published `jvm` variant (§2); the consumer's `verifyPizcoResolution`
+is the publication test for what this milestone claims.
 
 ## Acceptance criteria
 
-- Both coordinates resolve from the fresh evidence repository on every consumer classpath, with no
-  project substitution; the consumer subset (items 1–13) passes on the API 34 AOSP arm64-v8a
-  managed device; JVM unit tests pass.
+- Both coordinates resolve from the fresh evidence repository on every classpath the evidence run
+  executes against (main, unit-test and instrumentation compile/runtime), with no project
+  substitution; the consumer subset (items 1–13, incl. 5b and 8a–c) passes on the API 34 AOSP
+  arm64-v8a managed device; JVM unit tests pass. Claimed publications: root metadata and `android`;
+  `jvm`, Apple and JS are produced, not evidenced.
 - Operation keys deduplicate retries and admit intentional repeats (item 3a and 3b both pass).
 - Cancellation evidence separates caller behaviour, persisted unresolved-write state, subsequent
   write blocking and recovery (item 5), in core's vocabulary.
