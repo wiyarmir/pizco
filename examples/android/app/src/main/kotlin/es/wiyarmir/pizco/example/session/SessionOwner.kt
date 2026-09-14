@@ -26,6 +26,9 @@ import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
+import es.wiyarmir.pizco.runtime.SessionSnapshot
+import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.tool.ToolRegistry
 import java.io.File
@@ -75,15 +78,15 @@ enum class RefusalReason {
 /**
  * Owns everything the app needs to run one [Session], in this order of creation: the
  * [ShoppingList], the [SessionStore], the adapter handle (and, for HTTP, its `HttpClient`), the
- * [ToolRegistry], the [ShoppingPolicy], and the [Session] itself. Only the [Session] is ever
- * replaced ([recreateSession]); everything else lives as long as the ViewModel, which survives
- * activity recreation.
+ * [ToolRegistry], the [ShoppingPolicy], and the [Session] itself. The [Session] is replaced by
+ * [recreateSession], and the adapter handle together with the [Session] over it by [applySettings];
+ * everything else lives as long as the ViewModel, which survives activity recreation.
  *
  * ## One admission slot, one mechanism
  *
- * [send], [resume], [recover], [reconcile] and [recreateSession] all compete for a single
- * [activeOperation] slot; a call that finds it occupied is refused with [RefusalReason.Busy],
- * counts into [SessionUiState.busyRefusals] and never reaches core.
+ * [send], [resume], [recover], [reconcile], [recreateSession] and [applySettings] all compete for a
+ * single [activeOperation] slot; a call that finds it occupied is refused with
+ * [RefusalReason.Busy], counts into [SessionUiState.busyRefusals] and never reaches core.
  *
  * The slot is an [AtomicReference] manipulated only by compare-and-set, not a coroutine `Mutex`.
  * That is a deliberate choice of *one* mechanism that serves every context the slot is touched
@@ -122,7 +125,11 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
 
   private val store: SessionStore = deps.storeFactory(deps.storeDir, deps.ioDispatcher)
 
-  private val adapterHandle = deps.adapterFactory.create(deps.httpConfig)
+  /**
+   * The adapter and the resources it owns. Replaced only by [applySettings], which runs inside the
+   * admission slot, so every read below sees one handle for the whole of an operation.
+   */
+  private val adapterHandle = AtomicReference(deps.adapterFactory.create(deps.httpConfig))
 
   private val tools = deps.toolsFactory(list, deps.toolHooks)
 
@@ -141,7 +148,8 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
 
   private val events = EventCollector()
 
-  private val control = MutableStateFlow(Control())
+  private val control =
+    MutableStateFlow(Control(adapterIdentity = adapterHandle.get().adapter.identity.id))
 
   private val activeOperation = AtomicReference<Job?>(null)
 
@@ -170,6 +178,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
             },
           busyRefusals = control.busyRefusals,
           lastRefusal = control.lastRefusal,
+          adapterIdentity = control.adapterIdentity,
         )
       }
       .stateIn(viewModelScope, SharingStarted.Eagerly, SessionUiState())
@@ -231,7 +240,30 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
    * Replaces only the [Session] — same id, same store, same adapter, same repository, same policy
    * and registry — and opens it. Refused while an operation holds the slot.
    */
-  fun recreateSession(): OperationStart = admit {
+  fun recreateSession(): OperationStart = admit { replaceSession() }
+
+  /**
+   * Reconfigures the model: closes the adapter handle in use, builds a new one from the factory,
+   * and rebuilds the [Session] over the same store, repository, registry and policy — the same
+   * replacement [recreateSession] performs, over a different adapter.
+   *
+   * It is an ordinary operation, so it is refused with [RefusalReason.Busy] while a run holds the
+   * slot: swapping the adapter under a run in flight would leave core talking to a closed client.
+   * The settings sheet writes its preferences and then calls this; nothing is sent to the new
+   * endpoint until the user starts a run.
+   */
+  fun applySettings(config: HttpConfig): OperationStart = admit {
+    val fresh = deps.adapterFactory.create(config)
+    // The handle this replaces is closed here; the one installed here is closed by onCleared.
+    // A swap racing onCleared can close the same handle twice, which AdapterHandle documents as
+    // harmless (HttpClient.close() is idempotent) — the alternative is a second mechanism over the
+    // same state for a window a click cannot reach.
+    adapterHandle.getAndSet(fresh).close()
+    control.update { it.copy(adapterIdentity = fresh.adapter.identity.id) }
+    replaceSession()
+  }
+
+  private suspend fun replaceSession() {
     val fresh = newSession()
     _session.value = fresh
     openSession(fresh)
@@ -258,7 +290,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
   public override fun onCleared() {
     control.update { it.copy(phase = Phase.Closed) }
     activeOperation.getAndSet(null)?.cancel()
-    if (adapterClosed.compareAndSet(false, true)) adapterHandle.close()
+    if (adapterClosed.compareAndSet(false, true)) adapterHandle.get().close()
     super.onCleared()
   }
 
@@ -315,27 +347,66 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
           return
         }
       } catch (e: CancellationException) {
-        setPhase(Phase.Idle)
+        // The cancelled operation has no RunResult, so the phase comes from the only authority
+        // there is: core's own snapshot, which its NonCancellable cleanup has already published by
+        // the time the cancellation reaches here. A cancelled WRITE checkpoints
+        // RECOVERY_REQUIRED, and reporting Idle would hide the barrier from the screen — Resolve is
+        // offered in Phase.RecoveryRequired alone. Deriving it never swallows the cancellation.
+        setPhase(phaseFor(session.snapshots.value))
         throw e
       }
     setPhase(phaseFor(result))
   }
 
+  /**
+   * Opens [session] and reports the phase its state implies: a store that holds a paused run must
+   * come back paused, not [Phase.Idle], both for the initial open and for every replacement.
+   */
   private suspend fun openSession(session: Session) {
-    session.open().onLeft { failure -> setPhase(Phase.Failed("store_error", "$failure")) }
+    session
+      .open()
+      .fold(
+        { failure -> setPhase(Phase.Failed("store_error", "$failure")) },
+        { snapshot -> setPhase(phaseFor(snapshot)) },
+      )
   }
 
   private fun newSession(): Session =
     Session(
       sessionId,
       SessionConfig(
-        adapter = adapterHandle.adapter,
+        adapter = adapterHandle.get().adapter,
         tools = tools,
         instructions = ShoppingInstructions.TEXT,
         policy = policy,
         store = store,
       ),
     )
+
+  /**
+   * The phase an authoritative [SessionSnapshot] implies, for the two moments that have no
+   * [RunResult] to map: after an operation was cancelled, and after [Session.open] returned. A
+   * paused run outranks a pending confirmation because core cannot hold both, and an unresolved
+   * `Uncertain`/`Started` record is what the recovery barrier is named by.
+   */
+  private fun phaseFor(snapshot: SessionSnapshot?): Phase {
+    val run = snapshot?.state?.activeRun ?: return Phase.Idle
+    if (run.phase == RunPhase.RECOVERY_REQUIRED) {
+      val barrier =
+        run.actions.firstOrNull { it.key == run.recoveryActionKey }
+          ?: run.actions.lastOrNull {
+            it.status is ActionStatus.Uncertain || it.status is ActionStatus.Started
+          }
+      if (barrier != null) return Phase.RecoveryRequired(barrier.key, barrier.toolName)
+    }
+    val pending = run.pendingConfirmation ?: return Phase.Idle
+    return Phase.AwaitingConfirmation(
+      prompt = pending.prompt,
+      actionKey = pending.actionKey,
+      toolName = pending.toolName,
+      quantity = pending.arguments["quantity"]?.jsonPrimitive?.intOrNull,
+    )
+  }
 
   private fun phaseFor(result: RunResult): Phase =
     when (result) {
@@ -359,6 +430,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     val phase: Phase = Phase.Idle,
     val busyRefusals: Int = 0,
     val lastRefusal: String? = null,
+    val adapterIdentity: String = "",
   )
 
   @VisibleForTesting

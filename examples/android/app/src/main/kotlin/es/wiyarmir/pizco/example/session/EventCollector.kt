@@ -40,11 +40,29 @@ class EventCollector(private val maxEvents: Int = 200) : EventSink {
           current.copy(streamedText = current.streamedText + event.text, events = events)
         is RunEvent.ConfirmationRequired ->
           current.copy(lastConfirmation = event.pending, events = events)
-        is RunEvent.RunFinished -> current.copy(lastResult = event.result, events = events)
+        // A run that answered without streaming — a non-streaming adapter, or a model that sent
+        // its whole answer in the terminal response — has nothing in [Collected.streamedText], and
+        // that field is the only answer the screen draws. The terminal text fills an empty display
+        // and never appends to a streamed one: when deltas arrived, the streamed accumulation is
+        // what the user watched and it wins.
+        is RunEvent.RunFinished ->
+          current.copy(
+            streamedText = current.streamedText.ifEmpty { terminalText(event.result) },
+            lastResult = event.result,
+            events = events,
+          )
         else -> current.copy(events = events)
       }
     }
   }
+
+  /** The answer a terminal [RunResult] carries, or "" for one that answers nothing. */
+  private fun terminalText(result: RunResult): String =
+    when (result) {
+      is RunResult.Completed -> result.text
+      is RunResult.AwaitingInput -> result.question
+      else -> ""
+    }
 
   data class Collected(
     val streamedText: String = "",

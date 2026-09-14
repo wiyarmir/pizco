@@ -55,8 +55,19 @@ object NoModelAdapter : ModelAdapter {
 
   override val identity: ModelIdentity = ModelIdentity("no-model")
 
+  /**
+   * `structuredActions = true`, although this adapter never returns an action.
+   *
+   * The capability is about the *request*: core refuses to run a turn whose allowed tool set is
+   * non-empty against an adapter that declares it cannot be given tool specs
+   * (`RunResult.Failed(adapter_unsupported)`, before the adapter is called at all). The app always
+   * registers two tools, so declaring `false` made every send in an unconfigured app fail with that
+   * code and the message below never reached the screen — the opposite of spec §3's "the app still
+   * runs". Accepting the specs and answering with text alone is a valid structured turn, which is
+   * exactly what this adapter does.
+   */
   override val capabilities: ModelCapabilities =
-    ModelCapabilities(structuredActions = false, streaming = false)
+    ModelCapabilities(structuredActions = true, streaming = false)
 
   override fun generate(request: ModelRequest): Flow<ModelEvent> = flow {
     emit(ModelEvent.Complete(ModelResponse(text = MESSAGE, finishReason = FinishReason.STOP)))

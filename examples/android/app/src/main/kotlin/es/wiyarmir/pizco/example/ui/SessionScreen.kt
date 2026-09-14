@@ -126,6 +126,8 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
 
     Text(text = state.streamedText, modifier = Modifier.fillMaxWidth().testTag("streamed"))
 
+    Text(text = "Model: ${state.adapterIdentity}", modifier = Modifier.testTag("adapter"))
+
     Text("Items (${state.items.size}), ledger ${state.ledgerSize}, revision ${state.revision}")
     LazyColumn(modifier = Modifier.fillMaxWidth().testTag("items")) {
       items(state.items) { item ->
@@ -176,18 +178,20 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
   }
 
   if (settingsOpen) {
-    SettingsSheet(onDismiss = { settingsOpen = false })
+    SettingsSheet(onApply = { owner.applySettings(it) }, onDismiss = { settingsOpen = false })
   }
 }
 
 /**
  * Base URL, model and API key, stored in `SharedPreferences`. The API key is never a `BuildConfig`
- * field and is never logged. Changes take effect the next time the owner is created, because the
- * adapter and its HTTP client are owned for the ViewModel's whole life.
+ * field and is never logged. Save writes the preferences — so the next owner resolves the same
+ * configuration — and then applies them to the owner that exists, through [onApply]: the adapter is
+ * replaced and the session rebuilt over it. The call is refused while a run holds the admission
+ * slot, and that refusal is drawn by the `refusal` line like any other.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SettingsSheet(onDismiss: () -> Unit) {
+private fun SettingsSheet(onApply: (HttpConfig) -> Unit, onDismiss: () -> Unit) {
   val context = LocalContext.current
   val prefs =
     remember(context) {
@@ -234,6 +238,7 @@ private fun SettingsSheet(onDismiss: () -> Unit) {
             .putString(HttpConfig.KEY_MODEL, model)
             .putString(HttpConfig.KEY_API_KEY, apiKey)
             .apply()
+          onApply(HttpConfig(baseUrl = baseUrl, model = model, apiKey = apiKey))
           onDismiss()
         },
         modifier = Modifier.testTag("settings-save"),

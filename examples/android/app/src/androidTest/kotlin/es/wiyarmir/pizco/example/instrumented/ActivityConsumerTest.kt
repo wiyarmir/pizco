@@ -1,5 +1,7 @@
 package es.wiyarmir.pizco.example.instrumented
 
+import android.content.Context
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
@@ -14,13 +16,19 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.example.config.AdapterHandle
+import es.wiyarmir.pizco.example.config.HttpConfig
+import es.wiyarmir.pizco.example.config.NoModelAdapter
 import es.wiyarmir.pizco.example.domain.Item
 import es.wiyarmir.pizco.example.session.OperationStart
 import es.wiyarmir.pizco.example.session.Phase
 import es.wiyarmir.pizco.example.session.SessionOwner
+import es.wiyarmir.pizco.example.session.SessionUiState
 import es.wiyarmir.pizco.example.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.example.testing.ScriptedStep
+import es.wiyarmir.pizco.example.testing.StoredSessions
 import es.wiyarmir.pizco.example.ui.MainActivity
+import es.wiyarmir.pizco.session.RunOutcome
+import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.tool.ToolContext
 import java.io.File
 import java.util.Collections
@@ -81,6 +89,15 @@ class ActivityConsumerTest {
     )
     SessionOwner.Factory.depsOverride = null
     assertNull(SessionOwner.Factory.depsOverride, "the seam must not outlive the test")
+    // The settings item drives the real sheet, which writes the app's real SharedPreferences.
+    // Clearing them keeps one test out of the next one's configuration, and out of the installed
+    // app's (R-59: a key entered on a device must not survive a test run).
+    InstrumentationRegistry.getInstrumentation()
+      .targetContext
+      .getSharedPreferences(SessionOwner.PREFERENCES, Context.MODE_PRIVATE)
+      .edit()
+      .clear()
+      .commit()
     dir.deleteRecursively()
   }
 
@@ -101,6 +118,17 @@ class ActivityConsumerTest {
     return ActivityScenario.launch(MainActivity::class.java).also { scenario = it }
   }
 
+  /**
+   * The app as it ships with no configuration at all: the owner's own default adapter factory picks
+   * [NoModelAdapter], and nothing about the owner is substituted but its store directory.
+   */
+  private fun launchUnconfigured(): ActivityScenario<MainActivity> {
+    SessionOwner.Factory.depsOverride = {
+      SessionOwner.Deps(storeDir = dir, sessionId = SESSION_ID)
+    }
+    return ActivityScenario.launch(MainActivity::class.java).also { scenario = it }
+  }
+
   /** The owner the activity is using: its own `ViewModelStore` entry, never a fresh one. */
   private fun ActivityScenario<MainActivity>.owner(): SessionOwner {
     lateinit var owner: SessionOwner
@@ -115,6 +143,15 @@ class ActivityConsumerTest {
       withTimeoutOrNull(AWAIT_MILLIS) { owner.state.first { predicate(it.phase) } }
         ?: fail("timed out waiting for $description; last state was ${owner.state.value}")
     }
+
+  private fun awaitState(
+    owner: SessionOwner,
+    description: String,
+    predicate: (SessionUiState) -> Boolean,
+  ): SessionUiState = runBlocking {
+    withTimeoutOrNull(AWAIT_MILLIS) { owner.state.first(predicate) }
+      ?: fail("timed out waiting for $description; last state was ${owner.state.value}")
+  }
 
   private fun awaitTag(tag: String) {
     compose.waitUntil(AWAIT_MILLIS) {
@@ -208,6 +245,106 @@ class ActivityConsumerTest {
     compose.onNodeWithTag("cancel").assertIsNotEnabled()
   }
 
+  // -- Review round: the controls the three UI findings are about ---------------------------------
+
+  /**
+   * Cancelling a gated WRITE leaves core at a `RECOVERY_REQUIRED` barrier, and Resolve is the only
+   * control that clears it. Before the fix the screen went back to `Idle` and offered nothing.
+   */
+  @Test
+  fun reviewItem_cancellingAGatedWriteOffersResolve() {
+    val scenario =
+      launch(
+        listOf(
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls = listOf(ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1")),
+          ),
+          ScriptedModelAdapter.respond("nothing was committed"),
+        )
+      )
+    val owner = scenario.owner()
+
+    compose.onNodeWithTag("prompt").performTextInput("add two milks")
+    compose.onNodeWithTag("send").performClick()
+    runBlocking { withTimeout(AWAIT_MILLIS) { gate.reached().await() } }
+    compose.waitForIdle()
+    compose.onNodeWithTag("cancel").performClick()
+
+    val phase = awaitPhase(owner, "the recovery barrier") { it is Phase.RecoveryRequired }.phase
+    val barrier = (phase as Phase.RecoveryRequired).actionKey
+
+    // The durable fact the screen is now agreeing with.
+    val stored = assertNotNull(StoredSessions.read(dir, SESSION_ID))
+    val run = assertNotNull(stored.activeRun)
+    assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
+    assertEquals(barrier, run.recoveryActionKey)
+
+    awaitTag("resolve")
+    compose.onNodeWithTag("resolve").assertIsDisplayed().assertIsEnabled()
+    compose.onNodeWithTag("phase").assertTextEquals("Recovery required")
+  }
+
+  /**
+   * The unconfigured app answers, and its answer reaches the screen: the no-model adapter streams
+   * nothing, so the terminal text of the completed run is what the `streamed` node must draw.
+   */
+  @Test
+  fun reviewItem_theUnconfiguredAppShowsTheNoModelInstructions() {
+    val scenario = launchUnconfigured()
+    val owner = scenario.owner()
+
+    compose.onNodeWithTag("adapter").assertTextEquals("Model: no-model")
+    compose.onNodeWithTag("prompt").performTextInput("add two milks")
+    compose.onNodeWithTag("send").performClick()
+
+    awaitState(owner, "the no-model answer") { it.streamedText == NoModelAdapter.MESSAGE }
+    awaitPhase(owner, "idle after the turn") { it is Phase.Idle }
+    compose.waitForIdle()
+    compose.onNodeWithTag("streamed").assertTextEquals(NoModelAdapter.MESSAGE)
+    // The turn completed rather than failing `adapter_unsupported` before the adapter was called.
+    assertEquals(RunOutcome.COMPLETED, assertNotNull(owner.state.value.lastRun).outcome)
+  }
+
+  /**
+   * Saved settings reach the owner that is running: Save writes the preferences *and* applies them,
+   * so the adapter identity on screen changes without relaunching the app. Nothing is sent — no run
+   * is started here — so the endpoint below never has to exist.
+   */
+  @Test
+  fun reviewItem_savingSettingsReconfiguresTheRunningApp() {
+    val scenario = launchUnconfigured()
+    val owner = scenario.owner()
+
+    compose.onNodeWithTag("adapter").assertTextEquals("Model: no-model")
+    compose.onNodeWithTag("settings").performClick()
+    awaitTag("settings-save")
+    compose.onNodeWithTag("settings-base-url").performTextInput(BASE_URL)
+    compose.onNodeWithTag("settings-model").performTextInput(MODEL)
+    compose.onNodeWithTag("settings-save").performClick()
+
+    val identity = "openai-chat:$MODEL@$BASE_URL"
+    awaitState(owner, "the reconfigured adapter") { it.adapterIdentity == identity }
+    compose.waitForIdle()
+    compose.onNodeWithTag("adapter").assertTextEquals("Model: $identity")
+    // Reconfiguring is not a run: no request was made and the session is idle over the same store.
+    assertNull(owner.state.value.lastRun, "applying settings must not start a run")
+    assertEquals(Phase.Idle, owner.state.value.phase)
+    // The preferences carry the same configuration, so the next owner resolves it too.
+    val prefs =
+      InstrumentationRegistry.getInstrumentation()
+        .targetContext
+        .getSharedPreferences(SessionOwner.PREFERENCES, Context.MODE_PRIVATE)
+    assertEquals(BASE_URL, prefs.getString(HttpConfig.KEY_BASE_URL, null))
+    assertEquals(MODEL, prefs.getString(HttpConfig.KEY_MODEL, null))
+  }
+
   private fun activeRunId(owner: SessionOwner): RunId? =
     owner.sessionForTests.snapshots.value?.state?.activeRun?.runId
+
+  private companion object {
+    /** Never contacted: the settings item applies a configuration, it does not start a run. */
+    const val BASE_URL = "http://10.0.2.2:11434/v1"
+    const val MODEL = "llama"
+  }
 }

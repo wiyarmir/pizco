@@ -5,6 +5,9 @@ import arrow.core.raise.context.raise
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.example.config.AdapterHandle
+import es.wiyarmir.pizco.example.config.DefaultAdapterFactory
+import es.wiyarmir.pizco.example.config.NoModelAdapter
+import es.wiyarmir.pizco.example.domain.AddItemInput
 import es.wiyarmir.pizco.example.domain.AddItemTool
 import es.wiyarmir.pizco.example.domain.Item
 import es.wiyarmir.pizco.example.domain.ListItemsTool
@@ -12,21 +15,31 @@ import es.wiyarmir.pizco.example.domain.NoInput
 import es.wiyarmir.pizco.example.domain.ShoppingList
 import es.wiyarmir.pizco.example.domain.ToolHooks
 import es.wiyarmir.pizco.example.testing.ScriptedModelAdapter
+import es.wiyarmir.pizco.example.testing.ScriptedStep
+import es.wiyarmir.pizco.example.testing.StoredSessions
+import es.wiyarmir.pizco.model.FinishReason
+import es.wiyarmir.pizco.model.ModelResponse
+import es.wiyarmir.pizco.runtime.RecoveryResolution
 import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.session.RunOutcome
+import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.tool.Tool
 import es.wiyarmir.pizco.tool.ToolContext
 import es.wiyarmir.pizco.tool.ToolFailure
 import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ToolRegistry
 import java.io.File
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -73,6 +86,7 @@ class UiStateTest {
 
   private fun TestScope.owner(
     adapter: ScriptedModelAdapter,
+    hooks: ToolHooks = ToolHooks.NONE,
     toolsFactory: (ShoppingList, ToolHooks) -> ToolRegistry = ::shoppingTools,
   ): SessionOwner =
     SessionOwner(
@@ -80,7 +94,38 @@ class UiStateTest {
         storeDir = dir,
         adapterFactory = { AdapterHandle(adapter) {} },
         ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+        toolHooks = hooks,
         toolsFactory = toolsFactory,
+      )
+    )
+
+  /** Suspends the first `add_item` before it touches the repository, until released. */
+  private class Gate : ToolHooks {
+    val reached = CompletableDeferred<Unit>()
+    val cancelled = CompletableDeferred<Unit>()
+    private val release = CompletableDeferred<Unit>()
+
+    override suspend fun beforeCommit(input: AddItemInput, context: ToolContext) {
+      if (reached.isCompleted) return
+      reached.complete(Unit)
+      try {
+        release.await()
+      } catch (e: CancellationException) {
+        cancelled.complete(Unit)
+        throw e
+      }
+    }
+  }
+
+  /** A turn that adds one milk, then a turn that answers. */
+  private fun gatedWriteScript(answer: String): ScriptedModelAdapter =
+    ScriptedModelAdapter(
+      listOf(
+        ScriptedModelAdapter.respond(
+          text = "",
+          calls = listOf(ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1")),
+        ),
+        ScriptedModelAdapter.respond(answer),
       )
     )
 
@@ -171,6 +216,170 @@ class UiStateTest {
       assertEquals("flaky", phase.toolName)
       val started = owner.recentEvents().filterIsInstance<RunEvent.ActionStarted>().single()
       assertEquals(started.actionKey, phase.actionKey)
+      owner.onCleared()
+    }
+
+  // -- The phase after a cancellation and after an open, derived from the snapshot
+  // -----------------
+
+  /**
+   * Cancelling a WRITE checkpoints `RECOVERY_REQUIRED` in core; the screen offers Resolve in
+   * [Phase.RecoveryRequired] alone, so reporting [Phase.Idle] here would strand the user behind a
+   * barrier with no control to clear it. The phase comes from the authoritative snapshot instead.
+   */
+  @Test
+  fun aCancelledWriteReportsRecoveryRequiredAndRecoverReturnsToIdle() =
+    runTest(mainDispatcher) {
+      val gate = Gate()
+      val owner = owner(gatedWriteScript("nothing was committed"), hooks = gate)
+
+      owner.send("add two milks")
+      gate.reached.await()
+      owner.cancel()
+      gate.cancelled.await()
+      advanceUntilIdle()
+
+      // Durable first: this is what core wrote, and it is what the UI phase must agree with.
+      val stored = assertNotNull(StoredSessions.read(dir, "default"))
+      val run = assertNotNull(stored.activeRun)
+      assertEquals(RunPhase.RECOVERY_REQUIRED, run.phase)
+      val barrier = assertNotNull(run.recoveryActionKey)
+
+      val phase = owner.state.value.phase
+      assertIs<Phase.RecoveryRequired>(phase)
+      assertEquals(barrier, phase.actionKey)
+      assertEquals("add_item", phase.toolName)
+
+      owner.recover(phase.actionKey, RecoveryResolution.DidNotHappen("nothing was committed"))
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      assertEquals(Phase.Idle, owner.state.value.phase)
+      assertNull(assertNotNull(StoredSessions.read(dir, "default")).activeRun)
+      owner.onCleared()
+    }
+
+  /**
+   * The same barrier, seen by a session that did not run into it: `recreateSession()` and a fresh
+   * owner both `open()` a store holding a paused run, and core's normalisation returns it untouched
+   * (R-134). Either must come back paused rather than idle.
+   */
+  @Test
+  fun openingOverAStoreHoldingAPausedRunReportsRecoveryRequired() =
+    runTest(mainDispatcher) {
+      val gate = Gate()
+      val owner = owner(gatedWriteScript("done"), hooks = gate)
+
+      owner.send("add two milks")
+      gate.reached.await()
+      owner.cancel()
+      gate.cancelled.await()
+      advanceUntilIdle()
+      val barrier = assertIs<Phase.RecoveryRequired>(owner.state.value.phase).actionKey
+
+      owner.recreateSession()
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      val afterRecreate = owner.state.value.phase
+      assertIs<Phase.RecoveryRequired>(afterRecreate)
+      assertEquals(barrier, afterRecreate.actionKey)
+      owner.onCleared()
+
+      // A second owner over the same store: the paused run is reported by its very first open().
+      val reopened = owner(ScriptedModelAdapter(emptyList()))
+      advanceUntilIdle()
+      val afterOpen = reopened.state.value.phase
+      assertIs<Phase.RecoveryRequired>(afterOpen)
+      assertEquals(barrier, afterOpen.actionKey)
+      reopened.onCleared()
+    }
+
+  // -- The displayed answer -----------------------------------------------------------------------
+
+  /** A model that streams nothing still has an answer: the terminal text fills an empty display. */
+  @Test
+  fun aCompletedRunWithoutDeltasDisplaysTheTerminalText() =
+    runTest(mainDispatcher) {
+      val owner = owner(ScriptedModelAdapter(listOf(ScriptedModelAdapter.respond("all done"))))
+
+      owner.send("anything")
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      assertEquals("all done", owner.state.value.streamedText)
+      assertTrue(
+        owner.recentEvents().filterIsInstance<RunEvent.TextDelta>().isEmpty(),
+        "the scripted turn streamed no delta",
+      )
+      owner.onCleared()
+    }
+
+  /** The same rule for a run that ends by asking the user: the question is the answer on screen. */
+  @Test
+  fun anAwaitingInputRunDisplaysTheQuestion() =
+    runTest(mainDispatcher) {
+      val owner =
+        owner(
+          ScriptedModelAdapter(
+            listOf(
+              ScriptedStep.Respond(
+                ModelResponse(text = "Which shop?", finishReason = FinishReason.ASK_USER)
+              )
+            )
+          )
+        )
+
+      owner.send("add something")
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      assertEquals("Which shop?", owner.state.value.streamedText)
+      assertEquals(RunOutcome.AWAITING_INPUT, assertNotNull(owner.state.value.lastRun).outcome)
+      owner.onCleared()
+    }
+
+  /**
+   * Streamed text wins: the terminal text fills an empty display, it never appends to a full one.
+   */
+  @Test
+  fun aStreamedRunDisplaysTheStreamedTextOnceEvenWhenTheTerminalTextDiffers() =
+    runTest(mainDispatcher) {
+      val owner =
+        owner(
+          ScriptedModelAdapter(
+            listOf(ScriptedModelAdapter.respond("hello", deltas = listOf("he", "llo")))
+          )
+        )
+
+      owner.send("say hello")
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      assertEquals("hello", owner.state.value.streamedText)
+      owner.onCleared()
+    }
+
+  /** The app with no configuration at all: the no-model instructions reach the screen. */
+  @Test
+  fun theUnconfiguredAppDisplaysTheNoModelMessage() =
+    runTest(mainDispatcher) {
+      val owner =
+        SessionOwner(
+          SessionOwner.Deps(
+            storeDir = dir,
+            adapterFactory = DefaultAdapterFactory,
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+          )
+        )
+
+      owner.send("add milk")
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      assertEquals(NoModelAdapter.MESSAGE, owner.state.value.streamedText)
+      assertEquals("no-model", owner.state.value.adapterIdentity)
+      assertEquals(Phase.Idle, owner.state.value.phase, "the unconfigured app completes its turn")
       owner.onCleared()
     }
 }

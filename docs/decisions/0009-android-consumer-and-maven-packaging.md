@@ -145,7 +145,29 @@ which two of the consumer items need.
 repository and the store with it. `recreateSession()` is refused while the slot is occupied and
 replaces only the `Session`: same id, store, adapter, registry, policy and repository. It does not
 reset `initialOpen`, and it need not, because it runs inside the slot and every admitted body has
-already joined that open (R-131). `onCleared()` closes the adapter handle exactly once.
+already joined that open (R-131). `applySettings(config)` is the sixth operation and the same
+replacement over a new adapter: it closes the handle in use, builds one from the factory and
+rebuilds the `Session` over it, so settings saved in the sheet take effect in the app that is
+running rather than in the next one launched (R-143). The adapter handle is therefore an
+`AtomicReference` written only inside the slot; `onCleared()` closes the handle then installed
+exactly once.
+
+**The phase after a cancellation and after an open.** Neither has a `RunResult` to map, so both read
+core's authoritative `SessionSnapshot`: `RECOVERY_REQUIRED` becomes `Phase.RecoveryRequired` from
+the unresolved record, a `pendingConfirmation` becomes `Phase.AwaitingConfirmation`, anything else
+`Idle` (R-140). Core checkpoints a cancelled WRITE under its own `NonCancellable` cleanup, so the
+snapshot is published before `cancelAndJoin()` returns; deriving the phase from it never swallows
+the `CancellationException`, which is rethrown as before. Reporting `Idle` after a cancelled write —
+as the ViewModel first did — hid the barrier behind a screen that offers Resolve in
+`Phase.RecoveryRequired` alone.
+
+**What the screen shows as the answer.** `SessionUiState.streamedText` is the only answer drawn, so
+`EventCollector` fills it from the terminal result on `RunFinished` when no `TextDelta` arrived, and
+never appends to a display that already holds streamed text (R-141). Without that, a non-streaming
+adapter — `NoModelAdapter`, or an HTTP server with streaming off — completed its run and left the
+screen blank. `NoModelAdapter` also declares `structuredActions = true`: the capability gates
+whether core may offer tool specs at all, and with two tools always registered a `false` there
+failed every send `adapter_unsupported` before the adapter was reached (R-142).
 
 On the screen, Cancel is enabled only in `Running` and **Recreate session in `Idle` or `Failed`** —
 not in `Idle` alone. A failed `open()` (an incompatible store format, an I/O error) leaves the owner
@@ -213,8 +235,12 @@ Three operational facts, each of which cost a diagnosis:
 - An emulator left running on the same gradle-managed AVD makes GMD fail with
   `gpuChoiceBasedOnGpuOptions: Selected GPU option 'auto-no-window' is not valid`, a non-fatal
   warning AGP scrapes off the emulator's stderr. The real error is the next line: *Running multiple
-  emulators with the same AVD*. `build.sh` therefore kills emulators whose AVD name begins `dev`
-  before Gradle runs, naming every device it kills or leaves.
+  emulators with the same AVD*. `build.sh` therefore owns only the emulators it starts (R-144): it
+  records the serials adb lists before the run, **refuses to start** when a `dev*` emulator is
+  already running unless `PIZCO_ALLOW_SHARED_EMULATOR` is set, and afterwards — on success and
+  through the `EXIT` trap on failure — kills only serials that appeared during this run and whose
+  AVD name begins `dev`, naming every device it kills or leaves. It never kills another run's
+  emulator, which the earlier blanket `dev*` kill did.
 - Both test tasks run with per-task `--rerun`, and the script then asserts over Gradle's own output
   that neither was reported `UP-TO-DATE`, `FROM-CACHE`, `SKIPPED` or `NO-SOURCE`. Without it a warm
   run prints an earlier run's counts as if they were its own.

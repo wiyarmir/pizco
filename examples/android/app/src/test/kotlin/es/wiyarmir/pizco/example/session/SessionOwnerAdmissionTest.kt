@@ -3,7 +3,10 @@ package es.wiyarmir.pizco.example.session
 import arrow.core.raise.Raise
 import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.example.config.AdapterFactory
 import es.wiyarmir.pizco.example.config.AdapterHandle
+import es.wiyarmir.pizco.example.config.DefaultAdapterFactory
+import es.wiyarmir.pizco.example.config.HttpConfig
 import es.wiyarmir.pizco.example.domain.AddItemInput
 import es.wiyarmir.pizco.example.domain.ToolHooks
 import es.wiyarmir.pizco.example.store.FileSessionStore
@@ -26,6 +29,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -313,6 +317,101 @@ class SessionOwnerAdmissionTest {
       owner.awaitIdle()
       advanceUntilIdle()
       assertEquals(0, owner.state.value.busyRefusals)
+      owner.onCleared()
+    }
+
+  // -- Reconfiguration
+  // -----------------------------------------------------------------------------
+
+  /** Counts closes so a swap can be proved to have released the handle it replaced. */
+  private fun countingFactory(closes: AtomicInteger): AdapterFactory = AdapterFactory { config ->
+    val handle = DefaultAdapterFactory.create(config)
+    AdapterHandle(handle.adapter) {
+      closes.incrementAndGet()
+      handle.close()
+    }
+  }
+
+  /**
+   * Saving settings must reach the owner that exists: before this, the adapter handle was created
+   * once and retained for the ViewModel's whole life, so an app configured through the sheet stayed
+   * on `NoModelAdapter` until it was killed and relaunched.
+   */
+  @Test
+  fun applySettingsSwapsTheAdapterClosesTheOldHandleAndSendsNothing() =
+    runTest(mainDispatcher) {
+      val closes = AtomicInteger(0)
+      val owner =
+        SessionOwner(
+          SessionOwner.Deps(
+            storeDir = dir,
+            adapterFactory = countingFactory(closes),
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+          )
+        )
+      advanceUntilIdle()
+      assertEquals("no-model", owner.state.value.adapterIdentity)
+
+      assertEquals(
+        OperationStart.Started,
+        owner.applySettings(HttpConfig("http://10.0.2.2:11434/v1", "llama", null)),
+      )
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      assertEquals(
+        "openai-chat:llama@http://10.0.2.2:11434/v1",
+        owner.state.value.adapterIdentity,
+      )
+      assertEquals(1, closes.get(), "the handle the swap replaced is closed exactly once")
+      // Reconfiguring is not a run: nothing was sent, and the session is idle over the same store.
+      assertEquals(Phase.Idle, owner.state.value.phase)
+      assertNull(owner.state.value.lastRun, "applySettings must not start a run")
+      assertNull(owner.state.value.lastRefusal)
+
+      owner.onCleared()
+      assertEquals(2, closes.get(), "onCleared closes the handle the swap installed")
+    }
+
+  /** It is an ordinary operation: a run in flight owns the adapter, so the swap is refused. */
+  @Test
+  fun applySettingsIsRefusedWhileAnOperationHoldsTheSlot() =
+    runTest(mainDispatcher) {
+      val closes = AtomicInteger(0)
+      val gate = Gate()
+      val adapter = script()
+      val owner =
+        SessionOwner(
+          SessionOwner.Deps(
+            storeDir = dir,
+            adapterFactory = { config ->
+              if (config.isConfigured) countingFactory(closes).create(config)
+              else AdapterHandle(adapter) { closes.incrementAndGet() }
+            },
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+            toolHooks = gate,
+          )
+        )
+
+      assertEquals(OperationStart.Started, owner.send("add milk"))
+      gate.reached.await()
+      // The published state settles on the ViewModel's own scope; runCurrent(), never
+      // advanceUntilIdle(), because the tool is parked at the gate and core's wall deadline is a
+      // virtual-time timer (R-119's lesson).
+      runCurrent()
+
+      assertEquals(
+        OperationStart.Refused(RefusalReason.Busy),
+        owner.applySettings(HttpConfig("http://10.0.2.2:11434/v1", "llama", null)),
+      )
+      runCurrent()
+      assertEquals("scripted", owner.state.value.adapterIdentity, "the adapter is unchanged")
+      assertEquals(0, closes.get(), "a refused swap closes nothing")
+
+      gate.release.complete(Unit)
+      owner.awaitIdle()
+      advanceUntilIdle()
+      assertEquals(1, owner.state.value.busyRefusals)
       owner.onCleared()
     }
 }

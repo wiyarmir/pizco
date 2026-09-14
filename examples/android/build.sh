@@ -126,35 +126,80 @@ echo "== publishing pizco-core and pizco-model-http"
 (cd "$root" && ./gradlew publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo" -q)
 
 # ---------------------------------------------------------------------------------------------
-# A managed-device run needs the gradle-managed AVD to itself: an emulator left behind by an
-# earlier run makes GMD fail with "Running multiple emulators with the same AVD", which AGP
-# reports as a misleading GPU-option error. Only emulators actually running a gradle-managed
-# device (dev*) are killed, and each one is named before it goes; never a blanket process kill.
+# Emulator ownership.
+#
+# A managed-device run needs the gradle-managed AVD to itself: a second instance of the same AVD
+# makes GMD fail with "Running multiple emulators with the same AVD", which AGP reports as a
+# misleading GPU-option error. This script therefore refuses to start when a gradle-managed (dev*)
+# emulator is already running, rather than killing it — that emulator may belong to another run on
+# a shared machine, and killing it would break that run. Set PIZCO_ALLOW_SHARED_EMULATOR to opt out
+# of the refusal and take the risk knowingly.
+#
+# Cleanup afterwards is scoped the same way: only emulators that appeared *during* this run and
+# whose AVD name begins `dev` are killed. Every serial observed before the run is recorded first
+# and is never touched, on success or on failure.
 # ---------------------------------------------------------------------------------------------
 adb="$(command -v adb || echo "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}/platform-tools/adb")"
-if [[ -x "$adb" ]]; then
-  echo "== checking for stale managed emulators"
-  killed=0
-  for serial in $("$adb" devices | awk '/^emulator-[0-9]+[[:space:]]/ { print $1 }'); do
-    name="$("$adb" -s "$serial" emu avd name 2>/dev/null | head -n 1 | tr -d '\r')"
+have_adb=0
+if [[ -x "$adb" ]]; then have_adb=1; fi
+pre_existing_serials=""
+
+# The serials adb currently lists, one per line.
+emulator_serials() {
+  "$adb" devices | awk '/^emulator-[0-9]+[[:space:]]/ { print $1 }'
+}
+
+# The AVD name behind a serial, or "" when the emulator will not say.
+avd_name() {
+  "$adb" -s "$1" emu avd name 2>/dev/null | head -n 1 | tr -d '\r'
+}
+
+# Kills every gradle-managed emulator that was not running before this script started. Called on
+# the way out, success or failure, and safe to call twice.
+kill_owned_emulators() {
+  (( have_adb )) || return 0
+  local serial name killed=0
+  for serial in $(emulator_serials); do
+    case $'\n'"$pre_existing_serials"$'\n' in
+      *$'\n'"$serial"$'\n'*)
+        echo "   leaving $serial (it was running before this run)"
+        continue
+        ;;
+    esac
+    name="$(avd_name "$serial")"
     case "$name" in
       dev*)
-        echo "   killing $serial (gradle-managed AVD $name)"
+        echo "   killing $serial (gradle-managed AVD $name, started by this run)"
         "$adb" -s "$serial" emu kill >/dev/null 2>&1 || true
         killed=1
         ;;
-      *) echo "   leaving $serial (${name:-unknown AVD}) alone" ;;
+      *) echo "   leaving $serial (${name:-unknown AVD}); not gradle-managed" ;;
     esac
   done
-  if (( killed )); then
-    for _ in $(seq 1 30); do
-      "$adb" devices | grep -qE '^emulator-[0-9]+[[:space:]]' || break
-      sleep 1
-    done
+  (( killed )) || echo "   nothing to kill"
+}
+
+if (( have_adb )); then
+  echo "== emulators already running before this run"
+  pre_existing_serials="$(emulator_serials)"
+  shared=""
+  if [[ -n "$pre_existing_serials" ]]; then
+    while read -r serial; do
+      name="$(avd_name "$serial")"
+      echo "   $serial (${name:-unknown AVD})"
+      case "$name" in dev*) shared="$shared $serial" ;; esac
+    done <<<"$pre_existing_serials"
+  else
+    echo "   none"
   fi
-  [[ $killed == 0 ]] && echo "   none"
+  if [[ -n "$shared" && -z "${PIZCO_ALLOW_SHARED_EMULATOR:-}" ]]; then
+    echo "a gradle-managed emulator is already running ($shared): GMD refuses to start a second" \
+      "instance of the same AVD, and it is not this run's to kill. Stop it, or set" \
+      "PIZCO_ALLOW_SHARED_EMULATOR=1 to run anyway" >&2
+    exit 1
+  fi
 else
-  echo "== no adb found at $adb; skipping the stale-emulator check" >&2
+  echo "== no adb found at $adb; emulator ownership is not checked" >&2
 fi
 
 # The record below is read out of this run's reports, so this run must actually produce them.
@@ -164,7 +209,7 @@ fi
 # what makes the guarantee checkable rather than merely intended.
 echo "== building and testing the consumer against the published artifacts"
 log="$(mktemp)"
-trap 'rm -rf "$repo" "$log"' EXIT
+trap 'kill_owned_emulators; rm -rf "$repo" "$log"' EXIT
 (cd "$here" && ./gradlew -PpizcoRepo="$repo" \
   ${live_properties[@]+"${live_properties[@]}"} \
   :app:verifyPizcoResolution \

@@ -141,20 +141,28 @@ on. Activity recreation retains
 the ViewModel and therefore every owner and any active operation. `recreateSession()` waits for the
 active operation to finish or be cancelled and joined, then replaces only the `Session` (same id,
 same store, same adapter, same repository) and calls `open()`; it is refused while an operation is
-active. `onCleared()` cancels the active operation, closes the HTTP client, and lets the scope end.
+active. `applySettings(config)` is the same replacement over a *new* adapter: it closes the handle
+in use, builds one from the factory, rebuilds the `Session` over the same store, repository,
+registry and policy, and opens it — an ordinary admitted operation, so it is refused while a run is
+active, and the only way saved settings reach the owner that is running (R-143). `onCleared()`
+cancels the active operation, closes the HTTP client, and lets the scope end.
 
-**Events and UI state.** `SessionUiState(streamedText, items, phase: Idle|Running|AwaitingConfirmation(prompt, actionKey)|RecoveryRequired(actionKey, toolName)|Failed(code, message), revision, lastRunSummary)`
+**Events and UI state.** `SessionUiState(streamedText, items, phase: Idle|Running|AwaitingConfirmation(prompt, actionKey)|RecoveryRequired(actionKey, toolName)|Failed(code, message), revision, lastRunSummary, adapterIdentity)`
 in a `StateFlow`. An `EventSink` appends `TextDelta` text, notes `ConfirmationRequired` and
-`RunFinished`. `SessionScreen` shows the prompt field, streamed text, the item list, Cancel while
+`RunFinished`. **The displayed answer**: streamed deltas when there are any; otherwise the terminal
+result's own text (`Completed.text`, `AwaitingInput.question`) fills the empty display, so a model
+that answers in one response is not silent on screen (R-141). The phase after a cancellation and
+after every `open()` is derived from core's `SessionSnapshot`, not assumed to be `Idle` (R-140). `SessionScreen` shows the prompt field, streamed text, the item list, Cancel while
 running, Approve/Reject when awaiting confirmation, Resolve when recovery is required, and
 Recreate session when the phase is `Idle` **or** `Failed` — a failed `open()` leaves no usable
 session, and recreation is the only action that recovers from it. Text is never the assertion target in tests.
 
 **Adapter selection.** `AdapterFactory` picks the HTTP adapter when `HttpConfig` has a base URL and
 model, else a built-in "no model configured" adapter that answers with a fixed message (the app
-still runs). `HttpConfig` for the ordinary app comes from `BuildConfig` fields set from Gradle
+still runs — which is why that adapter declares `structuredActions = true`, R-142). `HttpConfig` for the ordinary app comes from `BuildConfig` fields set from Gradle
 properties `-PpizcoHttpBaseUrl=... -PpizcoHttpModel=...` at build time (debug builds only) and can
-be overridden from an in-app settings sheet stored in `SharedPreferences`. The debug manifest sets
+be overridden from an in-app settings sheet stored in `SharedPreferences`; Save writes those
+preferences and applies them to the running owner through `applySettings` (R-143). The debug manifest sets
 **only** `android:networkSecurityConfig`, whose config permits cleartext for `10.0.2.2` and denies
 it everywhere else — no `usesCleartextTraffic` flag; the release manifest names no config at all,
 so a release build cannot talk to plain HTTP. Instrumentation arguments

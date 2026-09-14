@@ -26,6 +26,12 @@ data class SessionUiState(
   val busyRefusals: Int = 0,
   /** The most recent refusal, or null if none. Refusals are reported here, never as a [Phase]. */
   val lastRefusal: String? = null,
+  /**
+   * The identity of the adapter the session is running over — `no-model` until a base URL and a
+   * model are configured, `openai-chat:<model>@<baseUrl>` afterwards. It changes only through
+   * [SessionOwner.applySettings], so it is how the screen shows that saved settings took effect.
+   */
+  val adapterIdentity: String = "",
 )
 
 /**
