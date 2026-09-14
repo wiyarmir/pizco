@@ -26,6 +26,7 @@ import java.io.File
 import java.util.Collections
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.fail
 import kotlinx.coroutines.flow.first
@@ -72,7 +73,14 @@ class ActivityConsumerTest {
   fun tearDown() {
     gate.releaseAll()
     scenario?.close()
+    // The seam is static, so a test that forgot to install it — or one that leaked it into the
+    // next test — must fail here rather than quietly hand the app's real deps to an activity.
+    assertNotNull(
+      SessionOwner.Factory.depsOverride,
+      "the seam was not installed by this test, or something else cleared it first",
+    )
     SessionOwner.Factory.depsOverride = null
+    assertNull(SessionOwner.Factory.depsOverride, "the seam must not outlive the test")
     dir.deleteRecursively()
   }
 
@@ -125,7 +133,8 @@ class ActivityConsumerTest {
             text = "",
             calls = listOf(ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1")),
           ),
-          ScriptedModelAdapter.respond("added milk"),
+          // Streamed after the gate is released, so the deltas land on the *new* activity's screen.
+          ScriptedModelAdapter.respond(text = "added milk", deltas = listOf("added ", "milk")),
         )
       )
     val owner = scenario.owner()
@@ -152,9 +161,14 @@ class ActivityConsumerTest {
     assertEquals(listOf(Item("milk", 2)), recreated.list.items.value)
     assertEquals(1, recreated.list.ledger.size)
 
-    // The new activity's screen draws the item the retained repository holds.
+    // The new activity's screen draws both the item the retained repository holds and the text the
+    // retained collector streamed after the recreation.
     awaitTag("item-milk")
     compose.onNodeWithTag("item-milk").assertTextEquals("2 × milk")
+    compose.waitUntil(AWAIT_MILLIS) {
+      compose.onAllNodesWithTag("streamed").fetchSemanticsNodes().isNotEmpty()
+    }
+    compose.onNodeWithTag("streamed").assertTextEquals("added milk")
   }
 
   // -- 13. Compose interaction --------------------------------------------------------------------

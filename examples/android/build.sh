@@ -22,11 +22,12 @@ live_results_dir="$here/app/build/outputs/androidTest-results/managedDevice"
 # Prints "<live cases> <skipped> <failed>" from the managed device's JUnit XML under $1.
 #
 # It reads the <failure> text, not a <skipped> element, because AGP's managed-device report has
-# none: an Assume-skipped test — and an @Ignore'd one — is written as a <testcase> carrying a
-# <failure> holding the AssumptionViolatedException (or nothing at all), while the UTP result the
-# task's own outcome comes from records it as skipped, which is why such a run still passes. The
-# distinction the record and the check need is therefore in that text. This uses the same python3
-# ElementTree the record below already uses; a grep for "<skipped" would find nothing here.
+# none: an Assume-skipped test is written as a <testcase> carrying a <failure> holding the
+# AssumptionViolatedException, while the UTP result the task's own outcome comes from records it as
+# skipped, which is why such a run still passes. Only that text counts as a skip here: AGP writes
+# an @Ignore'd case as an *empty* <failure>, and a live test quietly annotated @Ignore must fail
+# this check rather than slip through it. This uses the same python3 ElementTree the record below
+# already uses; a grep for "<skipped" would find nothing here.
 live_counts() {
   python3 - "$1" <<'PY'
 import glob, os, sys, xml.etree.ElementTree as ET
@@ -40,8 +41,7 @@ for path in glob.glob(os.path.join(sys.argv[1], "**", "TEST-*.xml"), recursive=T
         failure = case.find("failure")
         if failure is None:
             continue
-        text = failure.text or ""
-        if "AssumptionViolatedException" in text or not text.strip():
+        if "AssumptionViolatedException" in (failure.text or ""):
             skipped += 1
         else:
             failed += 1
@@ -233,10 +233,11 @@ python3 - "$unit_results" "$results" <<'PY'
 import sys, glob, os, xml.etree.ElementTree as ET
 
 # Counted per <testcase>, not from the <testsuite> attributes, because AGP's managed-device report
-# has no <skipped> element at all: it writes an Assume-skipped case (and an @Ignore'd one) as a
-# <failure> carrying the AssumptionViolatedException, or an empty one, while the UTP result the
-# task's outcome comes from records it as skipped. Reading the attributes would report the live
-# subset as four failures in a run that passed.
+# has no <skipped> element at all: it writes an Assume-skipped case as a <failure> carrying the
+# AssumptionViolatedException, while the UTP result the task's outcome comes from records it as
+# skipped. Reading the attributes would report the live subset as four failures in a run that
+# passed. Only that text is a skip; an empty <failure> (AGP's shape for @Ignore) is counted as a
+# failure, so nothing is silently ignored.
 def counts(suite):
     executed = skipped = failed = errored = 0
     for case in suite.iter("testcase"):
@@ -248,12 +249,10 @@ def counts(suite):
             executed += 1
         elif case.find("skipped") is not None:
             skipped += 1
+        elif "AssumptionViolatedException" in (failure.text or ""):
+            skipped += 1
         else:
-            text = failure.text or ""
-            if "AssumptionViolatedException" in text or not text.strip():
-                skipped += 1
-            else:
-                failed += 1
+            failed += 1
     return executed, skipped, failed, errored
 
 def report(label, pattern):

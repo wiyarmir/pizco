@@ -202,8 +202,12 @@ core's own vocabulary (`RunResult.Completed`, `RecoveryRequired`, `Failed(INVALI
    it with `recover(actionKey, DidNotHappen)`, which clears the barrier; the next `send` executes.
    (b) *Historical reconciliation*: handler returns `Uncertain`; `recover(actionKey, Abort)` archives
    the unresolved action (`Failed(RECOVERY_ABORTED)`, the barrier survives in `completedActions`);
-   recreate; `reconcile(actionKey, DidNotHappen)` clears it; the next `send` executes; a `send`
-   between the abort and the reconciliation is refused, proving the barrier survived the abort.
+   recreate; `reconcile(actionKey, DidNotHappen)` clears it; the next `send` executes. A `send`
+   between the abort and the reconciliation proves the barrier survived it — and the refusal is of
+   the *action*, not the run: `recover(Abort)` clears `activeRun`, so the run starts and completes
+   normally while core's `dedupeOrExecute` blocks the repeated operation with
+   `ActionRejected(ErrorCodes.UNRESOLVED_WRITE)` before the tool is entered, leaving the barrier
+   record `Uncertain` (R-124).
    (c) Core's `reconcile` requires a non-`Abort` resolution, so the ViewModel guards it:
    `reconcile(actionKey, Abort)` never reaches core and yields a `Failed` UI state; the store saw
    no load.
@@ -225,8 +229,12 @@ core's own vocabulary (`RunResult.Completed`, `RecoveryRequired`, `Failed(INVALI
     forwarded explicitly through `testInstrumentationRunnerArguments` from Gradle properties
     `-PpizcoLiveBaseUrl -PpizcoLiveModel`): tool round trip with a prompt asking to add an item
     (assert a tool call and the item, never text); deltas count > 0; cancellation after the first
-    `TextDelta` was observed (the M3.1 lesson) ends the run without a result; session recreation
-    advances the revision. Skipped through `Assume` with a printed reason when the arguments are
+    `TextDelta` was observed (the M3.1 lesson) ends the run without a result; and, over the same
+    store, a recreated session reopens at the *persisted* revision (core's reopen is idempotent, so
+    it must not advance it) and the next run advances it. Every live turn must end
+    `RunResult.Completed`: a run that failed with `model_error` still writes to the store, so an
+    assertion about revisions alone passes with no server listening (R-126). Skipped through
+    `Assume` with a printed reason when the arguments are
     absent. The emulator reaches the host at `http://10.0.2.2:11434/v1`; cleartext is permitted
     only by the debug manifest's network security config for that host.
 
