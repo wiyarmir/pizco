@@ -9,22 +9,55 @@ import es.wiyarmir.pizco.example.domain.ToolHooks
 import es.wiyarmir.pizco.tool.Tool
 import es.wiyarmir.pizco.tool.ToolContext
 import es.wiyarmir.pizco.tool.ToolFailure
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.CompletableDeferred
 
 /**
  * A rendezvous a tool suspends on, so a cancellation test cancels at a point it *knows* the tool
  * has reached rather than after a sleep it hopes is long enough.
  *
- * [reached] completes when a tool first arrives; [release] lets it continue. Both are
- * [CompletableDeferred], so completing twice is a no-op and a second execution passes straight
- * through once the gate has been released — the gate traps the first arrival only.
+ * Arrivals are numbered from zero and each gets its own pair of signals: [reached] `(n)` completes
+ * when the nth arrival gets here, and completing [release] `(n)` lets that one through. A gate can
+ * therefore trap the same tool twice — the shape item 12 needs, where a run is interrupted at the
+ * gate and the *same* execution continues after the activity is recreated — without a second gate
+ * and without the first release accidentally waving the second arrival past.
+ *
+ * The signals are created on demand from either side, so a test may complete `release(1)` before
+ * the second arrival exists. [releaseAll] opens the gate permanently, which is what teardown wants.
  */
 class Gate {
-  val reached: CompletableDeferred<Unit> = CompletableDeferred()
-  val release: CompletableDeferred<Unit> = CompletableDeferred()
+  private val nextArrival = AtomicInteger(0)
+  private val opened = AtomicBoolean(false)
+  private val reachedSignals = ConcurrentHashMap<Int, CompletableDeferred<Unit>>()
+  private val releaseSignals = ConcurrentHashMap<Int, CompletableDeferred<Unit>>()
+
+  /** How many arrivals have entered the gate, released or not. */
+  val arrivals: Int
+    get() = nextArrival.get()
+
+  /** Completes when arrival [n] (zero-based) reaches the gate. */
+  fun reached(n: Int = 0): CompletableDeferred<Unit> =
+    reachedSignals.computeIfAbsent(n) { CompletableDeferred() }
+
+  /** Complete this to let arrival [n] through. */
+  fun release(n: Int = 0): CompletableDeferred<Unit> =
+    releaseSignals.computeIfAbsent(n) { CompletableDeferred() }
+
+  /** Opens the gate for every arrival, present and future. Teardown always calls it. */
+  fun releaseAll() {
+    opened.set(true)
+    releaseSignals.values.forEach { it.complete(Unit) }
+  }
 
   suspend fun pass() {
-    reached.complete(Unit)
+    val n = nextArrival.getAndIncrement()
+    reached(n).complete(Unit)
+    val release = release(n)
+    // Re-read `opened` after registering the signal: a releaseAll() that ran between the two would
+    // otherwise have iterated a map this arrival was not yet in, and it would wait for ever.
+    if (opened.get()) release.complete(Unit)
     release.await()
   }
 }

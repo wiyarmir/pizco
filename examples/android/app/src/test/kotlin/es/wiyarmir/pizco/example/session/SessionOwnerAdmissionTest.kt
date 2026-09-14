@@ -9,12 +9,14 @@ import es.wiyarmir.pizco.example.domain.ToolHooks
 import es.wiyarmir.pizco.example.store.FileSessionStore
 import es.wiyarmir.pizco.example.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.runtime.RecoveryResolution
+import es.wiyarmir.pizco.session.RunOutcome
 import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.Versioned
 import es.wiyarmir.pizco.tool.ToolContext
 import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.AfterTest
@@ -33,6 +35,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 
@@ -82,6 +85,27 @@ class SessionOwnerAdmissionTest {
     context(_: Raise<StoreFailure>)
     override suspend fun load(id: SessionId): Versioned<SessionState>? {
       loads.incrementAndGet()
+      return delegate.load(id)
+    }
+  }
+
+  /**
+   * Suspends the **first** [load] until released. That is the window in which the ViewModel's
+   * initial `open()` owns core's run lock, and it is the window R-119 is about: `withRunLock` does
+   * not queue, so a `send` that reaches core inside it comes back `RunResult.Busy`.
+   */
+  private class BlockingLoadStore(private val delegate: SessionStore) : SessionStore by delegate {
+    val loadStarted = CompletableDeferred<Unit>()
+    val release = CompletableDeferred<Unit>()
+    private val first = AtomicBoolean(true)
+
+    context(_: Raise<StoreFailure>)
+    override suspend fun load(id: SessionId): Versioned<SessionState>? {
+      // Parked before delegating, so the real store's own Mutex is not held while we wait.
+      if (first.compareAndSet(true, false)) {
+        loadStarted.complete(Unit)
+        release.await()
+      }
       return delegate.load(id)
     }
   }
@@ -214,6 +238,44 @@ class SessionOwnerAdmissionTest {
 
       owner.onCleared()
       assertEquals(1, closes.get(), "the adapter handle is closed exactly once")
+    }
+
+  /**
+   * R-119. The app's very first `send`, issued while the initial `open()` still holds core's run
+   * lock, is admitted and runs to completion — it is neither refused by the owner nor answered by
+   * core with `RunResult.Busy`. Remove `initialOpen.join()` from `SessionOwner.admit` and this test
+   * fails on the phase assertion with `Failed(code=busy, message=another run owns the session)`.
+   */
+  @Test
+  fun theFirstSendWaitsForTheInitialOpenInsteadOfRacingItsRunLock() =
+    runTest(mainDispatcher) {
+      val store = BlockingLoadStore(FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler)))
+      val adapter = script()
+      val owner = owner(adapter, storeFactory = { _, _ -> store })
+
+      // runCurrent(), never advanceUntilIdle(), while the store is parked: advancing virtual time
+      // fires core's own wall deadline on the store read (`withTimeoutOrNull` inside `open()`),
+      // which ends the open with StoreFailure.Io and closes the very window this test is about.
+      runCurrent()
+      assertTrue(store.loadStarted.isCompleted, "the initial open must be in flight")
+
+      // The first send, issued in exactly that window.
+      assertEquals(OperationStart.Started, owner.send("add milk"))
+      runCurrent()
+      // It has not reached core yet: the adapter has seen nothing, because the operation is
+      // waiting on the open rather than being answered Busy by the run lock.
+      assertEquals(0, adapter.requests.size)
+
+      store.release.complete(Unit)
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      val state = owner.state.value
+      assertEquals(Phase.Idle, state.phase, "the first send must not be refused or answered Busy")
+      assertEquals(RunOutcome.COMPLETED, state.lastRun?.outcome)
+      assertEquals(0, state.busyRefusals)
+      assertEquals(listOf("add_item:req-1"), owner.list.ledger.map { it.operationKey })
+      owner.onCleared()
     }
 
   @Test

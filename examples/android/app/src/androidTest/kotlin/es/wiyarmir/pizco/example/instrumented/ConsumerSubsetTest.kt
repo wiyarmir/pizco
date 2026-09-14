@@ -208,6 +208,9 @@ class ConsumerSubsetTest {
     ) {
       send("say hello")
 
+      // events() is the collector's bounded window (the last 200 events). This run emits well
+      // under twenty, so "the deltas, in order" and "RunFinished is last" are assertions about the
+      // whole run and not about what happened to survive the window.
       assertEquals(listOf("hel", "lo ", "world"), events().textDeltas())
       val last = events().last()
       val finished = assertIs<RunEvent.RunFinished>(last)
@@ -243,7 +246,7 @@ class ConsumerSubsetTest {
       owner.cancel()
       awaitIdle()
       // The gate is spent: nothing else may block on it during this test's teardown.
-      after.release.complete(Unit)
+      after.releaseAll()
 
       // (i) The caller's operation was cancelled and produced no result: core emitted no
       // RunFinished, so `send` returned nothing to the owner and no run was archived.
@@ -324,7 +327,7 @@ class ConsumerSubsetTest {
       before.awaitReached()
       owner.cancel()
       awaitIdle()
-      before.release.complete(Unit)
+      before.releaseAll()
 
       // (i)
       assertTrue(runFinishedEvents().isEmpty())
@@ -388,7 +391,7 @@ class ConsumerSubsetTest {
       readGate.awaitReached()
       owner.cancel()
       awaitIdle()
-      readGate.release.complete(Unit)
+      readGate.releaseAll()
 
       // A READ has no side effect to be uncertain about: the run is archived as cancelled and no
       // barrier is left behind.

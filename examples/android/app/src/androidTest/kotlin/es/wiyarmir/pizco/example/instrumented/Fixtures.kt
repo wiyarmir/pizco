@@ -1,7 +1,6 @@
 package es.wiyarmir.pizco.example.instrumented
 
 import androidx.test.platform.app.InstrumentationRegistry
-import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.example.config.AdapterHandle
 import es.wiyarmir.pizco.example.domain.AddItemTool
 import es.wiyarmir.pizco.example.domain.Item
@@ -14,6 +13,7 @@ import es.wiyarmir.pizco.example.session.SessionUiState
 import es.wiyarmir.pizco.example.session.shoppingTools
 import es.wiyarmir.pizco.example.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.example.testing.ScriptedStep
+import es.wiyarmir.pizco.example.testing.StoredSessions
 import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.tool.ToolContext
@@ -26,7 +26,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.jsonObject
 
 /**
  * Every await in the instrumented subset is bounded by this. Nothing here sleeps: a test either
@@ -70,25 +69,18 @@ class Fixture(
   /**
    * The persisted state, read from the store file the app itself wrote. Reading the file rather
    * than the in-memory snapshot is deliberate: items 5, 5b and 6 are about what survived to disk.
+   * The envelope shape lives in [StoredSessions], shared with the JVM store tests.
    */
-  fun storedState(): SessionState? {
-    val file = dir.resolve("sessions").resolve("$SESSION_ID.json")
-    if (!file.isFile) return null
-    val envelope = PizcoJson.parseToJsonElement(file.readText()).jsonObject
-    return PizcoJson.decodeFromJsonElement(
-      SessionState.serializer(),
-      envelope.getValue("state").jsonObject,
-    )
-  }
+  fun storedState(): SessionState? = StoredSessions.read(dir, SESSION_ID)
 
   fun requireStoredState(): SessionState =
     storedState() ?: fail("no state was persisted under $dir")
 
   fun close() {
-    // Release every gate first: a tool still suspended on one would otherwise keep the operation
-    // alive past onCleared's cancellation only to be cancelled at the gate anyway, and a released
+    // Open every gate first: a tool still suspended on one would otherwise keep the operation
+    // alive past onCleared's cancellation only to be cancelled at the gate anyway, and an open
     // gate makes the teardown deterministic.
-    gates.forEach { it.release.complete(Unit) }
+    gates.forEach { it.releaseAll() }
     owner.onCleared()
     dir.deleteRecursively()
   }
@@ -111,8 +103,9 @@ suspend fun Fixture.awaitIdle() {
   withTimeout(AWAIT_MILLIS) { owner.awaitIdle() }
 }
 
-suspend fun Gate.awaitReached() {
-  withTimeout(AWAIT_MILLIS) { reached.await() }
+/** Waits for arrival [n] (zero-based) to reach the gate. */
+suspend fun Gate.awaitReached(n: Int = 0) {
+  withTimeout(AWAIT_MILLIS) { reached(n).await() }
 }
 
 /**

@@ -26,20 +26,62 @@ echo "== evidence repository: $repo"
 echo "== publishing pizco-core and pizco-model-http"
 (cd "$root" && ./gradlew publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo" -q)
 
-# The record below is read out of these files, so they must describe *this* run and not a previous
-# one. Removing them also removes the tasks' declared outputs, which is what makes Gradle re-execute
-# tasks it would otherwise report up to date — an evidence run that printed yesterday's counts
-# without running a test would be worse than no evidence at all.
-rm -rf \
-  "$here/app/build/outputs/androidTest-results" \
-  "$here/app/build/test-results/testDebugUnitTest" \
-  "$here/app/build/pizco-resolution.txt"
+# ---------------------------------------------------------------------------------------------
+# A managed-device run needs the gradle-managed AVD to itself: an emulator left behind by an
+# earlier run makes GMD fail with "Running multiple emulators with the same AVD", which AGP
+# reports as a misleading GPU-option error. Only emulators actually running a gradle-managed
+# device (dev*) are killed, and each one is named before it goes; never a blanket process kill.
+# ---------------------------------------------------------------------------------------------
+adb="$(command -v adb || echo "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}/platform-tools/adb")"
+if [[ -x "$adb" ]]; then
+  echo "== checking for stale managed emulators"
+  killed=0
+  for serial in $("$adb" devices | awk '/^emulator-[0-9]+[[:space:]]/ { print $1 }'); do
+    name="$("$adb" -s "$serial" emu avd name 2>/dev/null | head -n 1 | tr -d '\r')"
+    case "$name" in
+      dev*)
+        echo "   killing $serial (gradle-managed AVD $name)"
+        "$adb" -s "$serial" emu kill >/dev/null 2>&1 || true
+        killed=1
+        ;;
+      *) echo "   leaving $serial (${name:-unknown AVD}) alone" ;;
+    esac
+  done
+  if (( killed )); then
+    for _ in $(seq 1 30); do
+      "$adb" devices | grep -qE '^emulator-[0-9]+[[:space:]]' || break
+      sleep 1
+    done
+  fi
+  [[ $killed == 0 ]] && echo "   none"
+else
+  echo "== no adb found at $adb; skipping the stale-emulator check" >&2
+fi
 
+# The record below is read out of this run's reports, so this run must actually produce them.
+# `--rerun` is a per-task option: it forces the two test tasks to execute even when Gradle would
+# call them up to date or serve them from the build cache. verifyPizcoResolution needs no flag —
+# its evidence-repository input is a fresh mktemp directory on every run. The grep afterwards is
+# what makes the guarantee checkable rather than merely intended.
 echo "== building and testing the consumer against the published artifacts"
+log="$(mktemp)"
+trap 'rm -rf "$repo" "$log"' EXIT
 (cd "$here" && ./gradlew -PpizcoRepo="$repo" \
   :app:verifyPizcoResolution \
-  :app:testDebugUnitTest \
-  :app:api34DebugAndroidTest)
+  :app:testDebugUnitTest --rerun \
+  :app:api34DebugAndroidTest --rerun) | tee "$log"
+
+for task in testDebugUnitTest api34DebugAndroidTest; do
+  if grep -qE "^> Task :app:$task (UP-TO-DATE|FROM-CACHE|SKIPPED|NO-SOURCE)" "$log"; then
+    echo "$task did not execute (Gradle reported it up to date, cached or skipped); the record" \
+      "would describe an earlier run" >&2
+    exit 1
+  fi
+  if ! grep -qE "^> Task :app:$task\$" "$log"; then
+    echo "$task does not appear in the Gradle output at all" >&2
+    exit 1
+  fi
+done
 
 # ---------------------------------------------------------------------------------------------
 # The record.
@@ -60,8 +102,16 @@ echo
 # The emulator the instrumented run actually used: its name and serial come from the managed
 # device's own report, and the image it booted from that AVD's configuration.
 device_info="$(find "$results" -name device-info.pb -print -quit)"
+if [[ -z "$device_info" || ! -s "$device_info" ]]; then
+  echo "no device-info.pb under $results: the emulator identity cannot be recorded" >&2
+  exit 1
+fi
 avd="$(strings "$device_info" | head -n 1)"
 serial="$(strings "$device_info" | grep -m 1 -oE 'emulator-[0-9]+' || echo unknown)"
+if [[ -z "$avd" ]]; then
+  echo "device-info.pb at $device_info names no AVD" >&2
+  exit 1
+fi
 avd_config="${ANDROID_AVD_HOME:-$HOME/.android/avd}/gradle-managed/$avd.avd/config.ini"
 echo "emulator:            $avd ($serial)"
 if [[ -f "$avd_config" ]]; then

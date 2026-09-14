@@ -5,6 +5,7 @@ import arrow.core.raise.either
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.example.testing.StoredSessions
 import es.wiyarmir.pizco.session.SESSION_FORMAT_VERSION
 import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.StoreFailure
@@ -48,7 +49,9 @@ class FileSessionStoreTest {
       transcript = listOf(Message.User(text)),
     )
 
-  private fun sessionFile(): File = dir.resolve("sessions").resolve("${id.value}.json")
+  // One place knows the store's file layout: the shared helper the instrumented fixtures read
+  // persisted state through.
+  private fun sessionFile(): File = StoredSessions.file(dir, id.value)
 
   private fun temporaryFile(): File = File(sessionFile().parentFile, "${sessionFile().name}.tmp")
 
