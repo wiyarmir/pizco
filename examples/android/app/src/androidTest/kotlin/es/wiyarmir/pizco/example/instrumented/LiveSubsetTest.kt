@@ -9,6 +9,7 @@ import es.wiyarmir.pizco.example.config.DefaultAdapterFactory
 import es.wiyarmir.pizco.example.config.HttpConfig
 import es.wiyarmir.pizco.example.session.OperationStart
 import es.wiyarmir.pizco.example.session.SessionOwner
+import es.wiyarmir.pizco.example.testing.StoredSessions
 import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
 import java.io.File
@@ -19,6 +20,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
@@ -80,7 +82,7 @@ class LiveSubsetTest {
           storeDir = dir,
           httpConfig = HttpConfig(baseUrl, model, arguments.getString(ARG_API_KEY)),
           adapterFactory = DefaultAdapterFactory,
-          sessionId = "live",
+          sessionId = LIVE_SESSION_ID,
         )
       )
   }
@@ -156,22 +158,41 @@ class LiveSubsetTest {
   @Test
   fun aRecreatedSessionReopensThePersistedRevisionAndTheNextRunAdvancesIt() = runBlocking {
     send("Say hello.")
-    val afterFirstRun = assertNotNull(owner.state.value.revision, "no revision after the first run")
+    // Exactly consumer item 10's shape (R-138): the store file is the authority and the published
+    // SessionUiState follows it a moment later, because the combine that builds it runs on the
+    // ViewModel's own scope and settles after `awaitIdle()` returns. Read the persisted revision,
+    // then wait for the state to agree — never sample `state.value` the instant `send` returns.
+    val afterFirstRun =
+      assertNotNull(storedRevision(), "no revision was persisted after the first run")
+    awaitRevision("the published revision to catch up with the store", afterFirstRun)
 
     assertEquals(OperationStart.Started, owner.recreateSession())
     withTimeout(AWAIT_MILLIS) { owner.awaitIdle() }
     assertEquals(
       afterFirstRun,
-      owner.state.value.revision,
+      storedRevision(),
       "reopening a clean state returns the persisted revision, it does not rewrite it",
     )
+    awaitRevision("the reopened revision", afterFirstRun)
 
     send("Say hello again.")
-    val afterSecondRun = assertNotNull(owner.state.value.revision)
+    val afterSecondRun = assertNotNull(storedRevision())
     assertTrue(
       afterSecondRun > afterFirstRun,
       "the recreated session writes on: $afterSecondRun should be past $afterFirstRun",
     )
+    awaitRevision("the advanced revision", afterSecondRun)
+  }
+
+  /** The revision in the store file the app itself wrote, or null if it has never been written. */
+  private fun storedRevision(): Long? = StoredSessions.revision(dir, LIVE_SESSION_ID)
+
+  /**
+   * Waits for the published [es.wiyarmir.pizco.example.session.SessionUiState] to reach a revision.
+   */
+  private suspend fun awaitRevision(description: String, expected: Long) {
+    withTimeoutOrNull(LIVE_MILLIS) { owner.state.first { it.revision == expected } }
+      ?: fail("timed out waiting for $description ($expected): ${summarise()}")
   }
 
   /**
@@ -208,6 +229,9 @@ class LiveSubsetTest {
       owner.recentEvents().groupingBy { it::class.simpleName }.eachCount()
 
   private companion object {
+    /** The session id, and therefore the store file's name, for every live case. */
+    const val LIVE_SESSION_ID = "live"
+
     const val ARG_BASE_URL = "pizcoBaseUrl"
     const val ARG_MODEL = "pizcoModel"
     const val ARG_API_KEY = "pizcoApiKey"

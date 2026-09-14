@@ -73,9 +73,12 @@ Maven artifact. A JVM artifact consumer is a roadmap follow-up.
 own copy of the scripted-adapter vocabulary, which is also the point: nothing a host needs sits in
 an unpublished module.
 
-One version number governs all of it (R-127): the root `allprojects` block, the two published
-modules, `Pizco.VERSION` and the consumer's `versionName` all come from `pizcoVersion` in the
-library build's `gradle.properties`, and two tests pin the agreement.
+One version number governs all of it (R-127). The root `allprojects` block, the two published
+modules and the consumer's `versionName` all read `pizcoVersion` from the library build's
+`gradle.properties`. `Pizco.VERSION` is not derived from it — it is a `const` literal — and two
+tests are what keep the two in step: core's own `PizcoSmokeTest`, and the consumer's
+`PizcoArtifactTest`, which asserts `BuildConfig.VERSION_NAME == Pizco.VERSION` against the resolved
+artifact. Generating the constant from the property is a follow-up.
 
 ### The isolation assertion
 
@@ -143,6 +146,11 @@ repository and the store with it. `recreateSession()` is refused while the slot 
 replaces only the `Session`: same id, store, adapter, registry, policy and repository. It does not
 reset `initialOpen`, and it need not, because it runs inside the slot and every admitted body has
 already joined that open (R-131). `onCleared()` closes the adapter handle exactly once.
+
+On the screen, Cancel is enabled only in `Running` and **Recreate session in `Idle` or `Failed`** —
+not in `Idle` alone. A failed `open()` (an incompatible store format, an I/O error) leaves the owner
+in `Failed` with no session to work with, and recreation is the only action that can get it out;
+gating recreation on `Idle` would strand the app in the one state it most needs to leave.
 
 **The `initialOpen` race and its fix.** `Session.open()` holds core's run lock for its whole body,
 and `withRunLock` does not queue: it answers `RunResult.Busy` at once. The ViewModel launches the
@@ -296,8 +304,9 @@ Recorded as observations for a later helper artifact. None of it blocked the mil
   tool will invent that placeholder.
 - **`SessionStore`'s KDoc was silent on the format-version check** and on `PizcoJson` omitting
   `formatVersion` at the default, so a host writing a store from the interface alone would never
-  produce `IncompatibleFormat`. Fixed in this PR — the milestone's one core change, documentation
-  only (R-137).
+  produce `IncompatibleFormat`. Fixed in this PR (R-137). The milestone makes **no** behavioural
+  change to core: the only edits under `pizco-core` are that KDoc and the `Pizco.VERSION` literal
+  (R-127).
 - **`Session.open()` holds the run lock non-queuing**, so an early `send` gets `Busy`. Every host
   that opens asynchronously will need the R-119 pattern; nothing in core's KDoc points at it.
 - **A tool-level gate needs `ToolContext`.** The example's `ToolHooks` had to grow core's
@@ -324,7 +333,10 @@ flag under AGP's built-in Kotlin.
   cancellation, recovery and recreation are all written out in an app, not in a library, and the
   places where that hurt are listed above rather than hidden behind a helper nobody reviewed.
 - CI runs the whole evidence path — publish, isolate, unit tests, twenty instrumented cases on an
-  API 34 emulator — on every push, on the self-hosted runner that has the image. It always re-runs
+  API 34 emulator — on every push, on the self-hosted runner. The workflow's `Set up Android SDK`
+  step installs `platform-tools`, `emulator` and `system-images;android-34;default;arm64-v8a`, so
+  the job declares what it needs rather than inheriting it from the machine (R-139). It always
+  re-runs
   both test suites by design, so the step is never a fast no-op.
 - The consumer trails current AndroidX by about three months of Compose and one lifecycle minor,
   because `compileSdk` stays at 36 (R-117). Raising it is a deliberate amendment, on the roadmap.

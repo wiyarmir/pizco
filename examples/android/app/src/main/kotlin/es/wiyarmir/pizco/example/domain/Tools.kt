@@ -97,9 +97,10 @@ class AddItemTool(private val list: ShoppingList, private val hooks: ToolHooks =
     )
 
   /**
-   * Business validation. The schema already bounds the quantity; repeating the range here names the
-   * rule in the message the model is repaired with, and covers a name that is blank only after
-   * trimming, which `minLength` cannot express.
+   * Business validation. The schema declares `minimum` only: the ceiling lives here, because a
+   * schema `maximum` makes the rule unreachable — core rejects the call as `SCHEMA_INVALID` before
+   * `validate` runs and the rule's own message never reaches the model (R-129). This also covers a
+   * name that is blank only after trimming, which `minLength` cannot express.
    */
   override fun validate(input: AddItemInput): ValidationResult =
     when {

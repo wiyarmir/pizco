@@ -10,6 +10,7 @@ import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.model.ModelIdentity
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.ModelResponse
+import java.util.Collections
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.FlowCollector
@@ -48,7 +49,9 @@ class ScriptedModelAdapter(
 ) : ModelAdapter {
   private val mutex = Mutex()
   private var index = 0
-  private val _requests = mutableListOf<ModelRequest>()
+  // Appended under the mutex on the run's coroutine and read from a test's own thread, so the
+  // list itself is synchronized: the same shape as the other append-only collectors in the suite.
+  private val _requests = Collections.synchronizedList(mutableListOf<ModelRequest>())
 
   val requests: List<ModelRequest>
     get() = _requests.toList()

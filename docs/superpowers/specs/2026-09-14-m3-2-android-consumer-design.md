@@ -61,9 +61,10 @@ examples/android/                       standalone Gradle build (own settings, w
       session/   SessionOwner (ViewModel), SessionUiState, EventCollector
       ui/        SessionScreen (Compose), MainActivity
       config/    HttpConfig (debug-only local settings), AdapterFactory
-    src/main/AndroidManifest.xml  (no cleartext); src/debug/AndroidManifest.xml (usesCleartextTraffic + network security config for 10.0.2.2)
-    src/androidTest/kotlin/...    ConsumerSubsetTest, LiveSubsetTest, ScriptedModelAdapter (test copy), FailingStore, Gates
-    src/test/kotlin/...           pure-Kotlin unit tests for domain and store
+    src/main/AndroidManifest.xml  (no cleartext); src/debug/AndroidManifest.xml (android:networkSecurityConfig only, permitting cleartext for 10.0.2.2)
+    src/androidTest/kotlin/...    ConsumerSubsetTest, ActivityConsumerTest, LiveSubsetTest, FailingStore, Gates, Fixtures
+    src/sharedTest/kotlin/...     ScriptedModelAdapter (test copy) and StoredSessions, wired by app/build.gradle.kts into BOTH the test and androidTest source sets
+    src/test/kotlin/...           pure-Kotlin unit tests for domain, store, admission and HttpConfig
   build.sh                              evidence run (see §5); prints the record
 pizco-core/build.gradle.kts, pizco-model-http/build.gradle.kts   maven-publish (see §2)
 gradle.properties                       pizcoGroup=es.wiyarmir.pizco, pizcoVersion=0.1.0
@@ -146,14 +147,17 @@ active. `onCleared()` cancels the active operation, closes the HTTP client, and 
 in a `StateFlow`. An `EventSink` appends `TextDelta` text, notes `ConfirmationRequired` and
 `RunFinished`. `SessionScreen` shows the prompt field, streamed text, the item list, Cancel while
 running, Approve/Reject when awaiting confirmation, Resolve when recovery is required, and
-Recreate session when idle. Text is never the assertion target in tests.
+Recreate session when the phase is `Idle` **or** `Failed` — a failed `open()` leaves no usable
+session, and recreation is the only action that recovers from it. Text is never the assertion target in tests.
 
 **Adapter selection.** `AdapterFactory` picks the HTTP adapter when `HttpConfig` has a base URL and
 model, else a built-in "no model configured" adapter that answers with a fixed message (the app
 still runs). `HttpConfig` for the ordinary app comes from `BuildConfig` fields set from Gradle
 properties `-PpizcoHttpBaseUrl=... -PpizcoHttpModel=...` at build time (debug builds only) and can
-be overridden from an in-app settings sheet stored in `SharedPreferences`; the release manifest has
-no cleartext permission, so a release build cannot talk to plain HTTP. Instrumentation arguments
+be overridden from an in-app settings sheet stored in `SharedPreferences`. The debug manifest sets
+**only** `android:networkSecurityConfig`, whose config permits cleartext for `10.0.2.2` and denies
+it everywhere else — no `usesCleartextTraffic` flag; the release manifest names no config at all,
+so a release build cannot talk to plain HTTP. Instrumentation arguments
 configure **tests only** (§4) and never leak into the app's configuration. `PIZCO_HTTP_API_KEY` is
 never baked into `BuildConfig`; it is entered in the settings sheet if a server needs one and sent
 only as a header (R-59).
@@ -261,6 +265,11 @@ number. Roadmap 3.2 row. README Android section with only commands that were run
 evidence table gains the Android row (network evidence when the live run is recorded).
 
 ## 7. Tests outside the emulator
+
+`app/src/sharedTest/kotlin` holds the fixtures both suites need — the test copy of the scripted
+adapter and `StoredSessions`, the one place the store's `{"revision": n, "state": …}` envelope is
+read — and `app/build.gradle.kts` adds it to the `test` and `androidTest` Kotlin source sets, so
+there is one copy rather than two.
 
 `app/src/test` (JVM): `FileSessionStore` transaction semantics with a test dispatcher (create,
 CAS, conflict, format mismatch, corrupt file, concurrent CAS); `ShoppingList` ledger; the

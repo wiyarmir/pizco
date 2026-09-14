@@ -272,6 +272,8 @@ class ConsumerSubsetTest {
       // (i) The caller's operation was cancelled and produced no result: core emitted no
       // RunFinished, so `send` returned nothing to the owner and no run was archived.
       assertTrue(runFinishedEvents().isEmpty(), "a cancelled run finishes with no result")
+      // Sampling `state.value` here is safe where R-138's was not: the published state can only
+      // lag the store, and a lagging state cannot invent a `lastRun` the run never archived.
       assertNull(owner.state.value.lastRun, "a cancelled WRITE pauses, it does not archive")
 
       // (ii) The persisted state holds the unresolved write.
@@ -350,7 +352,8 @@ class ConsumerSubsetTest {
       awaitIdle()
       before.releaseAll()
 
-      // (i)
+      // (i) — the `state.value` sample is safe for the same reason as item 5's: a state that lags
+      // the store cannot invent a `lastRun`.
       assertTrue(runFinishedEvents().isEmpty())
       assertNull(owner.state.value.lastRun)
 
