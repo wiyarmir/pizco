@@ -141,13 +141,19 @@ class SessionHandleLifecycleTest {
       session.close()
 
       assertEquals(0, session.liveChildren, "iteration $iteration left a child running")
+      val runKind = run.await().kind
+      val openKind = open.await().kind
+      // "Uncontended" is about the facade's admission guard, which no one holds here; core's own
+      // run lock is still contended, because `open()` takes it and does not queue. So the run is
+      // CLOSED - close() cancelled it before or inside core - unless the open reached core first,
+      // and then core refuses the send as BUSY (R-119, R-145).
       assertTrue(
-        run.await().kind == RunOutcomeKind.CLOSED,
-        "iteration $iteration: ${run.await().kind}",
+        runKind == RunOutcomeKind.CLOSED || runKind == RunOutcomeKind.BUSY,
+        "iteration $iteration: run $runKind, open $openKind",
       )
       assertTrue(
-        open.await().kind == OpenOutcomeKind.CLOSED || open.await().kind == OpenOutcomeKind.OPENED,
-        "iteration $iteration: ${open.await().kind}",
+        openKind == OpenOutcomeKind.CLOSED || openKind == OpenOutcomeKind.OPENED,
+        "iteration $iteration: $openKind",
       )
     }
   }
