@@ -1,0 +1,189 @@
+package es.wiyarmir.pizco.example.store
+
+import arrow.core.Either
+import arrow.core.raise.either
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.session.SESSION_FORMAT_VERSION
+import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.StoreFailure
+import es.wiyarmir.pizco.session.Versioned
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
+
+class FileSessionStoreTest {
+  private val dir: File =
+    File.createTempFile("pizco-store", "").let {
+      it.delete()
+      it.mkdirs()
+      it
+    }
+  private val id = SessionId("session-1")
+
+  @AfterTest
+  fun cleanUp() {
+    dir.deleteRecursively()
+  }
+
+  private fun state(text: String): SessionState =
+    SessionState(
+      sessionId = id,
+      modelId = "scripted",
+      transcript = listOf(Message.User(text)),
+    )
+
+  private fun sessionFile(): File = dir.resolve("sessions").resolve("${id.value}.json")
+
+  private fun temporaryFile(): File = File(sessionFile().parentFile, "${sessionFile().name}.tmp")
+
+  @Test
+  fun createIfAbsentReturnsRevisionOneAndWritesTheFile() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+
+    val revision = either { store.compareAndSet(id, null, state("hello")) }
+
+    assertEquals(Either.Right(1L), revision)
+    assertTrue(sessionFile().isFile)
+    assertFalse(temporaryFile().exists())
+  }
+
+  @Test
+  fun compareAndSetAdvancesTheRevisionAndLoadReturnsTheNewState() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+
+    val outcome = either {
+      store.compareAndSet(id, null, state("first"))
+      val second = store.compareAndSet(id, 1L, state("second"))
+      second to store.load(id)
+    }
+
+    val (revision, loaded) =
+      assertIs<Either.Right<Pair<Long, Versioned<SessionState>?>>>(outcome).value
+    assertEquals(2L, revision)
+    assertEquals(2L, loaded?.revision)
+    assertEquals(state("second"), loaded?.value)
+    assertFalse(temporaryFile().exists())
+  }
+
+  @Test
+  fun loadOfAMissingSessionIsNull() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+
+    assertEquals(
+      Either.Right(null),
+      either<StoreFailure, Versioned<SessionState>?> { store.load(id) },
+    )
+  }
+
+  @Test
+  fun staleExpectedRevisionConflictsWithTheCurrentVersionedState() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+
+    val outcome = either {
+      store.compareAndSet(id, null, state("first"))
+      store.compareAndSet(id, 1L, state("second"))
+      store.compareAndSet(id, 1L, state("stale"))
+    }
+
+    val failure = assertIs<Either.Left<StoreFailure>>(outcome).value
+    val conflict = assertIs<StoreFailure.Conflict>(failure)
+    assertEquals(2L, conflict.current?.revision)
+    assertEquals(state("second"), conflict.current?.value)
+  }
+
+  @Test
+  fun createWhenPresentConflicts() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+
+    val outcome = either {
+      store.compareAndSet(id, null, state("first"))
+      store.compareAndSet(id, null, state("again"))
+    }
+
+    val conflict =
+      assertIs<StoreFailure.Conflict>(assertIs<Either.Left<StoreFailure>>(outcome).value)
+    assertEquals(1L, conflict.current?.revision)
+  }
+
+  @Test
+  fun compareAndSetOnAMissingSessionConflictsWithNoCurrentState() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+
+    val outcome = either { store.compareAndSet(id, 1L, state("first")) }
+
+    val conflict =
+      assertIs<StoreFailure.Conflict>(assertIs<Either.Left<StoreFailure>>(outcome).value)
+    assertNull(conflict.current)
+  }
+
+  @Test
+  fun aStateWrittenWithAnotherFormatVersionIsIncompatible() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+    val stateElement =
+      PizcoJson.encodeToJsonElement(SessionState.serializer(), state("first")).jsonObject
+    val envelope = buildJsonObject {
+      put("revision", JsonPrimitive(1))
+      put(
+        "state",
+        JsonObject(stateElement.toMutableMap().apply { put("formatVersion", JsonPrimitive(99)) }),
+      )
+    }
+    sessionFile().parentFile.mkdirs()
+    sessionFile().writeText(PizcoJson.encodeToString(JsonObject.serializer(), envelope))
+
+    val outcome = either { store.load(id) }
+
+    assertEquals(
+      Either.Left(StoreFailure.IncompatibleFormat(99, SESSION_FORMAT_VERSION)),
+      outcome,
+    )
+  }
+
+  @Test
+  fun anUnreadableFileIsIo() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+    sessionFile().parentFile.mkdirs()
+    sessionFile().writeText("{ this is not session state")
+
+    val outcome = either { store.load(id) }
+
+    val failure = assertIs<StoreFailure.Io>(assertIs<Either.Left<StoreFailure>>(outcome).value)
+    assertEquals("corrupt session state", failure.message)
+  }
+
+  @Test
+  fun twoConcurrentCompareAndSetsAtTheSameRevisionLeaveOneWinnerAndOneConflict() = runTest {
+    val store = FileSessionStore(dir, StandardTestDispatcher(testScheduler))
+    either { store.compareAndSet(id, null, state("first")) }
+
+    val outcomes = mutableListOf<Either<StoreFailure, Long>>()
+    launch { outcomes += either { store.compareAndSet(id, 1L, state("a")) } }
+    launch { outcomes += either { store.compareAndSet(id, 1L, state("b")) } }
+    advanceUntilIdle()
+
+    assertEquals(2, outcomes.size)
+    assertEquals(listOf(Either.Right(2L)), outcomes.filterIsInstance<Either.Right<Long>>())
+    val conflict =
+      assertIs<StoreFailure.Conflict>(
+        outcomes.filterIsInstance<Either.Left<StoreFailure>>().single().value
+      )
+    assertEquals(2L, conflict.current?.revision)
+    assertFalse(temporaryFile().exists())
+  }
+}

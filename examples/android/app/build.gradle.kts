@@ -44,6 +44,14 @@ android {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
+
+  // src/sharedTest holds the scripted adapter and other fixtures both the JVM unit tests and the
+  // instrumented tests use. It is a plain extra source directory on both test source sets, not a
+  // published or shipped one.
+  sourceSets {
+    getByName("test") { kotlin.srcDir("src/sharedTest/kotlin") }
+    getByName("androidTest") { kotlin.srcDir("src/sharedTest/kotlin") }
+  }
 }
 
 // No jvmToolchain: this host has no JDK 17 and the library build targets 17 the same way, by
