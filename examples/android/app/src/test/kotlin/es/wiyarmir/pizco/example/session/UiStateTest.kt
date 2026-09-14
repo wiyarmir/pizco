@@ -4,6 +4,11 @@ import arrow.core.raise.Raise
 import arrow.core.raise.context.raise
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.RunId
+import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.example.config.AdapterHandle
 import es.wiyarmir.pizco.example.config.DefaultAdapterFactory
 import es.wiyarmir.pizco.example.config.NoModelAdapter
@@ -24,6 +29,8 @@ import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.session.RunOutcome
 import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.session.RunState
+import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.tool.Tool
 import es.wiyarmir.pizco.tool.ToolContext
 import es.wiyarmir.pizco.tool.ToolFailure
@@ -381,5 +388,78 @@ class UiStateTest {
       assertEquals("no-model", owner.state.value.adapterIdentity)
       assertEquals(Phase.Idle, owner.state.value.phase, "the unconfigured app completes its turn")
       owner.onCleared()
+    }
+
+  /**
+   * A run paused at a recovery barrier that names no unresolved action is a state the app cannot
+   * act on: there is no key to offer Resolve for. It must say so rather than report [Phase.Idle],
+   * which would hide a store core still refuses to run against.
+   */
+  @Test
+  fun aRecoveryBarrierNamingNoActionIsReportedAsAFailureNotIdle() =
+    runTest(mainDispatcher) {
+      val state =
+        SessionState(
+          sessionId = SessionId("default"),
+          modelId = "scripted",
+          activeRun =
+            RunState(
+              runId = RunId("run-1"),
+              phase = RunPhase.RECOVERY_REQUIRED,
+              budgets = Budgets(),
+              usage = BudgetUsage(),
+              turn = 1,
+            ),
+        )
+      dir.resolve("sessions").mkdirs()
+      dir
+        .resolve("sessions/default.json")
+        .writeText(
+          """{"revision":1,"state":${PizcoJson.encodeToString(SessionState.serializer(), state)}}"""
+        )
+
+      val owner = owner(ScriptedModelAdapter(emptyList()))
+      advanceUntilIdle()
+
+      val phase = owner.state.value.phase
+      assertIs<Phase.Failed>(phase)
+      assertEquals("recovery_state_mismatch", phase.code)
+      owner.onCleared()
+    }
+
+  /**
+   * The other branch of the same derivation: a store holding a pending confirmation comes back
+   * awaiting it, so Approve and Reject are offered by a session that did not itself request it.
+   */
+  @Test
+  fun openingOverAStoreHoldingAPendingConfirmationReportsAwaitingConfirmation() =
+    runTest(mainDispatcher) {
+      val owner =
+        owner(
+          ScriptedModelAdapter(
+            listOf(
+              ScriptedModelAdapter.respond(
+                text = "",
+                calls = listOf(ScriptedModelAdapter.addItem("milk", 20, requestId = "req-1")),
+              )
+            )
+          )
+        )
+      owner.send("add twenty milks")
+      owner.awaitIdle()
+      advanceUntilIdle()
+      val paused = assertIs<Phase.AwaitingConfirmation>(owner.state.value.phase)
+      owner.onCleared()
+
+      val reopened = owner(ScriptedModelAdapter(emptyList()))
+      advanceUntilIdle()
+
+      val phase = reopened.state.value.phase
+      assertIs<Phase.AwaitingConfirmation>(phase)
+      assertEquals(paused.actionKey, phase.actionKey)
+      assertEquals("add_item", phase.toolName)
+      assertEquals(20, phase.quantity)
+      assertEquals("Add 20 × milk?", phase.prompt)
+      reopened.onCleared()
     }
 }

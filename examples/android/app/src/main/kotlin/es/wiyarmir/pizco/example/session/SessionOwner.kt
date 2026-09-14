@@ -388,6 +388,10 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
    * [RunResult] to map: after an operation was cancelled, and after [Session.open] returned. A
    * paused run outranks a pending confirmation because core cannot hold both, and an unresolved
    * `Uncertain`/`Started` record is what the recovery barrier is named by.
+   *
+   * A `RECOVERY_REQUIRED` run with no such record is a state the app cannot act on — there is no
+   * action key to offer Resolve for — so it is [Phase.Failed], never [Phase.Idle]: recreation is
+   * then the only way out, and the screen says why instead of pretending the barrier is gone.
    */
   private fun phaseFor(snapshot: SessionSnapshot?): Phase {
     val run = snapshot?.state?.activeRun ?: return Phase.Idle
@@ -397,7 +401,12 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
           ?: run.actions.lastOrNull {
             it.status is ActionStatus.Uncertain || it.status is ActionStatus.Started
           }
-      if (barrier != null) return Phase.RecoveryRequired(barrier.key, barrier.toolName)
+      return if (barrier != null) Phase.RecoveryRequired(barrier.key, barrier.toolName)
+      else
+        Phase.Failed(
+          "recovery_state_mismatch",
+          "the run is paused at a recovery barrier but names no unresolved action",
+        )
     }
     val pending = run.pendingConfirmation ?: return Phase.Idle
     return Phase.AwaitingConfirmation(

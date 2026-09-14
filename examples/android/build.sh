@@ -135,9 +135,9 @@ echo "== publishing pizco-core and pizco-model-http"
 # a shared machine, and killing it would break that run. Set PIZCO_ALLOW_SHARED_EMULATOR to opt out
 # of the refusal and take the risk knowingly.
 #
-# Cleanup afterwards is scoped the same way: only emulators that appeared *during* this run and
-# whose AVD name begins `dev` are killed. Every serial observed before the run is recorded first
-# and is never touched, on success or on failure.
+# Cleanup afterwards is scoped by *ownership*, not by name: a serial that appeared during this run
+# is this run's, and is killed whether or not it can say which AVD it is. Every serial observed
+# before the run is recorded first and is never touched, on success or on failure.
 # ---------------------------------------------------------------------------------------------
 adb="$(command -v adb || echo "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}/platform-tools/adb")"
 have_adb=0
@@ -150,14 +150,27 @@ emulator_serials() {
 }
 
 # The AVD name behind a serial, or "" when the emulator will not say.
+#
+# `emu avd name` is asked second, not first: an emulator that is booting or shutting down accepts
+# the console connection and answers nothing, which is how this run's own device was once recorded
+# as "unknown AVD; not gradle-managed" — a classification that would have left a leaked emulator
+# behind. `ro.boot.qemu.avd_name` is set by the emulator itself at boot and survives both windows.
 avd_name() {
-  "$adb" -s "$1" emu avd name 2>/dev/null | head -n 1 | tr -d '\r'
+  local name
+  name="$("$adb" -s "$1" shell getprop ro.boot.qemu.avd_name 2>/dev/null | head -n 1 | tr -d '\r')"
+  if [[ -z "$name" ]]; then
+    name="$("$adb" -s "$1" emu avd name 2>/dev/null | head -n 1 | tr -d '\r')"
+  fi
+  # `emu avd name` prints the name and then "OK"; a bare "OK" is an empty answer.
+  if [[ "$name" == "OK" ]]; then name=""; fi
+  echo "$name"
 }
 
-# Kills every gradle-managed emulator that was not running before this script started. Called on
-# the way out, success or failure, and safe to call twice.
+# Kills every emulator that was not running before this script started — this run started it, so
+# this run ends it, named or not. Called on the way out, success or failure, and safe to call twice.
 kill_owned_emulators() {
   (( have_adb )) || return 0
+  echo "== emulators started by this run"
   local serial name killed=0
   for serial in $(emulator_serials); do
     case $'\n'"$pre_existing_serials"$'\n' in
@@ -167,16 +180,11 @@ kill_owned_emulators() {
         ;;
     esac
     name="$(avd_name "$serial")"
-    case "$name" in
-      dev*)
-        echo "   killing $serial (gradle-managed AVD $name, started by this run)"
-        "$adb" -s "$serial" emu kill >/dev/null 2>&1 || true
-        killed=1
-        ;;
-      *) echo "   leaving $serial (${name:-unknown AVD}); not gradle-managed" ;;
-    esac
+    echo "   killing $serial (${name:-unnamed}, started by this run)"
+    "$adb" -s "$serial" emu kill >/dev/null 2>&1 || true
+    killed=1
   done
-  (( killed )) || echo "   nothing to kill"
+  (( killed )) || echo "   none left running"
 }
 
 if (( have_adb )); then
@@ -186,15 +194,17 @@ if (( have_adb )); then
   if [[ -n "$pre_existing_serials" ]]; then
     while read -r serial; do
       name="$(avd_name "$serial")"
-      echo "   $serial (${name:-unknown AVD})"
-      case "$name" in dev*) shared="$shared $serial" ;; esac
+      echo "   $serial (${name:-unnamed})"
+      # An emulator that will not name itself is treated as a conflict: it may be a gradle-managed
+      # one mid-boot, and GMD would then fail on the AVD this run needs.
+      case "$name" in dev* | "") shared="$shared $serial" ;; esac
     done <<<"$pre_existing_serials"
   else
     echo "   none"
   fi
   if [[ -n "$shared" && -z "${PIZCO_ALLOW_SHARED_EMULATOR:-}" ]]; then
-    echo "a gradle-managed emulator is already running ($shared): GMD refuses to start a second" \
-      "instance of the same AVD, and it is not this run's to kill. Stop it, or set" \
+    echo "a gradle-managed or unnameable emulator is already running ($shared): GMD refuses to" \
+      "start a second instance of the same AVD, and it is not this run's to kill. Stop it, or set" \
       "PIZCO_ALLOW_SHARED_EMULATOR=1 to run anyway" >&2
     exit 1
   fi

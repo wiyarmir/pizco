@@ -49,7 +49,7 @@ What was observed while building it:
 | AGP 9.4 rejects `org.jetbrains.kotlin.android` outright, and without the Kotlin Gradle plugin `kotlin-test` resolves with no framework actual | Task 2, configuration failure then a compile failure | The consumer's plugin set, and `kotlin("test-junit")` (R-118) |
 | Compose 1.12.x and lifecycle 2.11.0 declare `minCompileSdk=37` in their AAR metadata | Unzipping `META-INF/com/android/build/gradle/aar-metadata.properties` from the published AARs | The pinned Compose and lifecycle versions at `compileSdk = 36` (R-117) |
 | `Session.open()` holds core's run lock for its whole body and `withRunLock` does not queue, so a `send` issued during the initial open comes back `RunResult.Busy` | Six of nine instrumented items failing on the API 34 device; invisible to the JVM suite, whose `StandardTestDispatcher` runs the init launch to completion first | Every admitted operation joins `initialOpen` before touching core (R-119), and a JVM regression test that must use `runCurrent()`, never `advanceUntilIdle()` |
-| GMD reports an orphaned emulator on its own AVD as `gpuChoiceBasedOnGpuOptions: Selected GPU option 'auto-no-window' is not valid`; the real message, `Running multiple emulators with the same AVD`, is the next line | Launching the AVD by hand with AGP's flags | `build.sh` kills gradle-managed (`dev*`) emulators before Gradle, naming each one |
+| GMD reports an orphaned emulator on its own AVD as `gpuChoiceBasedOnGpuOptions: Selected GPU option 'auto-no-window' is not valid`; the real message, `Running multiple emulators with the same AVD`, is the next line | Launching the AVD by hand with AGP's flags | `build.sh` refuses to start against a pre-existing gradle-managed or unnameable emulator and kills only the ones this run started, naming each device it observes (R-144) |
 | A warm second evidence run finished in 2 s with `api34DebugAndroidTest` up to date and printed the previous run's counts as if they were its own | Task 5's first warm run | Per-task `--rerun` plus an assertion over Gradle's own output that neither test task was up to date, cached or skipped |
 | AGP's managed-device JUnit XML has no `<skipped>` element: an `Assume` skip is a `<failure>` holding `AssumptionViolatedException`, an `@Ignore` an *empty* `<failure>` | Running `LiveSubsetTest` alone on the device, both ways | The skipped-check and the record classify per case by reading the failure text (R-125) |
 | A live recreation assertion passed against a server that was never there: a run failing with `model_error` still writes to the store and so still advances the revision | The negative live run at an unreachable `http://10.0.2.2:1/v1` | Every live turn must end `RunResult.Completed`, and reopening must *not* advance the revision (R-126) |
@@ -155,7 +155,10 @@ exactly once.
 **The phase after a cancellation and after an open.** Neither has a `RunResult` to map, so both read
 core's authoritative `SessionSnapshot`: `RECOVERY_REQUIRED` becomes `Phase.RecoveryRequired` from
 the unresolved record, a `pendingConfirmation` becomes `Phase.AwaitingConfirmation`, anything else
-`Idle` (R-140). Core checkpoints a cancelled WRITE under its own `NonCancellable` cleanup, so the
+`Idle` — except a `RECOVERY_REQUIRED` run naming no unresolved record, which is
+`Phase.Failed("recovery_state_mismatch", …)`: there is no key to offer Resolve for, and saying so
+beats pretending the barrier is gone (R-140). Core checkpoints a cancelled WRITE under its own
+`NonCancellable` cleanup, so the
 snapshot is published before `cancelAndJoin()` returns; deriving the phase from it never swallows
 the `CancellationException`, which is rethrown as before. Reporting `Idle` after a cancelled write —
 as the ViewModel first did — hid the barrier behind a screen that offers Resolve in
@@ -238,9 +241,12 @@ Three operational facts, each of which cost a diagnosis:
   emulators with the same AVD*. `build.sh` therefore owns only the emulators it starts (R-144): it
   records the serials adb lists before the run, **refuses to start** when a `dev*` emulator is
   already running unless `PIZCO_ALLOW_SHARED_EMULATOR` is set, and afterwards — on success and
-  through the `EXIT` trap on failure — kills only serials that appeared during this run and whose
-  AVD name begins `dev`, naming every device it kills or leaves. It never kills another run's
-  emulator, which the earlier blanket `dev*` kill did.
+  through the `EXIT` trap on failure — kills every serial that appeared during this run, named or
+  not, printing each device's name or `unnamed`. Ownership is decided by serial because a name is
+  not always available: `emu avd name` answers nothing while an emulator is booting or shutting
+  down, so a name is resolved as `getprop ro.boot.qemu.avd_name` first, and an unnameable
+  *pre-existing* device counts as a conflict. It never kills another run's pre-existing emulator,
+  which the earlier blanket `dev*` kill did.
 - Both test tasks run with per-task `--rerun`, and the script then asserts over Gradle's own output
   that neither was reported `UP-TO-DATE`, `FROM-CACHE`, `SKIPPED` or `NO-SOURCE`. Without it a warm
   run prints an earlier run's counts as if they were its own.
@@ -389,8 +395,9 @@ and, in the consumer build's iteration mode (the included build, no evidence rep
 cd examples/android && ./gradlew :app:testDebugUnitTest
 ```
 
-`examples/android/build.sh` publishes into a fresh repository, kills stale gradle-managed emulators,
-runs `:app:verifyPizcoResolution :app:testDebugUnitTest :app:api34DebugAndroidTest` against that
-repository alone, asserts both test tasks actually executed, and prints the evidence record:
+`examples/android/build.sh` publishes into a fresh repository, records the emulators already
+running and refuses to start against a pre-existing gradle-managed or unnameable one (R-144), runs
+`:app:verifyPizcoResolution :app:testDebugUnitTest :app:api34DebugAndroidTest` against that
+repository alone, kills only the emulators it started, asserts both test tasks actually executed, and prints the evidence record:
 resolved coordinates with their checksums, the revision, the emulator AVD, API level, ABI and system
 image, and executed/skipped/failure counts per suite. The live subset is reported as skipped.
