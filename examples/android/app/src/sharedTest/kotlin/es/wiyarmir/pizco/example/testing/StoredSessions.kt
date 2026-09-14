@@ -4,6 +4,8 @@ import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.session.SessionState
 import java.io.File
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 
 /**
  * Reads back what `FileSessionStore` wrote, for tests that assert on the *persisted* state rather
@@ -28,4 +30,11 @@ object StoredSessions {
     )
   }
 
+  /** The persisted revision, or null if the session has never been written. */
+  fun revision(dir: File, sessionId: String): Long? {
+    val file = file(dir, sessionId)
+    if (!file.isFile) return null
+    val envelope = PizcoJson.parseToJsonElement(file.readText()).jsonObject
+    return envelope.getValue("revision").jsonPrimitive.long
+  }
 }

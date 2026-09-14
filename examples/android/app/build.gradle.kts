@@ -26,6 +26,20 @@ val pizcoHttpBaseUrl = providers.gradleProperty("pizcoHttpBaseUrl").getOrElse(""
 
 val pizcoHttpModel = providers.gradleProperty("pizcoHttpModel").getOrElse("")
 
+/**
+ * The live subset's configuration (spec §4 item 14), forwarded from Gradle properties to
+ * **instrumentation arguments** and nowhere else: these configure the test, never the app. In
+ * particular none of them becomes a `BuildConfig` field, so an installed build carries no endpoint
+ * and no key from a live run (R-59). An argument is forwarded only when its property is set, so an
+ * ordinary run leaves the live tests with nothing and they skip themselves.
+ */
+val pizcoLiveArguments =
+  mapOf(
+    "pizcoBaseUrl" to providers.gradleProperty("pizcoLiveBaseUrl"),
+    "pizcoModel" to providers.gradleProperty("pizcoLiveModel"),
+    "pizcoApiKey" to providers.gradleProperty("pizcoLiveApiKey"),
+  )
+
 /** A Gradle property value as a Java string literal for `buildConfigField`. */
 fun javaString(value: String): String =
   "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
@@ -41,6 +55,11 @@ android {
     versionCode = 1
     versionName = pizcoVersion
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    pizcoLiveArguments.forEach { (argument, property) ->
+      property.orNull
+        ?.takeIf { it.isNotBlank() }
+        ?.let { testInstrumentationRunnerArguments[argument] = it }
+    }
   }
 
   buildFeatures {

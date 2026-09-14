@@ -6,22 +6,27 @@ import es.wiyarmir.pizco.example.domain.AddItemTool
 import es.wiyarmir.pizco.example.domain.Item
 import es.wiyarmir.pizco.example.domain.LedgerEntry
 import es.wiyarmir.pizco.example.domain.ListItemsTool
+import es.wiyarmir.pizco.example.domain.ShoppingList
+import es.wiyarmir.pizco.example.domain.ToolHooks
 import es.wiyarmir.pizco.example.session.OperationStart
 import es.wiyarmir.pizco.example.session.Phase
 import es.wiyarmir.pizco.example.session.SessionOwner
 import es.wiyarmir.pizco.example.session.SessionUiState
 import es.wiyarmir.pizco.example.session.shoppingTools
+import es.wiyarmir.pizco.example.store.FileSessionStore
 import es.wiyarmir.pizco.example.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.example.testing.ScriptedStep
 import es.wiyarmir.pizco.example.testing.StoredSessions
 import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.tool.ToolContext
 import es.wiyarmir.pizco.tool.ToolRegistry
 import java.io.File
 import java.util.Collections
 import kotlin.test.assertEquals
 import kotlin.test.fail
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -76,6 +81,9 @@ class Fixture(
   fun requireStoredState(): SessionState =
     storedState() ?: fail("no state was persisted under $dir")
 
+  /** The revision in the store file's envelope, or null if nothing was ever written. */
+  fun storedRevision(): Long? = StoredSessions.revision(dir, SESSION_ID)
+
   fun close() {
     // Open every gate first: a tool still suspended on one would otherwise keep the operation
     // alive past onCleared's cancellation only to be cancelled at the gate anyway, and an open
@@ -98,6 +106,9 @@ suspend fun Fixture.perform(start: () -> OperationStart) {
 }
 
 suspend fun Fixture.send(text: String): Unit = perform { owner.send(text) }
+
+/** Replaces the owner's [es.wiyarmir.pizco.runtime.Session] and waits for the new one to open. */
+suspend fun Fixture.recreate(): Unit = perform { owner.recreateSession() }
 
 suspend fun Fixture.awaitIdle() {
   withTimeout(AWAIT_MILLIS) { owner.awaitIdle() }
@@ -139,9 +150,12 @@ fun withFixture(
   before: Gate? = null,
   after: Gate? = null,
   readGate: Gate? = null,
+  tools: ((ShoppingList, ToolHooks) -> ToolRegistry)? = null,
+  store: ((File, CoroutineDispatcher) -> SessionStore)? = null,
+  plant: ((File) -> Unit)? = null,
   body: suspend Fixture.() -> Unit,
 ) {
-  val fixture = fixture(steps, before, after, readGate)
+  val fixture = fixture(steps, before, after, readGate, tools, store, plant)
   try {
     runBlocking { fixture.body() }
   } finally {
@@ -154,9 +168,18 @@ private fun fixture(
   before: Gate?,
   after: Gate?,
   readGate: Gate?,
+  tools: ((ShoppingList, ToolHooks) -> ToolRegistry)?,
+  store: ((File, CoroutineDispatcher) -> SessionStore)?,
+  plant: ((File) -> Unit)?,
 ): Fixture {
+  require(readGate == null || tools == null) {
+    "readGate builds a registry of its own; pass one or the other"
+  }
   val context = InstrumentationRegistry.getInstrumentation().targetContext
   val dir = File(context.cacheDir, "pizco-consumer-${System.nanoTime()}").apply { mkdirs() }
+  // Anything the owner must find already on disk is written before the owner exists: its first
+  // open() runs from the ViewModel's constructor.
+  plant?.invoke(dir)
   val adapter = ScriptedModelAdapter(steps)
   // Recorded from the tool's own coroutine and read from the test's thread; a synchronized list is
   // the whole of the protection this append-only collector needs.
@@ -169,15 +192,17 @@ private fun fixture(
         adapterFactory = { AdapterHandle(adapter) {} },
         sessionId = SESSION_ID,
         toolHooks = hooks,
+        storeFactory = store ?: ::FileSessionStore,
         toolsFactory =
-          if (readGate == null) ::shoppingTools
-          else
-            { list, toolHooks ->
-              ToolRegistry.build {
-                add(AddItemTool(list, toolHooks))
-                add(GatedListItemsTool(ListItemsTool(list), readGate))
-              }
-            },
+          tools
+            ?: if (readGate == null) ::shoppingTools
+            else
+              { list, toolHooks ->
+                ToolRegistry.build {
+                  add(AddItemTool(list, toolHooks))
+                  add(GatedListItemsTool(ListItemsTool(list), readGate))
+                }
+              },
       )
     )
   return Fixture(dir, adapter, owner, executionLog, listOfNotNull(before, after, readGate))

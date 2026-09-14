@@ -370,15 +370,30 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     private val app = context.applicationContext
 
     @Suppress("UNCHECKED_CAST")
-    override fun <T : ViewModel> create(modelClass: Class<T>): T {
+    override fun <T : ViewModel> create(modelClass: Class<T>): T =
+      SessionOwner(depsOverride?.invoke(app) ?: appDeps()) as T
+
+    private fun appDeps(): Deps {
       val prefs = app.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
-      return SessionOwner(
-        Deps(
-          storeDir = app.filesDir,
-          httpConfig = HttpConfig.resolve(prefs, BuildConfigValues.fromBuildConfig()),
-        )
+      return Deps(
+        storeDir = app.filesDir,
+        httpConfig = HttpConfig.resolve(prefs, BuildConfigValues.fromBuildConfig()),
       )
-        as T
+    }
+
+    companion object {
+      /**
+       * What [MainActivity][es.wiyarmir.pizco.example.ui.MainActivity] builds its owner from, when
+       * a test has said so. Null in the app, always.
+       *
+       * The activity-recreation and Compose items drive the *real* activity, which obtains its
+       * owner from its own `ViewModelStore` — that retention is the thing under test, so the test
+       * cannot hand the activity a factory of its own and must reach the deps through the factory
+       * the activity already uses. It is set before `ActivityScenario.launch` and cleared in the
+       * test's teardown; instrumentation runs one test at a time in one process, and `@Volatile` is
+       * enough to publish it to the main thread the activity is created on.
+       */
+      @Volatile @VisibleForTesting internal var depsOverride: ((Context) -> Deps)? = null
     }
   }
 

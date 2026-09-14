@@ -1,12 +1,22 @@
 package es.wiyarmir.pizco.example.instrumented
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import arrow.core.Either
+import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ErrorCodes
+import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.example.domain.AddItemOutput
 import es.wiyarmir.pizco.example.domain.Item
+import es.wiyarmir.pizco.example.session.OperationStart
 import es.wiyarmir.pizco.example.session.Phase
+import es.wiyarmir.pizco.example.session.RefusalReason
+import es.wiyarmir.pizco.example.store.FileSessionStore
 import es.wiyarmir.pizco.example.testing.ScriptedModelAdapter
+import es.wiyarmir.pizco.example.testing.StoredSessions
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RecoveryResolution
@@ -17,12 +27,22 @@ import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.RunOutcome
 import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.StoreFailure
+import java.io.File
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -34,8 +54,9 @@ private fun List<RunEvent>.textDeltas(): List<String> =
   filterIsInstance<RunEvent.TextDelta>().map { it.text }
 
 /**
- * Items 1-7 of the consumer subset (spec §4), on the API 34 AOSP arm64-v8a managed device, against
- * Pizco resolved from the evidence Maven repository.
+ * Items 1-11 of the consumer subset (spec §4), on the API 34 AOSP arm64-v8a managed device, against
+ * Pizco resolved from the evidence Maven repository. Items 12 and 13 need a real `Activity` and
+ * live in [ActivityConsumerTest]; item 14 is the env-gated [LiveSubsetTest].
  *
  * Every assertion is a domain effect: the repository and its ledger, the state the app's own store
  * wrote to disk, core's `RunResult`/`RunEvent` vocabulary, and the idempotency key core handed the
@@ -466,4 +487,431 @@ class ConsumerSubsetTest {
       assertEquals(listOf(Item("milk", 20)), items)
       assertEquals(listOf("add_item:req-2"), ledger.map { it.operationKey })
     }
+
+  // -- 8a. Uncertain write: an active pause survives session recreation -------------------------
+
+  @Test
+  fun item8a_anActivePauseSurvivesRecreationAndOnlyRecoverClearsIt() {
+    val tools = UncertainOnceTools()
+    withFixture(
+      steps =
+        listOf(
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls =
+              listOf(
+                ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1", actionId = "a-1")
+              ),
+          ),
+          // Consumed by recover(DidNotHappen), which records the failure and lets the model on.
+          ScriptedModelAdapter.respond("I could not confirm it"),
+          // The retry, once the barrier is gone.
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls =
+              listOf(
+                ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1", actionId = "a-2")
+              ),
+          ),
+          ScriptedModelAdapter.respond("added milk"),
+        ),
+      tools = tools,
+    ) {
+      send("add two milks")
+
+      val paused =
+        awaitPhase("recovery required") { it is Phase.RecoveryRequired } as Phase.RecoveryRequired
+      assertEquals("add_item", paused.toolName)
+      val actionKey = paused.actionKey
+      assertEquals(1, tools.attempts, "core executed the tool once, and it came back Uncertain")
+      assertEquals(emptyList(), items, "the raise happened before the app's tool was entered")
+
+      // The pause is durable, and core's own normaliseInterrupted preserves it across a reopen:
+      // a session recreated over the same store still finds RECOVERY_REQUIRED on disk.
+      assertEquals(RunPhase.RECOVERY_REQUIRED, requireStoredState().activeRun?.phase)
+      recreate()
+      val afterRecreation = requireStoredState()
+      assertEquals(RunPhase.RECOVERY_REQUIRED, afterRecreation.activeRun?.phase)
+      assertEquals(actionKey, afterRecreation.activeRun?.recoveryActionKey)
+      assertIs<ActionStatus.Uncertain>(
+        afterRecreation.allActions().single { it.key == actionKey }.status
+      )
+
+      // reconcile() searches completedActions only; this key belongs to the *active* run, so core
+      // refuses it and writes nothing. The app surfaces core's own vocabulary.
+      val revisionBefore = storedRevision()
+      perform { owner.reconcile(actionKey, RecoveryResolution.DidNotHappen("verified: nothing")) }
+      val refused = awaitPhase("the reconcile failure") { it is Phase.Failed } as Phase.Failed
+      assertEquals("reconcile_failed", refused.code)
+      assertTrue(
+        refused.message.contains("NotUnresolved"),
+        "the app reports core's own ReconcileFailure: ${refused.message}",
+      )
+      assertEquals(revisionBefore, storedRevision(), "a refused reconcile writes nothing")
+      assertEquals(afterRecreation, requireStoredState())
+
+      // recover() is the call for an active pause, and it clears the barrier.
+      perform { owner.recover(actionKey, RecoveryResolution.DidNotHappen("verified: nothing")) }
+      // An uncertain WRITE pauses through core's ordinary finish(), so the pause itself was already
+      // a RunFinished; the recovery is the second one, and it completes the run.
+      val finishes = runFinishedEvents().map { it.result }
+      assertEquals(2, finishes.size, "the pause and the recovery are two RunFinished events")
+      assertIs<RunResult.RecoveryRequired>(finishes.first())
+      assertIs<RunResult.Completed>(finishes.last())
+      assertNull(requireStoredState().activeRun, "the barrier is gone")
+
+      // The next send executes: two entries into the tool, one of which reached the app's own.
+      send("please try again")
+      assertEquals(2, tools.attempts)
+      assertEquals(listOf(Item("milk", 2)), items)
+      assertEquals(listOf("add_item:req-1"), ledger.map { it.operationKey })
+      assertEquals(1, executions.size)
+    }
+  }
+
+  // -- 8b. Uncertain write: historical reconciliation after an abort ----------------------------
+
+  @Test
+  fun item8b_anAbortedRecoveryLeavesAHistoricalBarrierThatReconcileClears() {
+    val tools = UncertainOnceTools()
+    withFixture(
+      steps =
+        listOf(
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls =
+              listOf(
+                ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1", actionId = "a-1")
+              ),
+          ),
+          // The run between the abort and the reconciliation: the model tries the same operation
+          // and core blocks it on the surviving barrier.
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls =
+              listOf(
+                ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1", actionId = "a-2")
+              ),
+          ),
+          ScriptedModelAdapter.respond("I cannot add it yet"),
+          // The retry, once the barrier is reconciled.
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls =
+              listOf(
+                ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1", actionId = "a-3")
+              ),
+          ),
+          ScriptedModelAdapter.respond("added milk"),
+        ),
+      tools = tools,
+    ) {
+      send("add two milks")
+      val actionKey =
+        (awaitPhase("recovery required") { it is Phase.RecoveryRequired } as Phase.RecoveryRequired)
+          .actionKey
+
+      // Abort ends the run; the unresolved record is archived into completedActions, still
+      // Uncertain, and that archived record is the barrier from here on.
+      perform { owner.recover(actionKey, RecoveryResolution.Abort) }
+      val aborted = awaitPhase("recovery aborted") { it is Phase.Failed } as Phase.Failed
+      assertEquals(FailureCodes.RECOVERY_ABORTED, aborted.code)
+      val afterAbort = requireStoredState()
+      assertNull(afterAbort.activeRun, "the abort ended the run")
+      assertEquals(RunOutcome.ABORTED, assertNotNull(afterAbort.lastRun).outcome)
+      val archived = afterAbort.completedActions.single { it.key == actionKey }
+      assertIs<ActionStatus.Uncertain>(archived.status)
+
+      // A send between the abort and the reconciliation: the barrier survived it. Core rejects the
+      // repeated operation with UNRESOLVED_WRITE rather than executing it. (The run itself starts
+      // normally — the abort left no active run for send() to refuse.)
+      send("add two milks again")
+      val rejected = events().filterIsInstance<RunEvent.ActionRejected>().single()
+      assertEquals(ErrorCodes.UNRESOLVED_WRITE, rejected.code)
+      assertEquals("add_item", rejected.toolName)
+      // The blocked call is a new action with a key of its own; what identifies it as the *same*
+      // operation is the operation key both records share, and that is what the barrier is on.
+      assertNotEquals(actionKey, rejected.actionKey)
+      val blocked = requireStoredState().allActions().single { it.key == rejected.actionKey }
+      assertEquals(
+        archived.idempotencyKey,
+        blocked.idempotencyKey,
+        "the blocked call is the same operation as the barrier",
+      )
+      assertIs<ActionStatus.Uncertain>(
+        requireStoredState().completedActions.single { it.key == actionKey }.status,
+        "the barrier itself is untouched by the blocked attempt",
+      )
+      assertEquals(1, tools.attempts, "a blocked action never reaches the tool")
+      assertEquals(emptyList(), items)
+
+      recreate()
+
+      perform { owner.reconcile(actionKey, RecoveryResolution.DidNotHappen("verified: nothing")) }
+      assertEquals(Phase.Idle, awaitPhase("idle after the reconcile") { it is Phase.Idle })
+      val reconciled = requireStoredState().completedActions.single { it.key == actionKey }
+      assertIs<ActionStatus.Completed>(reconciled.status)
+      assertFalse(reconciled.committed, "DidNotHappen resolves the record as not committed")
+
+      // The next send executes: the barrier is gone.
+      send("please try again")
+      assertEquals(2, tools.attempts)
+      assertEquals(listOf(Item("milk", 2)), items)
+      assertEquals(listOf("add_item:req-1"), ledger.map { it.operationKey })
+    }
+  }
+
+  // -- 8c. The ViewModel guards reconcile(Abort) ------------------------------------------------
+
+  @Test
+  fun item8c_reconcileWithAbortIsRefusedBeforeCoreIsTouched() {
+    val tools = UncertainOnceTools()
+    var store: FailingStore? = null
+    withFixture(
+      steps =
+        listOf(
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls =
+              listOf(
+                ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1", actionId = "a-1")
+              ),
+          )
+        ),
+      tools = tools,
+      store = { dir, io -> FailingStore(FileSessionStore(dir, io)).also { store = it } },
+    ) {
+      send("add two milks")
+      val actionKey =
+        (awaitPhase("recovery required") { it is Phase.RecoveryRequired } as Phase.RecoveryRequired)
+          .actionKey
+      val counting = assertNotNull(store)
+      val loadsBefore = counting.loads
+      val revisionBefore = storedRevision()
+
+      // Core's reconcile() has require(resolution !is Abort): reaching it would throw, so the
+      // owner refuses the call outright.
+      val start = owner.reconcile(actionKey, RecoveryResolution.Abort)
+
+      assertEquals(OperationStart.Refused(RefusalReason.InvalidArgument), start)
+      assertEquals(loadsBefore, counting.loads, "core was never asked to load")
+      assertEquals(revisionBefore, storedRevision())
+      val refusal = awaitState("the refusal") { it.lastRefusal != null }
+      assertTrue(
+        refusal.lastRefusal!!.startsWith("invalid_argument:"),
+        "the refusal names the reason: ${refusal.lastRefusal}",
+      )
+      // A refusal is not the paused run's outcome: the phase is untouched.
+      assertIs<Phase.RecoveryRequired>(refusal.phase)
+      assertEquals(0, refusal.busyRefusals, "an invalid argument is not a busy refusal")
+    }
+  }
+
+  // -- 9. Store failures ------------------------------------------------------------------------
+
+  @Test
+  fun item9a_aConflictOnTheSecondWriteOfARunEndsItWithStoreConflict() {
+    var store: FailingStore? = null
+    withFixture(
+      steps =
+        listOf(
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls = listOf(ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1")),
+          ),
+          ScriptedModelAdapter.respond("added milk"),
+        ),
+      store = { dir, io -> FailingStore(FileSessionStore(dir, io)).also { store = it } },
+    ) {
+      // The owner's own open() writes the initial state; arming after it names a write of the run.
+      awaitState("the session to be open") { it.revision != null }
+      assertNotNull(store).failWrite(nth = 2, fault = FailingStore.Fault.CONFLICT)
+
+      send("add two milks")
+
+      val failed = awaitPhase("the store conflict") { it is Phase.Failed } as Phase.Failed
+      assertEquals(FailureCodes.STORE_CONFLICT, failed.code)
+      val result = assertIs<RunResult.Failed>(runFinishedEvents().single().result)
+      assertEquals(FailureCodes.STORE_CONFLICT, result.failure.code)
+    }
+  }
+
+  @Test
+  fun item9b_anIoFailureOnAWriteOfARunEndsItWithStoreError() {
+    var store: FailingStore? = null
+    withFixture(
+      steps =
+        listOf(
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls = listOf(ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1")),
+          ),
+          ScriptedModelAdapter.respond("added milk"),
+        ),
+      store = { dir, io -> FailingStore(FileSessionStore(dir, io)).also { store = it } },
+    ) {
+      awaitState("the session to be open") { it.revision != null }
+      assertNotNull(store).failWrite(nth = 2, fault = FailingStore.Fault.IO)
+
+      send("add two milks")
+
+      val failed = awaitPhase("the store error") { it is Phase.Failed } as Phase.Failed
+      assertEquals(FailureCodes.STORE_ERROR, failed.code)
+      val result = assertIs<RunResult.Failed>(runFinishedEvents().single().result)
+      assertEquals(FailureCodes.STORE_ERROR, result.failure.code)
+      assertEquals("injected store failure", result.failure.message)
+    }
+  }
+
+  @Test
+  fun item9c_aStateWrittenInAnotherFormatFailsTheOpenAndNoRunIsAttempted() =
+    withFixture(steps = emptyList(), plant = { dir -> plantIncompatibleFormat(dir) }) {
+      // The owner's first open() is the only thing that has run.
+      val failed = awaitPhase("the open failure") { it is Phase.Failed } as Phase.Failed
+      assertEquals("store_error", failed.code)
+      assertTrue(
+        failed.message.contains("IncompatibleFormat"),
+        "the app reports core's own StoreFailure: ${failed.message}",
+      )
+      assertNull(owner.state.value.revision, "no snapshot was published")
+      assertEquals(emptyList(), events(), "no run was attempted")
+      assertEquals(0, executions.size)
+    }
+
+  @Test
+  fun item9d_twoConcurrentCompareAndSetsOnTheRealStoreLeaveOneWinnerAndOneConflict() {
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val dir = File(context.cacheDir, "pizco-cas-${System.nanoTime()}").apply { mkdirs() }
+    try {
+      runBlocking {
+        val store = FileSessionStore(dir)
+        val id = SessionId(SESSION_ID)
+        fun state(text: String) =
+          SessionState(
+            sessionId = id,
+            modelId = "scripted",
+            transcript = listOf(Message.User(text)),
+          )
+        val seeded = either<StoreFailure, Long> { store.compareAndSet(id, null, state("first")) }
+        assertEquals(Either.Right(1L), seeded)
+
+        // Two coroutines on the default dispatcher, both writing against revision 1. The store's
+        // Mutex spans the whole read/compare/write transaction, so exactly one can win whatever
+        // the interleaving is.
+        val outcomes =
+          listOf("a", "b")
+            .map { text ->
+              async(Dispatchers.Default) { either { store.compareAndSet(id, 1L, state(text)) } }
+            }
+            .awaitAll()
+
+        assertEquals(listOf(Either.Right(2L)), outcomes.filterIsInstance<Either.Right<Long>>())
+        val conflict =
+          assertIs<StoreFailure.Conflict>(
+            outcomes.filterIsInstance<Either.Left<StoreFailure>>().single().value
+          )
+        assertEquals(2L, conflict.current?.revision)
+        assertEquals(2L, StoredSessions.revision(dir, SESSION_ID))
+      }
+    } finally {
+      dir.deleteRecursively()
+    }
+  }
+
+  // -- 10. Session recreation ---------------------------------------------------------------------
+
+  @Test
+  fun item10_arecreatedSessionReopensTheSameStoreAndContinuesTheTranscript() {
+    var store: FailingStore? = null
+    withFixture(
+      steps =
+        listOf(
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls = listOf(ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1")),
+          ),
+          ScriptedModelAdapter.respond("added milk"),
+          ScriptedModelAdapter.respond("nothing else"),
+        ),
+      store = { dir, io -> FailingStore(FileSessionStore(dir, io)).also { store = it } },
+    ) {
+      send("add two milks")
+      val recording = assertNotNull(store)
+      val sessionBefore = owner.sessionForTests
+      val listBefore = owner.list
+      val ledgerBefore = ledger
+      val revisionBefore = assertNotNull(owner.state.value.revision)
+      assertEquals(revisionBefore, storedRevision())
+
+      recreate()
+
+      // Only the Session was replaced.
+      assertNotSame(sessionBefore, owner.sessionForTests, "recreateSession replaces the Session")
+      assertSame(listBefore, owner.list, "the repository is the same object")
+      assertSame(ledgerBefore, owner.list.ledger, "and so is its ledger")
+
+      // open() returned the persisted revision: nothing was rewritten by reopening a clean state.
+      val reopened = awaitState("the reopened revision") { it.revision != null }
+      assertEquals(revisionBefore, reopened.revision)
+      assertEquals(revisionBefore, storedRevision())
+
+      // The next run continues the same transcript.
+      send("anything else?")
+      val transcript = requireStoredState().transcript
+      assertEquals(
+        listOf("add two milks", "anything else?"),
+        transcript.filterIsInstance<Message.User>().map { it.text },
+      )
+      assertEquals(listOf(Item("milk", 2)), items)
+
+      // Revisions are contiguous across both Session objects: every write this store performed,
+      // from the first open to the last archive, is one unbroken 1..n sequence.
+      assertEquals((1L..recording.revisions.size).toList(), recording.revisions)
+      assertEquals(recording.revisions.last(), storedRevision())
+    }
+  }
+
+  // -- 11. Recreation refused while an operation is active ----------------------------------------
+
+  @Test
+  fun item11_recreationIsRefusedWhileAnOperationHoldsTheSlotAndTheRunStillCompletes() {
+    val before = Gate()
+    withFixture(
+      steps =
+        listOf(
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls = listOf(ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1")),
+          ),
+          ScriptedModelAdapter.respond("added milk"),
+        ),
+      before = before,
+    ) {
+      begin { owner.send("add two milks") }
+      before.awaitReached()
+      val sessionDuringRun = owner.sessionForTests
+
+      val start = owner.recreateSession()
+
+      assertEquals(OperationStart.Refused(RefusalReason.Busy), start)
+      val refused = awaitState("the busy refusal") { it.busyRefusals == 1 }
+      assertTrue(refused.lastRefusal!!.startsWith("busy:"), refused.lastRefusal!!)
+      assertIs<Phase.Running>(refused.phase, "a refusal never disturbs the running operation")
+      assertSame(sessionDuringRun, owner.sessionForTests, "the Session was not replaced")
+
+      before.release().complete(Unit)
+      awaitIdle()
+
+      // The run the refusal did not disturb completed, exactly once.
+      assertIs<RunResult.Completed>(runFinishedEvents().single().result)
+      assertEquals(1, executions.size)
+      assertEquals(listOf(Item("milk", 2)), items)
+      assertEquals(1, ledger.size)
+      assertEquals(Phase.Idle, awaitPhase("idle after the run") { it is Phase.Idle })
+
+      // And recreation is admitted now that the slot is free.
+      recreate()
+      assertNotSame(sessionDuringRun, owner.sessionForTests)
+    }
+  }
 }
