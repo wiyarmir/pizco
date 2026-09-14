@@ -127,7 +127,11 @@ internal class Operation<T>(
 
   fun completeEnd(end: OperationEnd): Boolean = outcome.complete(terminal(end))
 
-  /** The outcome if it is already known, without suspending; null while it is not. */
+  /**
+   * The outcome if it is already known, without suspending; null while it is not, and null when the
+   * operation completed exceptionally. A released stream therefore ends silently after such a
+   * failure, while [await] rethrows it (R-111).
+   */
   @OptIn(ExperimentalCoroutinesApi::class)
   fun completedOrNull(): T? =
     if (!outcome.isCompleted) null else runCatching { outcome.getCompleted() }.getOrNull()

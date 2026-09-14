@@ -77,7 +77,9 @@ public interface EventSink {
  * never a backlog. The initial value is null until the session has been opened or run once.
  *
  * [onCompleted] is called exactly once, when the subscription ends — by [Subscription.cancel], by
- * `SessionHandle.close()`, or because [onSnapshot] threw (a throwing observer is detached).
+ * `SessionHandle.close()`, because [onSnapshot] threw (a throwing observer is detached), or at once
+ * when the subscription was refused because the session was already closing (R-112); a refused
+ * subscription delivers no snapshot.
  */
 public interface SnapshotObserver {
   public fun onSnapshot(snapshot: SessionSnapshot?)
