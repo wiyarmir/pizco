@@ -107,12 +107,18 @@ class FileSessionStore(
     catch({
       withContext(io) {
         file.parentFile.mkdirs()
-        temporary.writeText(text)
-        // Atomic within one filesystem, which dir/sessions and dir/sessions/*.tmp always share:
-        // a reader sees either the previous file or the complete new one, never a partial write.
-        if (!temporary.renameTo(file)) {
+        try {
+          temporary.writeText(text)
+          // Atomic within one filesystem, which dir/sessions and dir/sessions/*.tmp always share:
+          // a reader sees either the previous file or the complete new one, never a partial write.
+          // renameTo reports failure by returning false, not by throwing.
+          if (!temporary.renameTo(file)) {
+            throw IOException("could not rename ${temporary.name} onto ${file.name}")
+          }
+        } catch (e: Throwable) {
+          // Whether the write or the rename failed, the half-written temp file is ours to remove.
           temporary.delete()
-          throw IOException("could not rename ${temporary.name} onto ${file.name}")
+          throw e
         }
       }
     }) { e ->

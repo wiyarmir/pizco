@@ -170,7 +170,8 @@ class FileSessionStoreTest {
   @Test
   fun twoConcurrentCompareAndSetsAtTheSameRevisionLeaveOneWinnerAndOneConflict() = runTest {
     val store = FileSessionStore(dir, StandardTestDispatcher(testScheduler))
-    either { store.compareAndSet(id, null, state("first")) }
+    val seeded = either { store.compareAndSet(id, null, state("first")) }
+    assertEquals(Either.Right(1L), seeded)
 
     val outcomes = mutableListOf<Either<StoreFailure, Long>>()
     launch { outcomes += either { store.compareAndSet(id, 1L, state("a")) } }
@@ -184,6 +185,22 @@ class FileSessionStoreTest {
         outcomes.filterIsInstance<Either.Left<StoreFailure>>().single().value
       )
     assertEquals(2L, conflict.current?.revision)
+    assertFalse(temporaryFile().exists())
+  }
+
+  @Test
+  fun aRenameThatCannotSucceedIsIoAndLeavesNoTemporaryFile() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+    // A non-empty directory where the session file belongs: File.renameTo cannot replace it, and
+    // reports that by returning false rather than by throwing. read() ignores it too, because it
+    // is not a regular file, so compareAndSet gets as far as the write.
+    sessionFile().mkdirs()
+    sessionFile().resolve("occupied").writeText("in the way")
+
+    val outcome = either { store.compareAndSet(id, null, state("first")) }
+
+    val failure = assertIs<StoreFailure.Io>(assertIs<Either.Left<StoreFailure>>(outcome).value)
+    assertTrue(failure.message.startsWith("could not write"), failure.message)
     assertFalse(temporaryFile().exists())
   }
 }

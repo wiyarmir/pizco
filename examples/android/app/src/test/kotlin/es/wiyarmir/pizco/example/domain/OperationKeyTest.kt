@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.example.domain
 import es.wiyarmir.pizco.schema.toJsonSchema
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
@@ -40,14 +41,11 @@ class OperationKeyTest {
     assertEquals(setOf("name", "quantity", "request_id"), properties.keys)
     val required = json.getValue("required").jsonArray.map { it.jsonPrimitive.content }.toSet()
     assertEquals(setOf("name", "quantity", "request_id"), required)
-    assertEquals(
-      1,
-      properties.getValue("quantity").jsonObject.getValue("minimum").jsonPrimitive.int,
-    )
-    assertEquals(
-      99,
-      properties.getValue("quantity").jsonObject.getValue("maximum").jsonPrimitive.int,
-    )
+    val quantity = properties.getValue("quantity").jsonObject
+    assertEquals(1, quantity.getValue("minimum").jsonPrimitive.int)
+    // No "maximum": the ceiling is a business rule, so an over-large quantity reaches validate()
+    // and is rejected with the rule's own message rather than as a schema violation.
+    assertFalse(quantity.containsKey("maximum"))
     assertTrue(json.containsKey("additionalProperties"))
   }
 

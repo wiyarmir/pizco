@@ -12,7 +12,11 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 
-/** Quantities outside this range are rejected by both the schema and [AddItemTool.validate]. */
+/**
+ * The business rule [AddItemTool.validate] enforces. The schema only states the lower bound, so an
+ * over-large quantity reaches the tool and is rejected with a message that names the rule, rather
+ * than being turned away as a wire-level schema violation.
+ */
 private val QUANTITY_RANGE = 1..99
 
 @Serializable
@@ -75,11 +79,12 @@ class AddItemTool(private val list: ShoppingList, private val hooks: ToolHooks =
       properties =
         mapOf(
           "name" to Schema.Str(description = "What to add.", minLength = 1),
+          // Lower bound only: the ceiling is business validation, so the model is repaired with
+          // the rule's own message instead of a schema violation.
           "quantity" to
             Schema.Int(
-              description = "How many, 1 to 99.",
+              description = "How many, at least 1.",
               minimum = QUANTITY_RANGE.first.toLong(),
-              maximum = QUANTITY_RANGE.last.toLong(),
             ),
           "request_id" to
             Schema.Str(description = "Identifies this intended addition.", minLength = 1),
@@ -110,7 +115,7 @@ class AddItemTool(private val list: ShoppingList, private val hooks: ToolHooks =
     val item = Item(name = input.name.trim(), quantity = input.quantity)
     list.commit(item, operationKey(input))
     hooks.afterCommit(input)
-    return AddItemOutput(accepted = item, total = list.items.value.size)
+    return AddItemOutput(accepted = item, total = list.snapshot().items.size)
   }
 }
 
@@ -126,5 +131,6 @@ class ListItemsTool(private val list: ShoppingList) : Tool<NoInput, List<Item>> 
   override val inputSchema: Schema.Obj = Schema.Obj(properties = emptyMap(), required = emptySet())
 
   context(_: Raise<ToolFailure>)
-  override suspend fun execute(input: NoInput, context: ToolContext): List<Item> = list.items.value
+  override suspend fun execute(input: NoInput, context: ToolContext): List<Item> =
+    list.snapshot().items
 }

@@ -1,9 +1,11 @@
 package es.wiyarmir.pizco.example.domain
 
 import arrow.core.raise.Raise
+import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.IdGenerator
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.example.testing.ScriptedModelAdapter
+import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
@@ -15,6 +17,7 @@ import es.wiyarmir.pizco.tool.ToolRegistry
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 /**
@@ -37,6 +40,24 @@ private class RecordingAddItemTool(private val delegate: AddItemTool) :
 }
 
 class ToolsThroughCoreTest {
+  private fun session(
+    tool: Tool<AddItemInput, AddItemOutput>,
+    adapter: ScriptedModelAdapter,
+  ): Session {
+    var counter = 0
+    return Session(
+      SessionId("session-1"),
+      SessionConfig(
+        adapter = adapter,
+        tools = ToolRegistry.build { add(tool) },
+        instructions = ShoppingInstructions.TEXT,
+        policy = ShoppingPolicy(),
+        store = InMemorySessionStore(),
+        idGenerator = IdGenerator { "id-${counter++}" },
+      ),
+    )
+  }
+
   @Test
   fun addItemRunsEndToEndThroughASession() = runTest {
     val list = ShoppingList()
@@ -51,19 +72,7 @@ class ToolsThroughCoreTest {
           ScriptedModelAdapter.respond("added milk"),
         )
       )
-    var counter = 0
-    val session =
-      Session(
-        SessionId("session-1"),
-        SessionConfig(
-          adapter = adapter,
-          tools = ToolRegistry.build { add(tool) },
-          instructions = ShoppingInstructions.TEXT,
-          policy = ShoppingPolicy(),
-          store = InMemorySessionStore(),
-          idGenerator = IdGenerator { "id-${counter++}" },
-        ),
-      )
+    val session = session(tool, adapter)
 
     val result = session.send("add two milks")
 
@@ -74,5 +83,52 @@ class ToolsThroughCoreTest {
     assertEquals("add_item:req-1", entry.operationKey)
     assertEquals(1, entry.sequence)
     assertEquals(listOf("add_item@1:add_item:req-1"), tool.idempotencyKeys)
+  }
+
+  @Test
+  fun anOverLargeQuantityIsRejectedAsBusinessValidationAndTheRepairSucceeds() = runTest {
+    val list = ShoppingList()
+    val tool = RecordingAddItemTool(AddItemTool(list))
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls =
+              listOf(
+                ScriptedModelAdapter.addItem("milk", 100, requestId = "req-1", actionId = "a-1")
+              ),
+          ),
+          ScriptedModelAdapter.respond(
+            text = "",
+            calls =
+              listOf(
+                ScriptedModelAdapter.addItem("milk", 5, requestId = "req-2", actionId = "a-2")
+              ),
+          ),
+          ScriptedModelAdapter.respond("added five milks"),
+        )
+      )
+    val session = session(tool, adapter)
+    val rejections = mutableListOf<RunEvent.ActionRejected>()
+
+    val result =
+      session.send("add a hundred milks") { event ->
+        if (event is RunEvent.ActionRejected) rejections += event
+      }
+
+    // The ceiling is business validation, not the schema: INVALID_ARGUMENTS (Tool.validate said
+    // Invalid), never SCHEMA_INVALID, and the message names the rule so the model can repair.
+    val rejection = rejections.single()
+    assertEquals(ErrorCodes.INVALID_ARGUMENTS, rejection.code)
+    assertEquals("add_item", rejection.toolName)
+    assertEquals("quantity must be between 1 and 99", rejection.message)
+    assertTrue(tool.idempotencyKeys.none { it.endsWith("req-1") }, "${tool.idempotencyKeys}")
+
+    // The repaired call executes exactly once.
+    assertIs<RunResult.Completed>(result)
+    assertEquals(listOf(Item("milk", 5)), list.items.value)
+    assertEquals("add_item:req-2", list.ledger.single().operationKey)
+    assertEquals(listOf("add_item@1:add_item:req-2"), tool.idempotencyKeys)
   }
 }
