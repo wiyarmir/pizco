@@ -21,7 +21,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -135,6 +135,7 @@ class SessionOwnerAdmissionTest {
       advanceUntilIdle()
 
       assertEquals(2, owner.state.value.busyRefusals)
+      assertEquals("busy: another operation is already running", owner.state.value.lastRefusal)
       assertEquals(listOf("add_item:req-1"), owner.list.ledger.map { it.operationKey })
       owner.onCleared()
     }
@@ -174,7 +175,7 @@ class SessionOwnerAdmissionTest {
       owner.awaitIdle()
       advanceUntilIdle()
 
-      val sessionBefore = owner.session
+      val sessionBefore = owner.sessionForTests
       val listBefore = owner.list
       val revisionBefore = owner.state.value.revision
       assertTrue((revisionBefore ?: 0) > 0, "the run must have persisted a revision")
@@ -183,9 +184,9 @@ class SessionOwnerAdmissionTest {
       owner.awaitIdle()
       advanceUntilIdle()
 
-      assertNotSame(sessionBefore, owner.session, "recreateSession replaces the Session")
+      assertNotSame(sessionBefore, owner.sessionForTests, "recreateSession replaces the Session")
       assertSame(listBefore, owner.list, "the repository is retained")
-      assertEquals(sessionBefore.id, owner.session.id)
+      assertEquals(sessionBefore.id, owner.sessionForTests.id)
       assertEquals(revisionBefore, owner.state.value.revision, "open() returns the stored revision")
       assertEquals(listOf("add_item:req-1"), owner.list.ledger.map { it.operationKey })
       owner.onCleared()
@@ -227,9 +228,11 @@ class SessionOwnerAdmissionTest {
 
       assertEquals(OperationStart.Refused(RefusalReason.InvalidArgument), start)
       assertEquals(loadsBefore, store.loads.get(), "the store saw no load")
-      val phase = owner.state.value.phase
-      assertIs<Phase.Failed>(phase)
-      assertEquals("invalid_argument", phase.code)
+      // A refusal is not an outcome: the phase is untouched and the refusal is its own state.
+      assertEquals(Phase.Idle, owner.state.value.phase)
+      assertEquals(0, owner.state.value.busyRefusals, "an invalid argument is not a busy refusal")
+      val refusal = assertNotNull(owner.state.value.lastRefusal)
+      assertTrue(refusal.startsWith("invalid_argument:"), refusal)
       owner.onCleared()
     }
 

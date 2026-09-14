@@ -24,6 +24,8 @@ data class SessionUiState(
    * running and the screen must keep offering Cancel for it.
    */
   val busyRefusals: Int = 0,
+  /** The most recent refusal, or null if none. Refusals are reported here, never as a [Phase]. */
+  val lastRefusal: String? = null,
 )
 
 /**

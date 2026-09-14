@@ -132,7 +132,11 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
 
   private val _session = MutableStateFlow(newSession())
 
-  val session: Session
+  private val session: Session
+    get() = _session.value
+
+  @VisibleForTesting
+  internal val sessionForTests: Session
     get() = _session.value
 
   private val events = EventCollector()
@@ -165,6 +169,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
               RunSummaryView(it.runId, it.outcome, it.failureCode, it.message)
             },
           busyRefusals = control.busyRefusals,
+          lastRefusal = control.lastRefusal,
         )
       }
       .stateIn(viewModelScope, SharingStarted.Eagerly, SessionUiState())
@@ -189,20 +194,23 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
   /**
    * Core's `reconcile` rejects [RecoveryResolution.Abort] with an `IllegalArgumentException` —
    * there is nothing to abort out of when no run is active — so the owner guards it: the call is
-   * refused before core is touched and the failure is shown in the UI.
+   * refused before core is touched. Like every other refusal it leaves [Phase] alone and is
+   * reported through [SessionUiState.lastRefusal]; an operation may be running, and a refused call
+   * is not that operation's outcome.
    */
   fun reconcile(actionKey: ActionKey, resolution: RecoveryResolution): OperationStart {
     if (resolution is RecoveryResolution.Abort) {
-      setPhase(
-        Phase.Failed(
-          "invalid_argument",
-          "reconcile does not accept Abort; use recover(actionKey, Abort) to abandon an active " +
-            "recovery",
-        )
+      refuse(
+        RefusalReason.InvalidArgument,
+        "invalid_argument: reconcile does not accept Abort; use recover(actionKey, Abort) to " +
+          "abandon an active recovery",
       )
       return OperationStart.Refused(RefusalReason.InvalidArgument)
     }
     return admit {
+      // Clears the previous operation's streamed text and run id, so Phase.Running below cannot
+      // report the run id of the run before this one.
+      events.startOperation()
       setPhase(Phase.Running(null))
       session
         .reconcile(actionKey, resolution)
@@ -228,8 +236,9 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     activeOperation.get()?.cancelAndJoin()
   }
 
-  /** Returns once the slot is empty. */
-  suspend fun awaitIdle() {
+  /** Returns once the slot is empty. A test seam; the app never waits for an operation. */
+  @VisibleForTesting
+  internal suspend fun awaitIdle() {
     while (true) {
       val job = activeOperation.get() ?: return
       job.join()
@@ -237,8 +246,8 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     }
   }
 
-  /** The last events core emitted, oldest first, bounded to the collector's window. */
-  fun recentEvents(): List<RunEvent> = events.collected.value.events
+  /** The last events core emitted, oldest first, bounded to the collector's window. A test seam. */
+  @VisibleForTesting internal fun recentEvents(): List<RunEvent> = events.collected.value.events
 
   public override fun onCleared() {
     control.update { it.copy(phase = Phase.Closed) }
@@ -255,14 +264,28 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     control.update { if (it.phase is Phase.Closed) it else it.copy(phase = phase) }
   }
 
+  /** Records a refusal. A refusal never touches [Phase]: see [SessionUiState.busyRefusals]. */
+  private fun refuse(reason: RefusalReason, message: String) {
+    control.update {
+      it.copy(
+        busyRefusals = if (reason == RefusalReason.Busy) it.busyRefusals + 1 else it.busyRefusals,
+        lastRefusal = message,
+      )
+    }
+  }
+
   private fun admit(body: suspend () -> Unit): OperationStart {
+    // Best effort only: nothing orders this read against a concurrent onCleared, and it is not
+    // what makes clearing safe. A job admitted in that window is cancelled with the scope, and the
+    // slot's own compare-and-set is what keeps at most one operation alive either way.
     if (control.value.phase is Phase.Closed) {
+      refuse(RefusalReason.Closed, "closed: the session owner was cleared")
       return OperationStart.Refused(RefusalReason.Closed)
     }
     val job = viewModelScope.launch(start = CoroutineStart.LAZY) { body() }
     if (!activeOperation.compareAndSet(null, job)) {
       job.cancel()
-      control.update { it.copy(busyRefusals = it.busyRefusals + 1) }
+      refuse(RefusalReason.Busy, "busy: another operation is already running")
       return OperationStart.Refused(RefusalReason.Busy)
     }
     job.invokeOnCompletion { activeOperation.compareAndSet(job, null) }
@@ -322,7 +345,11 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
       is RunResult.Busy -> Phase.Failed("busy", "another run owns the session")
     }
 
-  private data class Control(val phase: Phase = Phase.Idle, val busyRefusals: Int = 0)
+  private data class Control(
+    val phase: Phase = Phase.Idle,
+    val busyRefusals: Int = 0,
+    val lastRefusal: String? = null,
+  )
 
   @VisibleForTesting
   internal val scopeIsActive: Boolean

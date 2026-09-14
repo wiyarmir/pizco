@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -44,9 +45,11 @@ import kotlinx.serialization.json.JsonPrimitive
 fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
   val state by owner.state.collectAsStateWithLifecycle()
   val scope = rememberCoroutineScope()
-  var prompt by remember { mutableStateOf("") }
-  var settingsOpen by remember { mutableStateOf(false) }
-  var resolveOpen by remember { mutableStateOf(false) }
+  // Saveable, not remember: the ViewModel survives activity recreation, and so must the half-typed
+  // prompt and whichever sheet or dialog is open.
+  var prompt by rememberSaveable { mutableStateOf("") }
+  var settingsOpen by rememberSaveable { mutableStateOf(false) }
+  var resolveOpen by rememberSaveable { mutableStateOf(false) }
   val phase = state.phase
 
   Column(
@@ -54,10 +57,10 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Text(text = phaseLabel(phase), modifier = Modifier.testTag("phase"))
-    if (state.busyRefusals > 0) {
+    state.lastRefusal?.let { refusal ->
       Text(
-        text = "Busy: ${state.busyRefusals} request(s) refused while an operation was running",
-        modifier = Modifier.testTag("busy"),
+        text = "Refused (${state.busyRefusals} while busy): $refusal",
+        modifier = Modifier.testTag("refusal"),
       )
     }
 
@@ -190,8 +193,14 @@ private fun SettingsSheet(onDismiss: () -> Unit) {
     remember(context) {
       context.getSharedPreferences(SessionOwner.PREFERENCES, Context.MODE_PRIVATE)
     }
-  var baseUrl by remember { mutableStateOf(prefs.getString(HttpConfig.KEY_BASE_URL, "").orEmpty()) }
-  var model by remember { mutableStateOf(prefs.getString(HttpConfig.KEY_MODEL, "").orEmpty()) }
+  var baseUrl by rememberSaveable {
+    mutableStateOf(prefs.getString(HttpConfig.KEY_BASE_URL, "").orEmpty())
+  }
+  var model by rememberSaveable {
+    mutableStateOf(prefs.getString(HttpConfig.KEY_MODEL, "").orEmpty())
+  }
+  // remember, not rememberSaveable: saved instance state is written out of the process, and the
+  // API key has no business leaving SharedPreferences (R-59).
   var apiKey by remember { mutableStateOf(prefs.getString(HttpConfig.KEY_API_KEY, "").orEmpty()) }
 
   ModalBottomSheet(onDismissRequest = onDismiss) {
