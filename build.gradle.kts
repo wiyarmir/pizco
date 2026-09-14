@@ -8,7 +8,7 @@ plugins {
 
 allprojects {
   group = "es.wiyarmir.pizco"
-  version = "0.1.0-SNAPSHOT"
+  version = providers.gradleProperty("pizcoVersion").get()
 }
 
 ktfmt { googleStyle() }
