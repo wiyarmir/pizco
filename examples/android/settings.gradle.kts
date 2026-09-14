@@ -29,10 +29,17 @@ dependencyResolutionManagement {
   versionCatalogs { create("libs") { from(files("../../gradle/libs.versions.toml")) } }
   if (pizcoRepo != null) {
     repositories {
-      maven {
-        name = "evidence"
-        url = uri(pizcoRepo)
-        content { includeGroup("es.wiyarmir.pizco") }
+      // exclusiveContent, not content { includeGroup(...) }: includeGroup only says this repository
+      // may serve the group, leaving google() and mavenCentral() free to serve it too. Exclusive
+      // content is what makes the evidence repository the only possible source for Pizco.
+      exclusiveContent {
+        forRepository {
+          maven {
+            name = "evidence"
+            url = uri(pizcoRepo)
+          }
+        }
+        filter { includeGroup("es.wiyarmir.pizco") }
       }
       google()
       mavenCentral()

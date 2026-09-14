@@ -128,6 +128,12 @@ fun componentLines(configurationName: String): Provider<List<String>> {
   // which is what the checksum below is compared against. The component filter also keeps this
   // view empty (rather than failing) when an included build substitutes projects.
   val artifactType = Attribute.of("artifactType", String::class.java)
+  // Only the "aar" view. A second view for "jar" was tried and is wrong: on an Android classpath
+  // artifactType "jar" is not the published jar, it is AGP's aar -> classes.jar transform output
+  // (sha256 of classes.jar, which no published file can match), so the view fabricates failures
+  // rather than widening coverage. The two published modules reach an Android classpath as AARs;
+  // a future Pizco module published as a plain jar would carry no "aar" artifact at all and the
+  // presence check below is what would catch it.
   val modules =
     configurations.named(configurationName).flatMap { configuration ->
       configuration.incoming
@@ -169,6 +175,15 @@ abstract class VerifyPizcoResolution : DefaultTask() {
    * application under test supplying the rest, so it legitimately carries no Pizco artifact.
    */
   @get:Input abstract val presenceRequiredClasspaths: ListProperty<String>
+
+  /**
+   * The evidence repository's Pizco directories. Declared as inputs so that tampering with a
+   * published artifact — the very thing the checksums below assert against — re-runs the task
+   * instead of being skipped as up to date.
+   */
+  @get:InputFiles
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val evidenceFiles: ConfigurableFileCollection
 
   @get:OutputFile abstract val report: RegularFileProperty
 
@@ -239,10 +254,11 @@ abstract class VerifyPizcoResolution : DefaultTask() {
     presenceRequiredClasspaths.get().forEach { classpath ->
       val seen = seenPerClasspath[classpath] ?: emptySet()
       // A Kotlin Multiplatform root module redirects to its target publication, so pizco-core
-      // arrives on an Android classpath as pizco-core-android.
+      // arrives on an Android classpath as pizco-core-android and nothing else: the suffix is
+      // matched exactly so a stray target publication cannot stand in for the Android one.
       val missing =
         requiredModules.get().filterNot { required ->
-          seen.any { it == required || it.startsWith("$required-") }
+          seen.any { it == required || it == "$required-android" }
         }
       if (missing.isNotEmpty()) {
         failures += "$classpath: no $pizcoGroup artifact for ${missing.sorted().joinToString(", ")}"
@@ -295,5 +311,8 @@ tasks.register<VerifyPizcoResolution>("verifyPizcoResolution") {
   expectedVersion.set(pizcoVersion)
   requiredModules.set(setOf("pizco-core", "pizco-model-http"))
   presenceRequiredClasspaths.set(verifiedClasspaths - "debugAndroidTestRuntimeClasspath")
+  evidenceFiles.from(
+    if (pizcoEvidenceMode) fileTree(File(pizcoRepoPath, pizcoGroup.replace('.', '/'))) else files()
+  )
   report.set(layout.buildDirectory.file("pizco-resolution.txt"))
 }

@@ -90,11 +90,16 @@ and `es.wiyarmir.pizco:pizco-model-http`, version `pizcoVersion`. Publishing tas
 The consumer asserts isolation with a Gradle task `verifyPizcoResolution` in `app`: it walks
 `debugCompileClasspath`, `debugRuntimeClasspath`, `debugUnitTestRuntimeClasspath`,
 `debugAndroidTestCompileClasspath` and `debugAndroidTestRuntimeClasspath` (every classpath the
-evidence run executes against), requires every `es.wiyarmir.pizco:*` component
-to be a `ModuleComponentIdentifier` whose repository name is the evidence repository (never a
-`ProjectComponentIdentifier`, never a substituted included build), requires both coordinates to be
-present at `pizcoVersion`, and writes the resolved list to `build/pizco-resolution.txt`. The evidence
-script fails if this task fails or if `-PpizcoRepo` is unset.
+evidence run executes against), requires every `es.wiyarmir.pizco:*` component to be a
+`ModuleComponentIdentifier` at `pizcoVersion` (never a `ProjectComponentIdentifier`, never a
+substituted included build) whose resolved artifact is **byte-identical (SHA-256) to a file in the
+evidence repository's coordinate directory** — no public Gradle API names the repository a component
+came from, and neither cache paths nor cached file names are informative (R-115). Both coordinates
+must be present on the first four classpaths; `debugAndroidTestRuntimeClasspath` is walked but
+exempt from that presence requirement, because AGP resolves it to the instrumentation APK's own
+dependencies only (R-116). The task writes the resolved list to `build/pizco-resolution.txt`. The
+evidence repository is declared with `exclusiveContent` for the group, so no other repository may
+serve it. The evidence script fails if this task fails or if `-PpizcoRepo` is unset.
 
 ## 3. The app
 
