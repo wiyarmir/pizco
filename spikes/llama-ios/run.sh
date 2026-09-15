@@ -72,6 +72,15 @@ for gguf in "${candidates[@]}"; do
   shasum -a 256 "$model_dir/$gguf"
 done | tee "$out/01-models.txt"
 
+echo "==> hashing the pinned llama.cpp source tarball"
+# Evidence for llamaSourceSha256 in pizco-model-llama/pinned.properties: the command and its output,
+# not an assertion. Streamed, so nothing is kept on disk.
+src_url="https://github.com/ggml-org/llama.cpp/archive/refs/tags/b10978.tar.gz"
+{
+  echo "\$ curl -sL $src_url | shasum -a 256"
+  curl -sL "$src_url" | shasum -a 256
+} | tee "$out/06-source-hash.txt"
+
 echo "==> generating the Xcode project"
 xcodegen generate --quiet
 
@@ -152,6 +161,15 @@ done
       tail -30 "$out/10-${tests[$i]}.txt" 2>/dev/null | sed 's/^/    /' || true
     fi
   done
+  echo
+  echo '## Pinned engine provenance'
+  echo
+  echo "    SHA-256 of the llama.cpp source tarball for the pinned build, as recorded in"
+  echo "    pizco-model-llama/pinned.properties. GitHub tag archives are not guaranteed to be"
+  echo "    byte-stable, so a future mismatch means re-pinning against the commit archive, not a"
+  echo "    defect in the engine or the model."
+  echo
+  sed 's/^/    /' "$out/06-source-hash.txt"
 } >"$spike/spike.log"
 
 echo "==> wrote $spike/spike.log"

@@ -298,3 +298,16 @@ measurement that could not be taken says so.
     footprint-after-cycle-3=449.5 MiB
     footprint-after-three-load-close-cycles=449.5 MiB (each cycle: load, context, one decode, free both)
     RESULT=completed
+
+## Pinned engine provenance
+
+    SHA-256 of the llama.cpp source tarball for the pinned build, as recorded in
+    pizco-model-llama/pinned.properties. GitHub tag archives are not guaranteed to be
+    byte-stable, so a future mismatch means re-pinning against the commit archive, not a
+    defect in the engine or the model.
+
+    Recorded 2026-09-15 by running the command directly, after the candidate runs above. run.sh
+    now emits this section itself, so a later run reproduces it; nothing above was re-generated.
+
+    $ curl -sL https://github.com/ggml-org/llama.cpp/archive/refs/tags/b10978.tar.gz | shasum -a 256
+    ec6b00291d17b9f2041def9d6234f452ab4e5ce6ddd1bda8cdbbab288dd9f674  -

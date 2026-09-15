@@ -110,9 +110,11 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   listed it under Devices Offline), so the ruling was taken from a macOS run instead. The macOS
   numbers say what the template renders, that the `tool` role survives, that the closed-think prefix
   suppresses thinking and that the grammar-constrained envelope parses; they do **not** say whether
-  a 4 GB phone can hold the model. The estimate that picked Qwen3-1.7B Q4_K_M — about 1.9 GiB of
-  weights plus non-weight peak, against a foreground jetsam limit near 2 GB — is the number the
-  device run has to check.
+  a 4 GB phone can hold the model. The estimate for Qwen3-1.7B Q4_K_M — about **2000 MiB** of
+  weights plus non-weight high-water mark, against a foreground jetsam limit near 2 GB — sits level
+  with that limit, not inside it, and the per-process baselines it is derived from vary by ~50 MiB
+  with no explanation. The model was chosen for being the smallest and fastest of the three, not for
+  a margin; whether it fits at all is what the device run has to check.
 - **The b10978 XCFramework has no iOS simulator slice** (`ios-arm64` and `macos-arm64_x86_64` only).
   Ruling **R-152**: simulator builds of the iOS example exclude `PizcoLlama`, so the simulator
   XCUITest and any CI `build-for-testing -destination 'generic/platform=iOS Simulator'` cover the
