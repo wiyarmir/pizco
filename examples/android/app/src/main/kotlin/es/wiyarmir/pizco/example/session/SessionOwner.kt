@@ -165,6 +165,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
       ) { listSnapshot, sessionSnapshot, collected, control ->
         SessionUiState(
           streamedText = collected.streamedText,
+          terminalText = collected.terminalText,
           items = listSnapshot.items,
           ledgerSize = listSnapshot.ledger.size,
           // The run id is only known once core emits RunStarted, which is after admission set the
@@ -420,7 +421,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
   private fun phaseFor(result: RunResult): Phase =
     when (result) {
       is RunResult.Completed -> Phase.Idle
-      is RunResult.AwaitingInput -> Phase.Idle
+      is RunResult.AwaitingInput -> Phase.AwaitingInput(result.question)
       is RunResult.AwaitingConfirmation ->
         Phase.AwaitingConfirmation(
           prompt = result.pending.prompt,

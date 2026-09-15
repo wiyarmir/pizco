@@ -304,7 +304,7 @@ class UiStateTest {
 
   // -- The displayed answer -----------------------------------------------------------------------
 
-  /** A model that streams nothing still has an answer: the terminal text fills an empty display. */
+  /** A model that streams nothing still has an answer: it arrives as the terminal text. */
   @Test
   fun aCompletedRunWithoutDeltasDisplaysTheTerminalText() =
     runTest(mainDispatcher) {
@@ -314,7 +314,10 @@ class UiStateTest {
       owner.awaitIdle()
       advanceUntilIdle()
 
-      assertEquals("all done", owner.state.value.streamedText)
+      val state = owner.state.value
+      assertEquals("", state.streamedText)
+      assertEquals("all done", state.terminalText)
+      assertEquals("all done", displayAnswer(state.streamedText, state.terminalText))
       assertTrue(
         owner.recentEvents().filterIsInstance<RunEvent.TextDelta>().isEmpty(),
         "the scripted turn streamed no delta",
@@ -322,7 +325,7 @@ class UiStateTest {
       owner.onCleared()
     }
 
-  /** The same rule for a run that ends by asking the user: the question is the answer on screen. */
+  /** The same rule for a run that ends by asking the user: the question is the terminal text. */
   @Test
   fun anAwaitingInputRunDisplaysTheQuestion() =
     runTest(mainDispatcher) {
@@ -341,16 +344,88 @@ class UiStateTest {
       owner.awaitIdle()
       advanceUntilIdle()
 
-      assertEquals("Which shop?", owner.state.value.streamedText)
-      assertEquals(RunOutcome.AWAITING_INPUT, assertNotNull(owner.state.value.lastRun).outcome)
+      val state = owner.state.value
+      assertEquals("Which shop?", state.terminalText)
+      assertEquals("", state.streamedText)
+      assertEquals(Phase.AwaitingInput("Which shop?"), state.phase)
+      assertEquals(RunOutcome.AWAITING_INPUT, assertNotNull(state.lastRun).outcome)
       owner.onCleared()
     }
 
   /**
-   * Streamed text wins: the terminal text fills an empty display, it never appends to a full one.
+   * The finding R-147 was taken for: a run that streams a preamble and *then* asks. The question is
+   * not an empty display to fill, and merging it into the accumulation would have discarded it — so
+   * the screen must be able to draw both, and the phase must say the app is waiting for an answer.
    */
   @Test
-  fun aStreamedRunDisplaysTheStreamedTextOnceEvenWhenTheTerminalTextDiffers() =
+  fun aQuestionAfterAStreamedPreambleIsKeptBesideTheStreamedText() =
+    runTest(mainDispatcher) {
+      val owner =
+        owner(
+          ScriptedModelAdapter(
+            listOf(
+              ScriptedStep.Respond(
+                ModelResponse(text = "Which shop?", finishReason = FinishReason.ASK_USER),
+                deltas = listOf("I need one more detail."),
+              )
+            )
+          )
+        )
+
+      owner.send("add something")
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      val state = owner.state.value
+      assertEquals(Phase.AwaitingInput("Which shop?"), state.phase)
+      assertEquals("Which shop?", state.terminalText)
+      assertEquals("I need one more detail.", state.streamedText)
+      assertEquals("Which shop?", displayAnswer(state.streamedText, state.terminalText))
+      owner.onCleared()
+    }
+
+  /**
+   * The other half of the same finding: a preamble streamed in the first turn, a tool call, and a
+   * final answer the model did not stream. The accumulation belongs to the whole operation, so it
+   * still holds the preamble when the answer arrives.
+   */
+  @Test
+  fun aNonStreamedFinalAnswerAfterAStreamedPreambleIsKeptBesideIt() =
+    runTest(mainDispatcher) {
+      val owner =
+        owner(
+          ScriptedModelAdapter(
+            listOf(
+              ScriptedModelAdapter.respond(
+                text = "",
+                calls = listOf(ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1")),
+                deltas = listOf("Let me add that. "),
+              ),
+              ScriptedModelAdapter.respond("Added milk"),
+            )
+          )
+        )
+
+      owner.send("add two milks")
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      val state = owner.state.value
+      assertEquals("Added milk", state.terminalText)
+      assertEquals("Let me add that. ", state.streamedText)
+      assertEquals("Added milk", displayAnswer(state.streamedText, state.terminalText))
+      // The tool ran: the answer above is about an addition that actually happened.
+      assertEquals(listOf(Item("milk", 2)), state.items)
+      owner.onCleared()
+    }
+
+  /**
+   * A fully streamed answer: the terminal text repeats the accumulation, and the screen shows it
+   * once. [displayAnswer] is what decides that, and the instrumented no-model item asserts the same
+   * rule against the real composition.
+   */
+  @Test
+  fun aFullyStreamedAnswerIsShownOnceAndNotDuplicatedByTheTerminalText() =
     runTest(mainDispatcher) {
       val owner =
         owner(
@@ -363,7 +438,13 @@ class UiStateTest {
       owner.awaitIdle()
       advanceUntilIdle()
 
-      assertEquals("hello", owner.state.value.streamedText)
+      val state = owner.state.value
+      assertEquals("hello", state.streamedText)
+      assertEquals("hello", state.terminalText)
+      assertNull(
+        displayAnswer(state.streamedText, state.terminalText),
+        "the answer block is hidden when the streamed transcript already holds the answer",
+      )
       owner.onCleared()
     }
 
@@ -384,7 +465,8 @@ class UiStateTest {
       owner.awaitIdle()
       advanceUntilIdle()
 
-      assertEquals(NoModelAdapter.MESSAGE, owner.state.value.streamedText)
+      assertEquals(NoModelAdapter.MESSAGE, owner.state.value.terminalText)
+      assertEquals("", owner.state.value.streamedText, "the no-model adapter streams nothing")
       assertEquals("no-model", owner.state.value.adapterIdentity)
       assertEquals(Phase.Idle, owner.state.value.phase, "the unconfigured app completes its turn")
       owner.onCleared()

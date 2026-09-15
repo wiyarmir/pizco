@@ -147,14 +147,19 @@ registry and policy, and opens it — an ordinary admitted operation, so it is r
 active, and the only way saved settings reach the owner that is running (R-143). `onCleared()`
 cancels the active operation, closes the HTTP client, and lets the scope end.
 
-**Events and UI state.** `SessionUiState(streamedText, items, phase: Idle|Running|AwaitingConfirmation(prompt, actionKey)|RecoveryRequired(actionKey, toolName)|Failed(code, message), revision, lastRunSummary, adapterIdentity)`
+**Events and UI state.** `SessionUiState(streamedText, terminalText, items, phase: Idle|Running|AwaitingConfirmation(prompt, actionKey)|AwaitingInput(question)|RecoveryRequired(actionKey, toolName)|Failed(code, message), revision, lastRunSummary, adapterIdentity)`
 in a `StateFlow`. An `EventSink` appends `TextDelta` text, notes `ConfirmationRequired` and
-`RunFinished`. **The displayed answer**: streamed deltas when there are any; otherwise the terminal
-result's own text (`Completed.text`, `AwaitingInput.question`) fills the empty display, so a model
-that answers in one response is not silent on screen (R-141). The phase after a cancellation and
-after every `open()` is derived from core's `SessionSnapshot`, not assumed to be `Idle` (R-140). `SessionScreen` shows the prompt field, streamed text, the item list, Cancel while
+`RunFinished`. **The displayed answer**: the two are kept apart (R-147). `streamedText` is the
+operation's streamed transcript; `terminalText` is what the terminal result carried
+(`Completed.text`, `AwaitingInput.question`, null otherwise). The screen draws the transcript in the
+`streamed` node and the terminal message in an `answer` node, which `displayAnswer(streamed,
+terminal)` hides when the terminal text is empty or already equal to the accumulation — so a fully
+streamed answer shows once, while a question asked after a streamed preamble, and a final answer the
+model did not stream, are shown rather than discarded. An `AwaitingInput` run is its own phase and
+the prompt field answers it with an ordinary `send`. The phase after a cancellation and
+after every `open()` is derived from core's `SessionSnapshot`, not assumed to be `Idle` (R-140). `SessionScreen` shows the prompt field, streamed text, the answer block, the item list, Cancel while
 running, Approve/Reject when awaiting confirmation, Resolve when recovery is required, and
-Recreate session when the phase is `Idle` **or** `Failed` — a failed `open()` leaves no usable
+Recreate session when the phase is `Idle`, `Failed` **or** `AwaitingInput` — a failed `open()` leaves no usable
 session, and recreation is the only action that recovers from it. Text is never the assertion target in tests.
 
 **Adapter selection.** `AdapterFactory` picks the HTTP adapter when `HttpConfig` has a base URL and

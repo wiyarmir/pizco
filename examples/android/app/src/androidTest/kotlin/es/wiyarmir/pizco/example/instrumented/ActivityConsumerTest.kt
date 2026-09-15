@@ -242,6 +242,10 @@ class ActivityConsumerTest {
     awaitTag("item-milk")
     compose.onNodeWithTag("item-milk").assertTextEquals("2 × milk")
     compose.onNodeWithTag("streamed").assertTextEquals("added milk")
+    // The run streamed its whole answer, so the terminal text repeats the accumulation and the
+    // answer block is not drawn at all: the answer appears once (R-147).
+    assertEquals("added milk", owner.state.value.terminalText)
+    compose.onNodeWithTag("answer").assertDoesNotExist()
     compose.onNodeWithTag("cancel").assertIsNotEnabled()
   }
 
@@ -287,7 +291,8 @@ class ActivityConsumerTest {
 
   /**
    * The unconfigured app answers, and its answer reaches the screen: the no-model adapter streams
-   * nothing, so the terminal text of the completed run is what the `streamed` node must draw.
+   * nothing, so its message arrives as the run's terminal text and the `answer` node is what draws
+   * it, while the streamed transcript stays empty (R-147).
    */
   @Test
   fun reviewItem_theUnconfiguredAppShowsTheNoModelInstructions() {
@@ -298,10 +303,11 @@ class ActivityConsumerTest {
     compose.onNodeWithTag("prompt").performTextInput("add two milks")
     compose.onNodeWithTag("send").performClick()
 
-    awaitState(owner, "the no-model answer") { it.streamedText == NoModelAdapter.MESSAGE }
+    awaitState(owner, "the no-model answer") { it.terminalText == NoModelAdapter.MESSAGE }
     awaitPhase(owner, "idle after the turn") { it is Phase.Idle }
     compose.waitForIdle()
-    compose.onNodeWithTag("streamed").assertTextEquals(NoModelAdapter.MESSAGE)
+    compose.onNodeWithTag("answer").assertTextEquals(NoModelAdapter.MESSAGE)
+    compose.onNodeWithTag("streamed").assertTextEquals("")
     // The turn completed rather than failing `adapter_unsupported` before the adapter was called.
     assertEquals(RunOutcome.COMPLETED, assertNotNull(owner.state.value.lastRun).outcome)
   }

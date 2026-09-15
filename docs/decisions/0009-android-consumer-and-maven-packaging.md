@@ -164,16 +164,22 @@ the `CancellationException`, which is rethrown as before. Reporting `Idle` after
 as the ViewModel first did — hid the barrier behind a screen that offers Resolve in
 `Phase.RecoveryRequired` alone.
 
-**What the screen shows as the answer.** `SessionUiState.streamedText` is the only answer drawn, so
-`EventCollector` fills it from the terminal result on `RunFinished` when no `TextDelta` arrived, and
-never appends to a display that already holds streamed text (R-141). Without that, a non-streaming
-adapter — `NoModelAdapter`, or an HTTP server with streaming off — completed its run and left the
-screen blank. `NoModelAdapter` also declares `structuredActions = true`: the capability gates
-whether core may offer tool specs at all, and with two tools always registered a `false` there
-failed every send `adapter_unsupported` before the adapter was reached (R-142).
+**What the screen shows as the answer.** Two fields, never merged (R-147).
+`SessionUiState.streamedText` is the operation's streamed transcript — its `TextDelta`s, in order,
+across every turn — and `terminalText` is what the operation's terminal result carried:
+`Completed.text` or `AwaitingInput.question`, null for a result that says nothing. The screen draws
+the transcript in the `streamed` node and the terminal message in an `answer` node, which
+`displayAnswer(streamed, terminal)` hides when the terminal text is empty or already equal to the
+accumulation, so a fully streamed answer appears exactly once. `RunResult.AwaitingInput` is also its
+own `Phase.AwaitingInput(question)`, and the prompt field answers it with an ordinary `send`.
+Historical note: R-141 filled an *empty* streamed display from the terminal result instead, which
+discarded a question asked after a streamed preamble and any final answer the model did not stream.
+`NoModelAdapter` also declares `structuredActions = true`: the capability gates whether core may
+offer tool specs at all, and with two tools always registered a `false` there failed every send
+`adapter_unsupported` before the adapter was reached (R-142).
 
-On the screen, Cancel is enabled only in `Running` and **Recreate session in `Idle` or `Failed`** —
-not in `Idle` alone. A failed `open()` (an incompatible store format, an I/O error) leaves the owner
+On the screen, Cancel is enabled only in `Running` and **Recreate session in `Idle`, `Failed` or
+`AwaitingInput`** — not in `Idle` alone. A failed `open()` (an incompatible store format, an I/O error) leaves the owner
 in `Failed` with no session to work with, and recreation is the only action that can get it out;
 gating recreation on `Idle` would strand the app in the one state it most needs to leave.
 

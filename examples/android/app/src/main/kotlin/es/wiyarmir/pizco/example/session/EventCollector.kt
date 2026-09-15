@@ -40,14 +40,14 @@ class EventCollector(private val maxEvents: Int = 200) : EventSink {
           current.copy(streamedText = current.streamedText + event.text, events = events)
         is RunEvent.ConfirmationRequired ->
           current.copy(lastConfirmation = event.pending, events = events)
-        // A run that answered without streaming — a non-streaming adapter, or a model that sent
-        // its whole answer in the terminal response — has nothing in [Collected.streamedText], and
-        // that field is the only answer the screen draws. The terminal text fills an empty display
-        // and never appends to a streamed one: when deltas arrived, the streamed accumulation is
-        // what the user watched and it wins.
+        // The terminal message is recorded beside the streamed transcript, never merged into it
+        // (R-147). [Collected.streamedText] accumulates every delta of the whole operation,
+        // including a preamble the model streamed before calling a tool, so it is not empty when
+        // the run ends by asking a question or by answering without streaming — and folding the
+        // two together would have hidden exactly those two answers.
         is RunEvent.RunFinished ->
           current.copy(
-            streamedText = current.streamedText.ifEmpty { terminalText(event.result) },
+            terminalText = terminalText(event.result),
             lastResult = event.result,
             events = events,
           )
@@ -56,16 +56,22 @@ class EventCollector(private val maxEvents: Int = 200) : EventSink {
     }
   }
 
-  /** The answer a terminal [RunResult] carries, or "" for one that answers nothing. */
-  private fun terminalText(result: RunResult): String =
+  /** The message a terminal [RunResult] carries, or null for one that answers nothing. */
+  private fun terminalText(result: RunResult): String? =
     when (result) {
       is RunResult.Completed -> result.text
       is RunResult.AwaitingInput -> result.question
-      else -> ""
+      else -> null
     }
 
   data class Collected(
+    /** Every [RunEvent.TextDelta] of the current operation, in order. Deltas only. */
     val streamedText: String = "",
+    /**
+     * The message the operation's terminal result carried — `Completed.text` or
+     * `AwaitingInput.question` — or null while it is running and for a result that answers nothing.
+     */
+    val terminalText: String? = null,
     val runId: RunId? = null,
     val lastConfirmation: PendingConfirmation? = null,
     val lastResult: RunResult? = null,

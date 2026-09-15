@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.wiyarmir.pizco.example.config.HttpConfig
 import es.wiyarmir.pizco.example.session.Phase
 import es.wiyarmir.pizco.example.session.SessionOwner
+import es.wiyarmir.pizco.example.session.displayAnswer
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.RecoveryResolution
 import kotlinx.coroutines.launch
@@ -90,7 +91,7 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
       }
       OutlinedButton(
         onClick = { owner.recreateSession() },
-        enabled = phase is Phase.Idle || phase is Phase.Failed,
+        enabled = phase is Phase.Idle || phase is Phase.Failed || phase is Phase.AwaitingInput,
         modifier = Modifier.testTag("recreate"),
       ) {
         Text("Recreate session")
@@ -125,6 +126,14 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
     }
 
     Text(text = state.streamedText, modifier = Modifier.fillMaxWidth().testTag("streamed"))
+
+    // The terminal answer or question, drawn only when the streamed transcript does not already
+    // hold it (R-147): a run that streamed its whole answer would otherwise print it twice, while a
+    // question asked after a streamed preamble has nowhere else to appear. The prompt field above
+    // is how the user answers it — `send` is what core expects for an AwaitingInput run.
+    displayAnswer(state.streamedText, state.terminalText)?.let { answer ->
+      Text(text = answer, modifier = Modifier.fillMaxWidth().testTag("answer"))
+    }
 
     Text(text = "Model: ${state.adapterIdentity}", modifier = Modifier.testTag("adapter"))
 
@@ -254,6 +263,7 @@ private fun phaseLabel(phase: Phase): String =
     is Phase.Idle -> "Idle"
     is Phase.Running -> "Running ${phase.runId?.value ?: ""}".trim()
     is Phase.AwaitingConfirmation -> "Awaiting confirmation"
+    is Phase.AwaitingInput -> "Awaiting your answer"
     is Phase.RecoveryRequired -> "Recovery required"
     is Phase.Failed -> "Failed: ${phase.code} ${phase.message}"
     is Phase.Closed -> "Closed"
