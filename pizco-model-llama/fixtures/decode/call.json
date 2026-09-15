@@ -1,0 +1,31 @@
+{
+  "name": "call",
+  "description": "A call becomes one ActionRequest with the injected ActionId and TOOL_CALLS.",
+  "input": {
+    "output": "{\"action\":\"call\",\"tool\":\"add_item\",\"arguments\":{\"name\":\"apples\",\"quantity\":2}}",
+    "tools": [
+      "add_item",
+      "remove_item"
+    ],
+    "actionIds": [
+      "action-1"
+    ]
+  },
+  "expected": {
+    "kind": "response",
+    "response": {
+      "text": "",
+      "actions": [
+        {
+          "id": "action-1",
+          "toolName": "add_item",
+          "arguments": {
+            "name": "apples",
+            "quantity": 2
+          }
+        }
+      ],
+      "finishReason": "TOOL_CALLS"
+    }
+  }
+}

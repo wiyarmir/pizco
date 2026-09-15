@@ -1,0 +1,12 @@
+{
+  "name": "truncated-on-length",
+  "description": "The engine stopped on maxOutputTokens mid-envelope: LENGTH, not ERROR.",
+  "input": {
+    "output": "{\"action\":\"respond\",\"text\":\"Added two ap",
+    "stoppedOnLength": true
+  },
+  "expected": {
+    "kind": "truncated",
+    "reason": "incomplete envelope"
+  }
+}

@@ -159,3 +159,4 @@ int  pl_footprint(int64_t* rss_current, int64_t* rss_hwm);      // /proc/self/st
 
 | # | Task | Observation | Consequence |
 |---|---|---|---|
+| 1 | 2 | `pizco-model-http`'s replay suite reads its fixtures from the source tree, but it is a `jvmTest` suite. Task 2's `FixtureTest` is a `commonTest` suite that must also run on `js` and Kotlin/Native, where there is no file system | The fixtures stay committed JSON in the source tree and a Gradle task embeds them into one generated `commonTest` source (R-154). The `jvmTest`-only authoring and ASK_USER tests still read and write the files directly through `fixtures.dir` |

@@ -1,0 +1,22 @@
+{
+  "name": "respond-split-across-tokens",
+  "description": "The prefix and the text arrive in engine-sized pieces; only the text is visible.",
+  "input": {
+    "chunks": [
+      "{\"action\":",
+      "\"respond\",",
+      "\"text\":\"Ad",
+      "ded two ap",
+      "ples.\"}"
+    ]
+  },
+  "expected": {
+    "emissions": [
+      null,
+      null,
+      "Ad",
+      "ded two ap",
+      "ples."
+    ]
+  }
+}

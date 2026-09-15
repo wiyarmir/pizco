@@ -1,0 +1,14 @@
+{
+  "name": "respond",
+  "description": "A plain reply becomes a STOP response.",
+  "input": {
+    "output": "{\"action\":\"respond\",\"text\":\"Added two apples.\"}"
+  },
+  "expected": {
+    "kind": "response",
+    "response": {
+      "text": "Added two apples.",
+      "finishReason": "STOP"
+    }
+  }
+}
