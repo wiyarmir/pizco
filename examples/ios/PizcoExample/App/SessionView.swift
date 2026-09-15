@@ -130,6 +130,12 @@ struct SessionView: View {
     VStack(alignment: .leading, spacing: 4) {
       Text("\(model.items.count)").accessibilityIdentifier("item.count")
       Text("\(model.ledgerCount)").accessibilityIdentifier("ledger.count")
+      // Which resolution this app applied, and what it carried. Drawn here rather than in the
+      // recovery section because the section is gone by the time there is an answer, and "none"
+      // rather than an empty string because an empty `Text` is not an accessibility element.
+      Text(model.lastResolutionKind ?? "none").accessibilityIdentifier("recovery.resolution")
+      Text(model.lastResolutionOutputJson ?? "none").accessibilityIdentifier("recovery.output")
+      Text(model.lastLedgerOutputJson ?? "none").accessibilityIdentifier("ledger.last.output")
       ForEach(model.items.indices, id: \.self) { index in
         let item = model.items[index]
         Text("\(item.quantity) × \(item.name)").accessibilityIdentifier("item-\(item.name)")

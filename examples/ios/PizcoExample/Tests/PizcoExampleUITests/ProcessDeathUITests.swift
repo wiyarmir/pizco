@@ -126,9 +126,38 @@ final class ProcessDeathUITests: XCTestCase {
 
     // Resolve from the app's own evidence: the ledger. Absent entry -> DidNotHappen (gate A),
     // present entry -> Succeeded with the output it stored (gate B).
+    //
+    // Both gates tap the same button, so "the barrier cleared and the run completed" is the same
+    // observation either way — it would hold for a `Succeeded` carrying a minted empty output just
+    // as well as for the real one. What the two cases actually differ in is *which* resolution the
+    // app applied and what it carried, so that is read off the screen: the stored output is
+    // captured here, before the resolve, and compared with what the resolution carried after it.
+    let storedOutput = try text(app, "ledger.last.output")
+    XCTAssertEqual(
+      storedOutput != "none", committedAtGate,
+      "at gate \(gate) the ledger \(committedAtGate ? "holds" : "holds no") entry to answer from")
+    XCTAssertEqual(
+      try text(app, "recovery.resolution"), "none",
+      "no resolution has been applied yet, so the node must say so")
+
     app.buttons["resolve"].tap()
     app.buttons["resolve-succeeded"].tap()
     try awaitText(app, "result.code", equals: "completed")
+    XCTAssertEqual(
+      try text(app, "recovery.resolution"), committedAtGate ? "succeeded" : "didNotHappen",
+      committedAtGate
+        ? "a committed ledger entry must resolve as Succeeded"
+        : "an absent ledger entry must resolve as DidNotHappen")
+    XCTAssertEqual(
+      try text(app, "recovery.output"), storedOutput,
+      committedAtGate
+        ? "Succeeded must carry the ledger entry's own stored output, not a minted one"
+        : "DidNotHappen carries no output, and the ledger had none to give")
+    if committedAtGate {
+      XCTAssertTrue(
+        storedOutput.contains("\"total\":1"),
+        "the stored output must be the tool's own result: \(storedOutput)")
+    }
     XCTAssertEqual(try text(app, "phase.kind"), "Idle")
     XCTAssertEqual(
       try int(app, "item.count"), committed, "gate \(gate) resolves to \(committed) item(s)")

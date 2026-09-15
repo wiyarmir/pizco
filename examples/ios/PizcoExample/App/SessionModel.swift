@@ -151,6 +151,18 @@ final class SessionModel: ObservableObject {
   /// they differ: core refused before generating and the barrier is untouched (design §5 step 5,
   /// R-178).
   @Published private(set) var lastResultCode: String?
+  /// The kind of the last recovery resolution **this app applied** — `succeeded`, `didNotHappen`
+  /// or `abort` — and the JSON that resolution carried, or nil for one that carries none.
+  ///
+  /// They are published because "the barrier was cleared and the run completed" is the same
+  /// observation for either answer: a `succeeded` that minted an empty output and a `didNotHappen`
+  /// both end `completed` with the same item and ledger counts. Which resolution was applied, and
+  /// what it carried, is the fact design §5 step 5 actually turns on, so it is stated.
+  @Published private(set) var lastResolutionKind: String?
+  @Published private(set) var lastResolutionOutputJson: String?
+  /// The output the newest ledger entry stored, which is what a `succeeded` resolution must carry
+  /// verbatim (design §4.1, R-133).
+  @Published private(set) var lastLedgerOutputJson: String?
 
   private let deps: SessionDeps
   private var list: ShoppingList?
@@ -253,6 +265,7 @@ final class SessionModel: ObservableObject {
   func recover(actionKey: String, resolution: RecoveryResolution) -> OperationStart {
     admit { [weak self] in
       guard let self, let session = self.session else { return }
+      self.publish(resolution)
       await self.runOperation {
         await session.recover(actionKey: actionKey, resolution: resolution)
       }
@@ -281,6 +294,7 @@ final class SessionModel: ObservableObject {
       } else {
         resolution = .didNotHappen(message: "the ledger holds no entry for \(operationKey)")
       }
+      self.publish(resolution)
       await self.runOperation {
         await session.recover(actionKey: actionKey, resolution: resolution)
       }
@@ -465,6 +479,23 @@ final class SessionModel: ObservableObject {
   private func publish(_ snapshot: ListSnapshot) {
     items = snapshot.items
     ledgerCount = snapshot.ledger.count
+    lastLedgerOutputJson = snapshot.ledger.last?.outputJson
+  }
+
+  /// Records the resolution that is about to be handed to core. It survives the operation: what
+  /// was applied is still the answer after the run completes and the barrier is gone.
+  private func publish(_ resolution: RecoveryResolution) {
+    switch resolution {
+    case .succeeded(let output):
+      lastResolutionKind = "succeeded"
+      lastResolutionOutputJson = output.jsonString
+    case .didNotHappen:
+      lastResolutionKind = "didNotHappen"
+      lastResolutionOutputJson = nil
+    case .abort:
+      lastResolutionKind = "abort"
+      lastResolutionOutputJson = nil
+    }
   }
 
   // MARK: - Small pure helpers

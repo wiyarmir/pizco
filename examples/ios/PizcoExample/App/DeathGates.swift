@@ -89,12 +89,12 @@
     let gate: TestLaunch.Gate?
     let tag: String?
 
-    func beforeCommit(_ input: AddItemInput, _ context: ToolContext) async {
+    func beforeCommit(_ input: AddItemInput, _ context: ToolContext) async throws {
       await MainActor.run { DeathGates.shared.recordExecution() }
       if gate == .A { await park() }
     }
 
-    func afterCommit(_ input: AddItemInput, _ context: ToolContext) async {
+    func afterCommit(_ input: AddItemInput, _ context: ToolContext) async throws {
       if gate == .B { await park() }
     }
 

@@ -32,14 +32,19 @@ struct AddItemInput: Equatable, Sendable {
 /// Suspension points the death tests gate on: `beforeCommit` runs before the repository is touched
 /// at all, `afterCommit` after the item and its ledger entry are committed but before the tool
 /// acknowledges success. The ordinary app uses `NoHooks`.
+///
+/// Both are `throws` because a hook sits *inside* a WRITE, where the two interesting things that
+/// can happen to a suspension are exactly what core's recovery contract is about: it can fail, and
+/// it can leave the write's outcome unknown. A hook that raises `ToolError.uncertain` is how a test
+/// reaches a recovery barrier in one process, without a process death.
 protocol ToolHooks: Sendable {
-  func beforeCommit(_ input: AddItemInput, _ context: ToolContext) async
-  func afterCommit(_ input: AddItemInput, _ context: ToolContext) async
+  func beforeCommit(_ input: AddItemInput, _ context: ToolContext) async throws
+  func afterCommit(_ input: AddItemInput, _ context: ToolContext) async throws
 }
 
 struct NoHooks: ToolHooks {
-  func beforeCommit(_ input: AddItemInput, _ context: ToolContext) async {}
-  func afterCommit(_ input: AddItemInput, _ context: ToolContext) async {}
+  func beforeCommit(_ input: AddItemInput, _ context: ToolContext) async throws {}
+  func afterCommit(_ input: AddItemInput, _ context: ToolContext) async throws {}
 }
 
 /// Session instructions for the shopping-list app. The `request_id` rule is stated here as well as
@@ -131,7 +136,7 @@ final class AddItemTool: PizcoTool {
         code: "invalid_arguments", message: "add_item needs name, quantity and request_id",
         retry: .never)
     }
-    await hooks.beforeCommit(parsed, context)
+    try await hooks.beforeCommit(parsed, context)
     let item = Item(
       name: parsed.name.trimmingCharacters(in: .whitespacesAndNewlines),
       quantity: parsed.quantity)
@@ -145,7 +150,7 @@ final class AddItemTool: PizcoTool {
       operationKey: addItemOperationKey(requestId: parsed.requestId),
       outputJson: output.jsonString
     )
-    await hooks.afterCommit(parsed, context)
+    try await hooks.afterCommit(parsed, context)
     return output
   }
 }
