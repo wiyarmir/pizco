@@ -22,8 +22,22 @@ jobs:
           packages: >-
             platforms;android-36 build-tools;36.0.0 platform-tools emulator
             system-images;android-34;default;arm64-v8a
+            ndk;28.2.13676358 cmake;3.31.6
           accept-android-sdk-licenses: true
           log-accepted-android-sdk-licenses: false
+
+      # The NDK and CMake versions above are the ones `gradle/libs.versions.toml` pins
+      # (`androidNdk`, `androidCmake`). Every Gradle-driven shim build — macOS, Android and the
+      # Apple slices — uses the SDK's own CMake and Ninja and the NDK toolchain file (R-159, R-160),
+      # so nothing below needs Homebrew's cmake; the spike script does, and it is the one script CI
+      # never runs. XcodeGen generates the iOS example project in `examples/ios/build.sh`.
+      - name: Host CMake and XcodeGen
+        shell: bash
+        run: |
+          command -v cmake >/dev/null || brew install cmake
+          command -v xcodegen >/dev/null || brew install xcodegen
+          cmake --version | head -1
+          xcodegen --version
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -40,6 +54,9 @@ jobs:
       - name: Android host tests
         run: ./gradlew testAndroidHostTest
 
+      # These four aggregate tasks carry `pizco-model-llama` too: its protocol and fixture suites
+      # run on `jvm` (above), `android` host, `iosSimulatorArm64`, `macosArm64` and Node, which is
+      # the whole of spec §2.5's target list.
       - name: iOS tests
         run: ./gradlew iosArm64MainKlibrary iosSimulatorArm64Test
 
@@ -49,12 +66,28 @@ jobs:
       - name: JS (Node) tests
         run: ./gradlew jsNodeTest
 
+      # The embedded engine on the JVM: the shim is built from source by CMake and the adapter
+      # contract runs against it. The two model-gated suites (`LlamaSmokeTest`, `NativeGrammarTest`)
+      # need the pinned GGUF, which CI never supplies; they must report themselves as *skipped*,
+      # never as passed, so the step fails if the skip reason is absent from the output.
+      - name: Embedded llama engine (model-gated suites skipped)
+        shell: bash
+        run: |
+          log="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/llama-jvm-test.log"
+          ./gradlew :pizco-model-llama:jvmTest --rerun-tasks 2>&1 | tee "$log"
+          grep -q 'skipped: PIZCO_LLAMA_MODEL is not set' "$log"
+          echo "model-gated suites skipped: $(grep -c 'skipped: PIZCO_LLAMA_MODEL is not set' "$log")"
+
       - name: Apple facade
         run: >-
           ./gradlew :pizco-interop-apple:assemblePizcoReleaseXCFramework
           :pizco-interop-apple:headerCheck
           :tools:apple-header-check:test
 
+      # Assembles the XCFramework and the llama Apple slices, then runs the package's suites on
+      # macOS and on an iPhone simulator. `PizcoLlama` builds on macOS and is excluded on the
+      # simulator by the committed `PizcoSwift-Simulator` scheme (R-152, R-185); the engine contract
+      # suite is model-gated and reports itself as skipped here.
       - name: Swift consumer
         run: swift/PizcoSwift/build.sh
 
@@ -64,6 +97,9 @@ jobs:
       - name: Swift probe log is current
         run: git diff --exit-code -- spikes/swift-probe/direct-probe.log
 
+      # Publishes into a fresh evidence repository, then runs the consumer's unit tests, the
+      # instrumented subset and the `deathtest` module's two process-death cases on the API 34
+      # managed emulator. Emulator evidence, never device evidence.
       - name: Android consumer
         run: examples/android/build.sh
 
