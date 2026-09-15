@@ -159,3 +159,9 @@ docs/decisions/0009-android-consumer-and-maven-packaging.md, rulings.md (next fr
 Maintainer live run (2026-09-15): the tool executed, but the live assertion filtered its completion by an `add_item:` action-key prefix. Core generates opaque keys. The assertion now correlates the key with the `ActionStarted` event for `add_item`, retaining the success and domain-effect checks (R-146). The initial failed run and corrected rerun are recorded in the maintainer evidence report.
 
 The second maintainer run passed all four live cases but exposed a UI-settling race in consumer item 1: initial Idle satisfied awaitPhase before lastRun arrived. It now waits for Idle plus the matching completed run id with awaitState (R-147).
+
+## Review round 3 (2026-09-15)
+
+| Task | Observation | Decision |
+|---|---|---|
+| review 3 | `build.sh`'s before/after serial enumeration was not ownership: the maintainer mocked `adb` with a pre-existing `emulator-5554` and a developer's `Personal_Android_Studio_AVD` appearing at `emulator-5556` during the run, and the `EXIT` trap selected the personal AVD for `emu kill`. Nothing distinguishes a device this run started from one that merely appeared | The script kills nothing; emulator lifecycle is Gradle Managed Devices' (R-146). What is left is an observation of every visible serial with its resolved name and a refusal when one is running on `dev34_default_arm64-v8a_Pixel_6` exactly, waved past by `PIZCO_ALLOW_SHARED_EMULATOR=1`; unnameable emulators are observed, never refused. The classification moved to `examples/android/emulator-guard.sh` and `examples/android/tests/emulator-guard-test.sh` drives it against a fake `adb` (the maintainer's reproduction is case (a)), asserting no `emu kill` is issued; `build.sh` runs it first |
