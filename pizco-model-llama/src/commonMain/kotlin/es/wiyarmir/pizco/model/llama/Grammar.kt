@@ -61,7 +61,9 @@ public object GrammarBuilder {
 
   private val TERMINALS =
     listOf(
-      "ws ::= [ \\t\\n]*",
+      // Bounded like llama.cpp's own JSON grammars: an unbounded ws lets a constrained sampler
+      // emit whitespace until maxOutputTokens, which surfaces as Truncated and burns a repair turn.
+      "ws ::= [ \\t\\n]{0,20}",
       "string ::= \"\\\"\" char* \"\\\"\"",
       "char ::= [^\"\\\\] | \"\\\\\" (\"\\\"\" | \"\\\\\" | \"/\" | \"b\" | \"f\" | \"n\" | \"r\" | " +
         "\"t\" | \"u\" hex hex hex hex)",

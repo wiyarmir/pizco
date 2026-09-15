@@ -149,6 +149,17 @@ class GrammarTest {
     )
   }
 
+  /**
+   * Bounded like llama.cpp's own JSON grammars: an unbounded `ws` lets a constrained sampler emit
+   * whitespace until `maxOutputTokens`, which decodes as [DecodeResult.Truncated] and burns a
+   * repair turn.
+   */
+  @Test
+  fun whitespaceIsBounded() {
+    listOf(GrammarBuilder.build(emptyList()), GrammarBuilder.build(listOf(tool("add_item"))))
+      .forEach { grammar -> assertEquals("[ \\t\\n]{0,20}", rules(grammar.text).getValue("ws")) }
+  }
+
   @Test
   fun sharedTerminalRulesArePresentExactlyOnce() {
     val text = GrammarBuilder.build(listOf(tool("add_item"))).text

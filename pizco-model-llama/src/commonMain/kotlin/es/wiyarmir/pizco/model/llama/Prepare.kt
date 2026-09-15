@@ -130,6 +130,13 @@ public object LlamaProtocol {
    * ever dispatched from a partial envelope.
    *
    * One instance per generation; not thread-safe, and the caller feeds it from one place.
+   *
+   * **The binding owns UTF-8 reassembly.** [feed] takes a Kotlin `String`, so it can only see whole
+   * code points; it handles a UTF-16 surrogate pair split across two calls, and nothing below that.
+   * llama.cpp's `llama_token_to_piece` does split a multi-byte character across tokens, so a
+   * binding that decoded each token's bytes on their own would stream mojibake past this class.
+   * Every binding must buffer an incomplete UTF-8 byte sequence and call [feed] only with complete
+   * code points (R-157).
    */
   public class Extractor {
     private val machine = RespondTextMachine()

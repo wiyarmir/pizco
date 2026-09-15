@@ -76,6 +76,13 @@ it matches the prefix `{"action":"respond","text":"` (whitespace tolerant), deco
 surrogate pairs as they complete, and emits deltas only from inside that string. Any other envelope
 yields nothing until the terminal decode; no tool is ever dispatched from a partial envelope.
 
+**The binding owns UTF-8 reassembly.** `feed` takes a `String`, so it can only ever see whole code
+points; it handles a UTF-16 surrogate pair split across two calls, and nothing below that.
+llama.cpp's `llama_token_to_piece` *does* split a multi-byte character across tokens, so a binding
+that decoded each token's bytes on their own would stream mojibake past this class. Every binding —
+the JNI adapter, the Apple bridge, the evaluation harness — must buffer an incomplete UTF-8 byte
+sequence and call `feed` only with complete code points (R-157).
+
 ## Fixtures
 
 `fixtures/{prepare,decode,extract}/*.json`. Each file is self-describing — `name`, `description`,

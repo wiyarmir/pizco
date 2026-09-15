@@ -84,6 +84,23 @@ class HistoryTest {
     assertTrue(system.content.contains("earlier questions"), system.content)
   }
 
+  /**
+   * The assistant's `call` envelope carries no id, so the rules must not tell the model it was
+   * given one: `call_id` only ever appears on a tool-role message the runtime writes.
+   */
+  @Test
+  fun theRulesNeverAskTheModelToWriteACallId() {
+    val system = LlamaProtocol.prepare(request(emptyList()), constrained = false).messages.first()
+    assertTrue(
+      system.content.contains("""You never write a "call_id" yourself."""),
+      system.content,
+    )
+    assertTrue(
+      !system.content.contains("the one you were given"),
+      "the rules must not claim the model was handed a call_id",
+    )
+  }
+
   @Test
   fun callAndResultCorrelateByCallId() {
     val actionId = ActionId("action-7")
