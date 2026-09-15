@@ -59,6 +59,13 @@ class DeviceAttemptSchemaTest {
           ),
         cancellation = null,
         device = DeviceIdentity("Pixel 11 Pro", "Android 16", "cpu", BuildConfiguration.RELEASE),
+        thermalState = "THERMAL_STATUS_NONE",
+        loadCloseCycles =
+          listOf(
+            CloseCycle(1, 412_000_000, 430_000_000, "after close, cycle 1 of 3"),
+            CloseCycle(2, 414_000_000, 431_000_000, "after close, cycle 2 of 3"),
+            CloseCycle(3, null, null, "after close, cycle 3 of 3; PSS unavailable"),
+          ),
         measures =
           listOf(
             Measure(MeasureTerm.MODEL_LOAD, 812.0, MeasureUnit.MILLISECONDS, null),
@@ -68,7 +75,10 @@ class DeviceAttemptSchemaTest {
               MeasureUnit.BYTES,
               "sampled every 500 ms over load plus generation",
             ),
-            Measure(MeasureTerm.DECODE_RATE, null, MeasureUnit.TOKENS_PER_SECOND, "no token was"),
+            Measure(MeasureTerm.DECODE_RATE, 18.4, MeasureUnit.TOKENS_PER_SECOND, null),
+            Measure(MeasureTerm.PROMPT_TOKENS, 412.0, MeasureUnit.TOKENS, null),
+            Measure(MeasureTerm.CONTEXT_OCCUPANCY, 0.1, MeasureUnit.RATIO, "412 of nCtx 4096"),
+            Measure(MeasureTerm.NATIVE_FIRST_TOKEN, null, MeasureUnit.MILLISECONDS, "no token"),
           ),
       )
     val encoded =
@@ -95,6 +105,8 @@ class DeviceAttemptSchemaTest {
               grades = AttemptGrades(EnvelopeGrade.VALID, ArgumentGrade.NA),
               cancellation = null,
               device = DeviceIdentity("m", "o", "cpu", BuildConfiguration.DEBUG),
+              thermalState = null,
+              loadCloseCycles = null,
             ),
           )
         )

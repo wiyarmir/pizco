@@ -14,7 +14,9 @@
     "outcome",
     "grades",
     "cancellation",
-    "device"
+    "device",
+    "thermalState",
+    "loadCloseCycles"
   ],
   "properties": {
     "format": { "type": "integer", "enum": [1] },
@@ -39,6 +41,15 @@
       "items": { "$ref": "#/definitions/measure" }
     },
     "device": { "$ref": "#/definitions/device" },
+    "thermalState": {
+      "type": ["string", "null"],
+      "description": "PowerManager.getCurrentThermalStatus()'s name where the platform exposes it (API 29+), null where it does not."
+    },
+    "loadCloseCycles": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/definitions/closeCycle" },
+      "description": "Current RSS and PSS after close() for each of three load-close cycles, measured once per suite run and carried on the first attempt; null on every other attempt."
+    },
     "failures": {
       "type": "array",
       "items": { "type": "string" },
@@ -115,6 +126,9 @@
             "tokens generated",
             "decode rate",
             "pre-load baseline VmRSS",
+            "pre-load baseline PSS",
+            "prompt token count",
+            "context occupancy",
             "android RSS lifetime high-water",
             "android PSS (sampled)",
             "after close current VmRSS",
@@ -125,11 +139,22 @@
           "type": ["number", "null"],
           "description": "null when the figure was not available; label then says why."
         },
-        "unit": { "type": "string", "enum": ["ms", "bytes", "tokens", "tokens/s"] },
+        "unit": { "type": "string", "enum": ["ms", "bytes", "tokens", "tokens/s", "ratio"] },
         "label": {
           "type": ["string", "null"],
           "description": "The sampling window, the attribution caveat, or why the value is null."
         }
+      }
+    },
+    "closeCycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycle", "rssBytes", "pssBytes", "label"],
+      "properties": {
+        "cycle": { "type": "integer" },
+        "rssBytes": { "type": ["integer", "null"] },
+        "pssBytes": { "type": ["integer", "null"] },
+        "label": { "type": ["string", "null"] }
       }
     },
     "device": {

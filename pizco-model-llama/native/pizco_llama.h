@@ -107,6 +107,13 @@ void pl_gen_cancel(pl_gen *gen);
 /** PL_STOP_*; meaningful once pl_gen_step has returned 0. */
 int pl_gen_stop_reason(pl_gen *gen);
 
+/**
+ * How many tokens the rendered prompt tokenised to. Known from pl_gen_start onwards, because the
+ * context-overflow refusal is a token count; with the engine's n_ctx it is the context occupancy
+ * design §6.4 asks a device record to state. Returns 0 for a NULL handle.
+ */
+int32_t pl_gen_prompt_tokens(pl_gen *gen);
+
 /** Frees the generation and releases the engine's admission slot. */
 void pl_gen_free(pl_gen *gen);
 

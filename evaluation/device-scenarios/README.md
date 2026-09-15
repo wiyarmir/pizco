@@ -62,3 +62,13 @@ carries `value: null` and a `label` saying why; a figure whose meaning depends o
 PSS) carries that window in its `label`. `android RSS lifetime high-water` is `VmHWM`, a
 process-lifetime maximum: it is attributable to one load only when that process loaded once, which
 the label states.
+
+`native first token`, `tokens generated`, `decode rate`, `prompt token count` and
+`context occupancy` come from the engine's own per-generation statistics
+(`LlamaDiagnostics.lastGeneration`, R-174) — the `ModelAdapter` contract carries `TextDelta`,
+`Complete` and `Failed` and nothing about tokens. `fresh-process model load` is labelled
+`fresh-process` on the very first attempt of the run and `warm process, model reloaded` on every
+other; `warmUp` is a different fact, the first attempt of *its mode*, and both are reported.
+`loadCloseCycles` carries the three load-close cycles once per run, on the first attempt, whose own
+load and close is cycle 1 (R-175); every other attempt carries null. `thermalState` is
+`PowerManager.getCurrentThermalStatus()` where the platform exposes it.

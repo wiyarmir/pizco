@@ -37,12 +37,47 @@ public class LlamaDiagnostics {
   /** [output] is the engine's own output, trimmed to [OUTPUT_LIMIT] characters. */
   public data class Rejection(val reason: String, val output: String)
 
+  /**
+   * What one generation's decode loop did, in the terms design §6.4 measures.
+   *
+   * The loop is the only place these are knowable: one `pl_gen_step` is one sampled token, the
+   * first of them also processes the prompt, and `pl_gen_prompt_tokens` states what the rendered
+   * prompt tokenised to. [promptTokens] with the engine's `nCtx` is the context occupancy.
+   *
+   * - [firstTokenNanos]: generate start (the adapter's own entry, before rendering) to the return
+   *   of the first `pl_gen_step`, which is prompt processing plus the first sampled token.
+   * - [decodeNanos]: that first step's return to the loop's exit — decode wall time, excluding
+   *   prompt processing, which is what a decode rate divides [tokensGenerated] by.
+   * - [cancelled]: the loop left because cancellation was requested, so the figures describe a
+   *   partial generation.
+   */
+  public data class GenerationStats(
+    val promptTokens: Int,
+    val tokensGenerated: Int,
+    val firstTokenNanos: Long?,
+    val decodeNanos: Long?,
+    val cancelled: Boolean,
+  )
+
   private val recorded = CopyOnWriteArrayList<Rejection>()
+
+  private val generations = CopyOnWriteArrayList<GenerationStats>()
 
   public fun rejections(): List<Rejection> = recorded.toList()
 
+  /** Every generation this adapter ran, oldest first. */
+  public fun generations(): List<GenerationStats> = generations.toList()
+
+  /** The most recent generation's statistics, or null before the first one finished its loop. */
+  public val lastGeneration: GenerationStats?
+    get() = generations.lastOrNull()
+
   internal fun record(reason: String, output: String) {
     recorded.add(Rejection(reason, output.take(OUTPUT_LIMIT)))
+  }
+
+  internal fun record(stats: GenerationStats) {
+    generations.add(stats)
   }
 
   private companion object {
@@ -138,6 +173,9 @@ internal constructor(
     events: SendChannel<ModelEvent>,
   ) {
     val native = engine.native
+    // Generate start, as design §6.4 defines it: the adapter's own entry, before the prompt is
+    // rendered. Every timing below is relative to it.
+    val startedAt = System.nanoTime()
     val rendered =
       native.render(
         engine.handle,
@@ -170,15 +208,34 @@ internal constructor(
     val assembler = Utf8Assembler()
     val output = StringBuilder()
     val piece = ByteArray(PIECE_BYTES)
-    while (true) {
-      val bytes = native.genStep(handle, piece)
-      if (bytes == PlCodes.STEP_FINISHED) break
-      if (bytes < 0) {
-        events.send(failed(LlamaCodes.NATIVE_ERROR, "pl_gen_step returned $bytes"))
-        return
+    var firstTokenAt = 0L
+    var tokens = 0
+    try {
+      while (true) {
+        val bytes = native.genStep(handle, piece)
+        if (bytes == PlCodes.STEP_FINISHED) break
+        if (bytes < 0) {
+          events.send(failed(LlamaCodes.NATIVE_ERROR, "pl_gen_step returned $bytes"))
+          return
+        }
+        // One returned step is one sampled token; the first also processed the prompt.
+        if (firstTokenAt == 0L) firstTokenAt = System.nanoTime()
+        tokens++
+        // bytes == 0 is a token that rendered as nothing, not the end of the stream.
+        if (bytes > 0) emitText(assembler.feed(piece, bytes), output, extractor, events)
       }
-      // bytes == 0 is a token that rendered as nothing, not the end of the stream.
-      if (bytes > 0) emitText(assembler.feed(piece, bytes), output, extractor, events)
+    } finally {
+      // Recorded on every exit, including the error return above and a cancelled loop: a record
+      // that says nothing about a generation that happened would be the wrong kind of silence.
+      diagnostics.record(
+        LlamaDiagnostics.GenerationStats(
+          promptTokens = native.genPromptTokens(handle),
+          tokensGenerated = tokens,
+          firstTokenNanos = if (firstTokenAt == 0L) null else firstTokenAt - startedAt,
+          decodeNanos = if (firstTokenAt == 0L) null else System.nanoTime() - firstTokenAt,
+          cancelled = native.genStopReason(handle) == PlCodes.STOP_CANCELLED,
+        )
+      )
     }
     emitText(assembler.finish(), output, extractor, events)
     extractor.finish()

@@ -148,6 +148,16 @@ prompt (R-163).
 reported as `LENGTH` or `ERROR` — the decode reason design §2.1 asks for, which `ModelResponse` has
 nowhere to carry (R-164).
 
+`diagnostics.generations()` and `diagnostics.lastGeneration` carry one `GenerationStats` per
+generation: `promptTokens` (from `pl_gen_prompt_tokens`), `tokensGenerated` (one returned
+`pl_gen_step` is one sampled token), `firstTokenNanos` (generate start — the adapter's entry,
+before rendering — to the first step's return, so prompt processing is inside it), `decodeNanos`
+(that first return to the loop's exit, excluding prompt processing) and `cancelled`. These are the
+design §6.4 terms a host cannot derive from the `ModelAdapter` contract, which carries `TextDelta`,
+`Complete` and `Failed` and nothing about tokens; `promptTokens` with `LlamaConfig.nCtx` is the
+context occupancy a device record states (R-174). A generation is recorded on every exit from the
+decode loop, cancelled and failed ones included.
+
 ### Building and testing
 
 `./gradlew :pizco-model-llama:jvmTest` builds the macOS library on the way (the first build fetches

@@ -170,6 +170,14 @@ JNIEXPORT jint JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_genStopReaso
   return (jint)pl_gen_stop_reason((pl_gen *)(intptr_t)gen);
 }
 
+JNIEXPORT jint JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_genPromptTokens(JNIEnv *env,
+                                                                                    jobject self,
+                                                                                    jlong gen) {
+  (void)env;
+  (void)self;
+  return (jint)pl_gen_prompt_tokens((pl_gen *)(intptr_t)gen);
+}
+
 JNIEXPORT void JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_genFree(JNIEnv *env,
                                                                             jobject self,
                                                                             jlong gen) {

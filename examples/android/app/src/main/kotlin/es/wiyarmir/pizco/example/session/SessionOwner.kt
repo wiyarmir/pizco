@@ -389,17 +389,21 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
    * and this method is not, so it runs on [closeScope] and *joins the cancelled operation first*:
    * the adapter's own cancellation path waits for the native loop to leave under `NonCancellable`,
    * so by the time that join returns the engine is free to close.
+   *
+   * The handle is read **after** that join, not before it. An `applySettings` racing this method
+   * can have installed a new handle in the window between the cancellation and the close; reading
+   * the reference beforehand would close the handle that swap already closed and leave the engine
+   * it installed loaded for the life of the process. Reading afterwards closes whatever is actually
+   * installed, and `adapterClosed` keeps that to once. The swap itself closes only the handle it
+   * replaced, so every handle the factory produced is closed exactly once.
    */
   public override fun onCleared() {
     control.update { it.copy(phase = Phase.Closed) }
     val running = activeOperation.getAndSet(null)
     running?.cancel()
-    if (adapterClosed.compareAndSet(false, true)) {
-      val handle = adapterHandle.get()
-      closeScope.launch {
-        running?.join()
-        handle.close()
-      }
+    closeScope.launch {
+      running?.join()
+      if (adapterClosed.compareAndSet(false, true)) adapterHandle.get().close()
     }
     super.onCleared()
   }

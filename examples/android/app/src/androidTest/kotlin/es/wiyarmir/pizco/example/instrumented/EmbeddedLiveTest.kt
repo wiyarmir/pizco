@@ -1,7 +1,9 @@
 package es.wiyarmir.pizco.example.instrumented
 
+import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import es.wiyarmir.pizco.example.BuildConfig
@@ -15,6 +17,7 @@ import es.wiyarmir.pizco.example.device.AttemptOutcome
 import es.wiyarmir.pizco.example.device.BuildConfiguration
 import es.wiyarmir.pizco.example.device.CancellationContract
 import es.wiyarmir.pizco.example.device.CancellationTrigger
+import es.wiyarmir.pizco.example.device.CloseCycle
 import es.wiyarmir.pizco.example.device.ConfirmationAnswer
 import es.wiyarmir.pizco.example.device.DeviceAttempt
 import es.wiyarmir.pizco.example.device.DeviceIdentity
@@ -35,7 +38,9 @@ import es.wiyarmir.pizco.model.ModelCapabilities
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelIdentity
 import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.model.llama.LlamaAdapter
 import es.wiyarmir.pizco.model.llama.LlamaConfig
+import es.wiyarmir.pizco.model.llama.LlamaDiagnostics
 import es.wiyarmir.pizco.model.llama.LlamaEngine
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.RunEvent
@@ -78,7 +83,7 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class EmbeddedLiveTest {
 
-  private lateinit var modelPath: String
+  private lateinit var engineConfig: LlamaConfig
   private lateinit var scenarios: List<DeviceScenario>
   private lateinit var modes: List<AttemptMode>
   private lateinit var attemptsDir: File
@@ -112,7 +117,9 @@ class EmbeddedLiveTest {
       println("SKIPPED EmbeddedLiveTest: $reason")
     }
     Assume.assumeTrue(reason, path != null && File(path).isFile)
-    modelPath = checkNotNull(path)
+    // One configuration for the whole suite: everything but the path is the pinned default
+    // (R-150), and nCtx is what the context-occupancy measure divides the prompt tokens by.
+    engineConfig = LlamaConfig(modelPath = checkNotNull(path))
 
     val onlyMode = arguments.getString(ARG_MODE)?.takeIf { it.isNotBlank() }
     modes =
@@ -129,7 +136,8 @@ class EmbeddedLiveTest {
     attemptsDir = File(context.filesDir, "attempts").apply { mkdirs() }
     println(
       "embedded subset: ${Build.MODEL} Android ${Build.VERSION.RELEASE} " +
-        "${Build.SUPPORTED_ABIS[0]} build=${BUILD_CONFIGURATION.name.lowercase()} model=$modelPath"
+        "${Build.SUPPORTED_ABIS[0]} build=${BUILD_CONFIGURATION.name.lowercase()} " +
+        "model=${engineConfig.modelPath} nCtx=${engineConfig.nCtx}"
     )
   }
 
@@ -137,6 +145,7 @@ class EmbeddedLiveTest {
   fun theEmbeddedDeviceSubset() = runBlocking {
     val failures = mutableListOf<String>()
     val warmedUp = mutableSetOf<AttemptMode>()
+    var attempts = 0
     for (repeat in 1..REPEATS) {
       // Alternating mode order per repeat (design §6.1, §6.3): the order is part of the design, so
       // it is derived from the repeat index rather than left to the list's declaration order.
@@ -144,7 +153,10 @@ class EmbeddedLiveTest {
       for (mode in order) {
         val warmUp = warmedUp.add(mode)
         for (scenario in scenarios) {
-          val record = runAttempt(scenario, mode, repeat, warmUp)
+          // Only the very first attempt of the whole run loads the model into a process that had
+          // not loaded it; warmUp stays what design §6.4 defines it as, the first attempt of its
+          // mode, which is a different fact and is reported separately.
+          val record = runAttempt(scenario, mode, repeat, warmUp, freshProcess = attempts++ == 0)
           write(record)
           if (record.outcome == AttemptOutcome.FAILED) {
             failures += "${scenario.id}/${mode.wireName}/$repeat: ${record.failures}"
@@ -163,6 +175,7 @@ class EmbeddedLiveTest {
     mode: AttemptMode,
     repeat: Int,
     warmUp: Boolean,
+    freshProcess: Boolean,
   ): DeviceAttempt {
     val namespace =
       File(context.cacheDir, "embedded/${scenario.id}-${mode.wireName}-$repeat").apply {
@@ -170,19 +183,23 @@ class EmbeddedLiveTest {
         mkdirs()
       }
     val baselineRss = Vm.rssBytes()
+    val baselinePss = currentPssBytes(context)
     val sampler = PssSampler(context)
     val loadMillis = AtomicLong(-1)
     val engine = AtomicReference<LlamaEngine?>(null)
     val measured = AtomicReference<MeasuringAdapter?>(null)
+    val llamaAdapter = AtomicReference<LlamaAdapter?>(null)
     val failures = mutableListOf<String>()
 
     val factory = AdapterFactory { config ->
       val llama = config as AdapterConfig.Llama
       val started = System.nanoTime()
-      val loaded = LlamaEngine.load(LlamaConfig(modelPath = llama.modelPath))
+      val loaded = LlamaEngine.load(engineConfig.copy(modelPath = llama.modelPath))
       loadMillis.set((System.nanoTime() - started) / 1_000_000)
       engine.set(loaded)
-      val adapter = MeasuringAdapter(loaded.adapter(llama.constrained))
+      val inner = loaded.adapter(llama.constrained)
+      llamaAdapter.set(inner)
+      val adapter = MeasuringAdapter(inner)
       measured.set(adapter)
       AdapterHandle(adapter) {
         loaded.close()
@@ -197,15 +214,27 @@ class EmbeddedLiveTest {
           SessionOwner.Deps(
             storeDir = namespace,
             adapterConfig =
-              AdapterConfig.Llama(modelPath, constrained = mode == AttemptMode.CONSTRAINED),
+              AdapterConfig.Llama(
+                engineConfig.modelPath,
+                constrained = mode == AttemptMode.CONSTRAINED,
+              ),
             adapterFactory = factory,
             sessionId = "device-${scenario.id}",
           )
         )
       try {
         val cancellation =
-          if (scenario.cancellation != null) runCancellation(owner, scenario, failures) else null
+          if (scenario.cancellation != null)
+            runCancellation(owner, scenario, failures) {
+              snapshotOf(measured.get(), llamaAdapter.get())
+            }
+          else null
         if (scenario.cancellation == null) runPrompt(owner, scenario, failures)
+        // The cancellation path snapshots its own generation *before* the reusability probe, which
+        // is a second generation over the same adapter and would otherwise overwrite every timing
+        // on the record. The probe's own figures are deliberately not recorded: what it proves is
+        // the boolean in the cancellation contract, not a latency.
+        val generation = cancellation?.snapshot ?: snapshotOf(measured.get(), llamaAdapter.get())
 
         val effect = gradeStore(owner, scenario.store, failures)
         val outcome =
@@ -215,11 +244,15 @@ class EmbeddedLiveTest {
             scenario.expectedOutcome == ExpectedOutcome.CANCELLED -> AttemptOutcome.CANCELLED
             else -> AttemptOutcome.PASSED
           }
-        val adapter = measured.get()
         val highWater = Vm.highWaterBytes()
+        val thermal = thermalState()
         owner.onCleared()
         awaitEngineClosed(engine)
         sampler.stop()
+        // Ruling B's three load-close cycles, measured once per suite run. Cycle 1 is *this*
+        // attempt's own load and close, so the first attempt stays a genuine fresh-process load;
+        // two further cycles follow it here.
+        val cycles = if (freshProcess) loadCloseCycles() else null
 
         DeviceAttempt(
           format = DeviceAttempt.FORMAT,
@@ -237,12 +270,15 @@ class EmbeddedLiveTest {
               backend = "cpu",
               build = BUILD_CONFIGURATION,
             ),
+          thermalState = thermal,
+          loadCloseCycles = cycles,
           measures =
             measures(
               loadMillis = loadMillis.get(),
-              warmUp = warmUp,
-              adapter = adapter,
+              freshProcess = freshProcess,
+              generation = generation,
               baselineRss = baselineRss,
+              baselinePss = baselinePss,
               highWater = highWater,
               pssMax = sampler.maxBytes,
             ),
@@ -310,6 +346,8 @@ class EmbeddedLiveTest {
     owner: SessionOwner,
     scenario: DeviceScenario,
     failures: MutableList<String>,
+    /** Freezes this generation's figures; called before the reusability probe, never after. */
+    snapshot: () -> GenerationSnapshot,
   ): CancellationOutcome {
     val trigger = checkNotNull(scenario.cancellation)
     check(trigger.trigger == CancellationTrigger.AFTER_FIRST_NATIVE_TOKEN) {
@@ -344,6 +382,7 @@ class EmbeddedLiveTest {
             noEventsAfterExit = false,
             engineReusable = false,
           ),
+        snapshot = snapshot(),
         inconclusive = completed,
       )
     }
@@ -362,6 +401,10 @@ class EmbeddedLiveTest {
     val quiet = owner.recentEvents().size == before && owner.list.ledger.isEmpty()
     if (!quiet) failures += "an event or effect arrived after the native loop exited"
 
+    // Everything the record says about *this* generation is taken here, before the probe below
+    // runs a second one over the same adapter and overwrites its marks.
+    val frozen = snapshot()
+
     // Reusable: the same engine answers a following generation.
     val reusable =
       owner.send("Say ok.") == OperationStart.Started &&
@@ -372,6 +415,7 @@ class EmbeddedLiveTest {
     if (!reusable) failures += "the engine did not answer a following generation"
 
     return CancellationOutcome(
+      snapshot = frozen,
       contract =
         CancellationContract(
           started = true,
@@ -445,63 +489,93 @@ class EmbeddedLiveTest {
     )
   }
 
+  /**
+   * The design §6.4 terms, each stated or explicitly labelled. The three the app cannot see from
+   * the `ModelAdapter` contract come from the engine's own per-generation statistics (R-174).
+   */
   private fun measures(
     loadMillis: Long,
-    warmUp: Boolean,
-    adapter: MeasuringAdapter?,
+    freshProcess: Boolean,
+    generation: GenerationSnapshot,
     baselineRss: Long?,
+    baselinePss: Long?,
     highWater: Long?,
     pssMax: Long?,
   ): List<Measure> = buildList {
+    val stats = generation.stats
+    val partial = stats?.cancelled == true
     add(
       Measure(
         MeasureTerm.MODEL_LOAD,
         loadMillis.takeIf { it >= 0 }?.toDouble(),
         MeasureUnit.MILLISECONDS,
-        if (warmUp) "first load in this process; filesystem cache state unknown"
-        else "this process had already loaded the model; not a fresh-process figure",
+        if (freshProcess)
+          "fresh-process (first load in this instrumentation process); " +
+            "filesystem cache state unknown"
+        else "warm process, model reloaded",
       )
     )
     add(
       Measure(
         MeasureTerm.NATIVE_FIRST_TOKEN,
-        null,
+        stats?.firstTokenNanos?.let { it / 1_000_000.0 },
         MeasureUnit.MILLISECONDS,
-        "unavailable: LlamaAdapter does not surface the sampled-token timestamp; first visible " +
-          "output is recorded instead",
+        if (stats?.firstTokenNanos == null) "no token was sampled"
+        else "generate start to the first sampled token; includes prompt processing",
       )
     )
     add(
       Measure(
         MeasureTerm.FIRST_VISIBLE_OUTPUT,
-        adapter?.millis(adapter.firstDelta),
+        generation.firstVisibleOutputMillis,
         MeasureUnit.MILLISECONDS,
-        if (adapter?.millis(adapter.firstDelta) == null) "no TextDelta was delivered" else null,
+        if (generation.firstVisibleOutputMillis == null) "no TextDelta was delivered"
+        else if (partial) "the generation was cancelled" else null,
       )
     )
     add(
       Measure(
         MeasureTerm.END_TO_END,
-        adapter?.millis(adapter.terminal),
+        generation.endToEndMillis,
         MeasureUnit.MILLISECONDS,
-        if (adapter?.millis(adapter.terminal) == null) "the generation had no terminal event"
+        if (generation.endToEndMillis == null)
+          "the generation had no terminal event; a cancelled one never does"
         else null,
       )
     )
     add(
       Measure(
         MeasureTerm.TOKENS_GENERATED,
-        null,
+        stats?.tokensGenerated?.toDouble(),
         MeasureUnit.TOKENS,
-        "unavailable: the adapter does not surface a generated-token count",
+        if (stats == null) "the engine recorded no generation"
+        else if (partial) "partial: the generation was cancelled" else null,
       )
     )
     add(
       Measure(
         MeasureTerm.DECODE_RATE,
-        null,
+        decodeRate(stats),
         MeasureUnit.TOKENS_PER_SECOND,
-        "unavailable: no generated-token count and no separated decode wall time",
+        if (decodeRate(stats) == null) "no decode wall time was measured"
+        else "generated tokens over decode wall time, excluding prompt processing",
+      )
+    )
+    add(
+      Measure(
+        MeasureTerm.PROMPT_TOKENS,
+        stats?.promptTokens?.toDouble(),
+        MeasureUnit.TOKENS,
+        if (stats == null) "the engine recorded no generation" else null,
+      )
+    )
+    add(
+      Measure(
+        MeasureTerm.CONTEXT_OCCUPANCY,
+        stats?.let { it.promptTokens.toDouble() / engineConfig.nCtx },
+        MeasureUnit.RATIO,
+        if (stats == null) "the engine recorded no generation"
+        else "${stats.promptTokens} prompt tokens of nCtx ${engineConfig.nCtx}",
       )
     )
     add(
@@ -510,6 +584,15 @@ class EmbeddedLiveTest {
         baselineRss?.toDouble(),
         MeasureUnit.BYTES,
         "sampled once before the engine loaded",
+      )
+    )
+    add(
+      Measure(
+        MeasureTerm.PRE_LOAD_BASELINE_PSS,
+        baselinePss?.toDouble(),
+        MeasureUnit.BYTES,
+        if (baselinePss == null) "the platform did not answer getProcessMemoryInfo"
+        else "sampled once before the engine loaded",
       )
     )
     add(
@@ -545,6 +628,48 @@ class EmbeddedLiveTest {
         "current total PSS after close()",
       )
     )
+  }
+
+  /** Generated tokens over decode wall time, which is what design §6.4 defines the rate as. */
+  private fun decodeRate(stats: LlamaDiagnostics.GenerationStats?): Double? {
+    val nanos = stats?.decodeNanos ?: return null
+    if (nanos <= 0 || stats.tokensGenerated <= 0) return null
+    return stats.tokensGenerated * 1_000_000_000.0 / nanos
+  }
+
+  /**
+   * `PowerManager.getCurrentThermalStatus()` where the platform exposes it (API 29+). A throttled
+   * device's latencies are not the device's latencies, so §6.4 asks every record to state it.
+   */
+  private fun thermalState(): String? = runCatching {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return@runCatching null
+    val power = context.getSystemService(Context.POWER_SERVICE) as PowerManager
+    when (power.currentThermalStatus) {
+      PowerManager.THERMAL_STATUS_NONE -> "none"
+      PowerManager.THERMAL_STATUS_LIGHT -> "light"
+      PowerManager.THERMAL_STATUS_MODERATE -> "moderate"
+      PowerManager.THERMAL_STATUS_SEVERE -> "severe"
+      PowerManager.THERMAL_STATUS_CRITICAL -> "critical"
+      PowerManager.THERMAL_STATUS_EMERGENCY -> "emergency"
+      PowerManager.THERMAL_STATUS_SHUTDOWN -> "shutdown"
+      else -> "unknown"
+    }
+  }
+    .getOrNull()
+
+  /**
+   * Design §6.4's "after close" row: current RSS and PSS after `close()`, for three load-close
+   * cycles. Cycle 1 is the calling attempt's own load and close — which is why this runs after the
+   * first attempt rather than before it, keeping that attempt a genuine fresh-process load (R-175)
+   * — and two further cycles follow.
+   */
+  private suspend fun loadCloseCycles(): List<CloseCycle> = buildList {
+    add(CloseCycle(1, Vm.rssBytes(), currentPssBytes(context), CYCLE_LABEL))
+    for (cycle in 2..CLOSE_CYCLES) {
+      val engine = LlamaEngine.load(engineConfig)
+      engine.close()
+      add(CloseCycle(cycle, Vm.rssBytes(), currentPssBytes(context), CYCLE_LABEL))
+    }
   }
 
   // -- Records -----------------------------------------------------------------------------------
@@ -587,8 +712,30 @@ class EmbeddedLiveTest {
 
   private data class CancellationOutcome(
     val contract: CancellationContract,
+    /** This generation's figures, taken before the reusability probe replaced them. */
+    val snapshot: GenerationSnapshot,
     val inconclusive: Boolean,
   )
+
+  /**
+   * What one generation did, frozen at the moment it ended: the two timings the app can see, and
+   * the engine's own statistics for the terms it cannot (R-174).
+   */
+  private data class GenerationSnapshot(
+    val firstVisibleOutputMillis: Double?,
+    val endToEndMillis: Double?,
+    val stats: LlamaDiagnostics.GenerationStats?,
+  )
+
+  private fun snapshotOf(
+    adapter: MeasuringAdapter?,
+    llama: LlamaAdapter?,
+  ): GenerationSnapshot =
+    GenerationSnapshot(
+      firstVisibleOutputMillis = adapter?.millis(adapter.firstDelta),
+      endToEndMillis = adapter?.millis(adapter.terminal),
+      stats = llama?.diagnostics?.lastGeneration,
+    )
 
   /**
    * Times what the app can actually see of a generation, from inside the adapter chain: when
@@ -642,6 +789,11 @@ class EmbeddedLiveTest {
 
     /** How long "nothing arrived after the exit" is observed for. */
     const val SETTLE_MILLIS: Long = 250
+
+    const val CLOSE_CYCLES = 3
+
+    const val CYCLE_LABEL =
+      "current RSS and PSS after close(), never VmHWM; cycle 1 is this attempt's own load"
 
     val BUILD_CONFIGURATION: BuildConfiguration =
       if (BuildConfig.DEBUG) BuildConfiguration.DEBUG else BuildConfiguration.RELEASE

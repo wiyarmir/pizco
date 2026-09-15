@@ -13,6 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -144,6 +145,106 @@ class LlamaAdapterContractTest {
       events.filterIsInstance<ModelEvent.TextDelta>().joinToString("") { it.text },
     )
     assertTrue(adapter.diagnostics.rejections().isEmpty())
+  }
+
+  // ---- generation statistics (design §6.4) ----------------------------------------------------
+
+  /**
+   * The three device measurements §6.4 requires are knowable only inside the decode loop: one
+   * `pl_gen_step` is one sampled token, the first of them also processes the prompt, and
+   * `pl_gen_prompt_tokens` states what the rendered prompt tokenised to.
+   */
+  @Test
+  fun aFinishedGenerationRecordsItsPromptTokensItsTokenCountAndItsTimings() = runTest {
+    val envelope = """{"action":"respond","text":"hi"}"""
+    val fake =
+      FakeNative(
+        listOf(
+          FakeNative.Script(
+            pieces = envelope.encodeToByteArray().map { byteArrayOf(it) },
+            promptTokens = 37,
+          )
+        )
+      )
+    val adapter = engine(fake).adapter(constrained = false)
+
+    adapter.generate(request()).toList()
+
+    val stats = assertNotNull(adapter.diagnostics.lastGeneration)
+    assertEquals(37, stats.promptTokens)
+    assertEquals(envelope.length, stats.tokensGenerated, "one step is one token")
+    assertFalse(stats.cancelled)
+    assertTrue(assertNotNull(stats.firstTokenNanos) > 0, "first token is after generate start")
+    assertTrue(assertNotNull(stats.decodeNanos) >= 0, "decode wall time excludes the prompt")
+    assertEquals(listOf(stats), adapter.diagnostics.generations())
+  }
+
+  @Test
+  fun aGenerationThatProducedNoTokenRecordsNoTimings() = runTest {
+    val fake = FakeNative(listOf(FakeNative.Script(pieces = emptyList(), promptTokens = 5)))
+    val adapter = engine(fake).adapter(constrained = false)
+
+    adapter.generate(request()).toList()
+
+    val stats = assertNotNull(adapter.diagnostics.lastGeneration)
+    assertEquals(5, stats.promptTokens)
+    assertEquals(0, stats.tokensGenerated)
+    assertNull(stats.firstTokenNanos)
+    assertNull(stats.decodeNanos)
+  }
+
+  /** A cancelled loop still describes what it did, and says that is what it was. */
+  @Test
+  fun aCancelledGenerationRecordsThePartialCountAndMarksItselfCancelled() = runTest {
+    val blocked =
+      FakeNative.Script(
+        pieces = listOf("""{"action":"respond","text":"str""".encodeToByteArray()),
+        blockAtStep = 1,
+        promptTokens = 21,
+      )
+    val fake = FakeNative(listOf(blocked))
+    val engine = engine(fake)
+    val adapter = engine.adapter(constrained = true)
+
+    val deltas = Channel<String>(Channel.UNLIMITED)
+    val collecting = launch {
+      adapter.generate(request()).collect { if (it is ModelEvent.TextDelta) deltas.send(it.text) }
+    }
+    assertEquals("str", deltas.receive())
+    withContext(Dispatchers.IO) { blocked.stepEntered.await() }
+    collecting.cancel()
+    collecting.join()
+
+    val stats = assertNotNull(adapter.diagnostics.lastGeneration)
+    assertEquals(21, stats.promptTokens)
+    assertEquals(1, stats.tokensGenerated, "the one step that returned a piece")
+    assertTrue(stats.cancelled)
+    engine.close()
+  }
+
+  /** Each generation is recorded, so a record built after a later one cannot report its numbers. */
+  @Test
+  fun everyGenerationIsRecordedInOrder() = runTest {
+    val fake =
+      FakeNative(
+        listOf(
+          FakeNative.Script(
+            pieces = listOf("""{"action":"respond","text":"a"}""".encodeToByteArray()),
+            promptTokens = 3,
+          ),
+          FakeNative.Script(
+            pieces = listOf("""{"action":"respond","text":"b"}""".encodeToByteArray()),
+            promptTokens = 4,
+          ),
+        )
+      )
+    val adapter = engine(fake).adapter(constrained = false)
+
+    adapter.generate(request()).toList()
+    adapter.generate(request()).toList()
+
+    assertEquals(listOf(3, 4), adapter.diagnostics.generations().map { it.promptTokens })
+    assertEquals(4, adapter.diagnostics.lastGeneration?.promptTokens)
   }
 
   // ---- engine failures ----------------------------------------------------------------------

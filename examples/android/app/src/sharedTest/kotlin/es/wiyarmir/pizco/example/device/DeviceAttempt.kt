@@ -25,6 +25,18 @@ data class DeviceAttempt(
   /** Present only for the cancellation scenario, which is graded as a contract, not an outcome. */
   val cancellation: CancellationContract?,
   val device: DeviceIdentity,
+  /**
+   * `PowerManager.getCurrentThermalStatus()`'s name, where the platform exposes it (API 29+), null
+   * where it does not. Design §6.4 asks every record to state it: a throttled device's latencies
+   * are not the device's latencies.
+   */
+  val thermalState: String?,
+  /**
+   * Current RSS and PSS after `close()`, for each of three load–close cycles (design §6.4's "after
+   * close" row). Measured once per suite run and carried on the first attempt; null on every other
+   * attempt, because repeating it per attempt would measure the same three cycles again.
+   */
+  val loadCloseCycles: List<CloseCycle>?,
   val measures: List<Measure> = emptyList(),
   /** Why the outcome is not [AttemptOutcome.PASSED]. Empty when it is. */
   val failures: List<String> = emptyList(),
@@ -86,6 +98,15 @@ enum class ArgumentGrade {
   @SerialName("na") NA,
 }
 
+/** One load–close cycle's current footprint after the close. Never a high-water mark. */
+@Serializable
+data class CloseCycle(
+  val cycle: Int,
+  val rssBytes: Long?,
+  val pssBytes: Long?,
+  val label: String?,
+)
+
 /** The five facts §6.3 requires of a cancellation. Any missing one fails the scenario. */
 @Serializable
 data class CancellationContract(
@@ -121,6 +142,9 @@ enum class MeasureTerm {
   @SerialName("tokens generated") TOKENS_GENERATED,
   @SerialName("decode rate") DECODE_RATE,
   @SerialName("pre-load baseline VmRSS") PRE_LOAD_BASELINE_RSS,
+  @SerialName("pre-load baseline PSS") PRE_LOAD_BASELINE_PSS,
+  @SerialName("prompt token count") PROMPT_TOKENS,
+  @SerialName("context occupancy") CONTEXT_OCCUPANCY,
   @SerialName("android RSS lifetime high-water") RSS_HIGH_WATER,
   @SerialName("android PSS (sampled)") PSS_SAMPLED,
   @SerialName("after close current VmRSS") AFTER_CLOSE_RSS,
@@ -133,6 +157,8 @@ enum class MeasureUnit {
   @SerialName("bytes") BYTES,
   @SerialName("tokens") TOKENS,
   @SerialName("tokens/s") TOKENS_PER_SECOND,
+  /** Prompt tokens over the engine's `nCtx`: context occupancy, between 0 and 1. */
+  @SerialName("ratio") RATIO,
 }
 
 @Serializable

@@ -30,6 +30,8 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     /** The step index that returns [stepErrorCode] instead of a piece. */
     val stepErrorAt: Int? = null,
     val stepErrorCode: Int = PlCodes.E_NATIVE,
+    /** What `pl_gen_prompt_tokens` answers for this generation. */
+    val promptTokens: Int = 11,
   ) {
     /** Released by a test to let a blocked `genStart` return. */
     val startGate = CountDownLatch(1)
@@ -152,6 +154,8 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
   }
 
   override fun genStopReason(gen: Long): Int = live.getValue(gen).stopReason
+
+  override fun genPromptTokens(gen: Long): Int = live.getValue(gen).script.promptTokens
 
   override fun genFree(gen: Long) {
     frees.incrementAndGet()

@@ -351,6 +351,8 @@ void pl_gen_cancel(pl_gen *gen) {
 
 int pl_gen_stop_reason(pl_gen *gen) { return gen == NULL ? PL_STOP_EOS : gen->stop_reason; }
 
+int32_t pl_gen_prompt_tokens(pl_gen *gen) { return gen == NULL ? 0 : gen->n_prompt; }
+
 void pl_gen_free(pl_gen *gen) {
   if (gen == NULL) return;
   pl_engine *engine = gen->engine;

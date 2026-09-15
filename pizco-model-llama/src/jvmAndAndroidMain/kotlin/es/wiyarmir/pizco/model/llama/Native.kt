@@ -85,6 +85,9 @@ internal interface Native {
 
   fun genStopReason(gen: Long): Int
 
+  /** How many tokens the rendered prompt tokenised to; known from [genStart] onwards. */
+  fun genPromptTokens(gen: Long): Int
+
   fun genFree(gen: Long)
 
   /** `[rssCurrent, rssHighWater]` in bytes; either is -1 where the host does not expose it. */
@@ -136,6 +139,8 @@ internal object JniNative : Native {
   external override fun genCancel(gen: Long)
 
   external override fun genStopReason(gen: Long): Int
+
+  external override fun genPromptTokens(gen: Long): Int
 
   external override fun genFree(gen: Long)
 

@@ -3,16 +3,20 @@ package es.wiyarmir.pizco.example.session
 import arrow.core.raise.Raise
 import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.example.config.AdapterConfig
 import es.wiyarmir.pizco.example.config.AdapterFactory
 import es.wiyarmir.pizco.example.config.AdapterHandle
 import es.wiyarmir.pizco.example.config.DefaultAdapterFactory
 import es.wiyarmir.pizco.example.config.HttpConfig
 import es.wiyarmir.pizco.example.domain.AddItemInput
+import es.wiyarmir.pizco.example.domain.Item
 import es.wiyarmir.pizco.example.domain.ToolHooks
 import es.wiyarmir.pizco.example.store.FileSessionStore
 import es.wiyarmir.pizco.example.testing.ScriptedModelAdapter
+import es.wiyarmir.pizco.example.testing.StoredSessions
 import es.wiyarmir.pizco.runtime.RecoveryResolution
+import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.RunOutcome
 import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
@@ -20,6 +24,7 @@ import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.Versioned
 import es.wiyarmir.pizco.tool.ToolContext
 import java.io.File
+import java.util.Collections
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.cancellation.CancellationException
@@ -36,6 +41,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -44,6 +50,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
 
 /**
  * The admission slot, driven through a real [es.wiyarmir.pizco.runtime.Session] with the shared
@@ -66,13 +73,24 @@ class SessionOwnerAdmissionTest {
     dir.deleteRecursively()
   }
 
-  /** Suspends the first `add_item` before it touches the repository, until released. */
-  private class Gate : ToolHooks {
+  /**
+   * Suspends the first `add_item` until released — before it touches the repository by default, or
+   * after the commit when [afterCommit] is set, which is the other half of R-133's two cases.
+   */
+  private class Gate(private val afterCommit: Boolean = false) : ToolHooks {
     val reached = CompletableDeferred<Unit>()
     val release = CompletableDeferred<Unit>()
     val cancelled = CompletableDeferred<Unit>()
 
     override suspend fun beforeCommit(input: AddItemInput, context: ToolContext) {
+      if (!afterCommit) park()
+    }
+
+    override suspend fun afterCommit(input: AddItemInput, context: ToolContext) {
+      if (afterCommit) park()
+    }
+
+    private suspend fun park() {
       if (reached.isCompleted) return
       reached.complete(Unit)
       try {
@@ -458,6 +476,187 @@ class SessionOwnerAdmissionTest {
       assertTrue(phase.message.contains("/absent.gguf"), phase.message)
       assertEquals("scripted", owner.state.value.adapterIdentity, "the adapter in use is kept")
       assertTrue(owner.scopeIsActive, "a factory failure does not tear the ViewModel down")
+      owner.onCleared()
+      advanceUntilIdle()
+    }
+
+  /**
+   * The interleaving finding 1 names: `applySettings` completes `create()` and the `getAndSet`
+   * while `onCleared` is already running. Reading the handle *before* the join closed the handle
+   * the swap had just closed and left the one it installed — a loaded native engine — unclosed.
+   *
+   * The gate is inside the factory and `NonCancellable`, so the swap is guaranteed to finish after
+   * `onCleared` has cancelled the job. Nothing here sleeps.
+   */
+  @Test
+  fun aSwapFinishingDuringOnClearedLeavesEveryHandleClosedExactlyOnce() =
+    runTest(mainDispatcher) {
+      val handles = Collections.synchronizedList(mutableListOf<AtomicInteger>())
+      val entered = CompletableDeferred<Unit>()
+      val release = CompletableDeferred<Unit>()
+      val owner =
+        SessionOwner(
+          SessionOwner.Deps(
+            storeDir = dir,
+            adapterFactory = { config ->
+              if (config is AdapterConfig.Http) {
+                entered.complete(Unit)
+                // NonCancellable: onCleared's cancel must not abandon create(), or the
+                // interleaving under test never happens.
+                withContext(NonCancellable) { release.await() }
+              }
+              val closes = AtomicInteger(0)
+              handles += closes
+              AdapterHandle(ScriptedModelAdapter(emptyList())) { closes.incrementAndGet() }
+            },
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+          )
+        )
+      advanceUntilIdle()
+      assertEquals(1, handles.size, "the configured adapter is installed by the initial open")
+
+      assertEquals(
+        OperationStart.Started,
+        owner.applySettings(
+          AdapterConfig.Http(HttpConfig("http://10.0.2.2:11434/v1", "llama", null))
+        ),
+      )
+      entered.await()
+
+      owner.onCleared()
+      release.complete(Unit)
+      advanceUntilIdle()
+
+      assertEquals(2, handles.size, "the swap built its handle")
+      assertEquals(
+        listOf(1, 1),
+        handles.map { it.get() },
+        "every handle the factory produced is closed exactly once",
+      )
+    }
+
+  // -- Resolving an uncertain write from the ledger (R-133)
+  // ----------------------------------
+
+  /** Adds one milk, then answers; the extra steps feed the turns a resolution resumes into. */
+  private fun writeScript(): ScriptedModelAdapter =
+    ScriptedModelAdapter(
+      listOf(
+        ScriptedModelAdapter.respond(
+          text = "",
+          calls = listOf(ScriptedModelAdapter.addItem("milk", 2, requestId = "req-1")),
+        ),
+        ScriptedModelAdapter.respond("added milk"),
+        ScriptedModelAdapter.respond("anything else?"),
+      )
+    )
+
+  /** Cancels a WRITE at [gate] and returns the action key of the barrier core left behind. */
+  private suspend fun TestScope.barrier(owner: SessionOwner, gate: Gate): ActionKey {
+    assertEquals(OperationStart.Started, owner.send("add two milks"))
+    gate.reached.await()
+    owner.cancel()
+    owner.awaitIdle()
+    advanceUntilIdle()
+    gate.release.complete(Unit)
+    val phase = owner.state.value.phase
+    assertIs<Phase.RecoveryRequired>(phase, "the cancelled WRITE must leave a barrier")
+    return phase.actionKey
+  }
+
+  private fun storedOutcome(actionKey: ActionKey): ToolOutcome? =
+    (StoredSessions.read(dir, "default")
+        ?.let { state -> state.activeRun?.actions.orEmpty() + state.completedActions }
+        ?.firstOrNull { it.key == actionKey }
+        ?.status as? ActionStatus.Completed)
+      ?.outcome
+
+  /**
+   * Cancelled *after* the commit: the ledger holds the entry, so the host answers `Succeeded` with
+   * the output the tool actually produced — read from the ledger, not minted. The assertion is on
+   * what core persisted, which is the only place the resolution's payload survives.
+   */
+  @Test
+  fun recoverFromLedgerAnswersSucceededWithTheLedgerEntrysStoredOutput() =
+    runTest(mainDispatcher) {
+      val after = Gate(afterCommit = true)
+      val adapter = writeScript()
+      val owner = owner(adapter, hooks = after)
+      val actionKey = barrier(owner, after)
+
+      val entry = owner.list.ledger.single()
+      assertEquals("add_item:req-1", entry.operationKey)
+
+      assertEquals(OperationStart.Started, owner.recoverFromLedger(actionKey))
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      assertEquals(
+        ToolOutcome.Success(entry.output),
+        storedOutcome(actionKey),
+        "the resolution carried the ledger entry's own output",
+      )
+      // The tool was not re-executed: one item, one entry, still.
+      assertEquals(1, owner.list.ledger.size)
+      assertEquals(listOf(Item("milk", 2)), owner.list.items.value)
+      assertEquals(Phase.Idle, owner.state.value.phase)
+      owner.onCleared()
+      advanceUntilIdle()
+    }
+
+  /**
+   * Cancelled *before* the commit: the ledger is empty, which is the proof the effect did not
+   * happen, so the host answers `DidNotHappen` and nothing is invented.
+   */
+  @Test
+  fun recoverFromLedgerAnswersDidNotHappenWhenTheLedgerHoldsNoEntry() =
+    runTest(mainDispatcher) {
+      val before = Gate()
+      val adapter = writeScript()
+      val owner = owner(adapter, hooks = before)
+      val actionKey = barrier(owner, before)
+
+      assertTrue(owner.list.ledger.isEmpty(), "the gate stopped the tool before it committed")
+
+      assertEquals(OperationStart.Started, owner.recoverFromLedger(actionKey))
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      val outcome = assertIs<ToolOutcome.Failure>(storedOutcome(actionKey))
+      assertTrue(
+        outcome.message.contains("add_item:req-1"),
+        "the failure names the key the ledger was asked about: ${outcome.message}",
+      )
+      assertTrue(owner.list.ledger.isEmpty(), "no entry was minted to justify the resolution")
+      assertEquals(Phase.Idle, owner.state.value.phase)
+      owner.onCleared()
+      advanceUntilIdle()
+    }
+
+  /**
+   * A barrier the app cannot key is refused before core is touched: minting either resolution then
+   * would be minting evidence.
+   */
+  @Test
+  fun recoverFromLedgerRefusesAnActionKeyTheRunDoesNotName() =
+    runTest(mainDispatcher) {
+      val after = Gate(afterCommit = true)
+      val adapter = writeScript()
+      val owner = owner(adapter, hooks = after)
+      barrier(owner, after)
+      val requestsBefore = adapter.requests.size
+
+      assertEquals(
+        OperationStart.Refused(RefusalReason.InvalidArgument),
+        owner.recoverFromLedger(ActionKey("not-a-key")),
+      )
+      advanceUntilIdle()
+
+      val refusal = assertNotNull(owner.state.value.lastRefusal)
+      assertTrue(refusal.startsWith("invalid_argument:"), refusal)
+      assertEquals(0, owner.state.value.busyRefusals, "an invalid argument is not a busy refusal")
+      assertEquals(requestsBefore, adapter.requests.size, "core was never touched")
+      assertIs<Phase.RecoveryRequired>(owner.state.value.phase, "the barrier is still there")
       owner.onCleared()
       advanceUntilIdle()
     }
