@@ -216,6 +216,37 @@ class LlamaAdapterContractTest {
     assertEquals(LlamaCodes.BUSY, failed.failure.code)
   }
 
+  // ---- per-adapter sampling ------------------------------------------------------------------
+
+  @Test
+  fun eachAdapterGeneratesWithItsOwnSamplingAndTheEngineKeepsItsDefault() = runTest {
+    val fake =
+      FakeNative(
+        listOf(
+          scriptOf("""{"action":"respond","text":"a"}"""),
+          scriptOf("""{"action":"respond","text":"b"}"""),
+        )
+      )
+    val engine = engine(fake)
+
+    engine
+      .adapter(constrained = true, sampling = LlamaSampling(seed = 4242))
+      .generate(request())
+      .toList()
+    engine.adapter(constrained = true).generate(request()).toList()
+
+    assertEquals(
+      listOf(4242, LlamaSampling().seed),
+      fake.startedSampling.map { it.seed },
+      "the adapter's own seed reaches pl_gen_start; the engine default is unchanged",
+    )
+    assertEquals(
+      listOf(LlamaSampling().temperature, LlamaSampling().temperature),
+      fake.startedSampling.map { it.temperature },
+      "an overridden seed leaves the pinned temperature alone",
+    )
+  }
+
   // ---- close --------------------------------------------------------------------------------
 
   @Test

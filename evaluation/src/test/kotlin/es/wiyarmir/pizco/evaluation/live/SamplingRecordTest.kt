@@ -68,10 +68,10 @@ class SamplingRecordTest {
           model =
             ModelUnderTest(
               name = "m-1",
-              adapterFactory = { attemptIndex, metadataSink ->
+              adapterFactory = { attempt, metadataSink ->
                 OpenAiChatAdapter(
                   client,
-                  config.copy(temperature = 0.0, seed = 41 + attemptIndex),
+                  config.copy(temperature = 0.0, seed = attempt.seed),
                   metadataSink,
                 )
               },

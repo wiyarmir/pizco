@@ -16,6 +16,8 @@ dependencies {
   implementation(project(":pizco-testing"))
   implementation(project(":examples:shared-domain"))
   implementation(project(":pizco-model-http"))
+  // The desktop llama corpus of design §6.1 runs the very same engine binding the apps embed.
+  implementation(project(":pizco-model-llama"))
   implementation(libs.ktor.client.cio)
   implementation(libs.kotlinx.coroutines.core)
   implementation(libs.kotlinx.serialization.json)
@@ -28,6 +30,14 @@ tasks.test {
   useJUnitPlatform()
   systemProperty("scenarios.dir", layout.projectDirectory.dir("scenarios").asFile.path)
   systemProperty("tasks.dir", layout.projectDirectory.dir("tasks").asFile.path)
+  // `DesktopLlamaScriptTest` dry-runs the committed script from the repository root, which is
+  // where a maintainer runs it; declared as an input so editing it re-runs the suite.
+  val desktopLlama = layout.projectDirectory.file("desktop-llama.sh")
+  inputs
+    .file(desktopLlama)
+    .withPropertyName("desktopLlama")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("repo.dir", rootProject.projectDir.path)
   // The comparison suite reads the committed run sets from the source tree, the way the HTTP
   // module reads its fixtures (R-61). Declared as an input as well as a property: editing a
   // committed report must re-run the suite.

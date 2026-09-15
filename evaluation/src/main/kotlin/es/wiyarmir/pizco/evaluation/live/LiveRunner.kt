@@ -36,6 +36,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.builtins.ListSerializer
 
+/** Which attempt an adapter is being built for, and the seed that attempt was assigned. */
+data class AttemptSpec(val taskId: String, val attemptIndex: Int, val seed: Int)
+
 /**
  * The model a run set is about: how to build an adapter for one attempt, how to ask the server what
  * it is serving, and how to warm it up.
@@ -43,10 +46,20 @@ import kotlinx.serialization.builtins.ListSerializer
  * The adapter is built **per attempt** (fresh conversation state, fresh sampling seed) over a
  * caller-owned client. [infoProbe] and [warmUp] run once per run set, in that order: see
  * [LiveRunner.run].
+ *
+ * [seedPolicy] is the model's own, because the two harnesses need different schedules and the
+ * record must say which one it used: a served model takes `seedBase + repeat`, as every committed
+ * run set did, while a llama run set takes `seedBase + stableHash(taskId) + repeat` so both modes
+ * of one task share a seed (R-168). The runner computes it once per attempt, hands it to the
+ * factory and records it.
  */
 class ModelUnderTest(
   val name: String,
-  val adapterFactory: (attemptIndex: Int, metadataSink: ResponseMetadataSink) -> ModelAdapter,
+  val adapterFactory: (attempt: AttemptSpec, metadataSink: ResponseMetadataSink) -> ModelAdapter,
+  val seedPolicy: (seedBase: Int, taskId: String, attemptIndex: Int) -> Int =
+    { base, _, attemptIndex ->
+      base + attemptIndex
+    },
   val inferenceMode: String = "locally served over HTTP",
   val infoProbe: suspend () -> ModelProbe = { ModelProbe(ModelRecord(name = name)) },
   /** One unrecorded request before the first attempt; its latency, or null when none was made. */
@@ -137,7 +150,11 @@ class TranscriptSink : EventSink {
  * (the HTTP adapter asks for `stream_options.include_usage`) and is totalled over the attempt's
  * completed responses.
  */
-class AdapterProbe(private val delegate: ModelAdapter) : ModelAdapter by delegate {
+class AdapterProbe(
+  private val delegate: ModelAdapter,
+  /** Every event of this adapter, in order, for the grader of design §6.2. */
+  private val observer: (ModelEvent) -> Unit = {},
+) : ModelAdapter by delegate {
 
   @Volatile
   var lastFailureCode: String? = null
@@ -159,6 +176,7 @@ class AdapterProbe(private val delegate: ModelAdapter) : ModelAdapter by delegat
 
   override fun generate(request: ModelRequest): Flow<ModelEvent> =
     delegate.generate(request).onEach { event ->
+      observer(event)
       when (event) {
         is ModelEvent.Failed -> lastFailureCode = event.failure.code
         is ModelEvent.Complete -> {
@@ -204,6 +222,8 @@ class LiveRunner(
   private val clock: TimeSource = TimeSource.Monotonic,
   private val epochClock: EpochClock = EpochClock { System.currentTimeMillis() },
   private val hardwareProbe: suspend () -> Hardware = { HardwareProbe.current() },
+  /** What the run set records under `constrainedGeneration`: the mode, or that there was none. */
+  private val constrainedGeneration: String = GENERATION_UNCONSTRAINED_BY_A_GRAMMAR,
   internal val gradeOverride: ((ScenarioReport) -> ScenarioReport)? = null,
   private val sink: (AttemptRecord) -> Unit = {},
 ) {
@@ -249,6 +269,7 @@ class LiveRunner(
       attempts = attempts,
       warmUpMillis = warmUpMillis,
       servingObservation = probed.observation,
+      constrainedGeneration = constrainedGeneration,
     )
   }
 
@@ -268,6 +289,8 @@ class LiveRunner(
     // itself can: no caller code, no I/O.
     val probe = ProbeSink(mark)
     val transcript = TranscriptSink()
+    val grading = GradingRecorder()
+    val seed = model.seedPolicy(seedBase, task.id, attemptIndex)
     val sampler = HeapSampler()
     val samplerJob = sampler.start(this)
 
@@ -285,11 +308,12 @@ class LiveRunner(
         if (variant == Variant.BASELINE) null
         else
           AdapterProbe(
-            model.adapterFactory(attemptIndex) { m ->
+            model.adapterFactory(AttemptSpec(task.id, attemptIndex, seed)) { m ->
               metadata.set(
                 ResponseMetadataRecord(m.systemFingerprint ?: UNAVAILABLE, m.model ?: UNAVAILABLE)
               )
-            }
+            },
+            grading::record,
           )
       adapter = built
       val builtGate =
@@ -303,7 +327,7 @@ class LiveRunner(
             val delegate = DinnerPolicy(saveMode(scenario.policy.save))
             if (builtGate == null) delegate else StateDependentDinnerPolicy(delegate, builtGate)
           },
-          extraSinks = { listOfNotNull(probe, transcript, builtGate) },
+          extraSinks = { listOfNotNull(probe, transcript, grading, builtGate) },
           clarification = { scenario ->
             scenario.clarification?.let { ClarificationDriver(it.answers, it.maxInteractions) }
           },
@@ -340,6 +364,8 @@ class LiveRunner(
       metadata = metadata.get(),
       probe = probe,
       transcript = transcript,
+      grading = if (attemptAdapter == null) null else grading,
+      seed = seed,
       gate = gate,
       heapMaxBytes = sampler.maxObserved,
       endToEndMillis = endToEnd,
@@ -361,6 +387,8 @@ class LiveRunner(
     metadata: ResponseMetadataRecord,
     probe: ProbeSink,
     transcript: TranscriptSink,
+    grading: GradingRecorder?,
+    seed: Int,
     gate: SaveGate?,
     heapMaxBytes: Long,
     endToEndMillis: Long,
@@ -394,7 +422,7 @@ class LiveRunner(
       inferenceMode = if (variant == Variant.BASELINE) BASELINE_MODE else model.inferenceMode,
       variant = variant,
       attemptIndex = attemptIndex,
-      sampling = sampling(variant, attemptIndex),
+      sampling = sampling(variant, seed),
       responseMetadata = metadata,
       budgets = BudgetRecord(budgets.maxTurns, budgets.maxToolCalls, budgets.wallDeadlineMillis),
       disposition = disposition.first,
@@ -403,6 +431,10 @@ class LiveRunner(
       terminal = report?.terminal,
       predicates = report?.predicates.orEmpty(),
       trace = report?.trace.orEmpty(),
+      grades =
+        grading?.let {
+          Grading.grade(it.events(), report?.predicates.orEmpty(), status, report?.terminal)
+        },
       redactedTranscript = transcript.entries(),
       usage = report?.totalUsage ?: es.wiyarmir.pizco.budget.BudgetUsage(),
       measures =
@@ -438,7 +470,7 @@ class LiveRunner(
    * A baseline attempt sends no request, so it claims no requested parameter: [RequestedSampling]
    * stays empty and every confirmation slot says so rather than reading as an unanswered request.
    */
-  private fun sampling(variant: Variant, attemptIndex: Int): Sampling =
+  private fun sampling(variant: Variant, seed: Int): Sampling =
     if (variant == Variant.BASELINE) {
       Sampling(
         RequestedSampling(),
@@ -449,7 +481,7 @@ class LiveRunner(
             "maxTokens" to NOT_USED_BASELINE,
           ),
       )
-    } else Sampling(RequestedSampling(temperature, seedBase + attemptIndex, maxTokens))
+    } else Sampling(RequestedSampling(temperature, seed, maxTokens))
 
   /** Every measurement this attempt could not make, so a report never has to infer it. */
   private fun labels(
@@ -463,7 +495,7 @@ class LiveRunner(
     add("sampledRunnerHeapMaxBytes: sampled runner heap, not model")
     if (variant == Variant.BASELINE) add("sampling: $NOT_USED_BASELINE")
     else add("sampling.confirmed: $UNAVAILABLE")
-    add("constrainedGeneration: deferred in this implementation")
+    add("constrainedGeneration: $constrainedGeneration")
     if (modelRecord.digest == UNAVAILABLE) add("model.digest: $UNAVAILABLE")
     if (modelRecord.quantization == UNAVAILABLE) add("model.quantization: $UNAVAILABLE")
     if (modelRecord.parameterSize == UNAVAILABLE) add("model.parameterSize: $UNAVAILABLE")
@@ -555,6 +587,9 @@ class LiveRunner(
      * configured with it, from here, so the two can never drift apart.
      */
     const val DEFAULT_TEMPERATURE: Double = 0.0
+
+    /** What a run set that constrains nothing records, and what every M2.2 run set recorded. */
+    const val GENERATION_UNCONSTRAINED_BY_A_GRAMMAR: String = "deferred in this implementation"
 
     private const val BASELINE_MODE = "deterministic baseline"
     private const val NOT_USED_BASELINE = "not used (baseline)"

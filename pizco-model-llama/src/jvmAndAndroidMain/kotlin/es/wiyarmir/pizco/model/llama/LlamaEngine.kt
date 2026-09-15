@@ -58,9 +58,16 @@ internal constructor(
 
   /**
    * An adapter over this engine. [constrained] chooses grammar-constrained or free generation and
-   * nothing else; both modes share the engine, the prompt and the sampling.
+   * nothing else; both modes share the engine and the prompt.
+   *
+   * [sampling] defaults to the engine's own, and is a parameter because a run set loads the model
+   * once and then wants one seed per attempt (R-168): the seed belongs to the generation, not to
+   * the weights, and `pl_gen_start` takes it per generation.
    */
-  public fun adapter(constrained: Boolean): LlamaAdapter = LlamaAdapter(this, constrained)
+  public fun adapter(
+    constrained: Boolean,
+    sampling: LlamaSampling = config.sampling,
+  ): LlamaAdapter = LlamaAdapter(this, constrained, sampling)
 
   /** Process memory as the shim reads it. Cheap; safe during a generation. */
   public fun footprint(): Footprint {

@@ -50,6 +50,10 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
   val startedGrammars: MutableList<String?> = mutableListOf()
   val startedDeadlines: MutableList<Long> = mutableListOf()
   val startedMaxTokens: MutableList<Int> = mutableListOf()
+  /**
+   * The sampling each generation was started with, so a per-adapter seed is asserted, not hoped.
+   */
+  val startedSampling: MutableList<LlamaSampling> = mutableListOf()
   val cancels = AtomicInteger()
   val frees = AtomicInteger()
 
@@ -111,6 +115,7 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     startedGrammars.add(grammar?.decodeToString())
     startedDeadlines.add(deadlineNanos)
     startedMaxTokens.add(maxTokens)
+    startedSampling.add(LlamaSampling(temperature, topP, seed))
     script.startEntered.countDown()
     if (script.blockInStart) script.startGate.await()
     script.startCode?.let {

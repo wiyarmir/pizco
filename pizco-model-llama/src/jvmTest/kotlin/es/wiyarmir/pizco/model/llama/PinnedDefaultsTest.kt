@@ -35,6 +35,15 @@ class PinnedDefaultsTest {
   }
 
   @Test
+  fun theRecordedIdentitiesAreThePinnedOnes() {
+    assertEquals(value("llamaBuild"), LlamaPinned.ENGINE_BUILD)
+    assertEquals(value("templateFamily"), LlamaPinned.TEMPLATE_FAMILY)
+    assertEquals(value("templateSha256"), LlamaPinned.TEMPLATE_SHA256)
+    assertEquals(value("backendApple"), LlamaPinned.BACKEND_APPLE)
+    assertEquals(value("backendAndroid"), LlamaPinned.BACKEND_CPU)
+  }
+
+  @Test
   fun theShimBuildsThePinnedLlamaCppRevision() {
     val cmake = File("native/CMakeLists.txt").readText()
     assertEquals(

@@ -59,8 +59,11 @@ public class LlamaDiagnostics {
  * flow completes, so the native context is free by the time the caller resumes.
  */
 public class LlamaAdapter
-internal constructor(private val engine: LlamaEngine, private val constrained: Boolean) :
-  ModelAdapter {
+internal constructor(
+  private val engine: LlamaEngine,
+  private val constrained: Boolean,
+  private val sampling: LlamaSampling = engine.config.sampling,
+) : ModelAdapter {
 
   private val instance = UUID.randomUUID().toString().take(8)
   private val actions = AtomicLong()
@@ -146,7 +149,6 @@ internal constructor(private val engine: LlamaEngine, private val constrained: B
       return
     }
 
-    val sampling = engine.config.sampling
     val handle =
       native.genStart(
         engine.handle,

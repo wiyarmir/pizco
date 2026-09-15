@@ -114,3 +114,32 @@ comparisons only: it does not rerun inference or validate a newer clarification 
 ./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.8-27b-all evaluation/reports/2026-09-10-qwen3.8-27b-state-dependent --out evaluation/reports/2026-09-11-reference-variants/COMPARE.md"
 ./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.5-9b-all evaluation/reports/2026-09-10-qwen3.5-9b-state-dependent --out evaluation/reports/2026-09-11-candidate-variants/COMPARE.md"
 ```
+
+## Held-out procedure (from M3.3)
+
+The six held-out tasks of [HELD_OUT.md](../tasks/HELD_OUT.md) are evidence only while they are
+untouched, so `evaluation/desktop-llama.sh` runs them under a procedure rather than on request
+(design §6.1):
+
+1. The fourteen development tasks run first, `--partition development`, both generation modes at
+   three repeats. Nothing in the held-out partition is executed by that pass.
+2. When the implementation, the prompts and the model settings are frozen, the maintainer names the
+   freezing commit and runs the script again with `PIZCO_FROZEN_COMMIT` set to it. The script
+   refuses the held-out partition — exit 1, nothing run — unless that value equals
+   `git rev-parse HEAD`, and skips it silently (exit 0) when the variable is not set at all.
+3. The held-out attempts land in their own run set directories, `<date>-desktop-llama/held-out/`,
+   never mixed into the development ones, and every `SUMMARY.md` and `COMPARE.md` reports held-out
+   tasks in their own section.
+4. The commit that publishes held-out results names the freezing commit in this file. If those
+   results drive any change to the implementation, the prompts or the settings, that is recorded
+   here and the partition stops being reported as untouched evidence.
+
+One invocation runs one mode and one repeat, because the runner takes a single `--mode` and loads
+one engine per run set (R-168), and the mode order alternates per repeat — repeat 1 constrained
+first, repeat 2 unconstrained first (R-169). `--seed-base` carries the repeat, so an attempt's seed
+is `seedBase + stableHash(taskId) + (repeat - 1)` and both modes of a task answer the same seed.
+The comparison is per repeat, `compare --dimension mode`, because the two run sets of one repeat
+are the pair whose manifests agree.
+
+Every run set produced this way is labelled *desktop llama.cpp on macOS, model-quality evidence,
+not embedded*: it says what the pinned model does on a Mac, and nothing about what a phone does.

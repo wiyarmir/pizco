@@ -321,7 +321,7 @@ class LiveCliTest {
         as CompareParseResult.Invalid
 
     assertContains(invalid.message, "vibes")
-    assertContains(invalid.message, "model or variant")
+    assertContains(invalid.message, "model, variant or mode")
   }
 
   @Test

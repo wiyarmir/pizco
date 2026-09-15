@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonObject
 enum class CompareDimension {
   model,
   variant,
+  mode,
 }
 
 /**
@@ -94,6 +95,14 @@ object ReportWriter {
 
   /** The manifest fields a baseline set is allowed to differ in, because it has no model at all. */
   private val baselineExempt = setOf("model", "adapterIdentity")
+
+  /**
+   * Under `--dimension mode` the adapter identity is exempt and nothing else is: a llama adapter
+   * names its mode (`llama:<sha12>:constrained`), and the mode itself is exempted inside the
+   * serving configuration by [projectedServingConfig], which removes that one key and keeps every
+   * other setting under the gate.
+   */
+  private val modeExempt = setOf("adapterIdentity")
 
   /**
    * Writes `attempt-<taskId>-<attemptIndex>.json`, `runset.json` and `SUMMARY.md` into [dir].
@@ -467,7 +476,7 @@ object ReportWriter {
       val model = set.manifest.model
       val projected =
         set.manifest.copy(
-          model = model.copy(servingConfig = projectedServingConfig(model.servingConfig))
+          model = model.copy(servingConfig = projectedServingConfig(model.servingConfig, dimension))
         )
       ReportJson.encodeToJsonElement(Manifest.serializer(), projected).jsonObject
     }
@@ -476,6 +485,7 @@ object ReportWriter {
       when (dimension) {
         CompareDimension.model -> baselineExempt
         CompareDimension.variant -> setOf("variant")
+        CompareDimension.mode -> modeExempt
       }
     return manifestFields
       .filter { it !in exempt }
@@ -576,6 +586,9 @@ object ReportWriter {
       when (dimension) {
         CompareDimension.model -> set.manifest.model.name
         CompareDimension.variant -> set.manifest.variant.name
+        // The generation mode is the run set's `constrainedGeneration`, which is where the mode a
+        // llama run set ran under is recorded.
+        CompareDimension.mode -> set.constrainedGeneration
       }
     }
     return raw.mapIndexed { index, label ->
