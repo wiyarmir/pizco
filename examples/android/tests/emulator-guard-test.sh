@@ -107,8 +107,10 @@ expect_output() {
   fi
 }
 
-# (a) The reviewer's reproduction: a pre-existing emulator, plus a personal Android Studio AVD that
-# came up during the run. Both are observed; neither is a conflict; nothing is killed.
+# (a) The reviewer's reproduction, as far as a pre-Gradle guard can represent it: a pre-existing
+# emulator plus a personal Android Studio AVD, both present at check time (the guard runs only
+# before Gradle, so "appeared mid-run" is no longer a reachable case — nothing runs later that
+# could kill anything). Both are observed; neither is a conflict; nothing is killed.
 run_case 'emulator-5554|Pixel_7_API_35|Pixel_7_API_35
 emulator-5556|Personal_Android_Studio_AVD|Personal_Android_Studio_AVD' 0 \
   "an unrelated pre-existing emulator and a personal AVD are observed and left alone"

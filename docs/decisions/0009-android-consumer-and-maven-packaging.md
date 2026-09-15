@@ -179,9 +179,12 @@ offer tool specs at all, and with two tools always registered a `false` there fa
 `adapter_unsupported` before the adapter was reached (R-142).
 
 On the screen, Cancel is enabled only in `Running` and **Recreate session in `Idle`, `Failed` or
-`AwaitingInput`** — not in `Idle` alone. A failed `open()` (an incompatible store format, an I/O error) leaves the owner
-in `Failed` with no session to work with, and recreation is the only action that can get it out;
-gating recreation on `Idle` would strand the app in the one state it most needs to leave.
+`AwaitingInput`** — not in `Idle` alone. A failed `open()` (an incompatible store format, an I/O
+error) leaves the owner in `Failed` with no session to work with, and recreation is the only action
+that can get it out; gating recreation on `Idle` would strand the app in the one state it most needs
+to leave. Recreating while a question is pending abandons that question: `AwaitingInput` is a
+completed turn (core holds no run lock), the recreated session reopens the persisted state, and the
+next `send` starts a fresh turn rather than answering the old prompt.
 
 **The `initialOpen` race and its fix.** `Session.open()` holds core's run lock for its whole body,
 and `withRunLock` does not queue: it answers `RunResult.Busy` at once. The ViewModel launches the
