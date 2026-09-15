@@ -48,7 +48,7 @@
     "loadCloseCycles": {
       "type": ["array", "null"],
       "items": { "$ref": "#/definitions/closeCycle" },
-      "description": "Current RSS and PSS after close() for each of three load-close cycles, measured once per suite run and carried on the first attempt; null on every other attempt."
+      "description": "The platform's current memory figure after close() for each of three load-close cycles — RSS and PSS on Android, phys_footprint on iOS — measured once per suite run and carried on the first attempt; null on every other attempt."
     },
     "failures": {
       "type": "array",
@@ -132,7 +132,10 @@
             "android RSS lifetime high-water",
             "android PSS (sampled)",
             "after close current VmRSS",
-            "after close current PSS"
+            "after close current PSS",
+            "pre-load baseline phys_footprint",
+            "ios physical footprint (sampled)",
+            "after close current phys_footprint"
           ]
         },
         "value": {
@@ -154,6 +157,10 @@
         "cycle": { "type": "integer" },
         "rssBytes": { "type": ["integer", "null"] },
         "pssBytes": { "type": ["integer", "null"] },
+        "footprintBytes": {
+          "type": ["integer", "null"],
+          "description": "Current phys_footprint after close() on iOS; null on Android, which reports rssBytes and pssBytes instead."
+        },
         "label": { "type": ["string", "null"] }
       }
     },

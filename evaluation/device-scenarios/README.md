@@ -4,7 +4,9 @@ The four scenarios both device suites run (design §6.3), the shape of the `Devi
 they write, and what each scenario means in the example apps' own domain.
 
 Both apps load these files **verbatim**: the Android suite copies them into its `assets` with a
-Gradle task, the iOS app bundles them. Nothing here is Kotlin- or Swift-specific.
+Gradle task, and the iOS test targets bundle this directory as a folder reference in
+`examples/ios/PizcoExample/project.yml`. Neither keeps a copy. Nothing here is Kotlin- or
+Swift-specific.
 
 ## The run
 
@@ -53,11 +55,19 @@ repeats are initial evidence, not a reliability claim.
 ## The record
 
 `device-attempt.schema.json` is the authority for the `DeviceAttempt` shape; read it rather than
-this table. The Android suite validates every record it writes against that file before writing it,
-and a JVM unit test asserts the schema and the Kotlin type agree field by field, so the two cannot
-drift.
+this table. Both suites validate every record they write against that file before writing it: a JVM
+unit test asserts the schema and the Kotlin type agree field by field, and
+`DeviceAttemptSchemaTests` in the iOS suite validates a record it produced against the same file
+with a port of the same structural check. So neither platform can drift from the schema, and the
+two records stay comparable.
 
-Measurement terms come from design §6.4 verbatim. A figure that was not available on this attempt
+Measurement terms come from design §6.4 verbatim, and the `term` vocabulary is **shared**: it holds
+both the Android memory rows (`pre-load baseline VmRSS`, `pre-load baseline PSS`,
+`android RSS lifetime high-water`, `android PSS (sampled)`, `after close current VmRSS`,
+`after close current PSS`) and the iOS ones (`pre-load baseline phys_footprint`,
+`ios physical footprint (sampled)`, `after close current phys_footprint`). Each platform writes the
+rows it can measure and never borrows the other's name (R-190); `closeCycle` likewise carries
+`rssBytes`/`pssBytes` on Android and `footprintBytes` on iOS. A figure that was not available on this attempt
 carries `value: null` and a `label` saying why; a figure whose meaning depends on a window (sampled
 PSS) carries that window in its `label`. `android RSS lifetime high-water` is `VmHWM`, a
 process-lifetime maximum: it is attributable to one load only when that process loaded once, which
@@ -71,4 +81,4 @@ the label states.
 other; `warmUp` is a different fact, the first attempt of *its mode*, and both are reported.
 `loadCloseCycles` carries the three load-close cycles once per run, on the first attempt, whose own
 load and close is cycle 1 (R-175); every other attempt carries null. `thermalState` is
-`PowerManager.getCurrentThermalStatus()` where the platform exposes it.
+`PowerManager.getCurrentThermalStatus()` on Android and `ProcessInfo.thermalState` on iOS.

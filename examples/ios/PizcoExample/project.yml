@@ -1,0 +1,203 @@
+# XcodeGen spec for the iOS example (design §4.3). Both this file and the generated
+# `PizcoExample.xcodeproj` are committed; `examples/ios/build.sh` regenerates the project before
+# every run, so the two cannot drift.
+#
+# ## Why there are two application targets
+#
+# The pinned llama.cpp XCFramework has no iOS Simulator slice (R-152), so nothing that links
+# `PizcoLlama` can build for the simulator. `swift/PizcoSwift` solved that for the package with a
+# committed scheme that leaves the product out (R-185); a *target* cannot take an SDK-conditional
+# package dependency, so the app takes the same shape one level up:
+#
+#   * `PizcoExample`       — no engine, builds everywhere, and is what CI runs on the simulator.
+#     The death tests drive it with scripted inference, so the simulator run loses nothing.
+#   * `PizcoExampleDevice` — the same sources plus `PizcoLlama` and `PIZCO_EMBEDDED`, built for the
+#     phone only. Its module name is `PizcoExample`, so one set of test sources serves both.
+#
+# Recorded as R-191.
+#
+# ## Signing
+#
+# Deliberately **no** `DEVELOPMENT_TEAM` here, and none in the generated project: a team identifier
+# is the maintainer's, not the repository's. `CODE_SIGN_STYLE` is automatic and `device.sh` passes
+# `DEVELOPMENT_TEAM=$DEVELOPMENT_TEAM` to `xcodebuild`, which fails loudly when it is unset. The
+# simulator needs no signing at all.
+name: PizcoExample
+
+options:
+  bundleIdPrefix: es.wiyarmir.pizco
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: false
+
+settings:
+  base:
+    CODE_SIGN_STYLE: Automatic
+    # `Pizco.xcframework`'s simulator slice is arm64 only — Kotlin/Native builds
+    # `iosSimulatorArm64` and nothing else — so an Intel simulator slice could never link. Debug
+    # builds only the active architecture and never noticed; a Release build asks for both and
+    # fails at the link. Excluding it here says what the artifact actually is.
+    "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+
+packages:
+  PizcoSwift:
+    path: ../../../swift/PizcoSwift
+
+targets:
+  PizcoExample:
+    type: application
+    platform: iOS
+    sources:
+      - App
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Pizco Example
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.example
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - package: PizcoSwift
+        product: PizcoSwift
+      - package: PizcoSwift
+        product: PizcoScripted
+
+  # The device build: the same sources, plus the engine. Never built for the simulator.
+  PizcoExampleDevice:
+    type: application
+    platform: iOS
+    supportedDestinations: [iOS]
+    sources:
+      - App
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Pizco Example
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.example
+        PRODUCT_NAME: PizcoExampleDevice
+        # One module name for both apps, so one set of test sources can `@testable import` either.
+        PRODUCT_MODULE_NAME: PizcoExample
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) PIZCO_EMBEDDED
+    dependencies:
+      - package: PizcoSwift
+        product: PizcoSwift
+      - package: PizcoSwift
+        product: PizcoScripted
+      - package: PizcoSwift
+        product: PizcoLlama
+
+  # Unit tests: the durable repository, the launch-argument rules, the scenario files and the
+  # shared-schema parity check. No engine, so they run on the simulator in CI.
+  PizcoExampleTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/PizcoExampleTests
+      - Tests/Shared
+      # The four shared scenarios and the record schema, by folder reference: there is no copy of
+      # them under examples/ios, so both device suites read the same files (design §6.3).
+      - path: ../../../evaluation/device-scenarios
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.example.tests
+    dependencies:
+      - target: PizcoExample
+        embed: false
+      - package: PizcoSwift
+        product: PizcoSwift
+
+  # The process-death cases (design §5), on the simulator.
+  PizcoExampleUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - Tests/PizcoExampleUITests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.example.uitests
+    dependencies:
+      - target: PizcoExample
+        embed: false
+
+  # The same cases against the device build, which is the labelled evidence §5 asks for.
+  PizcoExampleDeviceUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    supportedDestinations: [iOS]
+    sources:
+      - Tests/PizcoExampleUITests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.example.deviceuitests
+    dependencies:
+      - target: PizcoExampleDevice
+        embed: false
+
+  # The embedded live subset (design §6.3), hosted by the device app so it can reach the engine.
+  PizcoExampleDeviceTests:
+    type: bundle.unit-test
+    platform: iOS
+    supportedDestinations: [iOS]
+    sources:
+      - Tests/PizcoExampleDeviceTests
+      - Tests/Shared
+      - path: ../../../evaluation/device-scenarios
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.example.devicetests
+        SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) PIZCO_EMBEDDED
+    dependencies:
+      - target: PizcoExampleDevice
+        embed: false
+      - package: PizcoSwift
+        product: PizcoSwift
+      - package: PizcoSwift
+        product: PizcoLlama
+
+schemes:
+  # What CI and `build.sh` run: unit tests and both death cases, on the simulator.
+  PizcoExample:
+    build:
+      targets:
+        PizcoExample: all
+        PizcoExampleTests: [test]
+        PizcoExampleUITests: [test]
+    test:
+      targets:
+        - PizcoExampleTests
+        - PizcoExampleUITests
+
+  # What `device.sh` runs on the iPhone: the same death cases against the engine build, then the
+  # embedded subset.
+  PizcoExampleDevice:
+    build:
+      targets:
+        PizcoExampleDevice: all
+        PizcoExampleDeviceUITests: [test]
+        PizcoExampleDeviceTests: [test]
+    test:
+      targets:
+        - PizcoExampleDeviceUITests
+        - PizcoExampleDeviceTests

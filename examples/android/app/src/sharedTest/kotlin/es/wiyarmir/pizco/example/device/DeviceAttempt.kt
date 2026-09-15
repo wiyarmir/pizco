@@ -98,13 +98,20 @@ enum class ArgumentGrade {
   @SerialName("na") NA,
 }
 
-/** One load–close cycle's current footprint after the close. Never a high-water mark. */
+/**
+ * One load-close cycle's current footprint after the close. Never a high-water mark.
+ *
+ * [footprintBytes] is the iOS figure (`phys_footprint`) and is null on Android, which reports
+ * [rssBytes] and [pssBytes] instead. The field lives here, in the one shared shape, because
+ * `device-attempt.schema.json` is a single contract both suites validate against (R-190).
+ */
 @Serializable
 data class CloseCycle(
   val cycle: Int,
   val rssBytes: Long?,
   val pssBytes: Long?,
   val label: String?,
+  val footprintBytes: Long? = null,
 )
 
 /** The five facts §6.3 requires of a cancellation. Any missing one fails the scenario. */
@@ -149,6 +156,11 @@ enum class MeasureTerm {
   @SerialName("android PSS (sampled)") PSS_SAMPLED,
   @SerialName("after close current VmRSS") AFTER_CLOSE_RSS,
   @SerialName("after close current PSS") AFTER_CLOSE_PSS,
+  // The iOS half of the §6.4 memory rows. This suite never writes them; they are in the shared
+  // vocabulary because the schema is one contract for both platforms (R-190).
+  @SerialName("pre-load baseline phys_footprint") PRE_LOAD_BASELINE_FOOTPRINT,
+  @SerialName("ios physical footprint (sampled)") FOOTPRINT_SAMPLED,
+  @SerialName("after close current phys_footprint") AFTER_CLOSE_FOOTPRINT,
 }
 
 @Serializable

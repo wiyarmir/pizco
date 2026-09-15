@@ -66,3 +66,12 @@ jobs:
 
       - name: Android consumer
         run: examples/android/build.sh
+
+      # The iOS example and both XCUITest death cases, on the simulator (spec §7). The embedded
+      # device subset is not in this scheme and is reported as a visible skip; physical devices
+      # never run in CI.
+      - name: iOS consumer
+        run: examples/ios/build.sh
+
+      - name: iOS device script ordering
+        run: examples/ios/tests/device-ordering-test.sh

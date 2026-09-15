@@ -1,0 +1,144 @@
+import PizcoSwift
+import XCTest
+
+@testable import PizcoExample
+
+/// `device-attempt.schema.json` is one contract in two languages: the Android suite writes Kotlin
+/// records against it and this suite writes Swift ones. The parity test is that a record this
+/// suite produces validates against **that same file**, checked by a port of the Android suite's
+/// own structural check (R-190).
+final class DeviceAttemptSchemaTests: XCTestCase {
+
+  private var schema: JSONValue!
+
+  override func setUpWithError() throws {
+    let directory = try bundledScenariosDirectory(in: Bundle(for: Self.self))
+    let text = try String(
+      contentsOf: directory.appendingPathComponent("device-attempt.schema.json"), encoding: .utf8)
+    schema = try JSONValue(jsonString: text)
+  }
+
+  func testTheSchemaDeclaresFormatOne() throws {
+    XCTAssertEqual(
+      schema["properties"]?["format"]?["enum"],
+      .array([.integer(Int64(DeviceAttempt.format))]))
+  }
+
+  /// A complete record — including the iOS memory terms and the `phys_footprint` close cycles —
+  /// validates against the shared schema.
+  func testAWrittenRecordValidatesAgainstTheSharedSchema() throws {
+    let record = DeviceAttempt(
+      scenario: "straightforward-add",
+      mode: .constrained,
+      repeatIndex: 1,
+      warmUp: true,
+      outcome: .passed,
+      grades: AttemptGrades(
+        envelope: .valid,
+        arguments: .valid,
+        effect: ["present 2 × milk: true", "ledgerLength: 1 == 1"]),
+      cancellation: nil,
+      device: DeviceIdentity(
+        model: "iPhone 13 mini", os: "iOS 18.2", backend: "metal", build: .release),
+      thermalState: "nominal",
+      loadCloseCycles: [
+        CloseCycle(
+          cycle: 1, rssBytes: nil, pssBytes: nil, label: "after close, cycle 1 of 3",
+          footprintBytes: 412_000_000),
+        CloseCycle(
+          cycle: 2, rssBytes: nil, pssBytes: nil, label: "after close, cycle 2 of 3",
+          footprintBytes: 414_000_000),
+        CloseCycle(
+          cycle: 3, rssBytes: nil, pssBytes: nil,
+          label: "after close, cycle 3 of 3; the figure was not available",
+          footprintBytes: nil),
+      ],
+      measures: [
+        Measure(term: .modelLoad, value: 812, unit: .milliseconds, label: nil),
+        Measure(
+          term: .footprintSampled, value: 1.43e9, unit: .bytes,
+          label: "sampled every 500 ms over load plus generation"),
+        Measure(term: .decodeRate, value: 18.4, unit: .tokensPerSecond, label: nil),
+        Measure(term: .promptTokens, value: 412, unit: .tokens, label: nil),
+        Measure(term: .contextOccupancy, value: 0.1, unit: .ratio, label: "412 of nCtx 4096"),
+        Measure(term: .nativeFirstToken, value: nil, unit: .milliseconds, label: "no token"),
+      ])
+
+    let encoded = try JSONValue(jsonString: record.jsonText())
+    XCTAssertEqual(SchemaCheck.violations(encoded, schema: schema), [])
+  }
+
+  /// A cancellation record carries the whole contract block, and it validates too.
+  func testACancellationRecordValidates() throws {
+    let record = DeviceAttempt(
+      scenario: "cancel-during-generation",
+      mode: .unconstrained,
+      repeatIndex: 2,
+      warmUp: false,
+      outcome: .cancelled,
+      grades: AttemptGrades(envelope: .notEvaluated, arguments: .na),
+      cancellation: CancellationContract(
+        started: true,
+        requested: true,
+        nativeExitedWithinBound: true,
+        boundMillis: 2000,
+        latencyMillis: 140,
+        noEventsAfterExit: true,
+        engineReusable: true),
+      device: DeviceIdentity(
+        model: "iPhone 13 mini", os: "iOS 18.2", backend: "metal", build: .release),
+      thermalState: nil,
+      loadCloseCycles: nil)
+
+    let encoded = try JSONValue(jsonString: record.jsonText())
+    XCTAssertEqual(SchemaCheck.violations(encoded, schema: schema), [])
+  }
+
+  /// The check must refuse, or the assertions above prove nothing. The same three refusals the
+  /// Android suite asserts: a missing field, an unknown one, and a value outside its vocabulary.
+  func testTheCheckRefusesAMissingFieldAnUnknownOneAndAValueOutsideItsVocabulary() throws {
+    let record = DeviceAttempt(
+      scenario: "s",
+      mode: .constrained,
+      repeatIndex: 1,
+      warmUp: false,
+      outcome: .passed,
+      grades: AttemptGrades(envelope: .valid, arguments: .na),
+      cancellation: nil,
+      device: DeviceIdentity(model: "m", os: "o", backend: "metal", build: .debug),
+      thermalState: nil,
+      loadCloseCycles: nil)
+    let valid = try XCTUnwrap(try JSONValue(jsonString: record.jsonText()).objectValue)
+
+    XCTAssertEqual(
+      SchemaCheck.violations(.object(valid.filter { $0.key != "outcome" }), schema: schema),
+      ["$: required property 'outcome' is missing"])
+    XCTAssertEqual(
+      SchemaCheck.violations(
+        .object(valid.merging(["extra": .integer(1)]) { _, new in new }), schema: schema),
+      ["$: unknown property 'extra'"])
+    XCTAssertEqual(
+      SchemaCheck.violations(
+        .object(valid.merging(["mode": .string("greedy")]) { _, new in new }), schema: schema),
+      ["$.mode: \"greedy\" is not one of [\"constrained\",\"unconstrained\"]"])
+    XCTAssertEqual(
+      SchemaCheck.violations(
+        .object(valid.merging(["repeat": .string("one")]) { _, new in new }), schema: schema),
+      ["$.repeat: expected integer, found string"])
+  }
+
+  /// Every measure term this suite can write is in the schema's vocabulary, and the iOS rows §6.4
+  /// names are among them.
+  func testEveryIosMeasureTermIsInTheSchemasVocabulary() throws {
+    let allowed = Set(
+      (schema["definitions"]?["measure"]?["properties"]?["term"]?["enum"]?.arrayValue ?? [])
+        .compactMap(\.stringValue))
+    for term: MeasureTerm in [
+      .preLoadBaselineFootprint, .footprintSampled, .afterCloseFootprint,
+      .modelLoad, .nativeFirstToken, .firstVisibleOutput, .endToEnd, .tokensGenerated,
+      .decodeRate, .promptTokens, .contextOccupancy,
+    ] {
+      XCTAssertTrue(allowed.contains(term.rawValue), "\(term.rawValue) is not in the schema")
+    }
+  }
+}
