@@ -41,6 +41,13 @@ physical-device runs. Device measurements recorded; process-death recovery claim
   labelled desktop model-quality evidence; four shared scenarios × 2 modes × 3 repeats on each
   phone; measurements defined term by term. Three repeats are initial evidence, not a reliability
   claim. The held-out partition runs after the implementation is frozen and is reported separately.
+- **Design review of the spec (PR #10):** four corrections grounded in core's contracts: history
+  reconstruction cannot recover a persisted question's finish reason, so all actionless assistant
+  history is canonical `respond`; invalid envelopes repair through core's budgeted loop as
+  `LENGTH`/`ERROR` completions and `Failed` is reserved for engine failures; a send during
+  `RECOVERY_REQUIRED` is `invalid_resume` before generation, which the death test asserts instead of
+  `unresolved_write`; lifetime high-water marks are separated from current post-close memory. No
+  store product is published; the file store stays app-owned.
 - **Conditions attached to the engine decision:** the engine stays optional and outside core;
   engine revision, model checksum, quantization, template, sampling, context and backend are
   pinned; constrained and unconstrained actions are compared with otherwise identical settings;
@@ -88,11 +95,24 @@ one JSON object:
 
 Decoding: `respond` → `ModelResponse(text, finishReason = STOP)`; `call` →
 `ModelResponse("", [ActionRequest(id, tool, arguments)], TOOL_CALLS)` with an adapter-minted
-`ActionId`; `ask_user` → `ModelResponse(question, finishReason = ASK_USER)`. Output that is not
-exactly one complete envelope — truncated, trailing text, unknown `action`, a `call` naming a tool
-outside the request's tool list — decodes to `ModelEvent.Failed(ModelFailure("llama_envelope_invalid",
-<reason>, retryable = true))`. Envelope text never becomes a user-visible `TextDelta`. A `LENGTH`
-stop before a complete envelope is `llama_envelope_invalid` with reason `truncated`.
+`ActionId`; `ask_user` → `ModelResponse(question, finishReason = ASK_USER)`.
+
+Invalid output is repairable through core's existing, budgeted repair loop, never through an
+adapter-local retry. Core repairs only a `Complete` response whose finish reason is `LENGTH` or
+`ERROR` (`protocolViolationReason`); a `ModelEvent.Failed` ends the run with `model_error` and no
+repair. The adapter therefore maps:
+
+| Output | Emitted | Core behaviour |
+|---|---|---|
+| Complete, valid envelope | `Complete(response)` | normal |
+| Native stop on `maxOutputTokens` before a complete envelope | `Complete(ModelResponse("", finishReason = LENGTH))` | repair, hint `truncated` |
+| Complete output that is not exactly one valid envelope (trailing text, unknown `action`, a `call` naming a tool outside the request's tool list, malformed JSON) | `Complete(ModelResponse("", finishReason = ERROR))` and the decode reason on the adapter's diagnostics | repair, within the repair budget |
+| Engine failure (busy, context overflow, deadline, native error) | `Failed(ModelFailure(code, …))` | terminal, `model_error` |
+
+Envelope text never becomes a user-visible `TextDelta`. Reports and tests distinguish repairable
+envelope violations from terminal engine failures (§6.2). An end-to-end test drives a real core
+`Session` with a scripted engine that returns a malformed envelope and asserts `RepairRequested`,
+the second request's `repairHint`, and the repair budget's exhaustion path.
 
 ### 2.2 Request preparation
 
@@ -120,10 +140,18 @@ History reconstruction, in order of `request.messages`:
 | Core message | Rendered |
 |---|---|
 | `Message.User(text)` | `user`: text |
-| `Message.Assistant(text, actions = [])` | `assistant`: the `respond` envelope for `text` |
+| `Message.Assistant(text, actions = [])` | `assistant`: the `respond` envelope for `text` — the canonical form for **every** actionless assistant message, questions included (see below) |
 | `Message.Assistant(text, actions = [a])` | `assistant`: the `call` envelope for `a` (core guarantees at most one because this adapter emits at most one) |
 | `Message.ToolResult(actionId, toolName, outcome)` | `tool`: `{"tool": toolName, "call_id": actionId, "result": <output>}` or `{"tool", "call_id", "error": {"code", "message", "retry"}}` |
-| Clarification: the `ask_user` turn followed by the user's answer | `assistant`: the `ask_user` envelope; `user`: the answer, exactly as core supplies it |
+| The user's answer to a question | `user`: the answer, exactly as core supplies it |
+
+Core persists an `ASK_USER` response as `Message.Assistant(text, [])` before it finishes the run
+(`TurnEngine`), so after a reopen a question and a plain reply with the same text are
+indistinguishable in `ModelRequest.messages`. `prepare(request)` is stateless and does not infer
+the old finish reason from wording or adapter memory: all actionless assistant history renders as
+`respond`, and the system message tells the model that its earlier questions appear in that form.
+No persisted metadata is added. A fixture is recorded from an actual ASK_USER → reopen → send
+sequence through core.
 
 `call_id` correlates a result to its call: the `ActionId` minted at decode time is the same value
 core carries in `Message.Assistant.actions[0].id` and `Message.ToolResult.actionId`. The
@@ -267,9 +295,9 @@ and no reserved tool names. The engine binary is an optional dependency: `PizcoS
 ### 4.3 iOS (`examples/ios/PizcoExample`, new)
 
 - SwiftUI app consuming the local package products `PizcoSwift` and `PizcoLlama`: shopping list,
-  `add_item` tool keyed by `request_id`, confirmation policy, app-owned file session store (the
-  package's test `FileStore` moved into a small `PizcoFileStore` product so the app and the tests
-  share one implementation), durable list and ledger (§4.1), settings for adapter kind, model path
+  `add_item` tool keyed by `request_id`, confirmation policy, an app-owned file session store
+  (the package's test `FileStore` stays a test helper; the app carries its own implementation, as
+  the Android example does, and no store product is published), durable list and ledger (§4.1), settings for adapter kind, model path
   and constrained toggle, and a recovery screen that resolves from the ledger.
 - XcodeGen `project.yml` and the generated project both committed; automatic signing with the
   maintainer's development team; bundle id `es.wiyarmir.pizco.example`.
@@ -298,10 +326,13 @@ that case's relaunch. Cases: gate A and gate B.
    differs from the captured one.
 5. Assert from the UI, and on Android also from the session file through `run-as`: phase is
    recovery required, naming tool `add_item` and the same operation key. Then, through the UI,
-   attempt a send and assert that **core** returned `unresolved_write` for the repeated operation
-   (the UI shows the rejection event, not a disabled button). Resolve from the ledger: `DidNotHappen`
-   at gate A, `Succeeded(original output)` at gate B. Assert items and ledger entries: 0 at A, 1 at
-   B.
+   attempt a send and assert that **core** returned `RunResult.Failed(invalid_resume)` — the
+   active run is paused in `RECOVERY_REQUIRED`, and `TurnEngine.send` refuses before any model or
+   tool invocation — and that the script recorded no request and the ledger did not change. The UI
+   shows core's result, not a disabled button. (Historical `unresolved_write` on an archived
+   record after `recover(Abort)` is already covered by the Android consumer item 8b, R-124, and is
+   not re-proved here.) Resolve from the ledger: `DidNotHappen` at gate A, `Succeeded(original
+   output)` at gate B. Assert items and ledger entries: 0 at A, 1 at B.
 6. Relaunch once more with `script = call-same-request-id` and no gate; send. Assert the call
    executes once at A and deduplicates (`ActionDeduplicated`) at B. Both cases end with exactly one
    item and one ledger entry.
@@ -372,10 +403,13 @@ device, debug on simulator noted as such. Each term is defined in `docs/evidence
 | First visible output | Generate start to first `TextDelta` delivered to the host (streaming on) |
 | End to end | Generate start to terminal event |
 | Decode rate | Generated tokens / decode wall time, excluding prompt processing |
-| Android RSS high-water | `VmHWM` from `/proc/self/status` at attempt end |
-| Android PSS (sampled) | `ActivityManager.getProcessMemoryInfo` total PSS, sampled every 500 ms during generation, maximum reported |
-| iOS physical footprint (sampled) | `task_info` `phys_footprint`, sampled every 500 ms during generation, maximum reported |
-| After close | Same metric after `close()`; and after three load-close cycles |
+| Pre-load baseline | Current RSS (`VmRSS`) and PSS on Android, current `phys_footprint` on iOS, sampled once before the engine loads |
+| Android RSS lifetime high-water | `VmHWM` from `/proc/self/status` at attempt end; a process-lifetime maximum that never decreases, so it is attributable to one load only when that process loaded once |
+| Android PSS (sampled) | `ActivityManager.getProcessMemoryInfo` total PSS, sampled every 500 ms over the stated window, maximum reported |
+| iOS physical footprint (sampled) | `task_info` `phys_footprint`, sampled every 500 ms over the stated window, maximum reported |
+| Sampling window | Stated per figure: *load plus generation* when the figure is labelled peak app footprint; *generation only* when labelled generation footprint |
+| After close | **Current** RSS and PSS (Android) or current `phys_footprint` (iOS) after `close()`, and after each of three load-close cycles; never `VmHWM` |
+| Independently attributed peak | Each figure that claims a per-load or per-attempt peak comes from a fresh process that loaded once; peaks from a reused process are reported as cumulative |
 | Cancellation latency | Cancel call to native loop exit |
 
 Each record states warm-up (the first attempt of each mode is marked warm-up and reported, not
