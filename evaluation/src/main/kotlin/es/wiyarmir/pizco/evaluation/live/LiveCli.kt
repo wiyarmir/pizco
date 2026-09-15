@@ -371,6 +371,7 @@ internal fun runLive(argv: List<String>, env: Map<String, String>): Int {
                 if (llama == null) LiveRunner.DEFAULT_TEMPERATURE else LlamaLive.temperature(),
               constrainedGeneration =
                 llama?.mode?.label ?: LiveRunner.GENERATION_UNCONSTRAINED_BY_A_GRAMMAR,
+              evidenceLabel = llama?.let { DESKTOP_LLAMA_LABEL },
               sink = ::printAttempt,
             )
             .run()

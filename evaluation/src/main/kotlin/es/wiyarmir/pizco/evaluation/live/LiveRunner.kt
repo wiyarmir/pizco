@@ -224,6 +224,12 @@ class LiveRunner(
   private val hardwareProbe: suspend () -> Hardware = { HardwareProbe.current() },
   /** What the run set records under `constrainedGeneration`: the mode, or that there was none. */
   private val constrainedGeneration: String = GENERATION_UNCONSTRAINED_BY_A_GRAMMAR,
+  /**
+   * What this run set's evidence is, and what it is not — design §6.1 requires the desktop llama
+   * corpus to say so on every record. Null when the harness makes no such claim, which is what an
+   * HTTP run set does: `ReportWriter` prints only the labels the attempts carry.
+   */
+  private val evidenceLabel: String? = null,
   internal val gradeOverride: ((ScenarioReport) -> ScenarioReport)? = null,
   private val sink: (AttemptRecord) -> Unit = {},
 ) {
@@ -496,6 +502,7 @@ class LiveRunner(
     if (variant == Variant.BASELINE) add("sampling: $NOT_USED_BASELINE")
     else add("sampling.confirmed: $UNAVAILABLE")
     add("constrainedGeneration: $constrainedGeneration")
+    evidenceLabel?.let { add("evidence: $it") }
     if (modelRecord.digest == UNAVAILABLE) add("model.digest: $UNAVAILABLE")
     if (modelRecord.quantization == UNAVAILABLE) add("model.quantization: $UNAVAILABLE")
     if (modelRecord.parameterSize == UNAVAILABLE) add("model.parameterSize: $UNAVAILABLE")

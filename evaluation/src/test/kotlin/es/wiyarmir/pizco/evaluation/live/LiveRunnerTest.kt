@@ -18,6 +18,7 @@ import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -533,6 +534,57 @@ class LiveRunnerTest {
     )
     assertEquals(mode.label, set.constrainedGeneration)
     assertTrue("constrainedGeneration: ${mode.label}" in set.attempts.first().labels)
+  }
+
+  @Test
+  fun aLlamaRunSetSaysWhatItsEvidenceIsOnEveryAttemptAndInTheSummary() = runTest {
+    val set =
+      LiveRunner(
+          tasks = listOf(task(id = "t1")),
+          model =
+            ModelUnderTest(
+              name = "llama-test",
+              adapterFactory = { _, _ -> ScriptedModelAdapter(plannerSteps()) },
+              seedPolicy = ::llamaSeed,
+              inferenceMode = DESKTOP_LLAMA_MODE,
+            ),
+          variant = Variant.ALL_TOOLS,
+          repeats = 2,
+          constrainedGeneration = LlamaMode.CONSTRAINED.label,
+          evidenceLabel = DESKTOP_LLAMA_LABEL,
+        )
+        .run()
+
+    assertEquals(
+      "desktop llama.cpp on macOS, model-quality evidence, not embedded",
+      DESKTOP_LLAMA_LABEL,
+      "the label of design §6.1, verbatim",
+    )
+    for (attempt in set.attempts) {
+      assertTrue(
+        "evidence: $DESKTOP_LLAMA_LABEL" in attempt.labels,
+        "every attempt says what it is evidence of: ${attempt.labels}",
+      )
+    }
+    assertContains(ReportWriter.summaryMarkdown(set), "evidence: $DESKTOP_LLAMA_LABEL")
+  }
+
+  @Test
+  fun aServedRunSetClaimsNoEvidenceLabelOfItsOwn() = runTest {
+    val set =
+      LiveRunner(
+          tasks = listOf(task(id = "t1")),
+          model = simpleModel(),
+          variant = Variant.ALL_TOOLS,
+          repeats = 1,
+        )
+        .run()
+
+    assertTrue(
+      set.attempts.single().labels.none { it.startsWith("evidence:") },
+      "an HTTP run set makes no such claim, and the committed sets carry no such line",
+    )
+    assertTrue("evidence:" !in ReportWriter.summaryMarkdown(set))
   }
 
   @Test
