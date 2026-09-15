@@ -94,9 +94,12 @@ class ConsumerSubsetTest {
       val finished = runFinishedEvents().single()
       val result = assertIs<RunResult.Completed>(finished.result)
       assertEquals("added milk", result.text)
-      assertEquals(Phase.Idle, awaitPhase("idle after the run") { it is Phase.Idle })
-      assertNotNull(owner.state.value.lastRun, "the run was archived into the session state")
-      assertEquals(RunOutcome.COMPLETED, owner.state.value.lastRun?.outcome)
+      // Idle can still be the initial UI value: combine publishes the run summary later.
+      val settled =
+        awaitState("the completed run summary") {
+          it.phase is Phase.Idle && it.lastRun?.runId == result.runId
+        }
+      assertEquals(RunOutcome.COMPLETED, settled.lastRun?.outcome)
     }
 
   // -- 2. Business validation -------------------------------------------------------------------
