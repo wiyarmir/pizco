@@ -101,6 +101,25 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
 - **The example store is single-owner per process** by design and nothing enforces it. On Android a
   second process is a real possibility; a host that needs one has no guidance from core (R-132).
 
+## Milestone 3.3 maintainer todos (recorded 2026-09-15)
+
+- **Run the spike on the iPhone 13 mini.** `DEVELOPMENT_TEAM=<team> spikes/llama-ios/run.sh <udid>`,
+  commit the device `spikes/llama-ios/spike.log`, and then confirm or replace **R-150**, clearing
+  `provisional=true` in `pizco-model-llama/pinned.properties`. The device was unavailable to the
+  maintainer on 2026-09-15 (`xcrun devicectl list devices` reported it `unavailable`; `xctrace`
+  listed it under Devices Offline), so the ruling was taken from a macOS run instead. The macOS
+  numbers say what the template renders, that the `tool` role survives, that the closed-think prefix
+  suppresses thinking and that the grammar-constrained envelope parses; they do **not** say whether
+  a 4 GB phone can hold the model. The estimate that picked Qwen3-1.7B Q4_K_M — about 1.9 GiB of
+  weights plus non-weight peak, against a foreground jetsam limit near 2 GB — is the number the
+  device run has to check.
+- **The b10978 XCFramework has no iOS simulator slice** (`ios-arm64` and `macos-arm64_x86_64` only).
+  Ruling **R-152**: simulator builds of the iOS example exclude `PizcoLlama`, so the simulator
+  XCUITest and any CI `build-for-testing -destination 'generic/platform=iOS Simulator'` cover the
+  app without embedded inference. Physical-device runs and the macOS spike are the evidence that
+  llama works. Building a simulator slice from source with `cmake` would lift the restriction and
+  is not planned.
+
 ## Decisions taken for this roadmap
 
 - **Scenario format is JSON, not YAML** (R-38): kotlinx.serialization is already a core dependency; adding a YAML parser buys nothing. The strategy's YAML example is illustrative and maps one-to-one.
