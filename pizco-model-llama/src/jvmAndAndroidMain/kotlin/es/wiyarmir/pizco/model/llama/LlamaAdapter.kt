@@ -1,0 +1,278 @@
+package es.wiyarmir.pizco.model.llama
+
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.model.FinishReason
+import es.wiyarmir.pizco.model.ModelAdapter
+import es.wiyarmir.pizco.model.ModelCapabilities
+import es.wiyarmir.pizco.model.ModelEvent
+import es.wiyarmir.pizco.model.ModelFailure
+import es.wiyarmir.pizco.model.ModelIdentity
+import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.model.ModelResponse
+import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/**
+ * What the adapter rejected, in the order it rejected it.
+ *
+ * Core repairs an invalid envelope from the finish reason alone; the reason *why* it was invalid is
+ * not part of `ModelResponse`, and the evaluation grader needs it to tell a grammar violation from
+ * a truncation. An append-only, thread-safe collector, per adapter, per design §2.1.
+ */
+public class LlamaDiagnostics {
+
+  /** [output] is the engine's own output, trimmed to [OUTPUT_LIMIT] characters. */
+  public data class Rejection(val reason: String, val output: String)
+
+  private val recorded = CopyOnWriteArrayList<Rejection>()
+
+  public fun rejections(): List<Rejection> = recorded.toList()
+
+  internal fun record(reason: String, output: String) {
+    recorded.add(Rejection(reason, output.take(OUTPUT_LIMIT)))
+  }
+
+  private companion object {
+    const val OUTPUT_LIMIT = 2_000
+  }
+}
+
+/**
+ * The `ModelAdapter` over one [LlamaEngine].
+ *
+ * The generation loop is blocking native code, so it runs on `Dispatchers.IO` in a coroutine of its
+ * own and hands events back through a channel. Coroutine cancellation therefore does not simply
+ * abandon the waiter: it raises the shim's cancel flag and then *awaits the loop's exit* before the
+ * flow completes, so the native context is free by the time the caller resumes.
+ */
+public class LlamaAdapter
+internal constructor(private val engine: LlamaEngine, private val constrained: Boolean) :
+  ModelAdapter {
+
+  private val instance = UUID.randomUUID().toString().take(8)
+  private val actions = AtomicLong()
+
+  /** The decode reasons behind this adapter's `LENGTH` and `ERROR` completions. */
+  public val diagnostics: LlamaDiagnostics = LlamaDiagnostics()
+
+  override val identity: ModelIdentity =
+    ModelIdentity(
+      "llama:${engine.modelDigest.take(12)}:${if (constrained) "constrained" else "unconstrained"}"
+    )
+
+  override val capabilities: ModelCapabilities =
+    ModelCapabilities(structuredActions = true, streaming = true)
+
+  override fun generate(request: ModelRequest): Flow<ModelEvent> = flow {
+    val prepared = LlamaProtocol.prepare(request, constrained)
+    val generation = Generation(engine.native)
+    when (engine.admit(generation)) {
+      LlamaEngine.Admission.BUSY -> {
+        emit(failed(LlamaCodes.BUSY, "a generation is already admitted", retryable = true))
+        return@flow
+      }
+      LlamaEngine.Admission.CLOSED -> {
+        emit(failed(LlamaCodes.NATIVE_ERROR, "the engine is closed"))
+        return@flow
+      }
+      LlamaEngine.Admission.ADMITTED -> Unit
+    }
+
+    val events = Channel<ModelEvent>(Channel.UNLIMITED)
+    val loop =
+      CoroutineScope(Dispatchers.IO).launch {
+        try {
+          runGeneration(prepared, request, generation, events)
+        } catch (cancellation: CancellationException) {
+          throw cancellation
+        } catch (failure: Throwable) {
+          // Reported rather than rethrown: the loop is not the collector's child, so a rethrow
+          // would reach the default handler as an uncaught exception instead of the caller.
+          events.trySend(
+            ModelEvent.Failed(
+              ModelFailure(
+                LlamaCodes.NATIVE_ERROR,
+                failure.message ?: failure::class.simpleName.orEmpty(),
+                cause = failure,
+              )
+            )
+          )
+        } finally {
+          generation.free()
+          events.close()
+        }
+      }
+    try {
+      for (event in events) emit(event)
+    } finally {
+      // Cancellation reaches here as well as normal completion. Raise the flag, then wait for the
+      // native loop to leave, so the flow never completes before the generation is released.
+      withContext(NonCancellable) {
+        generation.requestCancel()
+        loop.join()
+        engine.release(generation)
+      }
+    }
+  }
+
+  private suspend fun runGeneration(
+    prepared: PreparedRequest,
+    request: ModelRequest,
+    generation: Generation,
+    events: SendChannel<ModelEvent>,
+  ) {
+    val native = engine.native
+    val rendered =
+      native.render(
+        engine.handle,
+        Array(prepared.messages.size) { prepared.messages[it].role.encodeToByteArray() },
+        Array(prepared.messages.size) { prepared.messages[it].content.encodeToByteArray() },
+      )
+    if (rendered == null) {
+      events.send(failed(LlamaCodes.NATIVE_ERROR, "the chat template did not render"))
+      return
+    }
+
+    val sampling = engine.config.sampling
+    val handle =
+      native.genStart(
+        engine.handle,
+        rendered + engine.config.thinkingSuppressionPrefix.encodeToByteArray(),
+        prepared.grammar?.encodeToByteArray(),
+        prepared.maxOutputTokens ?: 0,
+        prepared.remaining?.let { native.nowNanos() + it.inWholeNanoseconds } ?: 0L,
+        sampling.temperature,
+        sampling.topP,
+        sampling.seed,
+      )
+    if (handle <= 0) {
+      events.send(startFailure(handle.toInt()))
+      return
+    }
+    generation.publish(handle)
+
+    val extractor = LlamaProtocol.Extractor()
+    val assembler = Utf8Assembler()
+    val output = StringBuilder()
+    val piece = ByteArray(PIECE_BYTES)
+    while (true) {
+      val bytes = native.genStep(handle, piece)
+      if (bytes == 0) break
+      if (bytes < 0) {
+        events.send(failed(LlamaCodes.NATIVE_ERROR, "pl_gen_step returned $bytes"))
+        return
+      }
+      emitText(assembler.feed(piece, bytes), output, extractor, events)
+    }
+    emitText(assembler.finish(), output, extractor, events)
+    extractor.finish()
+
+    // A cancelled generation has no terminal event: the flow is being cancelled around it.
+    val reason = native.genStopReason(handle)
+    if (reason == PlCodes.STOP_CANCELLED || generation.cancelRequested()) return
+    if (reason == PlCodes.STOP_DEADLINE) {
+      events.send(failed(LlamaCodes.DEADLINE, "the run's remaining wall time elapsed"))
+    } else {
+      events.send(terminal(output.toString(), request, reason == PlCodes.STOP_LENGTH))
+    }
+  }
+
+  private suspend fun emitText(
+    text: String,
+    output: StringBuilder,
+    extractor: LlamaProtocol.Extractor,
+    events: SendChannel<ModelEvent>,
+  ) {
+    if (text.isEmpty()) return
+    output.append(text)
+    extractor.feed(text)?.let { events.send(ModelEvent.TextDelta(it)) }
+  }
+
+  /** The §2.1 mapping: a repairable envelope violation is a completion, never a failure. */
+  private fun terminal(
+    output: String,
+    request: ModelRequest,
+    stoppedOnLength: Boolean,
+  ): ModelEvent =
+    when (val decoded = LlamaProtocol.decode(output, request, stoppedOnLength, ::mintActionId)) {
+      is DecodeResult.Response -> ModelEvent.Complete(decoded.response)
+      is DecodeResult.Truncated -> {
+        diagnostics.record(decoded.reason, output)
+        ModelEvent.Complete(ModelResponse("", finishReason = FinishReason.LENGTH))
+      }
+      is DecodeResult.Invalid -> {
+        diagnostics.record(decoded.reason, output)
+        ModelEvent.Complete(ModelResponse("", finishReason = FinishReason.ERROR))
+      }
+    }
+
+  private fun startFailure(code: Int): ModelEvent =
+    when (code) {
+      PlCodes.E_BUSY -> failed(LlamaCodes.BUSY, "the shim is already generating", retryable = true)
+      PlCodes.E_CONTEXT_OVERFLOW ->
+        failed(
+          LlamaCodes.CONTEXT_OVERFLOW,
+          "the rendered prompt does not fit in n_ctx minus maxOutputTokens",
+        )
+      PlCodes.E_GRAMMAR -> failed(LlamaCodes.NATIVE_ERROR, "llama.cpp rejected the grammar")
+      else -> failed(LlamaCodes.NATIVE_ERROR, "pl_gen_start returned $code")
+    }
+
+  private fun failed(code: String, message: String, retryable: Boolean = false): ModelEvent.Failed =
+    ModelEvent.Failed(ModelFailure(code, message, retryable = retryable))
+
+  private fun mintActionId(): ActionId = ActionId("act_${instance}_${actions.incrementAndGet()}")
+
+  /**
+   * One generation's native handle and its cancel state.
+   *
+   * The collector's `finally` and the decode loop run on different threads, and a cancel can arrive
+   * before `pl_gen_start` has even returned a handle. A coroutine [Mutex] guards the three short
+   * transitions — publish, cancel, free — so a cancel never reaches a freed handle and a cancel
+   * raised before the handle existed is applied the moment it does. The long decode loop runs
+   * outside the lock, which is the whole point: it must remain cancellable.
+   */
+  private class Generation(private val native: Native) {
+    private val lifecycle = Mutex()
+    private var handle = 0L
+    private var cancelled = false
+    private var freed = false
+
+    suspend fun publish(value: Long) = lifecycle.withLock {
+      handle = value
+      if (cancelled) native.genCancel(value)
+    }
+
+    suspend fun requestCancel() = lifecycle.withLock {
+      cancelled = true
+      if (handle != 0L && !freed) native.genCancel(handle)
+    }
+
+    suspend fun cancelRequested(): Boolean = lifecycle.withLock { cancelled }
+
+    suspend fun free() = lifecycle.withLock {
+      if (handle != 0L && !freed) {
+        freed = true
+        native.genFree(handle)
+      }
+    }
+  }
+
+  private companion object {
+    /** llama.cpp's own piece buffer is 512 bytes; no token piece exceeds it. */
+    const val PIECE_BYTES = 512
+  }
+}

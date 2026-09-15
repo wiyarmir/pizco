@@ -1,9 +1,12 @@
 # pizco-model-llama
 
 The one action protocol three hosts share when pizco runs a llama.cpp model in-process: the
-JVM/Android adapter, the Apple `PizcoLlama` bridge and the desktop evaluation harness. Pure Kotlin,
-no native dependency: this module prepares a request and decodes an output, and never talks to an
-engine.
+JVM/Android adapter, the Apple `PizcoLlama` bridge and the desktop evaluation harness.
+
+`commonMain` is pure Kotlin with no native dependency: it prepares a request and decodes an output,
+and never talks to an engine. The `jvm` and `android` targets add the engine binding — the C shim,
+its JNI library and `LlamaEngine`/`LlamaAdapter` — described under "The engine binding" below. The
+Apple and `js` targets carry the protocol only.
 
 Design: `docs/superpowers/specs/2026-09-15-m3-3-embedded-inference-design.md` §2. The pinned engine,
 model, chat template, generation prefix and sampling live in `pinned.properties` (ruling R-150) and
@@ -98,3 +101,67 @@ fixture is still the `ModelRequest` core produces.
 To re-record the fixtures after a deliberate protocol change, drop the `@Ignore` on
 `FixtureAuthoringTest.regenerateFixtures`, run `./gradlew :pizco-model-llama:jvmTest`, restore the
 `@Ignore` and read the diff.
+
+## The engine binding (`jvm` and `android`)
+
+`native/pizco_llama.{h,c}` implements one whole generation over llama.cpp: model and context
+lifecycle, `llama_chat_apply_template`, tokenisation, the optional grammar sampler, the pinned
+sampler chain (grammar, top-p, temperature, dist), the decode loop and its four termination rules
+(end of turn, output-token limit, deadline, cancellation), and process footprint. `native/jni.c` is
+marshalling only. One CMake project builds both JNI libraries — macOS arm64 for the `jvm` target's
+resources, Android `arm64-v8a` for the AAR's `jniLibs` — fetching llama.cpp at the pinned tag with a
+URL hash (R-158, R-159).
+
+### Ownership
+
+| Thing | Owner | Freed by |
+|---|---|---|
+| `pl_engine` (model + context) | `LlamaEngine` | `LlamaEngine.close()`, refused while a generation is admitted |
+| `pl_gen` (one generation) | the adapter's decode loop | the loop's own `finally`, always, cancellation included |
+| the admission slot | `LlamaEngine`'s `AtomicReference` | the flow's `finally`, after the loop has exited |
+
+Admission is non-queuing: one slot, claimed by compare-and-set. A second concurrent `generate`
+fails immediately with `llama_busy` (retryable) rather than waiting. `close()` claims the same slot
+with a terminal marker, so it throws `IllegalStateException` while a generation holds it, is
+idempotent, and no generation starts after it.
+
+### Threads
+
+Every native call blocks, and every one of them runs on `Dispatchers.IO`. The decode loop runs in a
+coroutine of its own and hands events to the collector through an unlimited channel, so a slow
+collector never stalls the engine and a cancelled collector never leaves the loop running:
+cancellation raises the shim's atomic cancel flag and then **awaits the loop's exit** before the
+flow completes. The generation's three lifecycle transitions — publish the handle, cancel, free —
+are serialised by a coroutine `Mutex` held only for those transitions, never across the loop, so a
+cancel arriving before `pl_gen_start` has returned is applied the moment the handle exists (R-161).
+
+### UTF-8
+
+`llama_token_to_piece` returns raw bytes and does split a multi-byte character across tokens. The
+binding buffers an incomplete trailing sequence and calls `Extractor.feed` with whole code points
+only (R-157), and every string crosses JNI as a byte array so JNI's modified UTF-8 never touches a
+prompt (R-163).
+
+### Diagnostics
+
+`LlamaAdapter.diagnostics.rejections()` lists `(reason, output)` for every completion the adapter
+reported as `LENGTH` or `ERROR` — the decode reason design §2.1 asks for, which `ModelResponse` has
+nowhere to carry (R-164).
+
+### Building and testing
+
+`./gradlew :pizco-model-llama:jvmTest` builds the macOS library on the way (the first build fetches
+and compiles llama.cpp; see R-158 for the cost) and runs everything that needs no weights.
+`:pizco-model-llama:assembleAndroidMain` builds the AAR with the stripped `arm64-v8a` library.
+
+`NativeGrammarTest` and `LlamaSmokeTest` need the pinned GGUF and are **skipped**, visibly, when
+`PIZCO_LLAMA_MODEL` is unset:
+
+```
+PIZCO_LLAMA_MODEL=~/models/Qwen3-1.7B-Q4_K_M.gguf ./gradlew :pizco-model-llama:jvmTest
+```
+
+`NativeGrammarTest` loads the model vocabulary-only and pushes every committed grammar through
+llama.cpp's own parser, then checks what the grammar must accept and must reject token by token.
+`LlamaSmokeTest` loads the weights for one constrained round trip, a cancellation mid-decode and a
+footprint comparison across `close()`.

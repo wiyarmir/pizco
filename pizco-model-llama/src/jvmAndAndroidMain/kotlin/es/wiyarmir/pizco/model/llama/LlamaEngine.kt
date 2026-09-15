@@ -1,0 +1,156 @@
+package es.wiyarmir.pizco.model.llama
+
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicReference
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Sampling for one adapter. The defaults are the pinned values of `pinned.properties` (R-150). */
+public data class LlamaSampling(
+  val temperature: Float = 0.2f,
+  val topP: Float = 0.95f,
+  val seed: Int = 20260915,
+)
+
+/**
+ * Everything the engine needs to open a model. The defaults are `pinned.properties` (R-150);
+ * `PinnedDefaultsTest` fails if the two drift apart.
+ */
+public data class LlamaConfig(
+  val modelPath: String,
+  val nCtx: Int = 4096,
+  val nBatch: Int = 512,
+  /** 0 leaves llama.cpp's own default. */
+  val threads: Int = 0,
+  /** Metal offload on Apple hosts; 0 for the CPU backend Android uses. */
+  val gpuLayers: Int = 999,
+  val sampling: LlamaSampling = LlamaSampling(),
+  /** Appended to the rendered prompt to suppress Qwen's thinking block. */
+  val thinkingSuppressionPrefix: String = "<think>\n\n</think>\n\n",
+)
+
+/**
+ * Process memory, not engine memory, and separated the way §6 asks: [rssCurrentBytes] is what the
+ * process holds now, [rssHighWaterBytes] the lifetime high-water mark. Either is -1 where the host
+ * does not expose it.
+ */
+public data class Footprint(val rssCurrentBytes: Long, val rssHighWaterBytes: Long)
+
+/**
+ * One loaded llama.cpp model and its context.
+ *
+ * Admission is non-queuing: one [AtomicReference] slot, claimed by compare-and-set. A second
+ * concurrent generation is refused immediately with `llama_busy` rather than waiting, and [close]
+ * claims the same slot with a terminal marker, so it is refused while a generation holds it and no
+ * generation can start after it (design §3.2).
+ */
+public class LlamaEngine
+internal constructor(
+  internal val native: Native,
+  internal val handle: Long,
+  public val config: LlamaConfig,
+  /** SHA-256 of the model file, hex; the identity string carries its first twelve characters. */
+  public val modelDigest: String,
+) {
+
+  private val slot = AtomicReference<Any?>(null)
+
+  /**
+   * An adapter over this engine. [constrained] chooses grammar-constrained or free generation and
+   * nothing else; both modes share the engine, the prompt and the sampling.
+   */
+  public fun adapter(constrained: Boolean): LlamaAdapter = LlamaAdapter(this, constrained)
+
+  /** Process memory as the shim reads it. Cheap; safe during a generation. */
+  public fun footprint(): Footprint {
+    val values = native.footprint()
+    return Footprint(values[0], values[1])
+  }
+
+  /**
+   * Frees the context and the model. Idempotent. Throws [IllegalStateException] while a generation
+   * is admitted: an engine freed underneath a live decode loop is a native crash, not an error.
+   */
+  public suspend fun close() {
+    while (true) {
+      when (slot.get()) {
+        CLOSED -> return
+        null ->
+          if (slot.compareAndSet(null, CLOSED)) {
+            withContext(Dispatchers.IO) { native.engineClose(handle) }
+            return
+          }
+        else ->
+          throw IllegalStateException(
+            "a generation is admitted on this engine; cancel it before closing"
+          )
+      }
+    }
+  }
+
+  /** Claims the slot, or reports why it could not be claimed. */
+  internal fun admit(generation: Any): Admission =
+    when {
+      slot.compareAndSet(null, generation) -> Admission.ADMITTED
+      slot.get() === CLOSED -> Admission.CLOSED
+      else -> Admission.BUSY
+    }
+
+  internal fun release(generation: Any) {
+    slot.compareAndSet(generation, null)
+  }
+
+  internal enum class Admission {
+    ADMITTED,
+    BUSY,
+    CLOSED,
+  }
+
+  public companion object {
+    private val CLOSED = Any()
+
+    /**
+     * Loads [config]'s model on `Dispatchers.IO`, digesting the file on the way so the adapter's
+     * identity names exactly the weights that answered.
+     */
+    public suspend fun load(config: LlamaConfig): LlamaEngine =
+      open(JniNative, config, digestOf(config.modelPath))
+
+    internal suspend fun open(
+      native: Native,
+      config: LlamaConfig,
+      modelDigest: String,
+    ): LlamaEngine {
+      val handle =
+        withContext(Dispatchers.IO) {
+          native.engineOpen(
+            config.modelPath.encodeToByteArray(),
+            config.nCtx,
+            config.nBatch,
+            config.threads,
+            config.gpuLayers,
+            vocabOnly = false,
+          )
+        }
+      check(handle > 0) {
+        "llama.cpp could not open ${config.modelPath} (pl_engine_open returned $handle)"
+      }
+      return LlamaEngine(native, handle, config, modelDigest)
+    }
+
+    private suspend fun digestOf(modelPath: String): String =
+      withContext(Dispatchers.IO) {
+        val digest = MessageDigest.getInstance("SHA-256")
+        File(modelPath).inputStream().use { input ->
+          val buffer = ByteArray(1 shl 20)
+          while (true) {
+            val read = input.read(buffer)
+            if (read < 0) break
+            digest.update(buffer, 0, read)
+          }
+        }
+        digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+      }
+  }
+}

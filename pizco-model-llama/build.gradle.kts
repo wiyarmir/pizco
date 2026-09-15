@@ -1,4 +1,8 @@
+@file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
+
+import es.wiyarmir.pizco.build.CMakeBuild
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
@@ -89,8 +93,93 @@ val generateFixtureSources =
     }
   }
 
+// ---- the native shim ------------------------------------------------------------------------
+//
+// One CMake project (native/CMakeLists.txt) builds the JNI library twice: for the host JVM, where
+// it is packaged as a jvm resource and extracted at load time, and for Android arm64-v8a, where it
+// is packaged into the AAR's jniLibs.
+//
+// AGP's `com.android.kotlin.multiplatform.library` extension exposes no `externalNativeBuild`
+// block (R-159), so the Android library is built by the same Gradle task type as the macOS one and
+// handed to the variant through the jniLibs source directory API.
+
+// Resolved eagerly rather than through provider chains: a `map { }` lambda written in a build
+// script is a script object reference, which the configuration cache cannot serialise (R-160).
+val androidSdk: String =
+  providers.environmentVariable("ANDROID_HOME").orNull
+    ?: providers.gradleProperty("sdk.dir").orNull
+    ?: error("ANDROID_HOME is not set: the llama.cpp shim is built with the Android SDK's CMake")
+val cmakeBin = "$androidSdk/cmake/${libs.versions.androidCmake.get()}/bin"
+val ndkHome = "$androidSdk/ndk/${libs.versions.androidNdk.get()}"
+val jdkInclude = System.getProperty("java.home") + "/include"
+val macHost = System.getProperty("os.name").startsWith("Mac")
+
+val buildNativeMacos =
+  tasks.register<CMakeBuild>("buildNativeMacos") {
+    description = "Builds libpizco_llama_jni.dylib for the jvm target's runtime."
+    sourceDirectory.set(layout.projectDirectory.dir("native"))
+    cmakeExecutable.set("$cmakeBin/cmake")
+    makeProgram.set("$cmakeBin/ninja")
+    defines.set(
+      listOf(
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_OSX_ARCHITECTURES=arm64",
+        "-DPIZCO_JNI_INCLUDE=$jdkInclude",
+      )
+    )
+    targetName.set("pizco_llama_jni")
+    artifact.set("libpizco_llama_jni.dylib")
+    artifactDirectory.set("native/macos-arm64")
+    cmakeDirectory.set(layout.buildDirectory.dir("cmake/macos"))
+    outputDirectory.set(layout.buildDirectory.dir("native/macos"))
+    // The jvm target's JNI library is a macOS arm64 dylib and is built nowhere else.
+    enabled = macHost
+  }
+
+val buildNativeAndroid =
+  tasks.register<CMakeBuild>("buildNativeAndroid") {
+    description = "Builds libpizco_llama_jni.so for Android arm64-v8a."
+    sourceDirectory.set(layout.projectDirectory.dir("native"))
+    cmakeExecutable.set("$cmakeBin/cmake")
+    makeProgram.set("$cmakeBin/ninja")
+    defines.set(
+      listOf(
+        "-DCMAKE_TOOLCHAIN_FILE=$ndkHome/build/cmake/android.toolchain.cmake",
+        "-DANDROID_ABI=arm64-v8a",
+        "-DANDROID_PLATFORM=android-26",
+        "-DCMAKE_BUILD_TYPE=Release",
+      )
+    )
+    targetName.set("pizco_llama_jni")
+    artifact.set("libpizco_llama_jni.so")
+    artifactDirectory.set("arm64-v8a")
+    cmakeDirectory.set(layout.buildDirectory.dir("cmake/android-arm64-v8a"))
+    outputDirectory.set(layout.buildDirectory.dir("native/android/jniLibs"))
+  }
+
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+  variant.sources.jniLibs?.addGeneratedSourceDirectory(
+    buildNativeAndroid,
+    CMakeBuild::getOutputDirectory,
+  )
+}
+
 kotlin {
   explicitApi()
+  // jvm and android share the whole engine binding: the same JNI entry points, the same
+  // LlamaEngine and LlamaAdapter. Only how the library is loaded differs. Declared as a group of
+  // the default template rather than with dependsOn edges, which would switch the template off.
+  applyDefaultHierarchyTemplate {
+    common {
+      group("jvmAndAndroid") {
+        withJvm()
+        // Not withAndroidTarget(): that matches AGP's legacy KotlinAndroidTarget, while
+        // `com.android.kotlin.multiplatform.library` registers a KotlinMultiplatformAndroid-
+        // LibraryTarget. The platform type is what both have in common.
+        withCompilations { it.target.platformType == KotlinPlatformType.androidJvm }
+      }
+    }
+  }
   jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
   android {
     namespace = "es.wiyarmir.pizco.model.llama"
@@ -114,6 +203,7 @@ kotlin {
       kotlin.srcDir(generateFixtureSources)
       dependencies { implementation(kotlin("test")) }
     }
+    named("jvmAndAndroidMain").get().dependencies { implementation(libs.kotlinx.coroutines.core) }
     jvmTest.dependencies {
       implementation(libs.kotlinx.coroutines.test)
       implementation(project(":pizco-testing"))
@@ -121,8 +211,18 @@ kotlin {
   }
 }
 
+// The jvm artefact carries the JNI library as a resource; Native.kt extracts and loads it. Wired
+// here rather than inside `kotlin { }` because the resource task only exists once the target does.
+tasks.named<ProcessResources>("jvmProcessResources") { from(buildNativeMacos) }
+
 // The JVM suite additionally reads and (deliberately) rewrites the fixtures in the source tree.
 tasks.named<Test>("jvmTest") {
   inputs.dir(fixturesDir).withPropertyName("fixtures").withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("fixtures.dir", fixturesDir.asFile.path)
+  val pinned = layout.projectDirectory.file("pinned.properties")
+  inputs.file(pinned).withPropertyName("pinned").withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("pinned.properties", pinned.asFile.path)
+  // The model-gated suites (NativeGrammarTest, LlamaSmokeTest) read this and skip visibly when it
+  // is unset; the environment is inherited, so a maintainer sets it in the shell.
+  testLogging { showStandardStreams = true }
 }

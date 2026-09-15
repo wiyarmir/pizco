@@ -3,6 +3,10 @@ kotlin = "2.4.10"
 coroutines = "1.11.0"
 serialization = "1.11.0"
 agp = "9.4.0"
+# Installed with `sdkmanager "ndk;28.2.13676358" "cmake;3.31.6"` into $ANDROID_HOME. The same
+# CMake builds the macOS JNI library, so a jvm-only build needs the Android SDK too (R-159).
+androidNdk = "28.2.13676358"
+androidCmake = "3.31.6"
 turbine = "1.2.1"
 arrow = "2.2.3"
 ktfmt-gradle = "0.27.0"

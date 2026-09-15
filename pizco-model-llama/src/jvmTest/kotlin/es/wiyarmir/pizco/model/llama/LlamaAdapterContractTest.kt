@@ -1,0 +1,375 @@
+package es.wiyarmir.pizco.model.llama
+
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.model.FinishReason
+import es.wiyarmir.pizco.model.GenerationLimits
+import es.wiyarmir.pizco.model.ModelEvent
+import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.schema.Schema
+import es.wiyarmir.pizco.tool.ToolSpec
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
+
+/**
+ * The whole `LlamaAdapter` contract over a fake native layer: admission, the §2.1 output mapping,
+ * engine failures, cancellation in each of its three windows, and the UTF-8 reassembly of R-157.
+ *
+ * Nothing here waits on time. A test that needs the fake to be inside a native call waits on the
+ * latch the fake counts down when it enters it.
+ */
+class LlamaAdapterContractTest {
+
+  private val addItem =
+    ToolSpec(
+      name = "add_item",
+      version = 1,
+      description = "add an item",
+      inputSchema =
+        Schema.Obj(properties = mapOf("name" to Schema.Str()), required = setOf("name")),
+    )
+
+  private fun request(text: String = "hi", limits: GenerationLimits = GenerationLimits()) =
+    ModelRequest(
+      instructions = "be nice",
+      messages = listOf(Message.User(text)),
+      tools = listOf(addItem),
+      limits = limits,
+    )
+
+  private suspend fun engine(fake: FakeNative) =
+    LlamaEngine.open(fake, LlamaConfig(modelPath = "/models/pinned.gguf"), DIGEST)
+
+  // ---- the output mapping (spec §2.1) ------------------------------------------------------
+
+  @Test
+  fun validRespondEnvelopeCompletesWithTheDecodedResponseAndStreamsItsText() = runTest {
+    val fake =
+      FakeNative(listOf(scriptOf("""{"action":"respond","text":"hello there"}""", chunkBytes = 5)))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val events = adapter.generate(request()).toList()
+
+    val complete = assertIs<ModelEvent.Complete>(events.last())
+    assertEquals("hello there", complete.response.text)
+    assertEquals(FinishReason.STOP, complete.response.finishReason)
+    val streamed = events.filterIsInstance<ModelEvent.TextDelta>().joinToString("") { it.text }
+    assertEquals("hello there", streamed)
+    assertTrue(adapter.diagnostics.rejections().isEmpty())
+  }
+
+  @Test
+  fun callEnvelopeCompletesWithOneActionAndStreamsNothing() = runTest {
+    val fake =
+      FakeNative(
+        listOf(scriptOf("""{"action":"call","tool":"add_item","arguments":{"name":"milk"}}"""))
+      )
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val events = adapter.generate(request()).toList()
+
+    val complete = assertIs<ModelEvent.Complete>(events.single())
+    assertEquals(FinishReason.TOOL_CALLS, complete.response.finishReason)
+    assertEquals("add_item", complete.response.actions.single().toolName)
+  }
+
+  @Test
+  fun stoppingOnTheOutputTokenLimitCompletesWithLength() = runTest {
+    val fake =
+      FakeNative(listOf(scriptOf("""{"action":"respond","text":"half""", PlCodes.STOP_LENGTH)))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val complete = assertIs<ModelEvent.Complete>(adapter.generate(request()).toList().last())
+    assertEquals(FinishReason.LENGTH, complete.response.finishReason)
+    assertEquals("", complete.response.text)
+    assertEquals(LlamaCodes.INCOMPLETE_ENVELOPE, adapter.diagnostics.rejections().single().reason)
+  }
+
+  @Test
+  fun outputThatIsNotOneEnvelopeCompletesWithErrorAndRecordsTheDecodeReason() = runTest {
+    val fake = FakeNative(listOf(scriptOf("""Sure! {"action":"respond","text":"hi"}""")))
+    val adapter = engine(fake).adapter(constrained = false)
+
+    val complete = assertIs<ModelEvent.Complete>(adapter.generate(request()).toList().last())
+    assertEquals(FinishReason.ERROR, complete.response.finishReason)
+    assertEquals("", complete.response.text)
+    val rejection = adapter.diagnostics.rejections().single()
+    assertEquals(LlamaCodes.NO_LEADING_OBJECT, rejection.reason)
+    assertContains(rejection.output, "Sure!")
+  }
+
+  // ---- engine failures ----------------------------------------------------------------------
+
+  @Test
+  fun aSecondConcurrentGenerationFailsBusy() = runTest {
+    val blocked = FakeNative.Script(blockAtStep = 0)
+    val fake = FakeNative(listOf(blocked, scriptOf("""{"action":"respond","text":"x"}""")))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val first = async { adapter.generate(request()).toList() }
+    withContext(Dispatchers.IO) { blocked.stepEntered.await() }
+
+    val second = adapter.generate(request()).toList()
+    val failed = assertIs<ModelEvent.Failed>(second.single())
+    assertEquals(LlamaCodes.BUSY, failed.failure.code)
+    assertTrue(failed.failure.retryable)
+
+    blocked.cancelGate.countDown()
+    first.await()
+  }
+
+  @Test
+  fun contextOverflowFromTheShimIsATerminalFailure() = runTest {
+    val fake =
+      FakeNative(listOf(FakeNative.Script(startCode = PlCodes.E_CONTEXT_OVERFLOW.toLong())))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val failed = assertIs<ModelEvent.Failed>(adapter.generate(request()).toList().single())
+    assertEquals(LlamaCodes.CONTEXT_OVERFLOW, failed.failure.code)
+    assertFalse(failed.failure.retryable)
+  }
+
+  @Test
+  fun anElapsedDeadlineIsATerminalFailure() = runTest {
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond",""", PlCodes.STOP_DEADLINE)))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val events = adapter.generate(request(limits = GenerationLimits(deadline = 5.seconds))).toList()
+    val failed = assertIs<ModelEvent.Failed>(events.last())
+    assertEquals(LlamaCodes.DEADLINE, failed.failure.code)
+  }
+
+  @Test
+  fun aNativeStepErrorIsATerminalFailure() = runTest {
+    val fake = FakeNative(listOf(FakeNative.Script(stepErrorAt = 0)))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val failed = assertIs<ModelEvent.Failed>(adapter.generate(request()).toList().single())
+    assertEquals(LlamaCodes.NATIVE_ERROR, failed.failure.code)
+    assertEquals(1, fake.frees.get())
+  }
+
+  @Test
+  fun aRenderFailureIsATerminalFailure() = runTest {
+    val fake = FakeNative()
+    fake.renderBytes = null
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val failed = assertIs<ModelEvent.Failed>(adapter.generate(request()).toList().single())
+    assertEquals(LlamaCodes.NATIVE_ERROR, failed.failure.code)
+  }
+
+  @Test
+  fun busyFromTheShimIsRetryable() = runTest {
+    val fake = FakeNative(listOf(FakeNative.Script(startCode = PlCodes.E_BUSY.toLong())))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val failed = assertIs<ModelEvent.Failed>(adapter.generate(request()).toList().single())
+    assertEquals(LlamaCodes.BUSY, failed.failure.code)
+  }
+
+  // ---- close --------------------------------------------------------------------------------
+
+  @Test
+  fun closeIsRefusedWhileAGenerationIsAdmittedAndAllowedAfterwards() = runTest {
+    val blocked = FakeNative.Script(blockAtStep = 0)
+    val fake = FakeNative(listOf(blocked))
+    val engine = engine(fake)
+    val adapter = engine.adapter(constrained = true)
+
+    val running = async { adapter.generate(request()).toList() }
+    withContext(Dispatchers.IO) { blocked.stepEntered.await() }
+
+    assertFailsWith<IllegalStateException> { engine.close() }
+    assertFalse(fake.engineClosed)
+
+    blocked.cancelGate.countDown()
+    running.await()
+
+    engine.close()
+    assertTrue(fake.engineClosed)
+  }
+
+  @Test
+  fun closeIsIdempotentAndNoGenerationStartsAfterIt() = runTest {
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond","text":"x"}""")))
+    val engine = engine(fake)
+    val adapter = engine.adapter(constrained = true)
+
+    engine.close()
+    engine.close()
+
+    val failed = assertIs<ModelEvent.Failed>(adapter.generate(request()).toList().single())
+    assertEquals(LlamaCodes.NATIVE_ERROR, failed.failure.code)
+    assertEquals(0, fake.startedPrompts.size)
+  }
+
+  // ---- cancellation ---------------------------------------------------------------------------
+
+  @Test
+  fun cancellationWhileStartIsInFlightStillCancelsAndFreesTheNativeGeneration() = runTest {
+    val blocked = FakeNative.Script(blockInStart = true)
+    val fake = FakeNative(listOf(blocked))
+    val engine = engine(fake)
+    val adapter = engine.adapter(constrained = true)
+
+    val collecting = launch { adapter.generate(request()).toList() }
+    withContext(Dispatchers.IO) { blocked.startEntered.await() }
+    collecting.cancel()
+    yield()
+    blocked.startGate.countDown()
+    collecting.join()
+
+    assertTrue(fake.cancels.get() >= 1, "the native cancel flag was never set")
+    assertEquals(1, fake.frees.get())
+    // The slot is free again: a later generation is admitted rather than refused as busy.
+    engine.close()
+  }
+
+  @Test
+  fun cancellationDuringPromptProcessingWaitsForTheNativeLoopToExit() = runTest {
+    val blocked = FakeNative.Script(blockAtStep = 0)
+    val fake = FakeNative(listOf(blocked))
+    val engine = engine(fake)
+    val adapter = engine.adapter(constrained = true)
+
+    val collecting = launch { adapter.generate(request()).toList() }
+    withContext(Dispatchers.IO) { blocked.stepEntered.await() }
+    collecting.cancel()
+    collecting.join()
+
+    assertEquals(1, fake.cancels.get())
+    assertEquals(
+      1,
+      fake.frees.get(),
+      "the flow completed before the native loop released the generation",
+    )
+    engine.close()
+  }
+
+  @Test
+  fun cancellationDuringDecodingWaitsForTheNativeLoopToExit() = runTest {
+    val blocked =
+      FakeNative.Script(
+        pieces = listOf("""{"action":"respond","text":"str""".encodeToByteArray()),
+        blockAtStep = 1,
+      )
+    val fake = FakeNative(listOf(blocked))
+    val engine = engine(fake)
+    val adapter = engine.adapter(constrained = true)
+
+    val deltas = Channel<String>(Channel.UNLIMITED)
+    val collecting = launch {
+      adapter.generate(request()).collect { if (it is ModelEvent.TextDelta) deltas.send(it.text) }
+    }
+    assertEquals("str", deltas.receive())
+    withContext(Dispatchers.IO) { blocked.stepEntered.await() }
+    collecting.cancel()
+    collecting.join()
+
+    assertEquals(1, fake.cancels.get())
+    assertEquals(1, fake.frees.get())
+    engine.close()
+  }
+
+  // ---- what reaches the shim ------------------------------------------------------------------
+
+  @Test
+  fun constrainedModePassesTheGrammarAndUnconstrainedPassesNone() = runTest {
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond","text":"a"}""")))
+    engine(fake).adapter(constrained = true).generate(request()).toList()
+    assertContains(fake.startedGrammars.single()!!, "root ::=")
+
+    val plain = FakeNative(listOf(scriptOf("""{"action":"respond","text":"a"}""")))
+    engine(plain).adapter(constrained = false).generate(request()).toList()
+    assertNull(plain.startedGrammars.single())
+  }
+
+  @Test
+  fun thePromptIsTheRenderedTemplateFollowedByTheThinkingSuppressionPrefix() = runTest {
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond","text":"a"}""")))
+    val config = LlamaConfig(modelPath = "/models/pinned.gguf")
+    LlamaEngine.open(fake, config, DIGEST).adapter(constrained = true).generate(request()).toList()
+
+    assertEquals("RENDERED" + config.thinkingSuppressionPrefix, fake.startedPrompts.single())
+    assertEquals(listOf("system", "user"), fake.rendered.single().first)
+  }
+
+  @Test
+  fun theDeadlineIsBuiltInTheShimsOwnClockEpoch() = runTest {
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond","text":"a"}""")))
+    val limits = GenerationLimits(maxOutputTokens = 64, deadline = 2.seconds)
+    engine(fake).adapter(constrained = true).generate(request(limits = limits)).toList()
+
+    assertEquals(fake.nowNanos() + 2.seconds.inWholeNanoseconds, fake.startedDeadlines.single())
+    assertEquals(64, fake.startedMaxTokens.single())
+  }
+
+  @Test
+  fun noDeadlineAndNoTokenLimitReachTheShimAsZero() = runTest {
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond","text":"a"}""")))
+    engine(fake).adapter(constrained = true).generate(request()).toList()
+
+    assertEquals(0L, fake.startedDeadlines.single())
+    assertEquals(0, fake.startedMaxTokens.single())
+  }
+
+  // ---- R-157: the binding owns UTF-8 reassembly -------------------------------------------------
+
+  @Test
+  fun aMultiByteCharacterSplitAcrossStepsIsReassembledBeforeTheExtractorSeesIt() = runTest {
+    // "ñ" and "🙂" split at every interior byte boundary: one byte per step.
+    val output = """{"action":"respond","text":"señor 🙂"}"""
+    val fake = FakeNative(listOf(scriptOf(output, chunkBytes = 1)))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val events = adapter.generate(request()).toList()
+
+    val complete = assertIs<ModelEvent.Complete>(events.last())
+    assertEquals("señor 🙂", complete.response.text)
+    val streamed = events.filterIsInstance<ModelEvent.TextDelta>().joinToString("") { it.text }
+    assertEquals("señor 🙂", streamed)
+    assertTrue(streamed.none { it == '�' }, "a replacement character reached the user")
+  }
+
+  // ---- identity ---------------------------------------------------------------------------------
+
+  @Test
+  fun identityNamesTheModelDigestPrefixAndTheMode() = runTest {
+    val engine = engine(FakeNative())
+    assertEquals("llama:0123456789ab:constrained", engine.adapter(constrained = true).identity.id)
+    assertEquals(
+      "llama:0123456789ab:unconstrained",
+      engine.adapter(constrained = false).identity.id,
+    )
+    assertTrue(engine.adapter(constrained = true).capabilities.structuredActions)
+    assertTrue(engine.adapter(constrained = true).capabilities.streaming)
+  }
+
+  @Test
+  fun footprintReportsWhatTheShimReported() = runTest {
+    val fake = FakeNative()
+    fake.footprintBytes = longArrayOf(1_024, -1)
+    val footprint = engine(fake).footprint()
+    assertEquals(1_024, footprint.rssCurrentBytes)
+    assertEquals(-1, footprint.rssHighWaterBytes)
+  }
+
+  private companion object {
+    const val DIGEST = "0123456789abcdef"
+  }
+}
