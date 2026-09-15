@@ -23,10 +23,19 @@ public sealed interface StoreFailure {
 }
 
 public interface SessionStore {
+  /**
+   * Implementations must check the stored `formatVersion` and raise
+   * [StoreFailure.IncompatibleFormat] when it differs from [SESSION_FORMAT_VERSION]; because
+   * [PizcoJson] does not encode defaults, the key is absent whenever it equals that default, so a
+   * missing key means [SESSION_FORMAT_VERSION] (see [InMemorySessionStore]).
+   */
   context(_: Raise<StoreFailure>)
   public suspend fun load(id: SessionId): Versioned<SessionState>?
 
-  /** expectedRevision == null means create; returns the new revision. */
+  /**
+   * expectedRevision == null means create; returns the new revision. What is written must be
+   * readable by [load], including its format-version check.
+   */
   context(_: Raise<StoreFailure>)
   public suspend fun compareAndSet(
     id: SessionId,

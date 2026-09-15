@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug only: the live subset talks to a server on the emulator host at 10.0.2.2. The main
+         manifest names no network security config and sets no cleartext flag, so a release build
+         cannot reach a plain-HTTP server. -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+
+</manifest>
