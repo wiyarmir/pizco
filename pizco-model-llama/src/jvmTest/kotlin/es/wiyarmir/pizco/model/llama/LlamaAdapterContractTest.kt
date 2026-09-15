@@ -112,6 +112,40 @@ class LlamaAdapterContractTest {
     assertContains(rejection.output, "Sure!")
   }
 
+  @Test
+  fun aTokenWhosePieceIsEmptyDoesNotEndTheGeneration() = runTest {
+    // llama_token_to_piece renders a sampled non-EOG special token as zero bytes. That is a
+    // produced token, not the end of the stream: a loop that stopped here would cut the envelope
+    // short and report the stop as a clean end of turn.
+    val envelope = """{"action":"respond","text":"hello there"}"""
+    val half = envelope.length / 2
+    val fake =
+      FakeNative(
+        listOf(
+          FakeNative.Script(
+            pieces =
+              listOf(
+                envelope.substring(0, half).encodeToByteArray(),
+                ByteArray(0),
+                envelope.substring(half).encodeToByteArray(),
+              )
+          )
+        )
+      )
+    val adapter = engine(fake).adapter(constrained = false)
+
+    val events = adapter.generate(request()).toList()
+
+    val complete = assertIs<ModelEvent.Complete>(events.last(), "events: $events")
+    assertEquals("hello there", complete.response.text)
+    assertEquals(FinishReason.STOP, complete.response.finishReason)
+    assertEquals(
+      "hello there",
+      events.filterIsInstance<ModelEvent.TextDelta>().joinToString("") { it.text },
+    )
+    assertTrue(adapter.diagnostics.rejections().isEmpty())
+  }
+
   // ---- engine failures ----------------------------------------------------------------------
 
   @Test

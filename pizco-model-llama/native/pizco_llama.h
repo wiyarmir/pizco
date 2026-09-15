@@ -34,6 +34,12 @@ extern "C" {
 // pl_grammar_accepts: the candidate is not in the grammar's language.
 #define PL_GRAMMAR_REJECTED 1
 
+// The JNI binding's encoding for pl_gen_step, which returns a status and a length separately while
+// a Java method returns one int: a non-negative result is the number of piece bytes written, which
+// may legitimately be 0 for a token that renders as nothing; this is "generation has finished".
+// Kept here so both sides name the same number. Distinct from every PL_E_* code.
+#define PL_STEP_FINISHED (-100)
+
 typedef struct pl_engine pl_engine;
 typedef struct pl_gen pl_gen;
 

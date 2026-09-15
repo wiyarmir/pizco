@@ -15,6 +15,12 @@ internal object PlCodes {
   const val STOP_CANCELLED = 3
 
   const val GRAMMAR_REJECTED = 1
+
+  /**
+   * [Native.genStep] has no more tokens. A separate sentinel because a produced token's piece may
+   * legitimately be zero bytes long, and 0 would otherwise read as "finished".
+   */
+  const val STEP_FINISHED = -100
 }
 
 /**
@@ -67,8 +73,11 @@ internal interface Native {
   ): Long
 
   /**
-   * The number of piece bytes written into [piece] (> 0), 0 when generation has finished, or a
-   * negative `PL_E_*` code. The first call also processes the prompt.
+   * The number of piece bytes written into [piece] when a token was produced — **0 is a valid
+   * length**, for a token that renders as nothing — or [PlCodes.STEP_FINISHED] when generation has
+   * finished, or a negative `PL_E_*` code. Status and length are separate because collapsing them
+   * would end the loop on an empty piece and report the stop as a clean end of turn. The first call
+   * also processes the prompt.
    */
   fun genStep(gen: Long, piece: ByteArray): Int
 

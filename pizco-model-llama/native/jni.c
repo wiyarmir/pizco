@@ -147,7 +147,11 @@ JNIEXPORT jint JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_genStep(JNIE
     (*env)->SetByteArrayRegion(env, piece, 0, len, (const jbyte *)buf);
   }
   free(buf);
-  return status == 1 ? (jint)len : (jint)status;
+  // A token whose piece renders as zero bytes is still a token: it must not read as "finished",
+  // which would end the loop mid-envelope and report the stop as a clean end of turn.
+  if (status == 1) return (jint)len;
+  if (status == 0) return (jint)PL_STEP_FINISHED;
+  return (jint)status;
 }
 
 JNIEXPORT void JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_genCancel(JNIEnv *env,

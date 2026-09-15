@@ -130,11 +130,11 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
       script.stepEntered.countDown()
       script.cancelGate.await()
       state.stopReason = PlCodes.STOP_CANCELLED
-      return 0
+      return PlCodes.STEP_FINISHED
     }
     if (index >= script.pieces.size) {
       state.stopReason = script.stopReason
-      return 0
+      return PlCodes.STEP_FINISHED
     }
     val bytes = script.pieces[index]
     bytes.copyInto(piece)

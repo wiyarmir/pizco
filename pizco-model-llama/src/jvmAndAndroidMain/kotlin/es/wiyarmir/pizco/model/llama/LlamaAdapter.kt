@@ -170,12 +170,13 @@ internal constructor(private val engine: LlamaEngine, private val constrained: B
     val piece = ByteArray(PIECE_BYTES)
     while (true) {
       val bytes = native.genStep(handle, piece)
-      if (bytes == 0) break
+      if (bytes == PlCodes.STEP_FINISHED) break
       if (bytes < 0) {
         events.send(failed(LlamaCodes.NATIVE_ERROR, "pl_gen_step returned $bytes"))
         return
       }
-      emitText(assembler.feed(piece, bytes), output, extractor, events)
+      // bytes == 0 is a token that rendered as nothing, not the end of the stream.
+      if (bytes > 0) emitText(assembler.feed(piece, bytes), output, extractor, events)
     }
     emitText(assembler.finish(), output, extractor, events)
     extractor.finish()
