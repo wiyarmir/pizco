@@ -8,11 +8,14 @@ import androidx.lifecycle.viewModelScope
 import arrow.core.raise.catch
 import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.example.config.AdapterConfig
 import es.wiyarmir.pizco.example.config.AdapterFactory
+import es.wiyarmir.pizco.example.config.AdapterHandle
 import es.wiyarmir.pizco.example.config.BuildConfigValues
 import es.wiyarmir.pizco.example.config.DefaultAdapterFactory
-import es.wiyarmir.pizco.example.config.HttpConfig
+import es.wiyarmir.pizco.example.config.NoModelAdapter
 import es.wiyarmir.pizco.example.domain.AddItemTool
+import es.wiyarmir.pizco.example.domain.CorruptRepository
 import es.wiyarmir.pizco.example.domain.ListItemsTool
 import es.wiyarmir.pizco.example.domain.ShoppingInstructions
 import es.wiyarmir.pizco.example.domain.ShoppingList
@@ -36,10 +39,12 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,6 +55,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -101,7 +107,12 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
 
   data class Deps(
     val storeDir: File,
-    val httpConfig: HttpConfig = HttpConfig(null, null, null),
+    /**
+     * Which model to build at startup. The handle it produces is installed by [initialOpen], not by
+     * the constructor, because building one may load a GGUF and [AdapterFactory.create] is
+     * therefore `suspend`.
+     */
+    val adapterConfig: AdapterConfig = AdapterConfig.None,
     val adapterFactory: AdapterFactory = DefaultAdapterFactory,
     val sessionId: String = "default",
     val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -121,15 +132,32 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
   )
 
   // Creation order: repository, store, adapter, tools, policy, session.
-  val list: ShoppingList = ShoppingList()
+  /**
+   * The durable repository. Constructed here and **loaded** by [initialOpen]: a ViewModel
+   * constructor cannot suspend, and reading the document is file I/O that belongs on
+   * [Deps.ioDispatcher]. Until that load succeeds the repository refuses to commit, so a corrupt
+   * document is never written over.
+   */
+  val list: ShoppingList =
+    ShoppingList(File(deps.storeDir, ShoppingList.DOCUMENT_PATH), deps.ioDispatcher)
 
   private val store: SessionStore = deps.storeFactory(deps.storeDir, deps.ioDispatcher)
 
   /**
-   * The adapter and the resources it owns. Replaced only by [applySettings], which runs inside the
-   * admission slot, so every read below sees one handle for the whole of an operation.
+   * The adapter and the resources it owns. Installed by [initialOpen] and replaced only by
+   * [applySettings], both of which run before or inside the admission slot, so every read below
+   * sees one handle for the whole of an operation. The value here until [initialOpen] installs the
+   * configured one is [NoModelAdapter], whose close is a no-op.
    */
-  private val adapterHandle = AtomicReference(deps.adapterFactory.create(deps.httpConfig))
+  private val adapterHandle = AtomicReference(AdapterHandle(NoModelAdapter) {})
+
+  /**
+   * Where the terminal close runs. [onCleared] cannot suspend and `viewModelScope` is already
+   * cancelled by the time it is called, so releasing a native engine — which must wait for the
+   * cancelled generation to leave — needs a scope of its own. It is never cancelled: its single job
+   * is the close, and cancelling it would be cancelling exactly the work it exists for.
+   */
+  private val closeScope = CoroutineScope(SupervisorJob() + deps.ioDispatcher)
 
   private val tools = deps.toolsFactory(list, deps.toolHooks)
 
@@ -154,6 +182,12 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
   private val activeOperation = AtomicReference<Job?>(null)
 
   private val adapterClosed = AtomicBoolean(false)
+
+  /**
+   * Whether [initialOpen] got as far as a loaded repository and an installed adapter. An admitted
+   * operation that finds this false returns without touching core: the phase already says why.
+   */
+  private val ready = AtomicBoolean(false)
 
   @OptIn(ExperimentalCoroutinesApi::class)
   val state: StateFlow<SessionUiState> =
@@ -195,7 +229,18 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
    * session" on a freshly launched app (R-119). Joining is the ordering the slot cannot express,
    * and it is one-way: the job completes once and every later operation passes straight through.
    */
-  private val initialOpen: Job = viewModelScope.launch { openSession(session) }
+  private val initialOpen: Job = viewModelScope.launch {
+    catch({
+      list.load()
+      installAdapter(deps.adapterConfig)
+    }) { failure ->
+      val code = if (failure is CorruptRepository) "repository_corrupt" else "adapter_error"
+      setPhase(Phase.Failed(code, failure.message ?: "$failure"))
+      return@launch
+    }
+    ready.set(true)
+    replaceSession()
+  }
 
   fun send(text: String): OperationStart = admit { runOperation { session.send(text, events) } }
 
@@ -253,15 +298,64 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
    * The settings sheet writes its preferences and then calls this; nothing is sent to the new
    * endpoint until the user starts a run.
    */
-  fun applySettings(config: HttpConfig): OperationStart = admit {
+  fun applySettings(config: AdapterConfig): OperationStart = admit {
+    catch({ installAdapter(config) }) { failure ->
+      setPhase(Phase.Failed("adapter_error", failure.message ?: "$failure"))
+      return@admit
+    }
+    replaceSession()
+  }
+
+  /**
+   * Builds the adapter [config] names, closes the handle it replaces and publishes the new
+   * identity. The handle this replaces is closed here; the one installed here is closed by
+   * [onCleared]. A swap racing [onCleared] can close the same handle twice, which [AdapterHandle]
+   * documents as harmless — the alternative is a second mechanism over the same state for a window
+   * a click cannot reach.
+   */
+  private suspend fun installAdapter(config: AdapterConfig) {
     val fresh = deps.adapterFactory.create(config)
-    // The handle this replaces is closed here; the one installed here is closed by onCleared.
-    // A swap racing onCleared can close the same handle twice, which AdapterHandle documents as
-    // harmless (HttpClient.close() is idempotent) — the alternative is a second mechanism over the
-    // same state for a window a click cannot reach.
     adapterHandle.getAndSet(fresh).close()
     control.update { it.copy(adapterIdentity = fresh.adapter.identity.id) }
-    replaceSession()
+  }
+
+  /**
+   * Resolves an uncertain write from the app's own domain evidence, which is the ledger and nothing
+   * else (R-133, design §4.1): the entry and the item commit in one document write, so an entry for
+   * the barrier's operation key **is** the proof the effect happened, and its absence is the proof
+   * it did not. A present entry resolves `Succeeded(entry.output)` carrying the tool's original
+   * result; an absent one resolves `DidNotHappen`, after which the model's retry of the same
+   * `request_id` executes exactly once.
+   *
+   * Refused with [RefusalReason.InvalidArgument] when the barrier names an action this app cannot
+   * key — a tool other than `add_item`, or arguments with no `request_id` — because minting either
+   * resolution then would be minting evidence.
+   */
+  fun recoverFromLedger(actionKey: ActionKey): OperationStart {
+    val key = operationKeyOf(actionKey)
+    if (key == null) {
+      refuse(
+        RefusalReason.InvalidArgument,
+        "invalid_argument: $actionKey names no add_item request_id, so the ledger cannot answer " +
+          "for it; resolve it explicitly instead",
+      )
+      return OperationStart.Refused(RefusalReason.InvalidArgument)
+    }
+    val entry = list.ledger.lastOrNull { it.operationKey == key }
+    val resolution =
+      if (entry != null) RecoveryResolution.Succeeded(entry.output)
+      else RecoveryResolution.DidNotHappen("the ledger holds no entry for $key")
+    return recover(actionKey, resolution)
+  }
+
+  /** The [AddItemTool][es.wiyarmir.pizco.example.domain.AddItemTool] operation key (R-128). */
+  private fun operationKeyOf(actionKey: ActionKey): String? {
+    val record =
+      session.snapshots.value?.state?.activeRun?.actions?.firstOrNull { it.key == actionKey }
+        ?: return null
+    if (record.toolName != "add_item") return null
+    val requestId = record.arguments["request_id"]?.jsonPrimitive?.contentOrNull ?: return null
+    return "add_item:$requestId"
   }
 
   private suspend fun replaceSession() {
@@ -288,10 +382,25 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
   /** The last events core emitted, oldest first, bounded to the collector's window. A test seam. */
   @VisibleForTesting internal fun recentEvents(): List<RunEvent> = events.collected.value.events
 
+  /**
+   * Cancels the operation in the slot and releases the adapter.
+   *
+   * The release is `suspend` — a `LlamaEngine` refuses to close while a generation is admitted —
+   * and this method is not, so it runs on [closeScope] and *joins the cancelled operation first*:
+   * the adapter's own cancellation path waits for the native loop to leave under `NonCancellable`,
+   * so by the time that join returns the engine is free to close.
+   */
   public override fun onCleared() {
     control.update { it.copy(phase = Phase.Closed) }
-    activeOperation.getAndSet(null)?.cancel()
-    if (adapterClosed.compareAndSet(false, true)) adapterHandle.get().close()
+    val running = activeOperation.getAndSet(null)
+    running?.cancel()
+    if (adapterClosed.compareAndSet(false, true)) {
+      val handle = adapterHandle.get()
+      closeScope.launch {
+        running?.join()
+        handle.close()
+      }
+    }
     super.onCleared()
   }
 
@@ -324,6 +433,9 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     val job =
       viewModelScope.launch(start = CoroutineStart.LAZY) {
         initialOpen.join()
+        // The repository or the adapter failed to open; the phase already names the failure and
+        // core was never opened, so there is nothing an operation could do but hide it.
+        if (!ready.get()) return@launch
         body()
       }
     if (!activeOperation.compareAndSet(null, job)) {
@@ -459,7 +571,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
       val prefs = app.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
       return Deps(
         storeDir = app.filesDir,
-        httpConfig = HttpConfig.resolve(prefs, BuildConfigValues.fromBuildConfig()),
+        adapterConfig = AdapterConfig.resolve(prefs, BuildConfigValues.fromBuildConfig()),
       )
     }
 

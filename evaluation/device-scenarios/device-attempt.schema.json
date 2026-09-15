@@ -1,0 +1,147 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://wiyarmir.es/pizco/device-attempt.schema.json",
+  "title": "DeviceAttempt",
+  "description": "One attempt of one device scenario, in one mode, on one device (design §6.3). format is 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "scenario",
+    "mode",
+    "repeat",
+    "warmUp",
+    "outcome",
+    "grades",
+    "cancellation",
+    "device"
+  ],
+  "properties": {
+    "format": { "type": "integer", "enum": [1] },
+    "scenario": { "type": "string" },
+    "mode": { "type": "string", "enum": ["constrained", "unconstrained"] },
+    "repeat": { "type": "integer" },
+    "warmUp": {
+      "type": "boolean",
+      "description": "The first attempt of each mode. Reported, never excluded (design §6.4)."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["passed", "failed", "cancelled", "inconclusive"]
+    },
+    "grades": { "$ref": "#/definitions/grades" },
+    "cancellation": {
+      "anyOf": [{ "$ref": "#/definitions/cancellation" }, { "type": "null" }],
+      "description": "Present only for the cancellation scenario. Graded as a contract, not an outcome."
+    },
+    "measures": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/measure" }
+    },
+    "device": { "$ref": "#/definitions/device" },
+    "failures": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Why the outcome is not passed. Empty when it is."
+    }
+  },
+  "definitions": {
+    "grades": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["envelope", "arguments"],
+      "properties": {
+        "envelope": {
+          "type": "string",
+          "enum": ["valid", "invalid", "not_evaluated"]
+        },
+        "envelopeReason": { "type": ["string", "null"] },
+        "arguments": {
+          "type": "string",
+          "enum": ["valid", "schema_invalid", "na"]
+        },
+        "argumentViolations": { "type": "array", "items": { "type": "string" } },
+        "effect": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Policy outcome and store-predicate verdicts, one line each."
+        }
+      }
+    },
+    "cancellation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "started",
+        "requested",
+        "nativeExitedWithinBound",
+        "boundMillis",
+        "latencyMillis",
+        "noEventsAfterExit",
+        "engineReusable"
+      ],
+      "properties": {
+        "started": {
+          "type": "boolean",
+          "description": "Generation produced observable output before cancellation was requested. In the app process that is the adapter's first ModelEvent, which is the closest observable proxy for a sampled native token."
+        },
+        "requested": { "type": "boolean" },
+        "nativeExitedWithinBound": { "type": "boolean" },
+        "boundMillis": { "type": "integer" },
+        "latencyMillis": {
+          "type": ["integer", "null"],
+          "description": "Cancel call to native loop exit (design §6.4)."
+        },
+        "noEventsAfterExit": { "type": "boolean" },
+        "engineReusable": {
+          "type": "boolean",
+          "description": "A following generation on the same engine succeeded."
+        }
+      }
+    },
+    "measure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["term", "value", "unit", "label"],
+      "properties": {
+        "term": {
+          "type": "string",
+          "description": "A term from the design §6.4 table, verbatim.",
+          "enum": [
+            "fresh-process model load",
+            "native first token",
+            "first visible output",
+            "end to end",
+            "tokens generated",
+            "decode rate",
+            "pre-load baseline VmRSS",
+            "android RSS lifetime high-water",
+            "android PSS (sampled)",
+            "after close current VmRSS",
+            "after close current PSS"
+          ]
+        },
+        "value": {
+          "type": ["number", "null"],
+          "description": "null when the figure was not available; label then says why."
+        },
+        "unit": { "type": "string", "enum": ["ms", "bytes", "tokens", "tokens/s"] },
+        "label": {
+          "type": ["string", "null"],
+          "description": "The sampling window, the attribution caveat, or why the value is null."
+        }
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "os", "backend", "build"],
+      "properties": {
+        "model": { "type": "string" },
+        "os": { "type": "string" },
+        "backend": { "type": "string" },
+        "build": { "type": "string", "enum": ["debug", "release"] }
+      }
+    }
+  }
+}

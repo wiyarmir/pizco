@@ -1,19 +1,29 @@
 package es.wiyarmir.pizco.example.domain
 
 import es.wiyarmir.pizco.schema.toJsonSchema
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class OperationKeyTest {
-  private val tool = AddItemTool(ShoppingList())
+  // The key is derived from the input alone, so the repository behind the tool is irrelevant; it
+  // is file-backed now, and this one is never opened and never written to.
+  private val tool =
+    AddItemTool(
+      ShoppingList(
+        File(System.getProperty("java.io.tmpdir"), "unused.json"),
+        Dispatchers.Unconfined,
+      )
+    )
 
   @Test
   fun sameRequestIdWithReorderedArgumentsYieldsTheSameKey() {

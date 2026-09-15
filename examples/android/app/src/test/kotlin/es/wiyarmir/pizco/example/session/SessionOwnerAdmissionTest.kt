@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.example.session
 import arrow.core.raise.Raise
 import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.example.config.AdapterConfig
 import es.wiyarmir.pizco.example.config.AdapterFactory
 import es.wiyarmir.pizco.example.config.AdapterHandle
 import es.wiyarmir.pizco.example.config.DefaultAdapterFactory
@@ -27,6 +28,7 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -354,7 +356,9 @@ class SessionOwnerAdmissionTest {
 
       assertEquals(
         OperationStart.Started,
-        owner.applySettings(HttpConfig("http://10.0.2.2:11434/v1", "llama", null)),
+        owner.applySettings(
+          AdapterConfig.Http(HttpConfig("http://10.0.2.2:11434/v1", "llama", null))
+        ),
       )
       owner.awaitIdle()
       advanceUntilIdle()
@@ -373,6 +377,91 @@ class SessionOwnerAdmissionTest {
       assertEquals(2, closes.get(), "onCleared closes the handle the swap installed")
     }
 
+  /**
+   * The embedded adapter goes through the very same slot: a `Llama` swap is refused while a run is
+   * in flight, and the refusal costs nothing — no GGUF is opened, because the factory is never
+   * called. That is what keeps a model load off the path of a run that already owns the engine.
+   */
+  @Test
+  fun applySettingsWithAnEmbeddedModelIsRefusedWhileAnOperationHoldsTheSlot() =
+    runTest(mainDispatcher) {
+      val gate = Gate()
+      val adapter = script()
+      val created = AtomicInteger(0)
+      val owner =
+        SessionOwner(
+          SessionOwner.Deps(
+            storeDir = dir,
+            adapterFactory = {
+              created.incrementAndGet()
+              AdapterHandle(adapter) {}
+            },
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+            toolHooks = gate,
+          )
+        )
+
+      assertEquals(OperationStart.Started, owner.send("add milk"))
+      gate.reached.await()
+      runCurrent()
+      val createdBefore = created.get()
+
+      assertEquals(
+        OperationStart.Refused(RefusalReason.Busy),
+        owner.applySettings(AdapterConfig.Llama("/data/local/tmp/model.gguf", constrained = true)),
+      )
+      runCurrent()
+
+      assertEquals(createdBefore, created.get(), "a refused swap never builds an engine")
+      assertEquals("scripted", owner.state.value.adapterIdentity, "the adapter is unchanged")
+
+      gate.release.complete(Unit)
+      owner.awaitIdle()
+      advanceUntilIdle()
+      assertEquals(1, owner.state.value.busyRefusals)
+      owner.onCleared()
+      advanceUntilIdle()
+    }
+
+  /**
+   * A swap the factory cannot satisfy — an absent GGUF is the case the device script guards against
+   * — is a named failure on the screen, not a crash out of the ViewModel's scope, and the adapter
+   * in use is left alone.
+   */
+  @Test
+  fun applySettingsWhoseFactoryFailsReportsTheFailureAndKeepsTheAdapterInUse() =
+    runTest(mainDispatcher) {
+      val adapter = script()
+      val owner =
+        SessionOwner(
+          SessionOwner.Deps(
+            storeDir = dir,
+            adapterFactory = { config ->
+              if (config is AdapterConfig.Llama) error("no such model: ${config.modelPath}")
+              AdapterHandle(adapter) {}
+            },
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+          )
+        )
+      advanceUntilIdle()
+
+      assertEquals(
+        OperationStart.Started,
+        owner.applySettings(AdapterConfig.Llama("/absent.gguf", constrained = true)),
+      )
+      owner.awaitIdle()
+      advanceUntilIdle()
+
+      val phase = owner.state.value.phase
+      assertIs<Phase.Failed>(phase)
+      assertEquals("adapter_error", phase.code)
+      assertTrue(phase.message.contains("/absent.gguf"), phase.message)
+      assertEquals("scripted", owner.state.value.adapterIdentity, "the adapter in use is kept")
+      assertTrue(owner.scopeIsActive, "a factory failure does not tear the ViewModel down")
+      owner.onCleared()
+      advanceUntilIdle()
+    }
+
   /** It is an ordinary operation: a run in flight owns the adapter, so the swap is refused. */
   @Test
   fun applySettingsIsRefusedWhileAnOperationHoldsTheSlot() =
@@ -385,7 +474,7 @@ class SessionOwnerAdmissionTest {
           SessionOwner.Deps(
             storeDir = dir,
             adapterFactory = { config ->
-              if (config.isConfigured) countingFactory(closes).create(config)
+              if (config is AdapterConfig.Http) countingFactory(closes).create(config)
               else AdapterHandle(adapter) { closes.incrementAndGet() }
             },
             ioDispatcher = UnconfinedTestDispatcher(testScheduler),
@@ -402,7 +491,9 @@ class SessionOwnerAdmissionTest {
 
       assertEquals(
         OperationStart.Refused(RefusalReason.Busy),
-        owner.applySettings(HttpConfig("http://10.0.2.2:11434/v1", "llama", null)),
+        owner.applySettings(
+          AdapterConfig.Http(HttpConfig("http://10.0.2.2:11434/v1", "llama", null))
+        ),
       )
       runCurrent()
       assertEquals("scripted", owner.state.value.adapterIdentity, "the adapter is unchanged")

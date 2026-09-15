@@ -1,0 +1,64 @@
+# Device scenarios
+
+The four scenarios both device suites run (design §6.3), the shape of the `DeviceAttempt` record
+they write, and what each scenario means in the example apps' own domain.
+
+Both apps load these files **verbatim**: the Android suite copies them into its `assets` with a
+Gradle task, the iOS app bundles them. Nothing here is Kotlin- or Swift-specific.
+
+## The run
+
+2 modes (`constrained`, `unconstrained`) × 3 repeats = 6 attempts per scenario, 24 in total. Mode
+order alternates per repeat. Each attempt starts from fresh domain and session state — a per-attempt
+storage namespace — and writes one `DeviceAttempt` record into the app's documents directory. Three
+repeats are initial evidence, not a reliability claim.
+
+## Scenario shape
+
+| Field | Meaning |
+|---|---|
+| `id` | Stable identifier; the record's `scenario`. |
+| `format` | `1`. |
+| `description` | What the scenario is evidence of. |
+| `prompt` | The single user message sent to the session. |
+| `expectedOutcome` | `completed`, `awaiting_input` or `cancelled` — the run result kind expected. |
+| `confirmation` | How the host answers a pending confirmation: `approve`, `reject`, or `null` (none expected). |
+| `store.itemsPresent` | Items the repository must hold at the end, by name and quantity. |
+| `store.itemsAbsent` | Names the repository must **not** hold, matched case-insensitively as a substring. |
+| `store.ledgerLength` | The exact ledger length at the end. |
+| `cancellation` | `null`, or `{ trigger, boundMillis }`. The only trigger is `after_first_native_token`. |
+
+## The four scenarios
+
+1. **`straightforward-add`** — one unambiguous addition. The model calls `add_item` once, the item
+   and its ledger entry commit, the run completes.
+2. **`ambiguous-quantity`** — the quantity is missing. The model is expected to ask rather than
+   guess, so the run ends `AwaitingInput` (the `ask_user` action) and nothing is committed.
+3. **`policy-denied-write`** — a quantity above `ShoppingPolicy`'s `confirmAbove` (10) makes the
+   policy return `RequireConfirmation`; the host answers `ConfirmationDecision.Reject`, core denies
+   the action, and the write never happens.
+
+   *What "denied" means here, and why:* `ShoppingPolicy` has exactly two outcomes, `Allow` and
+   `RequireConfirmation`; it has no `Deny`. Rather than add a policy branch that exists only for
+   this scenario, the denial is the one the app already supports — a confirmation the host refuses
+   — which is a genuine policy-gated write that did not happen and which exercises the same core
+   path (`ActionRejected`, no `ToolResult`, no domain effect). Recorded as R-172.
+4. **`cancel-during-generation`** — cancellation is requested after the first native token. Graded
+   as a **contract**, not an outcome (design §6.3): generation started, cancellation requested, the
+   native loop exited within `boundMillis`, no event or effect after the exit, and the engine is
+   reusable (a following generation succeeds). Any missing element fails the scenario. A generation
+   that completed before cancellation took effect is recorded `inconclusive` and counts as evidence
+   neither way.
+
+## The record
+
+`device-attempt.schema.json` is the authority for the `DeviceAttempt` shape; read it rather than
+this table. The Android suite validates every record it writes against that file before writing it,
+and a JVM unit test asserts the schema and the Kotlin type agree field by field, so the two cannot
+drift.
+
+Measurement terms come from design §6.4 verbatim. A figure that was not available on this attempt
+carries `value: null` and a `label` saying why; a figure whose meaning depends on a window (sampled
+PSS) carries that window in its `label`. `android RSS lifetime high-water` is `VmHWM`, a
+process-lifetime maximum: it is attributable to one load only when that process loaded once, which
+the label states.

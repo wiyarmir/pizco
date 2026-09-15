@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Evidence run for the Android consumer (spec §5).
 #
-# Publishes pizco-core and pizco-model-http into a fresh, build-local Maven repository, then builds
-# and tests examples/android against that repository alone — no mavenLocal(), no included build —
-# and prints the evidence record. Run it from anywhere; it locates the repository itself.
+# Publishes pizco-core, pizco-model-http and pizco-model-llama into a fresh, build-local Maven
+# repository, then builds and tests examples/android against that repository alone — no
+# mavenLocal(), no included build — and prints the evidence record. Run it from anywhere; it
+# locates the repository itself.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -128,7 +129,7 @@ repo="$(mktemp -d)"
 trap 'rm -rf "$repo"' EXIT
 echo "== evidence repository: $repo"
 
-echo "== publishing pizco-core and pizco-model-http"
+echo "== publishing pizco-core, pizco-model-http and pizco-model-llama"
 (cd "$root" && ./gradlew publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo" -q)
 
 # ---------------------------------------------------------------------------------------------

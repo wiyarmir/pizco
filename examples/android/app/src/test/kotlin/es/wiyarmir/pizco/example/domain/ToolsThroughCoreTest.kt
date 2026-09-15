@@ -11,10 +11,13 @@ import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.session.InMemorySessionStore
 import es.wiyarmir.pizco.tool.ToolContext
 import es.wiyarmir.pizco.tool.ToolRegistry
+import java.io.File
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 
 /**
@@ -34,6 +37,22 @@ private class RecordingHooks : ToolHooks {
 }
 
 class ToolsThroughCoreTest {
+  private val dirs = mutableListOf<File>()
+
+  @AfterTest
+  fun tearDown() {
+    dirs.forEach { it.deleteRecursively() }
+  }
+
+  /** A fresh, empty repository directory per case; the repository is file-backed now. */
+  private fun newDir(): File =
+    File.createTempFile("pizco-tools", "")
+      .apply { delete() }
+      .also {
+        it.mkdirs()
+        dirs += it
+      }
+
   private fun session(tool: AddItemTool, adapter: ScriptedModelAdapter): Session {
     var counter = 0
     return Session(
@@ -51,7 +70,7 @@ class ToolsThroughCoreTest {
 
   @Test
   fun addItemRunsEndToEndThroughASession() = runTest {
-    val list = ShoppingList()
+    val list = ShoppingList.open(newDir(), UnconfinedTestDispatcher(testScheduler))
     val hooks = RecordingHooks()
     val tool = AddItemTool(list, hooks)
     val adapter =
@@ -79,7 +98,7 @@ class ToolsThroughCoreTest {
 
   @Test
   fun anOverLargeQuantityIsRejectedAsBusinessValidationAndTheRepairSucceeds() = runTest {
-    val list = ShoppingList()
+    val list = ShoppingList.open(newDir(), UnconfinedTestDispatcher(testScheduler))
     val hooks = RecordingHooks()
     val tool = AddItemTool(list, hooks)
     val adapter =

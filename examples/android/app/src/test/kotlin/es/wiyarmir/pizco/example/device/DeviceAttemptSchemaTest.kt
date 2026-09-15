@@ -1,0 +1,189 @@
+package es.wiyarmir.pizco.example.device
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.descriptors.SerialKind
+import kotlinx.serialization.descriptors.StructureKind
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+/**
+ * The schema and the Kotlin type are one contract in two languages: `DeviceAttempt.kt` is what the
+ * Android suite writes and `device-attempt.schema.json` is what the iOS suite (Task 8) and any
+ * reader of `docs/evidence/` go by. This test is what keeps them in step — field by field, required
+ * by required, enum value by enum value — so neither can gain, lose or rename anything alone.
+ */
+class DeviceAttemptSchemaTest {
+
+  private val schemaFile: File = File(scenariosDir(), "device-attempt.schema.json")
+
+  private val schema: JsonObject =
+    DeviceAttempt.JSON.parseToJsonElement(schemaFile.readText()).jsonObject
+
+  @Test
+  fun theSchemaAndTheKotlinTypeDeclareTheSameFields() {
+    assertMatches(DeviceAttempt.serializer().descriptor, schema, "DeviceAttempt")
+  }
+
+  @Test
+  fun theSchemaDeclaresFormatOne() {
+    assertEquals(
+      JsonArray(listOf(JsonPrimitive(DeviceAttempt.FORMAT))),
+      schema.getValue("properties").jsonObject.getValue("format").jsonObject.getValue("enum"),
+    )
+  }
+
+  /** A complete record round-trips through the very check the instrumented suite applies. */
+  @Test
+  fun aWrittenRecordValidatesAgainstTheSchema() {
+    val record =
+      DeviceAttempt(
+        format = DeviceAttempt.FORMAT,
+        scenario = "straightforward-add",
+        mode = AttemptMode.CONSTRAINED,
+        repeat = 1,
+        warmUp = true,
+        outcome = AttemptOutcome.PASSED,
+        grades =
+          AttemptGrades(
+            envelope = EnvelopeGrade.VALID,
+            arguments = ArgumentGrade.VALID,
+            effect = listOf("add_item: allowed", "ledgerLength: 1 == 1"),
+          ),
+        cancellation = null,
+        device = DeviceIdentity("Pixel 11 Pro", "Android 16", "cpu", BuildConfiguration.RELEASE),
+        measures =
+          listOf(
+            Measure(MeasureTerm.MODEL_LOAD, 812.0, MeasureUnit.MILLISECONDS, null),
+            Measure(
+              MeasureTerm.PSS_SAMPLED,
+              1.43e9,
+              MeasureUnit.BYTES,
+              "sampled every 500 ms over load plus generation",
+            ),
+            Measure(MeasureTerm.DECODE_RATE, null, MeasureUnit.TOKENS_PER_SECOND, "no token was"),
+          ),
+      )
+    val encoded =
+      DeviceAttempt.JSON.parseToJsonElement(
+        DeviceAttempt.JSON.encodeToString(DeviceAttempt.serializer(), record)
+      )
+    assertEquals(emptyList(), JsonSchemaCheck.violations(encoded, schema))
+  }
+
+  /** The check must refuse, or the assertion above proves nothing. */
+  @Test
+  fun theCheckRefusesAMissingFieldAnUnknownOneAndAValueOutsideItsVocabulary() {
+    val valid =
+      DeviceAttempt.JSON.parseToJsonElement(
+          DeviceAttempt.JSON.encodeToString(
+            DeviceAttempt.serializer(),
+            DeviceAttempt(
+              format = DeviceAttempt.FORMAT,
+              scenario = "s",
+              mode = AttemptMode.CONSTRAINED,
+              repeat = 1,
+              warmUp = false,
+              outcome = AttemptOutcome.PASSED,
+              grades = AttemptGrades(EnvelopeGrade.VALID, ArgumentGrade.NA),
+              cancellation = null,
+              device = DeviceIdentity("m", "o", "cpu", BuildConfiguration.DEBUG),
+            ),
+          )
+        )
+        .jsonObject
+
+    assertTrue(
+      JsonSchemaCheck.violations(JsonObject(valid - "outcome"), schema).single().contains("outcome")
+    )
+    assertTrue(
+      JsonSchemaCheck.violations(JsonObject(valid + ("extra" to JsonPrimitive(1))), schema)
+        .single()
+        .contains("extra")
+    )
+    assertTrue(
+      JsonSchemaCheck.violations(JsonObject(valid + ("mode" to JsonPrimitive("greedy"))), schema)
+        .single()
+        .contains("greedy")
+    )
+  }
+
+  /** Walks a serializer's descriptor against the schema node that describes it. */
+  private fun assertMatches(descriptor: SerialDescriptor, node: JsonObject, path: String) {
+    val resolved = resolve(node)
+    if (descriptor.kind == SerialKind.ENUM) {
+      assertEquals(
+        (0 until descriptor.elementsCount).map { descriptor.getElementName(it) }.toSet(),
+        resolved.getValue("enum").jsonArray.map { it.jsonPrimitive.content }.toSet(),
+        "$path: enum values",
+      )
+      return
+    }
+    if (descriptor.kind != StructureKind.CLASS && descriptor.kind != StructureKind.OBJECT) return
+
+    val properties = resolved.getValue("properties").jsonObject
+    val names = (0 until descriptor.elementsCount).map { descriptor.getElementName(it) }
+    assertEquals(names.toSet(), properties.keys, "$path: properties")
+
+    val mandatory =
+      (0 until descriptor.elementsCount)
+        .filterNot { descriptor.isElementOptional(it) }
+        .map { descriptor.getElementName(it) }
+        .toSet()
+    assertEquals(
+      mandatory,
+      resolved["required"]?.jsonArray?.map { it.jsonPrimitive.content }?.toSet() ?: emptySet(),
+      "$path: required is exactly the fields with no Kotlin default",
+    )
+    assertEquals(
+      JsonPrimitive(false),
+      resolved["additionalProperties"],
+      "$path: the record is closed, so the schema must say so",
+    )
+
+    names.forEachIndexed { index, name ->
+      var element = descriptor.getElementDescriptor(index)
+      var child = properties.getValue(name).jsonObject
+      // A nullable object is written `anyOf: [ {$ref}, {type: null} ]`; follow the reference.
+      child["anyOf"]
+        ?.jsonArray
+        ?.firstOrNull { "\$ref" in it.jsonObject }
+        ?.let { child = it.jsonObject }
+      if (element.kind == StructureKind.LIST) {
+        element = element.getElementDescriptor(0)
+        child = resolve(child)["items"]?.jsonObject ?: return@forEachIndexed
+      }
+      assertMatches(element, child, "$path.$name")
+    }
+  }
+
+  private fun resolve(node: JsonObject): JsonObject {
+    val reference = node["\$ref"]?.jsonPrimitive?.content ?: return node
+    return reference
+      .removePrefix("#/")
+      .split('/')
+      .fold(schema as kotlinx.serialization.json.JsonElement) { current, segment ->
+        current.jsonObject.getValue(segment)
+      }
+      .jsonObject
+  }
+}
+
+/**
+ * The shared scenario directory, handed to the test by `app/build.gradle.kts` so neither the test
+ * nor the working directory has to guess where the repository root is.
+ */
+internal fun scenariosDir(): File {
+  val path =
+    checkNotNull(System.getProperty("pizco.deviceScenarios")) {
+      "the pizco.deviceScenarios system property is not set; app/build.gradle.kts sets it"
+    }
+  return File(path).also { check(it.isDirectory) { "$it is not a directory" } }
+}

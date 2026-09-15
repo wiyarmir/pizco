@@ -38,7 +38,17 @@ val pizcoLiveArguments =
     "pizcoBaseUrl" to providers.gradleProperty("pizcoLiveBaseUrl"),
     "pizcoModel" to providers.gradleProperty("pizcoLiveModel"),
     "pizcoApiKey" to providers.gradleProperty("pizcoLiveApiKey"),
+    // The embedded device subset (design §6.3), forwarded the same way and for the same reason:
+    // the GGUF path on the device, an optional mode filter and an optional scenario filter
+    // configure the *test*. None of them becomes a BuildConfig field, and without
+    // pizcoEmbeddedModel EmbeddedLiveTest skips itself with the reason printed.
+    "pizcoEmbeddedModel" to providers.gradleProperty("pizcoEmbeddedModel"),
+    "pizcoEmbeddedMode" to providers.gradleProperty("pizcoEmbeddedMode"),
+    "pizcoScenarios" to providers.gradleProperty("pizcoScenarios"),
   )
+
+/** The scenario files both device suites load verbatim, and the record schema beside them. */
+val deviceScenarios: File = rootDir.resolve("../../evaluation/device-scenarios").canonicalFile
 
 /** A Gradle property value as a Java string literal for `buildConfigField`. */
 fun javaString(value: String): String =
@@ -123,6 +133,9 @@ dependencies {
   // evidence mode they resolve from the published repository and verifyPizcoResolution proves it.
   implementation("es.wiyarmir.pizco:pizco-core:$pizcoVersion")
   implementation("es.wiyarmir.pizco:pizco-model-http:$pizcoVersion")
+  // The embedded engine. Its Android artifact carries the arm64-v8a JNI library, so this is what
+  // makes AdapterConfig.Llama more than a data class.
+  implementation("es.wiyarmir.pizco:pizco-model-llama:$pizcoVersion")
 
   implementation(platform(libs.compose.bom))
   implementation(libs.androidx.compose.ui)
@@ -148,6 +161,56 @@ dependencies {
   androidTestImplementation(libs.androidx.test.ext.junit)
   androidTestImplementation(libs.compose.ui.test.junit4)
   debugImplementation(libs.compose.ui.test.manifest)
+}
+
+// ---------------------------------------------------------------------------
+// Device scenarios
+// ---------------------------------------------------------------------------
+
+/**
+ * Copies `evaluation/device-scenarios` into the instrumentation APK's assets. The files are shared
+ * with the iOS suite (design §6.3) and are read verbatim on the device: copying them is what keeps
+ * one committed copy the authority instead of a second, drifting one under `androidTest`.
+ */
+abstract class CopyDeviceScenarios : DefaultTask() {
+  @get:InputDirectory
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val source: DirectoryProperty
+
+  @get:OutputDirectory abstract val destination: DirectoryProperty
+
+  @TaskAction
+  fun copy() {
+    val out = destination.get().asFile.resolve("device-scenarios")
+    out.deleteRecursively()
+    out.mkdirs()
+    source
+      .get()
+      .asFile
+      .listFiles()
+      .orEmpty()
+      .filter { it.name.endsWith(".json") }
+      .forEach { it.copyTo(out.resolve(it.name), overwrite = true) }
+  }
+}
+
+androidComponents {
+  onVariants { variant ->
+    val androidTest = variant.androidTest ?: return@onVariants
+    val copy =
+      tasks.register<CopyDeviceScenarios>(
+        "copy${variant.name.replaceFirstChar { it.uppercase() }}DeviceScenarios"
+      ) {
+        source.set(deviceScenarios)
+      }
+    androidTest.sources.assets?.addGeneratedSourceDirectory(copy, CopyDeviceScenarios::destination)
+  }
+}
+
+// The JVM unit tests read the same directory from the source tree; handing them the path keeps the
+// schema-parity test independent of whatever working directory Gradle chooses.
+tasks.withType<Test>().configureEach {
+  systemProperty("pizco.deviceScenarios", deviceScenarios.absolutePath)
 }
 
 // ---------------------------------------------------------------------------
@@ -377,7 +440,7 @@ tasks.register<VerifyPizcoResolution>("verifyPizcoResolution") {
   evidenceMode.set(pizcoEvidenceMode)
   evidenceRepo.set(pizcoRepoPath)
   expectedVersion.set(pizcoVersion)
-  requiredModules.set(setOf("pizco-core", "pizco-model-http"))
+  requiredModules.set(setOf("pizco-core", "pizco-model-http", "pizco-model-llama"))
   presenceRequiredClasspaths.set(verifiedClasspaths - "debugAndroidTestRuntimeClasspath")
   evidenceFiles.from(
     if (pizcoEvidenceMode) fileTree(File(pizcoRepoPath, pizcoGroup.replace('.', '/'))) else files()
