@@ -59,3 +59,7 @@ if (pizcoRepo == null) {
 rootProject.name = "pizco-android-example"
 
 include(":app")
+
+// The black-box process-death test (design §5). Its own application id, so `am kill` on the
+// example app cannot kill the test that is killing it.
+include(":deathtest")

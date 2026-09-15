@@ -535,6 +535,68 @@ class SessionOwnerAdmissionTest {
       )
     }
 
+  /**
+   * The displaced handle's close is a *suspending* close, and the swap that performs it can already
+   * be cancelled by the time it runs — `onCleared` cancels the operation in the slot, and
+   * `applySettings` is an ordinary operation in that slot. Without `NonCancellable` the close
+   * throws at its first suspension point and the engine it was releasing stays loaded for the life
+   * of the process.
+   *
+   * The first handle's close is the one that suspends; the second's returns at once, so the counts
+   * below say exactly which handle was released and by whom. Nothing here sleeps.
+   */
+  @Test
+  fun aSwapCancelledInsideTheDisplacedHandlesCloseStillClosesIt() =
+    runTest(mainDispatcher) {
+      val handles = Collections.synchronizedList(mutableListOf<AtomicInteger>())
+      val entered = CompletableDeferred<Unit>()
+      val release = CompletableDeferred<Unit>()
+      val owner =
+        SessionOwner(
+          SessionOwner.Deps(
+            storeDir = dir,
+            adapterFactory = {
+              val closes = AtomicInteger(0)
+              val first = handles.isEmpty()
+              handles += closes
+              AdapterHandle(ScriptedModelAdapter(emptyList())) {
+                if (first) {
+                  entered.complete(Unit)
+                  release.await()
+                }
+                closes.incrementAndGet()
+              }
+            },
+            ioDispatcher = UnconfinedTestDispatcher(testScheduler),
+          )
+        )
+      advanceUntilIdle()
+      assertEquals(1, handles.size, "the initial open installed the configured adapter")
+
+      assertEquals(
+        OperationStart.Started,
+        owner.applySettings(
+          AdapterConfig.Http(HttpConfig("http://10.0.2.2:11434/v1", "llama", null))
+        ),
+      )
+      advanceUntilIdle()
+      entered.await()
+      assertEquals(2, handles.size, "the swap built its handle before closing the one it replaces")
+
+      // Cancels the operation in the slot: the swap is now suspended inside the displaced
+      // handle's close, in a cancelled job.
+      owner.onCleared()
+      release.complete(Unit)
+      advanceUntilIdle()
+
+      assertEquals(
+        listOf(1, 1),
+        handles.map { it.get() },
+        "the displaced handle is closed even though the swap's job was cancelled inside its " +
+          "close, and onCleared closes the one the swap installed",
+      )
+    }
+
   // -- Resolving an uncertain write from the ledger (R-133)
   // ----------------------------------
 

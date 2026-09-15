@@ -51,6 +51,16 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Text(text = phaseLabel(phase), modifier = Modifier.testTag("phase"))
+    // The machine-readable half of the same three facts. The black-box death test drives this
+    // screen through UI Automator and reads node text, so the phase kind, the barrier's tool and
+    // its operation key, and the code of the last result core returned each get a node of their
+    // own with a stable value, instead of being parsed out of a sentence meant for a person.
+    Text(text = phaseKind(phase), modifier = Modifier.testTag("phase.kind"))
+    if (phase is Phase.RecoveryRequired) {
+      Text(text = phase.toolName, modifier = Modifier.testTag("recovery.tool"))
+      Text(text = phase.operationKey ?: "", modifier = Modifier.testTag("recovery.key"))
+    }
+    Text(text = state.lastResultCode ?: "", modifier = Modifier.testTag("result.code"))
     state.lastRefusal?.let { refusal ->
       Text(
         text = "Refused (${state.busyRefusals} while busy): $refusal",
@@ -131,6 +141,8 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
     Text(text = "Model: ${state.adapterIdentity}", modifier = Modifier.testTag("adapter"))
 
     Text("Items (${state.items.size}), ledger ${state.ledgerSize}, revision ${state.revision}")
+    Text(text = "${state.items.size}", modifier = Modifier.testTag("item.count"))
+    Text(text = "${state.ledgerSize}", modifier = Modifier.testTag("ledger.count"))
     LazyColumn(modifier = Modifier.fillMaxWidth().testTag("items")) {
       items(state.items) { item ->
         Text(
@@ -139,12 +151,20 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
         )
       }
     }
+
+    // Null in the app; the debug test configuration draws its readiness and process-instance
+    // nodes here. See TestOverlay.
+    TestOverlay.content?.invoke()
   }
 
   if (resolveOpen && phase is Phase.RecoveryRequired) {
     // The host resolves an uncertain write from its own evidence: "it happened" records the
     // success core never saw, "it did not happen" clears the barrier so the model can retry.
     AlertDialog(
+      // A dialog is composed into a window of its own, so it is not under the screen's root and
+      // does not inherit whatever that root carries. The overlay's modifier is applied here too, or
+      // a black-box driver could see the screen's nodes and none of this dialog's.
+      modifier = TestOverlay.rootModifier,
       onDismissRequest = { resolveOpen = false },
       title = { Text("Did ${phase.toolName} happen?") },
       text = { Text("Check the list below before answering.") },
@@ -183,6 +203,18 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
     SettingsSheet(onApply = { owner.applySettings(it) }, onDismiss = { settingsOpen = false })
   }
 }
+
+/** The stable, machine-readable name of the phase, for the nodes the black-box tests read. */
+private fun phaseKind(phase: Phase): String =
+  when (phase) {
+    is Phase.Idle -> "Idle"
+    is Phase.Running -> "Running"
+    is Phase.AwaitingConfirmation -> "AwaitingConfirmation"
+    is Phase.AwaitingInput -> "AwaitingInput"
+    is Phase.RecoveryRequired -> "RecoveryRequired"
+    is Phase.Failed -> "Failed"
+    is Phase.Closed -> "Closed"
+  }
 
 private fun phaseLabel(phase: Phase): String =
   when (phase) {

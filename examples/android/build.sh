@@ -56,6 +56,22 @@ print(total, skipped, failed)
 PY
 }
 
+# Prints "<executed> <failed or skipped>" for the death test's JUnit XML under $1.
+death_counts() {
+  python3 - "$1" <<'PY'
+import glob, os, sys, xml.etree.ElementTree as ET
+
+executed = other = 0
+for path in glob.glob(os.path.join(sys.argv[1], "**", "TEST-*.xml"), recursive=True):
+    for case in ET.parse(path).getroot().iter("testcase"):
+        if case.find("failure") is None and case.find("error") is None:
+            executed += 1
+        else:
+            other += 1
+print(executed, other)
+PY
+}
+
 # Fails unless the live suite ran and every live case passed. Used only when PIZCO_LIVE is set.
 require_live_executed() {
   local dir="$1" total skipped failed
@@ -160,15 +176,19 @@ trap 'rm -rf "$repo" "$log"' EXIT
   ${live_properties[@]+"${live_properties[@]}"} \
   :app:verifyPizcoResolution \
   :app:testDebugUnitTest --rerun \
-  :app:api34DebugAndroidTest --rerun) | tee "$log"
+  :app:api34DebugAndroidTest --rerun \
+  :deathtest:api34DebugAndroidTest --rerun) | tee "$log"
 
-for task in testDebugUnitTest api34DebugAndroidTest; do
-  if grep -qE "^> Task :app:$task (UP-TO-DATE|FROM-CACHE|SKIPPED|NO-SOURCE)" "$log"; then
+# The death test runs on the *same* api34 managed device as the consumer subset (one AVD for the
+# whole build, declared in build.gradle.kts), so Gradle runs the two suites in turn rather than
+# starting a second emulator on the same AVD, which GMD cannot do (R-148).
+for task in :app:testDebugUnitTest :app:api34DebugAndroidTest :deathtest:api34DebugAndroidTest; do
+  if grep -qE "^> Task $task (UP-TO-DATE|FROM-CACHE|SKIPPED|NO-SOURCE)" "$log"; then
     echo "$task did not execute (Gradle reported it up to date, cached or skipped); the record" \
       "would describe an earlier run" >&2
     exit 1
   fi
-  if ! grep -qE "^> Task :app:$task\$" "$log"; then
+  if ! grep -qE "^> Task $task\$" "$log"; then
     echo "$task does not appear in the Gradle output at all" >&2
     exit 1
   fi
@@ -185,6 +205,7 @@ fi
 resolution="$here/app/build/pizco-resolution.txt"
 results="$here/app/build/outputs/androidTest-results/managedDevice"
 unit_results="$here/app/build/test-results/testDebugUnitTest"
+death_results="$here/deathtest/build/outputs/androidTest-results/managedDevice"
 
 echo
 echo "=============================== evidence record ==============================="
@@ -220,7 +241,7 @@ fi
 echo
 
 echo "test counts per suite:"
-python3 - "$unit_results" "$results" <<'PY'
+python3 - "$unit_results" "$results" "$death_results" <<'PY'
 import sys, glob, os, xml.etree.ElementTree as ET
 
 # Counted per <testcase>, not from the <testsuite> attributes, because AGP's managed-device report
@@ -264,7 +285,19 @@ def report(label, pattern):
 
 report("unit", os.path.join(sys.argv[1], "*.xml"))
 report("instrumented", os.path.join(sys.argv[2], "**", "TEST-*.xml"))
+report("death test", os.path.join(sys.argv[3], "**", "TEST-*.xml"))
 PY
+# Both death-test cases must have executed. The suite has no skip path at all — it needs nothing
+# but the emulator it already runs on — so anything but two executed cases is a failure, and the
+# record must not be printed over it.
+read -r death_executed death_other <<<"$(death_counts "$death_results")"
+if (( death_executed != 2 || death_other != 0 )); then
+  echo "the death test reported $death_executed executed and $death_other failed or skipped" \
+    "cases under $death_results; design §5 is two cases, both green" >&2
+  exit 1
+fi
+echo "== death test: $death_executed cases executed on the emulator, none skipped or failed"
+
 read -r live_total live_skipped live_failed <<<"$(live_counts "$live_results_dir")"
 if [[ -n "${PIZCO_LIVE:-}" ]]; then
   echo "live subset:         $live_model_label; $live_total cases," \

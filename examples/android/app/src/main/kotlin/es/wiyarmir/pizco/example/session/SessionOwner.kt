@@ -30,6 +30,7 @@ import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.runtime.SessionSnapshot
+import es.wiyarmir.pizco.session.ActionRecord
 import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.SessionStore
@@ -44,6 +45,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -55,6 +57,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -213,6 +216,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
             },
           busyRefusals = control.busyRefusals,
           lastRefusal = control.lastRefusal,
+          lastResultCode = control.lastResultCode,
           adapterIdentity = control.adapterIdentity,
         )
       }
@@ -309,13 +313,19 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
   /**
    * Builds the adapter [config] names, closes the handle it replaces and publishes the new
    * identity. The handle this replaces is closed here; the one installed here is closed by
-   * [onCleared]. A swap racing [onCleared] can close the same handle twice, which [AdapterHandle]
-   * documents as harmless — the alternative is a second mechanism over the same state for a window
-   * a click cannot reach.
+   * [onCleared].
+   *
+   * The displaced handle's close runs under [NonCancellable] because it is a *suspending* close —
+   * releasing a `LlamaEngine` waits for the native loop to leave — and this swap is an ordinary
+   * operation in the admission slot, which [onCleared] cancels. Without it the close would throw at
+   * its first suspension point and the engine it was releasing would stay loaded for the life of
+   * the process: a leak, not a double close. Only the displaced handle is protected; the swap
+   * itself stays cancellable everywhere else.
    */
   private suspend fun installAdapter(config: AdapterConfig) {
     val fresh = deps.adapterFactory.create(config)
-    adapterHandle.getAndSet(fresh).close()
+    val displaced = adapterHandle.getAndSet(fresh)
+    withContext(NonCancellable) { displaced.close() }
     control.update { it.copy(adapterIdentity = fresh.adapter.identity.id) }
   }
 
@@ -349,10 +359,20 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
   }
 
   /** The [AddItemTool][es.wiyarmir.pizco.example.domain.AddItemTool] operation key (R-128). */
-  private fun operationKeyOf(actionKey: ActionKey): String? {
-    val record =
-      session.snapshots.value?.state?.activeRun?.actions?.firstOrNull { it.key == actionKey }
-        ?: return null
+  private fun operationKeyOf(actionKey: ActionKey): String? =
+    session.snapshots.value
+      ?.state
+      ?.activeRun
+      ?.actions
+      ?.firstOrNull { it.key == actionKey }
+      ?.let { operationKeyOf(it) }
+
+  /**
+   * The same key, read straight off a record the caller already holds. It is what
+   * [Phase.RecoveryRequired] carries to the screen, so the barrier names the *operation* the ledger
+   * answers for and not only the tool.
+   */
+  private fun operationKeyOf(record: ActionRecord): String? {
     if (record.toolName != "add_item") return null
     val requestId = record.arguments["request_id"]?.jsonPrimitive?.contentOrNull ?: return null
     return "add_item:$requestId"
@@ -394,8 +414,12 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
    * can have installed a new handle in the window between the cancellation and the close; reading
    * the reference beforehand would close the handle that swap already closed and leave the engine
    * it installed loaded for the life of the process. Reading afterwards closes whatever is actually
-   * installed, and `adapterClosed` keeps that to once. The swap itself closes only the handle it
-   * replaced, so every handle the factory produced is closed exactly once.
+   * installed, and `adapterClosed` keeps that to once.
+   *
+   * That the *other* half holds — the swap closes the handle it replaced even though this method
+   * has just cancelled it — is [installAdapter]'s `NonCancellable`, not the join: the join waits
+   * for the cancelled operation, and a close that abandoned itself on cancellation would have left
+   * nothing to wait for. With both, every handle the factory produced is closed exactly once.
    */
   public override fun onCleared() {
     control.update { it.copy(phase = Phase.Closed) }
@@ -454,6 +478,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
 
   private suspend fun runOperation(block: suspend () -> RunResult) {
     events.startOperation()
+    control.update { it.copy(lastResultCode = null) }
     setPhase(Phase.Running(null))
     val result =
       try {
@@ -472,8 +497,40 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
         setPhase(phaseFor(session.snapshots.value))
         throw e
       }
-    setPhase(phaseFor(result))
+    control.update { it.copy(lastResultCode = resultCodeOf(result)) }
+    setPhase(phaseAfter(result))
   }
+
+  /**
+   * The phase a terminal [RunResult] leaves behind.
+   *
+   * `invalid_resume` is the one result that does not describe a run at all: `TurnEngine.send`
+   * returns it *before* generating when the active run is paused at a recovery barrier or a
+   * confirmation, and it changes nothing in core. Mapping it to [Phase.Failed] would hide the pause
+   * it names — with the barrier's Resolve button and the pending confirmation's buttons drawn for
+   * those phases alone, the screen would strand the user behind a barrier core still holds. So the
+   * phase comes from core's own snapshot, which is the authority on what the session is paused at,
+   * and the code reaches the screen through [SessionUiState.lastResultCode] instead (design §5 step
+   * 5).
+   */
+  private fun phaseAfter(result: RunResult): Phase =
+    if (result is RunResult.Failed && result.failure.code == FailureCodes.INVALID_RESUME) {
+      phaseFor(session.snapshots.value)
+    } else {
+      phaseFor(result)
+    }
+
+  /** What the screen shows as the last result core returned. */
+  private fun resultCodeOf(result: RunResult): String =
+    when (result) {
+      is RunResult.Completed -> "completed"
+      is RunResult.AwaitingInput -> "awaiting_input"
+      is RunResult.AwaitingConfirmation -> "awaiting_confirmation"
+      is RunResult.Exhausted -> "exhausted"
+      is RunResult.Failed -> result.failure.code
+      is RunResult.RecoveryRequired -> "recovery_required"
+      is RunResult.Busy -> "busy"
+    }
 
   /**
    * Opens [session] and reports the phase its state implies: a store that holds a paused run must
@@ -518,7 +575,8 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
           ?: run.actions.lastOrNull {
             it.status is ActionStatus.Uncertain || it.status is ActionStatus.Started
           }
-      return if (barrier != null) Phase.RecoveryRequired(barrier.key, barrier.toolName)
+      return if (barrier != null)
+        Phase.RecoveryRequired(barrier.key, barrier.toolName, operationKeyOf(barrier))
       else
         Phase.Failed(
           "recovery_state_mismatch",
@@ -548,7 +606,11 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
       is RunResult.Exhausted -> Phase.Failed("exhausted", "the run hit its ${result.limit} budget")
       is RunResult.Failed -> Phase.Failed(result.failure.code, result.failure.message)
       is RunResult.RecoveryRequired ->
-        Phase.RecoveryRequired(result.action.key, result.action.toolName)
+        Phase.RecoveryRequired(
+          result.action.key,
+          result.action.toolName,
+          operationKeyOf(result.action),
+        )
       is RunResult.Busy -> Phase.Failed("busy", "another run owns the session")
     }
 
@@ -556,6 +618,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     val phase: Phase = Phase.Idle,
     val busyRefusals: Int = 0,
     val lastRefusal: String? = null,
+    val lastResultCode: String? = null,
     val adapterIdentity: String = "",
   )
 

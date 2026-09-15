@@ -294,9 +294,17 @@ class ConsumerSubsetTest {
       assertEquals(1, executions.size)
 
       // (iii) A subsequent send is refused by core itself, and the tool is not touched again.
+      // The refusal is a *result*, not a state: core returns Failed(invalid_resume) before it
+      // generates anything and leaves the paused run exactly as it was, so the app reports the code
+      // through lastResultCode and keeps showing the barrier the user still has to resolve (R-178).
       perform { owner.send("add two more milks") }
-      val failed = awaitPhase("invalid_resume") { it is Phase.Failed }
-      assertEquals(FailureCodes.INVALID_RESUME, (failed as Phase.Failed).code)
+      val refusedSend =
+        awaitState("invalid_resume") { it.lastResultCode == FailureCodes.INVALID_RESUME }
+      assertIs<Phase.RecoveryRequired>(
+        refusedSend.phase,
+        "the refusal changed nothing in core, so the barrier must still be offered",
+      )
+      assertEquals(actionKey, (refusedSend.phase as Phase.RecoveryRequired).actionKey)
       assertEquals(1, executions.size, "the handler must not run again behind the barrier")
       assertTrue(runFinishedEvents().isEmpty())
 
@@ -375,10 +383,12 @@ class ConsumerSubsetTest {
       assertEquals(0, ledger.size)
       assertEquals(1, executions.size)
 
-      // (iii)
+      // (iii) As in item 5: the refusal is core's result, and the barrier it names is untouched.
       perform { owner.send("add two more milks") }
-      val failed = awaitPhase("invalid_resume") { it is Phase.Failed }
-      assertEquals(FailureCodes.INVALID_RESUME, (failed as Phase.Failed).code)
+      val refusedSend =
+        awaitState("invalid_resume") { it.lastResultCode == FailureCodes.INVALID_RESUME }
+      assertIs<Phase.RecoveryRequired>(refusedSend.phase)
+      assertEquals(actionKey, (refusedSend.phase as Phase.RecoveryRequired).actionKey)
       assertEquals(1, executions.size)
 
       // DidNotHappen is the only honest resolution here: the host has domain evidence that nothing

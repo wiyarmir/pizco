@@ -98,22 +98,8 @@ android {
     targetCompatibility = JavaVersion.VERSION_17
   }
 
-  // The evidence emulator, pinned by the spec: API 34, AOSP ("default" vendor) system image,
-  // 64-bit — arm64-v8a on this host, which is the image the maintainer's SDK already holds under
-  // system-images/android-34/default/arm64-v8a. Gradle Managed Devices are headless by default,
-  // and the setup task finds an installed image rather than downloading one.
-  testOptions {
-    managedDevices {
-      allDevices {
-        create<com.android.build.api.dsl.ManagedVirtualDevice>("api34") {
-          device = "Pixel 6"
-          apiLevel = 34
-          systemImageSource = "aosp"
-          require64Bit = true
-        }
-      }
-    }
-  }
+  // The api34 managed device is declared once for the whole build, in the root build file: :app
+  // and :deathtest must run on the same AVD.
 
   // src/sharedTest holds the scripted adapter and other fixtures both the JVM unit tests and the
   // instrumented tests use. It is a plain extra source directory on both test source sets, not a
