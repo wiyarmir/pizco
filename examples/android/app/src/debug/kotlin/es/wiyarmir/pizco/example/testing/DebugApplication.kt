@@ -33,7 +33,7 @@ class DebugApplication : Application() {
   override fun onCreate() {
     super.onCreate()
     ProcessInstance.mint()
-    TestOverlay.content = { DeathTestNodes() }
+    TestOverlay.content = { owner -> DeathTestNodes(owner) }
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     run { TestOverlay.rootModifier = Modifier.semantics { testTagsAsResourceId = true } }
     registerActivityLifecycleCallbacks(TestLaunchInstaller)

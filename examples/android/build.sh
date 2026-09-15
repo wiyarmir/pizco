@@ -16,6 +16,12 @@ source "$here/emulator-guard.sh"
 echo "== emulator guard self-test"
 "$here/tests/emulator-guard-test.sh"
 
+# device.sh cannot run here — it needs a phone — but the one ordering its steps depend on can be
+# checked without one, and is: install and `pm path` before the first `run-as`, checksum before
+# every suite. See tests/device-ordering-test.sh for what this does and does not prove.
+echo "== device.sh ordering self-test"
+"$here/tests/device-ordering-test.sh"
+
 # ---------------------------------------------------------------------------------------------
 # Live subset (spec §4 item 14, §5 step 3).
 #

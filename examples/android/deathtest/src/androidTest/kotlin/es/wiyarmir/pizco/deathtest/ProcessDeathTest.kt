@@ -190,6 +190,17 @@ class ProcessDeathTest {
     click("approve")
     awaitText("result.code", "completed")
 
+    // The named event first (design §5 step 6), then its consequence: `ActionDeduplicated` is what
+    // core emits when the retry's operation key matches a resolved success, and the tool not being
+    // entered is what follows from it. Asserting only the second would pass for any reason the tool
+    // failed to run.
+    assertEquals(
+      if (committedAtGate) 1 else 0,
+      nodeInt("action.deduplicated"),
+      if (committedAtGate)
+        "core must have emitted ActionDeduplicated for the retry of the resolved operation"
+      else "an operation that did not happen has nothing to deduplicate against",
+    )
     assertEquals(
       if (committedAtGate) 0 else 1,
       nodeInt("tool.executions"),

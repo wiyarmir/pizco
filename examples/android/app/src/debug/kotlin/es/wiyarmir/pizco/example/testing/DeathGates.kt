@@ -9,6 +9,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import es.wiyarmir.pizco.example.domain.AddItemInput
 import es.wiyarmir.pizco.example.domain.ToolHooks
+import es.wiyarmir.pizco.example.session.SessionOwner
+import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.tool.ToolContext
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -123,22 +125,28 @@ object DeathGates {
  *   asserts this stays 0 across the refused send, which is how "core refused before generating" is
  *   proved rather than assumed.
  * - `tool.executions`: how many times `add_item` was entered in this process (design §5 step 6).
+ * - `action.deduplicated`: how many `RunEvent.ActionDeduplicated` core has emitted for the current
+ *   operation. Design §5 step 6 names that event, and the invocation count beside it is a
+ *   consequence of it rather than the event itself, so both are asserted.
  * - `launch.config`: the configuration this process is running, which the launcher checks against
  *   the extras it passed.
  * - the gate readiness node, whose *tag* carries the case and gate, so waiting for it cannot be
  *   satisfied by the other case's gate.
  */
 @Composable
-fun DeathTestNodes() {
+fun DeathTestNodes(owner: SessionOwner) {
   val ready by DeathGates.ready.collectAsStateWithLifecycle()
   val requests by DeathGates.requests.collectAsStateWithLifecycle()
   val executions by DeathGates.executions.collectAsStateWithLifecycle()
   val configuration by DeathGates.configuration.collectAsStateWithLifecycle()
+  val collected by owner.eventLog.collectAsStateWithLifecycle()
+  val deduplicated = collected.events.count { it is RunEvent.ActionDeduplicated }
   Column {
     Text(text = ProcessInstance.token, modifier = Modifier.testTag("process.instance"))
     Text(text = configuration, modifier = Modifier.testTag("launch.config"))
     Text(text = "$requests", modifier = Modifier.testTag("script.requests"))
     Text(text = "$executions", modifier = Modifier.testTag("tool.executions"))
+    Text(text = "$deduplicated", modifier = Modifier.testTag("action.deduplicated"))
     ready?.let { tag -> Text(text = "ready", modifier = Modifier.testTag(tag)) }
   }
 }

@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.example.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import es.wiyarmir.pizco.example.session.SessionOwner
 
 /**
  * Extra content [SessionScreen] draws at the bottom of the screen. **Null in the app, always.**
@@ -20,7 +21,12 @@ import androidx.compose.ui.Modifier
  * the test from driving the real app.
  */
 object TestOverlay {
-  @Volatile var content: (@Composable () -> Unit)? = null
+  /**
+   * Given the owner the screen is drawing, because some of what the death test must read — the
+   * `RunEvent`s core emitted, above all `ActionDeduplicated` — exists nowhere else: an outside
+   * process sees the screen and the app's files, and events are in neither.
+   */
+  @Volatile var content: (@Composable (SessionOwner) -> Unit)? = null
 
   /**
    * Applied by [MainActivity] to [SessionScreen]'s root. `Modifier` in the app, always; the debug

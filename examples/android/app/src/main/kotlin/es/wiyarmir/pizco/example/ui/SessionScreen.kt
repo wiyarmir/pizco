@@ -154,7 +154,7 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
 
     // Null in the app; the debug test configuration draws its readiness and process-instance
     // nodes here. See TestOverlay.
-    TestOverlay.content?.invoke()
+    TestOverlay.content?.invoke(owner)
   }
 
   if (resolveOpen && phase is Phase.RecoveryRequired) {

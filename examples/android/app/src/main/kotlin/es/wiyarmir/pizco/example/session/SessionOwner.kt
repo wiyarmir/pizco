@@ -399,8 +399,18 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     }
   }
 
+  /**
+   * What core emitted for the current operation, bounded to the collector's window. A test seam:
+   * the JVM and instrumented suites read it through [recentEvents], and the debug test
+   * configuration draws a count off it for the black-box death test, which cannot see events at all
+   * from another process.
+   */
+  @VisibleForTesting
+  internal val eventLog: StateFlow<EventCollector.Collected>
+    get() = events.collected
+
   /** The last events core emitted, oldest first, bounded to the collector's window. A test seam. */
-  @VisibleForTesting internal fun recentEvents(): List<RunEvent> = events.collected.value.events
+  @VisibleForTesting internal fun recentEvents(): List<RunEvent> = eventLog.value.events
 
   /**
    * Cancels the operation in the slot and releases the adapter.
