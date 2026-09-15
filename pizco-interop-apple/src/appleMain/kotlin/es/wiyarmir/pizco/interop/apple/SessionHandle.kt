@@ -443,7 +443,12 @@ internal constructor(
   public val id: String
     get() = session.id.value
 
-  /** Loads or creates the durable state and normalises an interrupted run; starts no execution. */
+  /**
+   * Loads or creates the durable state and normalises an interrupted run; starts no execution.
+   *
+   * It takes core's run lock, which does not queue, so a `start*` overlapping it is answered
+   * [RunOutcomeKind.BUSY] rather than made to wait (R-119, R-145).
+   */
   public fun open(): OpenHandle {
     val handle = OpenHandle()
     // The completion path that publishes the outcome is also where the counter binding goes back.

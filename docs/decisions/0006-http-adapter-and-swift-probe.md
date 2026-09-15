@@ -241,11 +241,16 @@ network, and the two are not written as if they were.
 | JS (Node) | yes | yes | no | no |
 | macOS facade consumer (`macosArm64`, ADR 0008) | yes | yes — 32 scripted consumer tests against the packaged XCFramework | yes — Ktor Darwin, local HTTP | passed: four live tests against Ollama `qwen3.8:27b-mlx` |
 | iOS Simulator facade consumer (`iosSimulatorArm64`, ADR 0008) | yes | yes — the same 32 scripted tests on iPhone 16 / iOS 18.4 | yes — Ktor Darwin, local HTTP | passed: the same four live tests |
+| Android emulator consumer (API 34 arm64-v8a, ADR 0009) | yes | yes — 23 scripted/UI cases against published artifacts, plus 48 JVM unit tests | yes — OkHttp, local HTTP | passed: four live tests against Ollama `qwen3.8:27b-mlx` (2026-09-15) |
 
 The facade rows record milestone 3.1's packaged consumer evidence. The 2026-09-14 maintainer
 run passed all 36 tests per destination with zero skips. Model identity, commands and result
 excerpts are in [the evidence report](../evidence/2026-09-14-apple-live.md).
-These are local-server compatibility checks on macOS and iOS Simulator, not device or embedded
+The Android row records milestone 3.2's packaged consumer evidence (ADR 0009): all four live
+cases passed on the API 34 arm64-v8a emulator with zero skips on 2026-09-15. See the
+[Android maintainer report](../evidence/2026-09-15-android-live.md) for commands and results.
+
+These are local-server compatibility checks on macOS, iOS Simulator and Android emulator, not physical-device or embedded
 inference evidence. The HTTP module's fault-server suite remains JVM-only.
 
 `macosArm64` was added to `pizco-core` and `pizco-testing` for this milestone (neither had
@@ -317,8 +322,8 @@ erase to `Any`, which is why the left side needs a cast.
   chunkings. The five synthetic fixtures retain deterministic protocol and UTF-8 coverage.
   This proves adapter interoperability with that local server, not dinner-task quality or
   small-model reliability; those remain milestone 2.2 work.
-- Network evidence covers JVM and the Swift facade on macOS and iOS Simulator. Android,
-  Node and physical iOS devices still have no live-network evidence in this repository.
+- Network evidence covers JVM, the Swift facade on macOS and iOS Simulator, and the Android
+  consumer on an API 34 emulator. Node and physical devices still have no live-network evidence.
 - No transport retries means a flaky endpoint surfaces as a retryable `ModelFailure` on every turn.
   That is deliberate: a retry policy belongs where the budget and the deadline live.
 - The Swift observations are the input to the milestone 3 facade: value classes, default arguments,
