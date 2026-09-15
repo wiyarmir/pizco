@@ -106,7 +106,8 @@ class LiveSubsetTest {
       owner
         .recentEvents()
         .filterIsInstance<RunEvent.ActionCompleted>()
-        .filter { it.actionKey.value.startsWith("add_item:") }
+        // ActionKey is opaque; correlate completion with the add_item invocation above.
+        .filter { completed -> started.any { it.actionKey == completed.actionKey } }
         .also { assertTrue(it.isNotEmpty(), "add_item never completed: ${summarise()}") }
     assertTrue(
       completed.any { it.outcome is ToolOutcome.Success },
