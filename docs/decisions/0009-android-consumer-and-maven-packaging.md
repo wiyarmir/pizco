@@ -287,9 +287,12 @@ case skipped is refused with exit 1, and a real `PIZCO_LIVE=1` run against an un
   Physical devices are milestone 3.3.
 - **Session recreation, not process death.** Item 12 recreates an `Activity` and items 10 and 11
   replace the `Session` over the same store. No process is killed; process-death recovery is 3.3.
-- **The live subset was not run against a server in this PR.** It is the maintainer's procedure. All
-  four live cases are reported as *skipped* in every run recorded here — never as passed — and what
-  is evidenced is the gating, the skip path and the behaviour against an unreachable host.
+- **Live evidence recorded on 2026-09-15.** All four live cases passed against local Ollama
+  `qwen3.8:27b-mlx` on the API 34 AOSP arm64-v8a emulator, alongside 23 scripted/UI cases and
+  48 JVM unit tests, with zero skips or failures. The first two runs exposed the test assertions
+  corrected in R-146 and R-147. Commands, artifact hashes, source revision and all run outcomes are
+  in [the maintainer report](../evidence/2026-09-15-android-live.md). Direct Gradle tasks bypassed
+  the evidence script's still-reviewed emulator cleanup.
 
 ## Contract equivalence with the Apple consumer
 
@@ -372,9 +375,9 @@ flag under AGP's built-in Kotlin.
   both test suites by design, so the step is never a fast no-op.
 - The consumer trails current AndroidX by about three months of Compose and one lifecycle minor,
   because `compileSdk` stays at 36 (R-117). Raising it is a deliberate amendment, on the roadmap.
-- Nothing here is evidence for process death, physical devices, embedded inference, or a real
-  model's behaviour. The live subset is gated, skipped in every run recorded here, and remains the
-  maintainer's to run.
+- The live run establishes interoperability with one locally served model on the emulator.
+  Nothing here establishes process-death recovery, physical-device behavior, embedded inference,
+  or repeated-run model reliability. Unconfigured runs still skip the four live cases.
 
 ## Commands
 
@@ -400,4 +403,6 @@ running and refuses to start against a pre-existing gradle-managed or unnameable
 `:app:verifyPizcoResolution :app:testDebugUnitTest :app:api34DebugAndroidTest` against that
 repository alone, kills only the emulators it started, asserts both test tasks actually executed, and prints the evidence record:
 resolved coordinates with their checksums, the revision, the emulator AVD, API level, ABI and system
-image, and executed/skipped/failure counts per suite. The live subset is reported as skipped.
+image, and executed/skipped/failure counts per suite. Those unconfigured implementation runs
+reported the live subset as skipped. The configured maintainer run and its direct Gradle commands
+are recorded in [the live evidence report](../evidence/2026-09-15-android-live.md).
