@@ -157,6 +157,113 @@ val buildNativeAndroid =
     outputDirectory.set(layout.buildDirectory.dir("native/android/jniLibs"))
   }
 
+// ---- the Apple slices -------------------------------------------------------------------------
+//
+// `PizcoLlama` (swift/PizcoSwift) links the shim as a static library, once per Apple slice, and
+// llama.cpp itself as the upstream b10978 XCFramework. The b10978 release has an `ios-arm64` and a
+// `macos-arm64_x86_64` slice and **no iOS Simulator slice** (R-152), so these are the only two
+// slices that exist; `PizcoSwift` and `PizcoScripted` keep building everywhere because neither
+// links llama.
+
+val pinned =
+  providers
+    .fileContents(layout.projectDirectory.file("pinned.properties"))
+    .asText
+    .get()
+    .lineSequence()
+    .filterNot { it.startsWith("#") || it.isBlank() }
+    .map { it.substringBefore('=') to it.substringAfter('=') }
+    .toMap()
+
+val llamaBuild = pinned.getValue("llamaBuild")
+val llamaXcframework = layout.buildDirectory.dir("llama-$llamaBuild.xcframework")
+val pizcoLlamaCXcframework = layout.buildDirectory.dir("PizcoLlamaC.xcframework")
+
+val fetchLlamaXcframework =
+  tasks.register<Exec>("fetchLlamaXcframework") {
+    description = "Downloads and checksums the upstream llama.cpp XCFramework at the pinned build."
+    inputs
+      .file(layout.projectDirectory.file("pinned.properties"))
+      .withPropertyName("pinned")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(llamaXcframework)
+    commandLine(
+      layout.projectDirectory.file("native/fetch-llama-xcframework.sh").asFile.path,
+      llamaBuild,
+      pinned.getValue("llamaXcframeworkSha256"),
+      llamaXcframework.get().asFile.path,
+    )
+    enabled = macHost
+  }
+
+// Both Apple slices are the same CMake project as the JNI libraries, configured with
+// PIZCO_LLAMA_FRAMEWORK so the shim compiles against the fetched framework's headers instead of
+// building llama.cpp a second time from source.
+fun appleSlice(
+  name: String,
+  systemName: String,
+  sysroot: String,
+  deploymentTarget: String,
+  frameworkSlice: String,
+) =
+  tasks.register<CMakeBuild>(name) {
+    description = "Builds libpizco_llama.a for $systemName arm64."
+    dependsOn(fetchLlamaXcframework)
+    sourceDirectory.set(layout.projectDirectory.dir("native"))
+    cmakeExecutable.set("$cmakeBin/cmake")
+    makeProgram.set("$cmakeBin/ninja")
+    defines.set(
+      listOf(
+        "-DCMAKE_BUILD_TYPE=Release",
+        "-DCMAKE_SYSTEM_NAME=$systemName",
+        "-DCMAKE_OSX_SYSROOT=$sysroot",
+        "-DCMAKE_OSX_ARCHITECTURES=arm64",
+        "-DCMAKE_OSX_DEPLOYMENT_TARGET=$deploymentTarget",
+        "-DPIZCO_LLAMA_FRAMEWORK=" +
+          "${llamaXcframework.get().asFile.path}/$frameworkSlice/llama.framework",
+      )
+    )
+    targetName.set("pizco_llama")
+    artifact.set("libpizco_llama.a")
+    artifactDirectory.set("")
+    cmakeDirectory.set(layout.buildDirectory.dir("cmake/$name"))
+    outputDirectory.set(layout.buildDirectory.dir("native/$name"))
+    enabled = macHost
+  }
+
+// Deployment targets are the framework's own (spec §1): iOS 17.0, macOS 14.0.
+val buildNativeAppleMacos =
+  appleSlice("buildNativeAppleMacos", "Darwin", "macosx", "14.0", "macos-arm64_x86_64")
+
+val buildNativeAppleIos = appleSlice("buildNativeAppleIos", "iOS", "iphoneos", "17.0", "ios-arm64")
+
+val buildNativeApple =
+  tasks.register<Exec>("buildNativeApple") {
+    group = "build"
+    description = "Packages the shim's Apple slices as PizcoLlamaC.xcframework for SwiftPM."
+    inputs
+      .files(buildNativeAppleMacos, buildNativeAppleIos)
+      .withPropertyName("slices")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+      .file(layout.projectDirectory.file("native/pizco_llama.h"))
+      .withPropertyName("header")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs
+      .file(layout.projectDirectory.file("native/apple/module.modulemap"))
+      .withPropertyName("modulemap")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(pizcoLlamaCXcframework)
+    commandLine(
+      layout.projectDirectory.file("native/package-apple-xcframework.sh").asFile.path,
+      layout.projectDirectory.dir("native").asFile.path,
+      "${buildNativeAppleMacos.get().outputDirectory.get().asFile.path}/libpizco_llama.a",
+      "${buildNativeAppleIos.get().outputDirectory.get().asFile.path}/libpizco_llama.a",
+      pizcoLlamaCXcframework.get().asFile.path,
+    )
+    enabled = macHost
+  }
+
 androidComponents.onVariants(androidComponents.selector().all()) { variant ->
   variant.sources.jniLibs?.addGeneratedSourceDirectory(
     buildNativeAndroid,

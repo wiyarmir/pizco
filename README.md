@@ -234,6 +234,16 @@ an `actor Session`, a pull `AsyncSequence` of run events, and Swift protocols fo
 tool, store, policy and model adapter. See
 [ADR 0008](docs/decisions/0008-swift-facade-and-apple-packaging.md).
 
+A fourth product, `PizcoLlama`, adds embedded llama.cpp inference: an `actor LlamaEngine` over the
+`pizco-model-llama` C shim and an adapter that speaks the shared action protocol through the
+framework's `LlamaBridge`. It links the upstream llama.cpp XCFramework at the pinned build, which
+has no iOS Simulator slice, so it builds for the device and the Mac only; `PizcoSwift` and
+`PizcoScripted` link no engine and build everywhere. Build its binaries with:
+
+```bash
+./gradlew :pizco-model-llama:buildNativeApple
+```
+
 Build the framework and check its exported surface:
 
 ```bash
@@ -251,6 +261,12 @@ skipped count:
 
 ```bash
 swift/PizcoSwift/build.sh
+```
+
+The engine contract suite needs the pinned GGUF and is skipped, visibly, without it:
+
+```bash
+PIZCO_LLAMA_MODEL=~/models/Qwen3-1.7B-Q4_K_M.gguf swift/PizcoSwift/build.sh
 ```
 
 Package a release (zip, `swift package compute-checksum`, and a `Package.swift` template). It
