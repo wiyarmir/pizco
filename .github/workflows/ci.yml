@@ -29,14 +29,12 @@ jobs:
       # The NDK and CMake versions above are the ones `gradle/libs.versions.toml` pins
       # (`androidNdk`, `androidCmake`). Every Gradle-driven shim build — macOS, Android and the
       # Apple slices — uses the SDK's own CMake and Ninja and the NDK toolchain file (R-159, R-160),
-      # so nothing below needs Homebrew's cmake; the spike script does, and it is the one script CI
+      # so nothing here needs Homebrew's cmake; the spike script does, and it is the one script CI
       # never runs. XcodeGen generates the iOS example project in `examples/ios/build.sh`.
-      - name: Host CMake and XcodeGen
+      - name: XcodeGen
         shell: bash
         run: |
-          command -v cmake >/dev/null || brew install cmake
           command -v xcodegen >/dev/null || brew install xcodegen
-          cmake --version | head -1
           xcodegen --version
 
       - name: Set up Gradle

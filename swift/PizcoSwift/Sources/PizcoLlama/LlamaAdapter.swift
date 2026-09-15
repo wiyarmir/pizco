@@ -43,8 +43,9 @@ public final class LlamaDiagnostics: Sendable {
 
   /// What one generation's decode loop did, in the terms design §6.4 measures.
   ///
-  /// - `firstTokenNanos`: generate start (the adapter's own entry, before rendering) to the return
-  ///   of the first `pl_gen_step`, which is prompt processing plus the first sampled token.
+  /// - `firstTokenNanos`: generate start (the adapter's own entry, before the request is prepared
+  ///   or the prompt rendered) to the return of the first `pl_gen_step`, which is prompt processing
+  ///   plus the first sampled token.
   /// - `decodeNanos`: that first step's return to the loop's exit — decode wall time, excluding
   ///   prompt processing, which is what a decode rate divides `tokensGenerated` by.
   /// - `cancelled`: the loop left because cancellation was requested, so the figures describe a
@@ -129,9 +130,9 @@ public final class LlamaAdapter: PizcoModelAdapter {
   }
 
   public func generate(_ request: HostModelRequest, emitter: any Emitter) async {
-    // Generate start, as design §6.4 defines it: the adapter's own entry, before the prompt is
-    // rendered. Every timing below is relative to it, and it is the shim's own clock so the
-    // deadline is built in the epoch the shim compares against.
+    // Generate start, as design §6.4 defines it: the adapter's own entry, before the request is
+    // prepared or the prompt rendered. Every timing below is relative to it, and it is the shim's
+    // own clock so the deadline is built in the epoch the shim compares against.
     let startedAt = pl_now_ns()
     let hostRequestJson = request.raw.jsonString
     let answer = KLlamaBridge.shared.prepare(

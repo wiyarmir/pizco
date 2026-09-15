@@ -329,6 +329,12 @@ tasks.named<Test>("jvmTest") {
   val pinned = layout.projectDirectory.file("pinned.properties")
   inputs.file(pinned).withPropertyName("pinned").withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("pinned.properties", pinned.asFile.path)
+  // PinnedDefaultsTest reads native/CMakeLists.txt to check the shim pins the same llama.cpp
+  // revision, so an edit to it must re-run the suite rather than leave the guard up to date.
+  inputs
+    .file(layout.projectDirectory.file("native/CMakeLists.txt"))
+    .withPropertyName("nativeCMakeLists")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
   // The model-gated suites (NativeGrammarTest, LlamaSmokeTest) read this and skip visibly when it
   // is unset; the environment is inherited, so a maintainer sets it in the shell.
   testLogging { showStandardStreams = true }

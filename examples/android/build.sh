@@ -12,9 +12,14 @@ root="$(cd "$here/../.." && pwd)"
 
 # shellcheck source=emulator-guard.sh
 source "$here/emulator-guard.sh"
+# shellcheck source=death-gate.sh
+source "$here/death-gate.sh"
 
 echo "== emulator guard self-test"
 "$here/tests/emulator-guard-test.sh"
+
+echo "== death gate self-test"
+"$here/tests/death-gate-test.sh"
 
 # device.sh cannot run here — it needs a phone — but the one ordering its steps depend on can be
 # checked without one, and is: install and `pm path` before the first `run-as`, checksum before
@@ -59,22 +64,6 @@ for path in glob.glob(os.path.join(sys.argv[1], "**", "TEST-*.xml"), recursive=T
         else:
             failed += 1
 print(total, skipped, failed)
-PY
-}
-
-# Prints "<executed> <failed or skipped>" for the death test's JUnit XML under $1.
-death_counts() {
-  python3 - "$1" <<'PY'
-import glob, os, sys, xml.etree.ElementTree as ET
-
-executed = other = 0
-for path in glob.glob(os.path.join(sys.argv[1], "**", "TEST-*.xml"), recursive=True):
-    for case in ET.parse(path).getroot().iter("testcase"):
-        if case.find("failure") is None and case.find("error") is None:
-            executed += 1
-        else:
-            other += 1
-print(executed, other)
 PY
 }
 
@@ -293,16 +282,10 @@ report("unit", os.path.join(sys.argv[1], "*.xml"))
 report("instrumented", os.path.join(sys.argv[2], "**", "TEST-*.xml"))
 report("death test", os.path.join(sys.argv[3], "**", "TEST-*.xml"))
 PY
-# Both death-test cases must have executed. The suite has no skip path at all — it needs nothing
-# but the emulator it already runs on — so anything but two executed cases is a failure, and the
-# record must not be printed over it.
-read -r death_executed death_other <<<"$(death_counts "$death_results")"
-if (( death_executed != 2 || death_other != 0 )); then
-  echo "the death test reported $death_executed executed and $death_other failed or skipped" \
-    "cases under $death_results; design §5 is two cases, both green" >&2
-  exit 1
-fi
-echo "== death test: $death_executed cases executed on the emulator, none skipped or failed"
+# Both death-test cases must have executed, with nothing skipped and nothing failed. The gate and
+# its counter live in death-gate.sh so tests/death-gate-test.sh can drive them over the reports a
+# real device never produces.
+require_death_executed "$death_results"
 
 read -r live_total live_skipped live_failed <<<"$(live_counts "$live_results_dir")"
 if [[ -n "${PIZCO_LIVE:-}" ]]; then

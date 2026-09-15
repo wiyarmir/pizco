@@ -44,8 +44,9 @@ public class LlamaDiagnostics {
    * first of them also processes the prompt, and `pl_gen_prompt_tokens` states what the rendered
    * prompt tokenised to. [promptTokens] with the engine's `nCtx` is the context occupancy.
    *
-   * - [firstTokenNanos]: generate start (the adapter's own entry, before rendering) to the return
-   *   of the first `pl_gen_step`, which is prompt processing plus the first sampled token.
+   * - [firstTokenNanos]: generate start (the adapter's own entry, before the request is prepared or
+   *   the prompt rendered) to the return of the first `pl_gen_step`, which is prompt processing
+   *   plus the first sampled token.
    * - [decodeNanos]: that first step's return to the loop's exit — decode wall time, excluding
    *   prompt processing, which is what a decode rate divides [tokensGenerated] by.
    * - [cancelled]: the loop left because cancellation was requested, so the figures describe a
@@ -115,6 +116,10 @@ internal constructor(
     ModelCapabilities(structuredActions = true, streaming = true)
 
   override fun generate(request: ModelRequest): Flow<ModelEvent> = flow {
+    // Generate start, as design §6.4 defines it: the adapter's own entry, before the request is
+    // prepared or the prompt rendered. Every timing below is relative to it, and it is taken here
+    // rather than in the loop so both bindings measure the same span.
+    val startedAt = System.nanoTime()
     val prepared = LlamaProtocol.prepare(request, constrained)
     val generation = Generation(engine.native)
     when (engine.admit(generation)) {
@@ -133,7 +138,7 @@ internal constructor(
     val loop =
       CoroutineScope(Dispatchers.IO).launch {
         try {
-          runGeneration(prepared, request, generation, events)
+          runGeneration(prepared, request, generation, events, startedAt)
         } catch (cancellation: CancellationException) {
           throw cancellation
         } catch (failure: Throwable) {
@@ -171,11 +176,9 @@ internal constructor(
     request: ModelRequest,
     generation: Generation,
     events: SendChannel<ModelEvent>,
+    startedAt: Long,
   ) {
     val native = engine.native
-    // Generate start, as design §6.4 defines it: the adapter's own entry, before the prompt is
-    // rendered. Every timing below is relative to it.
-    val startedAt = System.nanoTime()
     val rendered =
       native.render(
         engine.handle,

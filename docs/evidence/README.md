@@ -29,7 +29,7 @@ configuration: release on device, debug on a simulator or emulator, and which it
 | Term | Definition |
 |---|---|
 | Fresh-process model load | Process start — the first call into the engine — to engine ready, in a process that had not previously loaded the model. Filesystem cache state is recorded as unknown |
-| Native first token | Generate start to the first sampled token |
+| Native first token | Generate start — the adapter's own entry, before the request is prepared or the prompt rendered — to the first sampled token |
 | First visible output | Generate start to the first `TextDelta` delivered to the host. Only meaningful with streaming on, and it is not the same number as native first token |
 | End to end | Generate start to the terminal event |
 | Decode rate | Generated tokens divided by decode wall time, **excluding** prompt processing |
