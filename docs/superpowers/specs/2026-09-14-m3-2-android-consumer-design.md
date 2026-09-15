@@ -149,7 +149,7 @@ cancels the active operation, closes the HTTP client, and lets the scope end.
 
 **Events and UI state.** `SessionUiState(streamedText, terminalText, items, phase: Idle|Running|AwaitingConfirmation(prompt, actionKey)|AwaitingInput(question)|RecoveryRequired(actionKey, toolName)|Failed(code, message), revision, lastRunSummary, adapterIdentity)`
 in a `StateFlow`. An `EventSink` appends `TextDelta` text, notes `ConfirmationRequired` and
-`RunFinished`. **The displayed answer**: the two are kept apart (R-147). `streamedText` is the
+`RunFinished`. **The displayed answer**: the two are kept apart (R-149). `streamedText` is the
 operation's streamed transcript; `terminalText` is what the terminal result carried
 (`Completed.text`, `AwaitingInput.question`, null otherwise). The screen draws the transcript in the
 `streamed` node and the terminal message in an `answer` node, which `displayAnswer(streamed,

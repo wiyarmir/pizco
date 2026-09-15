@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The emulator conflict guard for examples/android/build.sh (R-146).
+# The emulator conflict guard for examples/android/build.sh (R-148).
 #
 # This file defines functions only; sourcing it starts nothing and kills nothing. Every function
 # takes the `adb` executable as its first parameter, so `tests/emulator-guard-test.sh` can drive

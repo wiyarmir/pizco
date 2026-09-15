@@ -339,9 +339,15 @@ ABI, one AOSP image. It is **session recreation, not process death**: the tests 
 and recreate the `Activity`, but no process is killed, and process-death recovery is milestone 3.3.
 The deterministic subset uses a scripted adapter, so it says nothing about a real model.
 
-**Live subset (maintainer procedure, not run in this PR).** Four instrumented cases talk to a
-locally served model through the OkHttp adapter and report themselves as *skipped* — never as
-passed — unless the endpoint and model are supplied. CI never supplies them. The procedure is:
+**Live subset (maintainer procedure).** Four instrumented cases talk to a locally served model
+through the OkHttp adapter and report themselves as *skipped* — never as passed — unless the
+endpoint and model are supplied. CI never supplies them. The maintainer ran them on 2026-09-15
+against local Ollama `qwen3.8:27b-mlx` on the API 34 AOSP arm64-v8a emulator: all four live cases
+passed alongside the scripted cases, with the exact Gradle invocation, artifact hashes, source
+revision and every run outcome recorded in
+[docs/evidence/2026-09-15-android-live.md](docs/evidence/2026-09-15-android-live.md). That run
+invoked the Gradle tasks directly. The script form below runs the same tasks under the emulator
+guard and fails if any live case was skipped; it has not itself been run against a server in this PR:
 
 ```bash
 PIZCO_LIVE=1 PIZCO_LIVE_BASE_URL=http://10.0.2.2:11434/v1 PIZCO_LIVE_MODEL=<model> \
@@ -349,10 +355,8 @@ PIZCO_LIVE=1 PIZCO_LIVE_BASE_URL=http://10.0.2.2:11434/v1 PIZCO_LIVE_MODEL=<mode
 ```
 
 `PIZCO_LIVE_API_KEY` is optional and travels only as an instrumentation argument and a request
-header — never into `BuildConfig`, never into a log. A requested live run whose cases skipped fails
-the script rather than being recorded as a run. **This command was not run against a server in this
-PR:** every run recorded here reports all four live cases as skipped, and the exit criterion for
-milestone 3.2 is the maintainer's live run and its committed record.
+header — never into `BuildConfig`, never into a log. This is emulator evidence through a local
+server, never device evidence, and session recreation, not process death.
 
 ## Documentation
 

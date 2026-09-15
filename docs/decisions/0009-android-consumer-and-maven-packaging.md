@@ -49,7 +49,7 @@ What was observed while building it:
 | AGP 9.4 rejects `org.jetbrains.kotlin.android` outright, and without the Kotlin Gradle plugin `kotlin-test` resolves with no framework actual | Task 2, configuration failure then a compile failure | The consumer's plugin set, and `kotlin("test-junit")` (R-118) |
 | Compose 1.12.x and lifecycle 2.11.0 declare `minCompileSdk=37` in their AAR metadata | Unzipping `META-INF/com/android/build/gradle/aar-metadata.properties` from the published AARs | The pinned Compose and lifecycle versions at `compileSdk = 36` (R-117) |
 | `Session.open()` holds core's run lock for its whole body and `withRunLock` does not queue, so a `send` issued during the initial open comes back `RunResult.Busy` | Six of nine instrumented items failing on the API 34 device; invisible to the JVM suite, whose `StandardTestDispatcher` runs the init launch to completion first | Every admitted operation joins `initialOpen` before touching core (R-119), and a JVM regression test that must use `runCurrent()`, never `advanceUntilIdle()` |
-| GMD reports an orphaned emulator on its own AVD as `gpuChoiceBasedOnGpuOptions: Selected GPU option 'auto-no-window' is not valid`; the real message, `Running multiple emulators with the same AVD`, is the next line | Launching the AVD by hand with AGP's flags | `build.sh` observes every visible emulator and refuses to start only against one running on `dev34_default_arm64-v8a_Pixel_6`; it kills nothing, because emulator lifecycle is GMD's (R-146) |
+| GMD reports an orphaned emulator on its own AVD as `gpuChoiceBasedOnGpuOptions: Selected GPU option 'auto-no-window' is not valid`; the real message, `Running multiple emulators with the same AVD`, is the next line | Launching the AVD by hand with AGP's flags | `build.sh` observes every visible emulator and refuses to start only against one running on `dev34_default_arm64-v8a_Pixel_6`; it kills nothing, because emulator lifecycle is GMD's (R-148) |
 | A warm second evidence run finished in 2 s with `api34DebugAndroidTest` up to date and printed the previous run's counts as if they were its own | Task 5's first warm run | Per-task `--rerun` plus an assertion over Gradle's own output that neither test task was up to date, cached or skipped |
 | AGP's managed-device JUnit XML has no `<skipped>` element: an `Assume` skip is a `<failure>` holding `AssumptionViolatedException`, an `@Ignore` an *empty* `<failure>` | Running `LiveSubsetTest` alone on the device, both ways | The skipped-check and the record classify per case by reading the failure text (R-125) |
 | A live recreation assertion passed against a server that was never there: a run failing with `model_error` still writes to the store and so still advances the revision | The negative live run at an unreachable `http://10.0.2.2:1/v1` | Every live turn must end `RunResult.Completed`, and reopening must *not* advance the revision (R-126) |
@@ -164,7 +164,7 @@ the `CancellationException`, which is rethrown as before. Reporting `Idle` after
 as the ViewModel first did — hid the barrier behind a screen that offers Resolve in
 `Phase.RecoveryRequired` alone.
 
-**What the screen shows as the answer.** Two fields, never merged (R-147).
+**What the screen shows as the answer.** Two fields, never merged (R-149).
 `SessionUiState.streamedText` is the operation's streamed transcript — its `TextDelta`s, in order,
 across every turn — and `terminalText` is what the operation's terminal result carried:
 `Completed.text` or `AwaitingInput.question`, null for a result that says nothing. The screen draws
@@ -247,7 +247,7 @@ Three operational facts, each of which cost a diagnosis:
 - An emulator left running on the same gradle-managed AVD makes GMD fail with
   `gpuChoiceBasedOnGpuOptions: Selected GPU option 'auto-no-window' is not valid`, a non-fatal
   warning AGP scrapes off the emulator's stderr. The real error is the next line: *Running multiple
-  emulators with the same AVD*. **`build.sh` starts no emulator and kills none** (R-146): that
+  emulators with the same AVD*. **`build.sh` starts no emulator and kills none** (R-148): that
   lifecycle belongs to GMD, which starts its AVD and stops it with the task. All the script does is
   observe — every serial adb lists, with its name resolved as `getprop ro.boot.qemu.avd_name` first
   and `emu avd name` second, because the console answers nothing while a device is booting or
@@ -412,7 +412,7 @@ cd examples/android && ./gradlew :app:testDebugUnitTest
 
 `examples/android/build.sh` runs the emulator-guard test, publishes into a fresh repository, prints
 every emulator adb can see and refuses to start against one running on this configuration's own AVD
-(R-146), runs `:app:verifyPizcoResolution :app:testDebugUnitTest :app:api34DebugAndroidTest` against
+(R-148), runs `:app:verifyPizcoResolution :app:testDebugUnitTest :app:api34DebugAndroidTest` against
 that repository alone, asserts both test tasks actually executed, and prints the evidence record:
 resolved coordinates with their checksums, the revision, the emulator AVD, API level, ABI and system
 image, and executed/skipped/failure counts per suite. Those unconfigured implementation runs

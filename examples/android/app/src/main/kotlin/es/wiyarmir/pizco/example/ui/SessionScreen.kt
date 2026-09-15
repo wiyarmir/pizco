@@ -128,7 +128,7 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
     Text(text = state.streamedText, modifier = Modifier.fillMaxWidth().testTag("streamed"))
 
     // The terminal answer or question, drawn only when the streamed transcript does not already
-    // hold it (R-147): a run that streamed its whole answer would otherwise print it twice, while a
+    // hold it (R-149): a run that streamed its whole answer would otherwise print it twice, while a
     // question asked after a streamed preamble has nowhere else to appear. The prompt field above
     // is how the user answers it — `send` is what core expects for an AwaitingInput run.
     displayAnswer(state.streamedText, state.terminalText)?.let { answer ->

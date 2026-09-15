@@ -353,7 +353,7 @@ class UiStateTest {
     }
 
   /**
-   * The finding R-147 was taken for: a run that streams a preamble and *then* asks. The question is
+   * The finding R-149 was taken for: a run that streams a preamble and *then* asks. The question is
    * not an empty display to fill, and merging it into the accumulation would have discarded it — so
    * the screen must be able to draw both, and the phase must say the app is waiting for an answer.
    */

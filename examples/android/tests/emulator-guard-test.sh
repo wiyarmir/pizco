@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Drives examples/android/emulator-guard.sh against a fake adb (R-146).
+# Drives examples/android/emulator-guard.sh against a fake adb (R-148).
 #
 # The guard's whole job is a classification — which visible emulator, if any, blocks this run — and
 # the defect it was written for was invisible to every real run: a personal AVD that came up while

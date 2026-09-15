@@ -243,7 +243,7 @@ class ActivityConsumerTest {
     compose.onNodeWithTag("item-milk").assertTextEquals("2 × milk")
     compose.onNodeWithTag("streamed").assertTextEquals("added milk")
     // The run streamed its whole answer, so the terminal text repeats the accumulation and the
-    // answer block is not drawn at all: the answer appears once (R-147).
+    // answer block is not drawn at all: the answer appears once (R-149).
     assertEquals("added milk", owner.state.value.terminalText)
     compose.onNodeWithTag("answer").assertDoesNotExist()
     compose.onNodeWithTag("cancel").assertIsNotEnabled()
@@ -292,7 +292,7 @@ class ActivityConsumerTest {
   /**
    * The unconfigured app answers, and its answer reaches the screen: the no-model adapter streams
    * nothing, so its message arrives as the run's terminal text and the `answer` node is what draws
-   * it, while the streamed transcript stays empty (R-147).
+   * it, while the streamed transcript stays empty (R-149).
    */
   @Test
   fun reviewItem_theUnconfiguredAppShowsTheNoModelInstructions() {

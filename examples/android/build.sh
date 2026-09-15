@@ -132,7 +132,7 @@ echo "== publishing pizco-core and pizco-model-http"
 (cd "$root" && ./gradlew publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo" -q)
 
 # ---------------------------------------------------------------------------------------------
-# Emulators (R-146).
+# Emulators (R-148).
 #
 # This script starts no emulator and kills none: the managed-device task owns that lifecycle. It
 # only observes what adb can see and refuses to start when an emulator is already running on the

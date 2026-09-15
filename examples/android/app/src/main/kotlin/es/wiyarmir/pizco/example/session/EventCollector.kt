@@ -41,7 +41,7 @@ class EventCollector(private val maxEvents: Int = 200) : EventSink {
         is RunEvent.ConfirmationRequired ->
           current.copy(lastConfirmation = event.pending, events = events)
         // The terminal message is recorded beside the streamed transcript, never merged into it
-        // (R-147). [Collected.streamedText] accumulates every delta of the whole operation,
+        // (R-149). [Collected.streamedText] accumulates every delta of the whole operation,
         // including a preamble the model streamed before calling a tool, so it is not empty when
         // the run ends by asking a question or by answering without streaming — and folding the
         // two together would have hidden exactly those two answers.

@@ -20,7 +20,7 @@ data class SessionUiState(
   /**
    * The message the operation's terminal result carried — the answer of a `Completed` run, the
    * question of an `AwaitingInput` one — or null while it runs and for a result that says nothing.
-   * It is kept apart from [streamedText] because a run streams a preamble and *then* asks (R-147);
+   * It is kept apart from [streamedText] because a run streams a preamble and *then* asks (R-149);
    * [displayAnswer] is the rule the screen draws them by.
    */
   val terminalText: String? = null,
