@@ -126,7 +126,8 @@ public sealed interface GradeEvent {
   /**
    * The run ended failed: `RunEvent.RunFinished(RunResult.Failed)`, whose [code] is the run
    * failure's own (`model_error` for an engine failure). It is the boundary of a response the
-   * engine never produced, and only where the turn it ends had no response of its own.
+   * engine never produced, where the turn it ends had no response of its own — or had one core
+   * repaired away and was still waiting on the regeneration it asked for (R-208).
    */
   @Serializable @SerialName("run_failed") public data class RunFailed(val code: String) : GradeEvent
 
@@ -236,8 +237,16 @@ public object Grading {
     var window = mutableListOf<GradeEvent>()
     var turnOpen = false
     var turnAnswered = false
+    // Core asked for a regeneration and has not received it. A repair is a response core asked the
+    // model for, so until the next response arrives the turn still owes one, even though the
+    // envelope that was repaired away has already been graded (R-208).
+    var repairPending = false
     var unansweredTurns = 0
     val decodes = ArrayDeque(decodeReasons)
+
+    // The turn still owes a response: it produced none at all, or the last thing that happened in
+    // it was core asking for a repair nobody answered.
+    fun owing() = turnOpen && (!turnAnswered || repairPending)
 
     fun close() {
       val completed = open ?: return
@@ -268,26 +277,44 @@ public object Grading {
       when (event) {
         is GradeEvent.TurnStarted -> {
           close()
-          if (turnOpen && !turnAnswered) unansweredTurns++
+          if (owing()) unansweredTurns++
           turnOpen = true
           turnAnswered = false
+          repairPending = false
         }
         is GradeEvent.ResponseCompleted ->
-          if (hostMarked) answer(Open(event.actions, finishReason = event.finishReason))
-        is GradeEvent.ResponseFailed -> if (hostMarked) unevaluated(event.code)
-        is GradeEvent.AssistantMessage -> if (!hostMarked) answer(Open(event.actions))
+          if (hostMarked) {
+            answer(Open(event.actions, finishReason = event.finishReason))
+            repairPending = false
+          }
+        is GradeEvent.ResponseFailed ->
+          if (hostMarked) {
+            unevaluated(event.code)
+            repairPending = false
+          }
+        is GradeEvent.AssistantMessage ->
+          if (!hostMarked) {
+            answer(Open(event.actions))
+            repairPending = false
+          }
         is GradeEvent.RunFailed ->
           // A run that failed after its turn had already produced a response ends the attempt; it
-          // is not a further response the model was asked for.
-          if (!hostMarked && turnOpen && !turnAnswered) unevaluated(event.code)
-        is GradeEvent.RepairRequested ->
+          // is not a further response the model was asked for — unless the response the turn last
+          // produced was a repair request, whose regeneration is what the engine failed to deliver.
+          if (!hostMarked && owing()) {
+            unevaluated(event.code)
+            repairPending = false
+          }
+        is GradeEvent.RepairRequested -> {
           if (hostMarked) window += event
           else answer(Open(actions = 0, repairReason = event.reason))
+          repairPending = true
+        }
         else -> window += event
       }
     }
     close()
-    if (turnOpen && !turnAnswered) unansweredTurns++
+    if (owing()) unansweredTurns++
     // A turn that produced no response at all — the run was cancelled or the budget ran out — is
     // graded, honestly, as a response nobody ever asked the model to be right about. It is tracked
     // per turn rather than counted against the responses, because a turn that held two responses

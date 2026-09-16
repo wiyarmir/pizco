@@ -75,8 +75,12 @@ class GradingTest {
         )
       )
 
-    assertEquals(listOf(EnvelopeGrade.INVALID), graded.responses.map { it.envelope })
-    assertEquals("truncated", graded.responses.single().envelopeReason)
+    assertEquals(
+      listOf(EnvelopeGrade.INVALID, EnvelopeGrade.NOT_EVALUATED),
+      graded.responses.map { it.envelope },
+      "the repair core asked for never arrived, so the turn still owes a response (R-208)",
+    )
+    assertEquals("truncated", graded.responses.first().envelopeReason)
     assertEquals(
       false,
       graded.invalidThenRepaired,
@@ -382,6 +386,122 @@ class GradingTest {
       )
 
     assertEquals(listOf(EnvelopeGrade.VALID), graded.responses.map { it.envelope })
+  }
+
+  /** The same protection under the adapter's own markers: a store failure invents no response. */
+  @Test
+  fun aRunThatFailedAfterAnAcceptedMarkedResponseDoesNotInventAFurtherResponse() {
+    val graded =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.ResponseCompleted(FinishReason.TOOL_CALLS, actions = 1),
+          GradeEvent.ActionCompleted("add_item", "success"),
+          GradeEvent.RunFailed("store_unavailable"),
+        ),
+        status = null,
+        terminal = "Failed",
+      )
+
+    assertEquals(listOf(EnvelopeGrade.VALID), graded.responses.map { it.envelope })
+  }
+
+  /**
+   * The engine failed *inside* the repair loop: core emits `RepairRequested` and then
+   * `RunFinished(Failed)` with no further `TurnStarted`, so the repaired envelope is graded and the
+   * regeneration core asked for never arrived. Both readings of the trace must say so (R-208): the
+   * repair is a response core asked for, not an answer the turn already has.
+   */
+  @Test
+  fun anEngineFailureDuringARepairIsAResponseThatNeverArrivedUnderBothReadings() {
+    val fromCore =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.RepairRequested("model reported an error finish reason"),
+          GradeEvent.RunFailed("model_error"),
+        ),
+        status = null,
+        terminal = "Failed",
+      )
+    val fromMarkers =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.ResponseCompleted(FinishReason.ERROR, actions = 0),
+          GradeEvent.RepairRequested("model reported an error finish reason"),
+          GradeEvent.ResponseFailed("llama_native_error"),
+        ),
+        status = null,
+        terminal = "Failed",
+      )
+
+    assertEquals(
+      listOf(EnvelopeGrade.INVALID, EnvelopeGrade.NOT_EVALUATED),
+      fromCore.responses.map { it.envelope },
+      "the repair core asked for never arrived, so it is a response nobody was graded on",
+    )
+    assertEquals(
+      fromCore.responses.map { it.envelope },
+      fromMarkers.responses.map { it.envelope },
+      "a device trace and a desktop trace of the same failed repair must grade alike",
+    )
+    assertEquals(fromMarkers.envelopeCounts, fromCore.envelopeCounts)
+    assertEquals(mapOf("INVALID" to 1, "NOT_EVALUATED" to 1), fromCore.envelopeCounts)
+    assertEquals(fromMarkers.argumentCounts, fromCore.argumentCounts)
+    // The envelope reason of the response core repaired away is core's own, and identical either
+    // way; only the reason of the response that never arrived differs, because one side has the
+    // adapter's failure code and the other has the run failure's.
+    assertEquals(
+      "model reported an error finish reason",
+      fromCore.responses.first().envelopeReason,
+    )
+    assertEquals(
+      fromCore.responses.first().envelopeReason,
+      fromMarkers.responses.first().envelopeReason,
+    )
+    assertEquals("model_error", fromCore.responses.last().envelopeReason)
+    assertEquals("llama_native_error", fromMarkers.responses.last().envelopeReason)
+    assertEquals(false, fromCore.invalidThenRepaired)
+    assertEquals(fromCore.invalidThenRepaired, fromMarkers.invalidThenRepaired)
+  }
+
+  /**
+   * End of trace, same rule: a run cancelled while core was waiting on a repair owes a response,
+   * and neither reading may lose it.
+   */
+  @Test
+  fun aRunCancelledWhileARepairWasPendingOwesAResponseUnderBothReadings() {
+    val fromCore =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.RepairRequested("truncated"),
+        ),
+        status = null,
+        terminal = null,
+      )
+    val fromMarkers =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.ResponseCompleted(FinishReason.LENGTH, actions = 0),
+          GradeEvent.RepairRequested("truncated"),
+        ),
+        status = null,
+        terminal = null,
+      )
+
+    assertEquals(
+      listOf(EnvelopeGrade.INVALID, EnvelopeGrade.NOT_EVALUATED),
+      fromCore.responses.map { it.envelope },
+    )
+    assertEquals(fromCore.responses, fromMarkers.responses)
+    assertEquals(
+      "the run ended before this turn produced a complete output",
+      fromCore.responses.last().envelopeReason,
+    )
+    assertEquals(false, fromCore.invalidThenRepaired)
   }
 
   /**
