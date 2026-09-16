@@ -1,14 +1,14 @@
-package es.wiyarmir.pizco.evaluation.live
+package es.wiyarmir.pizco.model.llama
 
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.ToolOutcome
-import es.wiyarmir.pizco.evaluation.PredicateResult
 import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.runtime.EventSink
 import es.wiyarmir.pizco.runtime.RunEvent
-import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.concurrent.atomics.AtomicReference
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
@@ -18,7 +18,7 @@ import kotlinx.serialization.Serializable
  * existed, so the model was never asked to be right or wrong about it.
  */
 @Serializable
-enum class EnvelopeGrade {
+public enum class EnvelopeGrade {
   VALID,
   INVALID,
   NOT_EVALUATED,
@@ -28,7 +28,7 @@ enum class EnvelopeGrade {
  * Whether the arguments inside a well-formed envelope validated. [NA]: the response called no tool.
  */
 @Serializable
-enum class ArgumentGrade {
+public enum class ArgumentGrade {
   VALID,
   SCHEMA_INVALID,
   NA,
@@ -38,20 +38,19 @@ enum class ArgumentGrade {
  * What one response did to the world: the policy outcome of each action it proposed, and a pointer
  * into the attempt's own predicate results.
  *
- * [predicateRefs] is a list of names, never a copy of the verdicts: the verdicts live in
- * [AttemptRecord.predicates] and are the attempt's, not the response's. A response that dispatched
- * nothing points at nothing, so a rejected or repaired response never reads as having produced the
- * domain state the predicates graded.
+ * [predicateRefs] is a list of names, never a copy of the verdicts: the verdicts are the attempt's,
+ * not the response's. A response that dispatched nothing points at nothing, so a rejected or
+ * repaired response never reads as having produced the domain state the predicates graded.
  */
 @Serializable
-data class EffectGrade(
+public data class EffectGrade(
   val policyOutcomes: List<String> = emptyList(),
   val predicateRefs: List<String> = emptyList(),
 )
 
 /** The three independent facts of design §6.2 for one model response. */
 @Serializable
-data class ResponseGrade(
+public data class ResponseGrade(
   val index: Int,
   val envelope: EnvelopeGrade,
   val envelopeReason: String? = null,
@@ -62,9 +61,9 @@ data class ResponseGrade(
 
 /** The attempt's domain outcome, stated once, apart from every per-response fact. */
 @Serializable
-data class FinalGrade(
+public data class FinalGrade(
   val terminal: String? = null,
-  val status: AttemptStatus? = null,
+  val status: String? = null,
   val failedPredicates: List<String> = emptyList(),
 )
 
@@ -77,7 +76,7 @@ data class FinalGrade(
  * validity, and schema validity never implies task success.
  */
 @Serializable
-data class AttemptGrades(
+public data class AttemptGrades(
   val responses: List<ResponseGrade> = emptyList(),
   val envelopeCounts: Map<String, Int> = emptyMap(),
   val argumentCounts: Map<String, Int> = emptyMap(),
@@ -90,36 +89,60 @@ data class AttemptGrades(
  *
  * A deliberately small vocabulary, translated from `RunEvent` and `ModelEvent` by
  * [GradingRecorder], so [Grading.grade] is a pure function over a sequence a test can write down.
+ * It is `@Serializable` because the Apple binding grades through a string bridge over exactly this
+ * sequence (R-202): one algorithm, one vocabulary, two callers.
  */
-sealed interface GradeEvent {
+@Serializable
+public sealed interface GradeEvent {
 
   /**
-   * A turn opened. A turn that never completes a response is the [EnvelopeGrade.NOT_EVALUATED]
-   * case.
+   * A turn opened. Turns are **counted**, not used as response boundaries: a turn that produced no
+   * response at all is the [EnvelopeGrade.NOT_EVALUATED] case, and counting is the only reading
+   * that does not depend on this event reaching the recorder before the response it opened (the
+   * Apple binding observes the two streams through different isolation domains).
    */
-  data object TurnStarted : GradeEvent
+  @Serializable @SerialName("turn_started") public data object TurnStarted : GradeEvent
 
   /** One model response, terminal. [actions] is how many tool calls it proposed. */
-  data class ResponseCompleted(val finishReason: FinishReason, val actions: Int) : GradeEvent
+  @Serializable
+  @SerialName("response_completed")
+  public data class ResponseCompleted(val finishReason: FinishReason, val actions: Int) : GradeEvent
 
   /** The adapter failed instead of completing: no response to grade, and the code says why. */
-  data class ResponseFailed(val code: String) : GradeEvent
+  @Serializable
+  @SerialName("response_failed")
+  public data class ResponseFailed(val code: String) : GradeEvent
 
   /**
    * Core asked for a regeneration, with its reason: the envelope it repaired away was not valid.
    */
-  data class RepairRequested(val reason: String) : GradeEvent
+  @Serializable
+  @SerialName("repair_requested")
+  public data class RepairRequested(val reason: String) : GradeEvent
 
-  data class ActionRejected(val toolName: String, val code: String, val message: String) :
+  @Serializable
+  @SerialName("action_rejected")
+  public data class ActionRejected(val toolName: String, val code: String, val message: String) :
     GradeEvent
 
-  data class ActionCompleted(val toolName: String, val outcome: String) : GradeEvent
+  @Serializable
+  @SerialName("action_completed")
+  public data class ActionCompleted(val toolName: String, val outcome: String) : GradeEvent
 
-  data class ActionDeduplicated(val toolName: String) : GradeEvent
+  @Serializable
+  @SerialName("action_deduplicated")
+  public data class ActionDeduplicated(val toolName: String) : GradeEvent
 }
 
-/** Grades one attempt's responses from its event sequence. */
-object Grading {
+/**
+ * Grades one attempt's responses from its event sequence.
+ *
+ * This is the **one** grading algorithm (R-202). The desktop evaluation runner, both device suites
+ * and the Apple string bridge all call it: a device record and an evaluation record therefore say
+ * the same thing about the same event sequence, and neither infers a response's envelope from the
+ * run's final outcome.
+ */
+public object Grading {
 
   /** Core's own prefix on a schema rejection message; the violations follow it, comma-separated. */
   private const val VIOLATION_PREFIX = "schema violations: "
@@ -130,35 +153,37 @@ object Grading {
    * A response window runs from one completion to the next: core's repair loop lives *inside* a
    * turn, so a turn can hold several responses, and the `RepairRequested` that followed a response
    * is part of that response's window rather than of the next one.
+   *
+   * [predicateNames] and [failedPredicates] are the attempt's own domain predicates: the first is
+   * what a response that dispatched something points at, the second is stated once in [FinalGrade].
+   * A policy outcome is never an argument grade — an `ActionRejected` whose code is `denied` or
+   * `denied_by_user` leaves the arguments [ArgumentGrade.VALID] and records the denial as effect.
    */
-  fun grade(
+  public fun grade(
     events: List<GradeEvent>,
-    predicates: List<PredicateResult>,
-    status: AttemptStatus?,
+    predicateNames: List<String>,
+    failedPredicates: List<String>,
+    status: String?,
     terminal: String?,
   ): AttemptGrades {
     val responses = mutableListOf<ResponseGrade>()
     var open: GradeEvent.ResponseCompleted? = null
     var window = mutableListOf<GradeEvent>()
-    var turnOpen = false
+    var turns = 0
 
     fun close() {
       val completed = open ?: return
-      responses += completed(responses.size, completed, window, predicates)
+      responses += completed(responses.size, completed, window, predicateNames)
       open = null
       window = mutableListOf()
     }
 
     for (event in events) {
       when (event) {
-        is GradeEvent.TurnStarted -> {
-          close()
-          turnOpen = true
-        }
+        is GradeEvent.TurnStarted -> turns++
         is GradeEvent.ResponseCompleted -> {
           close()
           open = event
-          turnOpen = false
         }
         is GradeEvent.ResponseFailed -> {
           close()
@@ -169,13 +194,14 @@ object Grading {
               envelopeReason = event.code,
               arguments = ArgumentGrade.NA,
             )
-          turnOpen = false
         }
         else -> window += event
       }
     }
     close()
-    if (turnOpen) {
+    // A turn that produced no response at all — the run was cancelled or the budget ran out — is
+    // graded, honestly, as a response nobody ever asked the model to be right about.
+    repeat((turns - responses.size).coerceAtLeast(0)) {
       responses +=
         ResponseGrade(
           index = responses.size,
@@ -190,12 +216,7 @@ object Grading {
       envelopeCounts = counts(responses.map { it.envelope.name }),
       argumentCounts = counts(responses.map { it.arguments.name }),
       invalidThenRepaired = invalidThenRepaired(responses),
-      final =
-        FinalGrade(
-          terminal = terminal,
-          status = status,
-          failedPredicates = predicates.filterNot { it.passed }.map { it.name },
-        ),
+      final = FinalGrade(terminal = terminal, status = status, failedPredicates = failedPredicates),
     )
   }
 
@@ -211,13 +232,13 @@ object Grading {
     }
 
   private fun counts(values: List<String>): Map<String, Int> =
-    values.groupingBy { it }.eachCount().toSortedMap().toMap()
+    values.groupingBy { it }.eachCount().toList().sortedBy { it.first }.toMap()
 
   private fun completed(
     index: Int,
     response: GradeEvent.ResponseCompleted,
     window: List<GradeEvent>,
-    predicates: List<PredicateResult>,
+    predicateNames: List<String>,
   ): ResponseGrade {
     val repair = window.filterIsInstance<GradeEvent.RepairRequested>().firstOrNull()
     val truncatedOrErrored =
@@ -240,12 +261,17 @@ object Grading {
       when {
         response.actions == 0 -> ArgumentGrade.NA
         schemaInvalid.isNotEmpty() -> ArgumentGrade.SCHEMA_INVALID
+        // A policy denial (ErrorCodes.DENIED, ErrorCodes.DENIED_BY_USER) says nothing about the
+        // arguments: core validated them before the policy ever saw the action.
         else -> ArgumentGrade.VALID
       }
 
     val outcomes = window.mapNotNull { event ->
       when (event) {
-        is GradeEvent.ActionRejected -> "${event.toolName}: rejected(${event.code})"
+        is GradeEvent.ActionRejected ->
+          if (event.code == ErrorCodes.DENIED || event.code == ErrorCodes.DENIED_BY_USER) {
+            "${event.toolName}: policy denied(${event.code})"
+          } else "${event.toolName}: rejected(${event.code})"
         is GradeEvent.ActionCompleted -> "${event.toolName}: completed(${event.outcome})"
         is GradeEvent.ActionDeduplicated -> "${event.toolName}: deduplicated"
         else -> null
@@ -262,7 +288,7 @@ object Grading {
       effect =
         EffectGrade(
           policyOutcomes = outcomes,
-          predicateRefs = if (dispatched) predicates.map { it.name } else emptyList(),
+          predicateRefs = if (dispatched) predicateNames else emptyList(),
         ),
     )
   }
@@ -277,44 +303,67 @@ object Grading {
 /**
  * Translates one attempt's `RunEvent`s and the adapter's own `ModelEvent`s into [GradeEvent]s.
  *
- * Both streams are produced on the run's own coroutine — the sink is called inline by the engine
- * and the adapter's flow is collected there — so one append-only list preserves their real order.
- * It is thread-safe anyway, because the runner builds the record after the attempt's scope has
- * ended and an adapter is free to emit from a dispatcher of its own.
+ * Both streams are produced on the run's own coroutine wherever a host can arrange it — core calls
+ * the sink inline and the adapter's flow is collected there — so one append-only list preserves
+ * their real order. The list is thread-safe anyway, because a host may observe the two streams from
+ * different dispatchers (the Apple facade drains events on its own actor), and because a record is
+ * built after the attempt's scope has ended.
  *
  * The tool name of a completed action is learned from the validation or start event that precedes
  * it: `ActionCompleted` carries only the action key.
  */
-class GradingRecorder : EventSink {
+@OptIn(ExperimentalAtomicApi::class)
+public class GradingRecorder : EventSink {
 
-  private val events = CopyOnWriteArrayList<GradeEvent>()
-  private val toolNames = ConcurrentHashMap<String, String>()
+  /** One immutable value, swapped by compare-and-set: no reader ever sees half of an update. */
+  private data class State(
+    val events: List<GradeEvent> = emptyList(),
+    val toolNames: Map<String, String> = emptyMap(),
+  )
 
-  fun events(): List<GradeEvent> = events.toList()
+  private val state = AtomicReference(State())
+
+  private fun update(block: (State) -> State) {
+    while (true) {
+      val current = state.load()
+      if (state.compareAndSet(current, block(current))) return
+    }
+  }
+
+  public fun events(): List<GradeEvent> = state.load().events
+
+  private fun append(event: GradeEvent) {
+    update { it.copy(events = it.events + event) }
+  }
 
   /** Called for every event of the adapter this attempt used. */
-  fun record(event: ModelEvent) {
+  public fun record(event: ModelEvent) {
     when (event) {
       is ModelEvent.Complete ->
-        events +=
+        append(
           GradeEvent.ResponseCompleted(event.response.finishReason, event.response.actions.size)
-      is ModelEvent.Failed -> events += GradeEvent.ResponseFailed(event.failure.code)
+        )
+      is ModelEvent.Failed -> append(GradeEvent.ResponseFailed(event.failure.code))
       is ModelEvent.TextDelta -> Unit
     }
   }
 
   override suspend fun emit(event: RunEvent) {
     when (event) {
-      is RunEvent.TurnStarted -> events += GradeEvent.TurnStarted
-      is RunEvent.RepairRequested -> events += GradeEvent.RepairRequested(event.reason)
-      is RunEvent.ActionValidated -> toolNames[event.actionKey.value] = event.action.toolName
-      is RunEvent.ActionStarted -> toolNames[event.actionKey.value] = event.toolName
+      is RunEvent.TurnStarted -> append(GradeEvent.TurnStarted)
+      is RunEvent.RepairRequested -> append(GradeEvent.RepairRequested(event.reason))
+      is RunEvent.ActionValidated ->
+        update {
+          it.copy(toolNames = it.toolNames + (event.actionKey.value to event.action.toolName))
+        }
+      is RunEvent.ActionStarted ->
+        update { it.copy(toolNames = it.toolNames + (event.actionKey.value to event.toolName)) }
       is RunEvent.ActionRejected ->
-        events += GradeEvent.ActionRejected(event.toolName, event.code, event.message)
+        append(GradeEvent.ActionRejected(event.toolName, event.code, event.message))
       is RunEvent.ActionDeduplicated ->
-        events += GradeEvent.ActionDeduplicated(name(event.actionKey.value))
+        append(GradeEvent.ActionDeduplicated(name(event.actionKey.value)))
       is RunEvent.ActionCompleted ->
-        events +=
+        append(
           GradeEvent.ActionCompleted(
             name(event.actionKey.value),
             when (val outcome = event.outcome) {
@@ -322,9 +371,10 @@ class GradingRecorder : EventSink {
               is ToolOutcome.Failure -> "failure(${outcome.code})"
             },
           )
+        )
       else -> Unit
     }
   }
 
-  private fun name(actionKey: String): String = toolNames[actionKey] ?: UNAVAILABLE
+  private fun name(actionKey: String): String = state.load().toolNames[actionKey] ?: "unavailable"
 }

@@ -179,6 +179,15 @@ final class SessionModel: ObservableObject {
   /// below so a long run cannot grow it without limit.
   @Published private(set) var collectedEvents: [Event] = []
 
+  /// How many events of the current operation have been applied, including any the window above
+  /// has already dropped.
+  ///
+  /// It is what lets an observer place something of its own — the device subset places the model's
+  /// own responses — at the right point in `collectedEvents`, whose first index moves once the
+  /// window is full (R-203). A count that only ever grows cannot be read wrong; an index into a
+  /// sliding array can.
+  @Published private(set) var eventsSeen: Int = 0
+
   init(deps: SessionDeps) {
     self.deps = deps
     initialOpen = Task { [weak self] in await self?.open() }
@@ -378,6 +387,7 @@ final class SessionModel: ObservableObject {
   /// Runs one core call, streaming its events into the screen and mapping its terminal result.
   private func runOperation(_ start: @escaping @Sendable () async -> RunStream) async {
     collectedEvents = []
+    eventsSeen = 0
     streamedText = ""
     terminalText = nil
     lastResultCode = nil
@@ -408,6 +418,7 @@ final class SessionModel: ObservableObject {
 
   private func apply(event: Event) {
     collectedEvents.append(event)
+    eventsSeen += 1
     if collectedEvents.count > SessionModel.eventWindow { collectedEvents.removeFirst() }
     switch event.kind {
     case .textDelta(let text): streamedText += text

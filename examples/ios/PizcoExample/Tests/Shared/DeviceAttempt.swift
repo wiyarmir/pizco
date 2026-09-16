@@ -27,16 +27,19 @@ enum AttemptOutcome: String, Codable, Sendable {
   case inconclusive
 }
 
+/// Whether one model response carried a well-formed envelope (design §6.2). The raw values are
+/// the Kotlin enum's own names: the grades are decoded from `pizco-model-llama`'s answer verbatim.
 enum EnvelopeGrade: String, Codable, Sendable {
-  case valid
-  case invalid
-  case notEvaluated = "not_evaluated"
+  case valid = "VALID"
+  case invalid = "INVALID"
+  /// The honest third value: the run was cancelled or failed before this response existed.
+  case notEvaluated = "NOT_EVALUATED"
 }
 
 enum ArgumentGrade: String, Codable, Sendable {
-  case valid
-  case schemaInvalid = "schema_invalid"
-  case na
+  case valid = "VALID"
+  case schemaInvalid = "SCHEMA_INVALID"
+  case na = "NA"
 }
 
 /// A term from the design §6.4 table, verbatim. The Android memory rows are in the vocabulary too:
@@ -75,27 +78,156 @@ enum BuildConfiguration: String, Codable, Sendable {
   case release
 }
 
-/// Design §6.2's three independent facts, aggregated over the attempt's responses.
-struct AttemptGrades: Encodable, Sendable {
+/// What one response did to the world: the policy outcome of each action it proposed, and a
+/// pointer into the attempt's own predicate verdicts — never a copy of them.
+struct EffectGrade: Codable, Sendable {
+  var policyOutcomes: [String] = []
+  var predicateRefs: [String] = []
+
+  init(policyOutcomes: [String] = [], predicateRefs: [String] = []) {
+    self.policyOutcomes = policyOutcomes
+    self.predicateRefs = predicateRefs
+  }
+
+  // Written out, not synthesised: the Kotlin side writes no defaults, and a synthesised
+  // `init(from:)` requires every key whatever the Swift property's default says.
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    policyOutcomes = try container.decodeIfPresent([String].self, forKey: .policyOutcomes) ?? []
+    predicateRefs = try container.decodeIfPresent([String].self, forKey: .predicateRefs) ?? []
+  }
+
+  enum CodingKeys: String, CodingKey { case policyOutcomes, predicateRefs }
+}
+
+/// The three independent facts of design §6.2 for one model response.
+struct ResponseGrade: Codable, Sendable {
+  var index: Int
   var envelope: EnvelopeGrade
-  var arguments: ArgumentGrade
   var envelopeReason: String?
+  var arguments: ArgumentGrade
   var argumentViolations: [String] = []
-  /// Policy outcome and store-predicate verdicts, one line each.
-  var effect: [String] = []
+  var effect: EffectGrade = EffectGrade()
 
   enum CodingKeys: String, CodingKey {
-    case envelope, arguments, envelopeReason, argumentViolations, effect
+    case index, envelope, envelopeReason, arguments, argumentViolations, effect
+  }
+
+  init(
+    index: Int,
+    envelope: EnvelopeGrade,
+    envelopeReason: String? = nil,
+    arguments: ArgumentGrade,
+    argumentViolations: [String] = [],
+    effect: EffectGrade = EffectGrade()
+  ) {
+    self.index = index
+    self.envelope = envelope
+    self.envelopeReason = envelopeReason
+    self.arguments = arguments
+    self.argumentViolations = argumentViolations
+    self.effect = effect
+  }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    index = try container.decode(Int.self, forKey: .index)
+    envelope = try container.decode(EnvelopeGrade.self, forKey: .envelope)
+    envelopeReason = try container.decodeIfPresent(String.self, forKey: .envelopeReason)
+    arguments = try container.decode(ArgumentGrade.self, forKey: .arguments)
+    argumentViolations =
+      try container.decodeIfPresent([String].self, forKey: .argumentViolations) ?? []
+    effect = try container.decodeIfPresent(EffectGrade.self, forKey: .effect) ?? EffectGrade()
   }
 
   func encode(to encoder: any Encoder) throws {
     var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(index, forKey: .index)
     try container.encode(envelope, forKey: .envelope)
-    try container.encode(arguments, forKey: .arguments)
     try container.encode(envelopeReason, forKey: .envelopeReason)
+    try container.encode(arguments, forKey: .arguments)
     try container.encode(argumentViolations, forKey: .argumentViolations)
     try container.encode(effect, forKey: .effect)
   }
+}
+
+/// The attempt's domain outcome, stated once, apart from every per-response fact.
+struct FinalGrade: Codable, Sendable {
+  var terminal: String?
+  var status: String?
+  var failedPredicates: [String] = []
+
+  enum CodingKeys: String, CodingKey { case terminal, status, failedPredicates }
+
+  init(terminal: String? = nil, status: String? = nil, failedPredicates: [String] = []) {
+    self.terminal = terminal
+    self.status = status
+    self.failedPredicates = failedPredicates
+  }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    terminal = try container.decodeIfPresent(String.self, forKey: .terminal)
+    status = try container.decodeIfPresent(String.self, forKey: .status)
+    failedPredicates =
+      try container.decodeIfPresent([String].self, forKey: .failedPredicates) ?? []
+  }
+
+  func encode(to encoder: any Encoder) throws {
+    var container = encoder.container(keyedBy: CodingKeys.self)
+    try container.encode(terminal, forKey: .terminal)
+    try container.encode(status, forKey: .status)
+    try container.encode(failedPredicates, forKey: .failedPredicates)
+  }
+}
+
+/// Design §6.2's per-response grades, exactly as `pizco-model-llama`'s `Grading.grade` produced
+/// them (R-202): this suite decodes the bridge's answer and writes it on, rather than grading
+/// anything of its own. Nothing here is inferred from the attempt's outcome.
+struct AttemptGrades: Codable, Sendable {
+  var responses: [ResponseGrade] = []
+  var envelopeCounts: [String: Int] = [:]
+  var argumentCounts: [String: Int] = [:]
+  var invalidThenRepaired: Bool = false
+  var final: FinalGrade = FinalGrade()
+
+  enum CodingKeys: String, CodingKey {
+    case responses, envelopeCounts, argumentCounts, invalidThenRepaired, final
+  }
+
+  init(
+    responses: [ResponseGrade] = [],
+    envelopeCounts: [String: Int] = [:],
+    argumentCounts: [String: Int] = [:],
+    invalidThenRepaired: Bool = false,
+    final: FinalGrade = FinalGrade()
+  ) {
+    self.responses = responses
+    self.envelopeCounts = envelopeCounts
+    self.argumentCounts = argumentCounts
+    self.invalidThenRepaired = invalidThenRepaired
+    self.final = final
+  }
+
+  init(from decoder: any Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    responses = try container.decodeIfPresent([ResponseGrade].self, forKey: .responses) ?? []
+    envelopeCounts =
+      try container.decodeIfPresent([String: Int].self, forKey: .envelopeCounts) ?? [:]
+    argumentCounts =
+      try container.decodeIfPresent([String: Int].self, forKey: .argumentCounts) ?? [:]
+    invalidThenRepaired =
+      try container.decodeIfPresent(Bool.self, forKey: .invalidThenRepaired) ?? false
+    final = try container.decodeIfPresent(FinalGrade.self, forKey: .final) ?? FinalGrade()
+  }
+}
+
+/// One domain predicate of this attempt, and what it found. The verdicts live here and
+/// ``AttemptGrades`` points at them by name.
+struct PredicateVerdict: Codable, Sendable {
+  var name: String
+  var passed: Bool
+  var detail: String
 }
 
 /// The five facts §6.3 requires of a cancellation. Any missing one fails the scenario.
@@ -185,6 +317,8 @@ struct DeviceAttempt: Encodable, Sendable {
   var warmUp: Bool
   var outcome: AttemptOutcome
   var grades: AttemptGrades
+  /// This attempt's domain predicates, which `grades` points at by name and never copies.
+  var predicates: [PredicateVerdict] = []
   /// Present only for the cancellation scenario, which is graded as a contract, not an outcome.
   var cancellation: CancellationContract?
   var device: DeviceIdentity
@@ -197,12 +331,16 @@ struct DeviceAttempt: Encodable, Sendable {
   var measures: [Measure] = []
   /// Why the outcome is not `passed`. Empty when it is.
   var failures: [String] = []
+  /// The subset of `failures` that fails the **harness gate**: a schema violation, an engine
+  /// failure, a refused admission, a missing record, or a cancellation contract that did not hold.
+  /// A model-quality miss is in `failures` and never here (R-204).
+  var harnessFailures: [String] = []
 
   enum CodingKeys: String, CodingKey {
     case format, scenario, mode
     case repeatIndex = "repeat"
-    case warmUp, outcome, grades, cancellation, device, thermalState, loadCloseCycles, measures,
-      failures
+    case warmUp, outcome, grades, predicates, cancellation, device, thermalState, loadCloseCycles,
+      measures, failures, harnessFailures
   }
 
   func encode(to encoder: any Encoder) throws {
@@ -214,12 +352,14 @@ struct DeviceAttempt: Encodable, Sendable {
     try container.encode(warmUp, forKey: .warmUp)
     try container.encode(outcome, forKey: .outcome)
     try container.encode(grades, forKey: .grades)
+    try container.encode(predicates, forKey: .predicates)
     try container.encode(cancellation, forKey: .cancellation)
     try container.encode(device, forKey: .device)
     try container.encode(thermalState, forKey: .thermalState)
     try container.encode(loadCloseCycles, forKey: .loadCloseCycles)
     try container.encode(measures, forKey: .measures)
     try container.encode(failures, forKey: .failures)
+    try container.encode(harnessFailures, forKey: .harnessFailures)
   }
 
   /// `sortedKeys` and `prettyPrinted`, because these files are pulled off a device and read in a

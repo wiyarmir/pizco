@@ -32,6 +32,11 @@
       "enum": ["passed", "failed", "cancelled", "inconclusive"]
     },
     "grades": { "$ref": "#/definitions/grades" },
+    "predicates": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/predicate" },
+      "description": "This attempt's domain predicates, which grades points at by name and never copies."
+    },
     "cancellation": {
       "anyOf": [{ "$ref": "#/definitions/cancellation" }, { "type": "null" }],
       "description": "Present only for the cancellation scenario. Graded as a contract, not an outcome."
@@ -54,29 +59,95 @@
       "type": "array",
       "items": { "type": "string" },
       "description": "Why the outcome is not passed. Empty when it is."
+    },
+    "harnessFailures": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The subset of failures that fails the harness gate: a schema violation, an engine failure, a refused admission, a missing record, or a cancellation contract that did not hold. A model-quality miss is never here (R-204)."
     }
   },
   "definitions": {
     "grades": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["envelope", "arguments"],
+      "required": [],
+      "description": "Design §6.2's per-response grades, verbatim as pizco-model-llama's Grading.grade produced them (R-202). Nothing here is inferred from the attempt's outcome or from the run's terminal result.",
       "properties": {
+        "responses": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/responseGrade" }
+        },
+        "envelopeCounts": {
+          "type": "object",
+          "description": "How many responses carried each envelope grade, by grade name."
+        },
+        "argumentCounts": {
+          "type": "object",
+          "description": "How many responses carried each argument grade, by grade name."
+        },
+        "invalidThenRepaired": {
+          "type": "boolean",
+          "description": "An invalid response was followed by a response the model actually produced."
+        },
+        "final": { "$ref": "#/definitions/finalGrade" }
+      }
+    },
+    "responseGrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "envelope", "arguments"],
+      "properties": {
+        "index": { "type": "integer" },
         "envelope": {
           "type": "string",
-          "enum": ["valid", "invalid", "not_evaluated"]
+          "enum": ["VALID", "INVALID", "NOT_EVALUATED"],
+          "description": "NOT_EVALUATED is the honest third value: the run was cancelled or failed before this response existed."
         },
         "envelopeReason": { "type": ["string", "null"] },
         "arguments": {
           "type": "string",
-          "enum": ["valid", "schema_invalid", "na"]
+          "enum": ["VALID", "SCHEMA_INVALID", "NA"],
+          "description": "A policy denial is never an argument grade: core validated the arguments before the policy saw the action."
         },
         "argumentViolations": { "type": "array", "items": { "type": "string" } },
-        "effect": {
+        "effect": { "$ref": "#/definitions/effectGrade" }
+      }
+    },
+    "effectGrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "policyOutcomes": {
           "type": "array",
           "items": { "type": "string" },
-          "description": "Policy outcome and store-predicate verdicts, one line each."
+          "description": "The policy outcome of each action this response proposed, one line each."
+        },
+        "predicateRefs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Names into the attempt's own predicates; never a copy of their verdicts. A response that dispatched nothing points at nothing."
         }
+      }
+    },
+    "finalGrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "terminal": { "type": ["string", "null"] },
+        "status": { "type": ["string", "null"] },
+        "failedPredicates": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "passed", "detail"],
+      "properties": {
+        "name": { "type": "string" },
+        "passed": { "type": "boolean" },
+        "detail": { "type": "string" }
       }
     },
     "cancellation": {
@@ -94,10 +165,13 @@
       "properties": {
         "started": {
           "type": "boolean",
-          "description": "Generation produced observable output before cancellation was requested. In the app process that is the adapter's first ModelEvent, which is the closest observable proxy for a sampled native token."
+          "description": "The decode loop announced its first sampled native token before cancellation was requested — the declared after_first_native_token trigger, raised inside the loop at the return of the first pl_gen_step, not a TextDelta (which a call or ask_user envelope never produces)."
         },
         "requested": { "type": "boolean" },
-        "nativeExitedWithinBound": { "type": "boolean" },
+        "nativeExitedWithinBound": {
+          "type": "boolean",
+          "description": "The native loop left within boundMillis AND the statistics the engine recorded for that generation say it stopped CANCELLED. A loop that finished on its own within the bound is not a cancelled one."
+        },
         "boundMillis": { "type": "integer" },
         "latencyMillis": {
           "type": ["integer", "null"],

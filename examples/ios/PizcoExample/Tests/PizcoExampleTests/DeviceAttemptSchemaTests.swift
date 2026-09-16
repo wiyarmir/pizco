@@ -34,9 +34,22 @@ final class DeviceAttemptSchemaTests: XCTestCase {
       warmUp: true,
       outcome: .passed,
       grades: AttemptGrades(
-        envelope: .valid,
-        arguments: .valid,
-        effect: ["present 2 × milk: true", "ledgerLength: 1 == 1"]),
+        responses: [
+          ResponseGrade(
+            index: 0,
+            envelope: .valid,
+            arguments: .valid,
+            effect: EffectGrade(
+              policyOutcomes: ["add_item: completed(success)"],
+              predicateRefs: ["present 2 × milk", "ledgerLength"]))
+        ],
+        envelopeCounts: ["VALID": 1],
+        argumentCounts: ["VALID": 1],
+        final: FinalGrade(terminal: "completed", status: "passed")),
+      predicates: [
+        PredicateVerdict(name: "present 2 × milk", passed: true, detail: "the repository holds 1 item(s)"),
+        PredicateVerdict(name: "ledgerLength", passed: true, detail: "1, expected 1"),
+      ],
       cancellation: nil,
       device: DeviceIdentity(
         model: "iPhone 13 mini", os: "iOS 18.2", backend: "metal", build: .release),
@@ -76,7 +89,11 @@ final class DeviceAttemptSchemaTests: XCTestCase {
       repeatIndex: 2,
       warmUp: false,
       outcome: .cancelled,
-      grades: AttemptGrades(envelope: .notEvaluated, arguments: .na),
+      grades: AttemptGrades(
+        responses: [ResponseGrade(index: 0, envelope: .notEvaluated, arguments: .na)],
+        envelopeCounts: ["NOT_EVALUATED": 1],
+        argumentCounts: ["NA": 1],
+        final: FinalGrade(status: "cancelled")),
       cancellation: CancellationContract(
         started: true,
         requested: true,
@@ -103,7 +120,7 @@ final class DeviceAttemptSchemaTests: XCTestCase {
       repeatIndex: 1,
       warmUp: false,
       outcome: .passed,
-      grades: AttemptGrades(envelope: .valid, arguments: .na),
+      grades: AttemptGrades(),
       cancellation: nil,
       device: DeviceIdentity(model: "m", os: "o", backend: "metal", build: .debug),
       thermalState: nil,

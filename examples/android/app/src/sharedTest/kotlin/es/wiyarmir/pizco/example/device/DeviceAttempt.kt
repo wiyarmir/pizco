@@ -21,7 +21,14 @@ data class DeviceAttempt(
   /** The first attempt of each mode. Reported, never excluded (design §6.4). */
   val warmUp: Boolean,
   val outcome: AttemptOutcome,
+  /**
+   * Design §6.2's per-response grades, produced by the **one** grading algorithm
+   * `pizco-model-llama` owns (R-202) from this attempt's own event trace. Nothing here is inferred
+   * from [outcome] or from the run's terminal result.
+   */
   val grades: AttemptGrades,
+  /** This attempt's domain predicates, which [AttemptGrades] points at by name and never copies. */
+  val predicates: List<PredicateVerdict> = emptyList(),
   /** Present only for the cancellation scenario, which is graded as a contract, not an outcome. */
   val cancellation: CancellationContract?,
   val device: DeviceIdentity,
@@ -40,6 +47,15 @@ data class DeviceAttempt(
   val measures: List<Measure> = emptyList(),
   /** Why the outcome is not [AttemptOutcome.PASSED]. Empty when it is. */
   val failures: List<String> = emptyList(),
+  /**
+   * The subset of [failures] that fails the **harness gate**: a schema violation, an engine
+   * failure, a refused admission, a missing record, or a cancellation contract that did not hold.
+   *
+   * A model-quality miss — a predicate the model did not satisfy — is in [failures] and never here
+   * (R-204). The suite reports it, the record states it, and the run still produces a complete,
+   * honestly graded record set instead of dying at the first wrong answer.
+   */
+  val harnessFailures: List<String> = emptyList(),
 ) {
   companion object {
     const val FORMAT: Int = 1
@@ -73,30 +89,27 @@ enum class AttemptOutcome {
   @SerialName("inconclusive") INCONCLUSIVE,
 }
 
-/** Design §6.2's three independent facts, aggregated over the attempt's responses. */
-@Serializable
-data class AttemptGrades(
-  val envelope: EnvelopeGrade,
-  val arguments: ArgumentGrade,
-  val envelopeReason: String? = null,
-  val argumentViolations: List<String> = emptyList(),
-  /** Policy outcome and store-predicate verdicts, one line each. */
-  val effect: List<String> = emptyList(),
-)
+/**
+ * Design §6.2's per-response grades: `pizco-model-llama`'s own type, verbatim.
+ *
+ * There is one grading algorithm and one shape for its answer (R-202). The desktop evaluation
+ * records, this record and the iOS record all carry what `Grading.grade` produced, so the same
+ * event sequence reads the same everywhere and nothing has to be translated between two vocabularies.
+ */
+typealias AttemptGrades = es.wiyarmir.pizco.model.llama.AttemptGrades
 
-@Serializable
-enum class EnvelopeGrade {
-  @SerialName("valid") VALID,
-  @SerialName("invalid") INVALID,
-  @SerialName("not_evaluated") NOT_EVALUATED,
-}
+typealias EnvelopeGrade = es.wiyarmir.pizco.model.llama.EnvelopeGrade
 
+typealias ArgumentGrade = es.wiyarmir.pizco.model.llama.ArgumentGrade
+
+/**
+ * One domain predicate of this attempt, and what it found.
+ *
+ * The verdicts live here, on the attempt, and [AttemptGrades] points at them by name: a response
+ * that dispatched nothing must never read as having produced the domain state they graded.
+ */
 @Serializable
-enum class ArgumentGrade {
-  @SerialName("valid") VALID,
-  @SerialName("schema_invalid") SCHEMA_INVALID,
-  @SerialName("na") NA,
-}
+data class PredicateVerdict(val name: String, val passed: Boolean, val detail: String)
 
 /**
  * One load-close cycle's current footprint after the close. Never a high-water mark.

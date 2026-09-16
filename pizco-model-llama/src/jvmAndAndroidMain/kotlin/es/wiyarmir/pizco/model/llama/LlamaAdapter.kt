@@ -19,7 +19,12 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -64,6 +69,8 @@ public class LlamaDiagnostics {
 
   private val generations = CopyOnWriteArrayList<GenerationStats>()
 
+  private val _firstTokens = MutableStateFlow(0)
+
   public fun rejections(): List<Rejection> = recorded.toList()
 
   /** Every generation this adapter ran, oldest first. */
@@ -72,6 +79,27 @@ public class LlamaDiagnostics {
   /** The most recent generation's statistics, or null before the first one finished its loop. */
   public val lastGeneration: GenerationStats?
     get() = generations.lastOrNull()
+
+  /**
+   * How many generations of this adapter have returned their **first sampled native token** (design
+   * §6.3's `after_first_native_token` trigger).
+   *
+   * It is raised inside the decode loop, at the return of the first `pl_gen_step`, before any
+   * envelope has been parsed and whatever the envelope turns out to be: a `call` or an `ask_user`
+   * response never produces a `TextDelta`, so a host that waits for visible text is not waiting for
+   * native progress at all. The count is generation-scoped — a host awaits `>= n` for the n-th
+   * generation of this adapter — which needs no buffering, no replay and no subscription race.
+   */
+  public val firstTokens: StateFlow<Int> = _firstTokens.asStateFlow()
+
+  /** Awaits the first sampled native token of the [ordinal]-th generation of this adapter. */
+  public suspend fun awaitFirstToken(ordinal: Int = 1) {
+    firstTokens.first { it >= ordinal }
+  }
+
+  internal fun recordFirstToken() {
+    _firstTokens.update { it + 1 }
+  }
 
   internal fun record(reason: String, output: String) {
     recorded.add(Rejection(reason, output.take(OUTPUT_LIMIT)))
@@ -222,7 +250,12 @@ internal constructor(
           return
         }
         // One returned step is one sampled token; the first also processed the prompt.
-        if (firstTokenAt == 0L) firstTokenAt = System.nanoTime()
+        if (firstTokenAt == 0L) {
+          firstTokenAt = System.nanoTime()
+          // Native progress, announced where it happens: this is the only moment the shim has
+          // actually decoded something, and it is what design §6.3's cancellation trigger names.
+          diagnostics.recordFirstToken()
+        }
         tokens++
         // bytes == 0 is a token that rendered as nothing, not the end of the stream.
         if (bytes > 0) emitText(assembler.feed(piece, bytes), output, extractor, events)

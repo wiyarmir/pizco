@@ -19,6 +19,8 @@ import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.http.ResponseMetadataSink
+import es.wiyarmir.pizco.model.llama.Grading
+import es.wiyarmir.pizco.model.llama.GradingRecorder
 import es.wiyarmir.pizco.runtime.EventSink
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RunEvent
@@ -439,7 +441,15 @@ class LiveRunner(
       trace = report?.trace.orEmpty(),
       grades =
         grading?.let {
-          Grading.grade(it.events(), report?.predicates.orEmpty(), status, report?.terminal)
+          val predicates = report?.predicates.orEmpty()
+          Grading.grade(
+            events = it.events(),
+            predicateNames = predicates.map { predicate -> predicate.name },
+            failedPredicates =
+              predicates.filterNot { predicate -> predicate.passed }.map { it.name },
+            status = status?.name,
+            terminal = report?.terminal,
+          )
         },
       redactedTranscript = transcript.entries(),
       usage = report?.totalUsage ?: es.wiyarmir.pizco.budget.BudgetUsage(),

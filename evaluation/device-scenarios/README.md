@@ -48,18 +48,52 @@ repeats are initial evidence, not a reliability claim.
 4. **`cancel-during-generation`** — cancellation is requested after the first native token. Graded
    as a **contract**, not an outcome (design §6.3): generation started, cancellation requested, the
    native loop exited within `boundMillis`, no event or effect after the exit, and the engine is
-   reusable (a following generation succeeds). Any missing element fails the scenario. A generation
-   that completed before cancellation took effect is recorded `inconclusive` and counts as evidence
-   neither way.
+   reusable (a following generation succeeds). Any missing element fails the scenario.
+
+   *What "after the first native token" means, and how it is observed:* the engine's decode loop
+   announces its own first sampled token, at the return of the first `pl_gen_step`, before any
+   envelope has been parsed — `LlamaDiagnostics.firstTokens` in both bindings — and that is what the
+   suites wait on. A `TextDelta` is **not** it: the extractor emits only `respond.text`, so a `call`
+   or an `ask_user` envelope streams nothing at all and a host waiting for visible text would cancel
+   after the generation, or not at all. `nativeExitedWithinBound` additionally requires the
+   statistics the engine recorded for that generation to say it stopped *cancelled*. Recorded as
+   R-205.
+
+   A generation that ran to its own end before the cancel took effect is recorded `inconclusive` and
+   counts as evidence neither way — and that is the only thing `inconclusive` means; a model or
+   engine failure is a harness failure. The **harness gate** for this scenario is at least 2 of the
+   3 repeats per mode conclusive *and* holding the whole five-element contract; fewer fails the run,
+   and every attempt's record still says what happened.
 
 ## The record
 
 `device-attempt.schema.json` is the authority for the `DeviceAttempt` shape; read it rather than
-this table. Both suites validate every record they write against that file before writing it: a JVM
-unit test asserts the schema and the Kotlin type agree field by field, and
-`DeviceAttemptSchemaTests` in the iOS suite validates a record it produced against the same file
+this table. Both suites write every record **before** anything is asserted against it and validate
+it against that file: a JVM unit test asserts the schema and the Kotlin type agree field by field,
+and `DeviceAttemptSchemaTests` in the iOS suite validates a record it produced against the same file
 with a port of the same structural check. So neither platform can drift from the schema, and the
 two records stay comparable.
+
+### Grades
+
+`grades` is the output of the **one** grading algorithm, `pizco-model-llama`'s `Grading`, verbatim
+(R-202): per-response envelope and argument grades with their reasons and violations, the policy
+outcomes each response produced, counts of each grade, whether a repair followed an invalid output,
+and the attempt's final domain outcome. The desktop evaluation records carry the same block from the
+same code, and the iOS suite reaches it through `LlamaGradingBridge`, so no platform grades anything
+of its own. `predicates` holds this attempt's domain verdicts; `grades` points at them by name and
+never copies them, so a rejected or repaired response cannot read as having produced the domain
+state they graded.
+
+### What fails a run
+
+`failures` says why an attempt is not `passed`. `harnessFailures` is the subset that fails the
+suite and `device.sh`: a refused admission, an engine failure, a run that never finished, a record
+that violates the schema, a cancellation contract that did not hold. A **model-quality miss** — an
+expected outcome the model did not reach, a store predicate it did not satisfy — is in `failures`
+and never in `harnessFailures`: it is recorded, named, counted in the summary, and does not fail the
+run (R-204). There is no stated or unstated model-quality threshold. `device.sh` pulls the records
+before it evaluates the suite's exit status, and prints the outcome counts and every quality miss.
 
 Measurement terms come from design §6.4 verbatim, and the `term` vocabulary is **shared**: it holds
 both the Android memory rows (`pre-load baseline VmRSS`, `pre-load baseline PSS`,

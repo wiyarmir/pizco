@@ -61,8 +61,49 @@ public final class LlamaDiagnostics: Sendable {
   private let lock = NSLock()
   nonisolated(unsafe) private var recorded: [Rejection] = []
   nonisolated(unsafe) private var recordedGenerations: [GenerationStats] = []
+  nonisolated(unsafe) private var firstTokenCount = 0
+  nonisolated(unsafe) private var waiters: [(ordinal: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
   public init() {}
+
+  /// How many generations of this adapter have returned their **first sampled native token**
+  /// (design §6.3's `after_first_native_token` trigger).
+  ///
+  /// It is raised inside the decode loop, at the return of the first `pl_gen_step`, before any
+  /// envelope has been parsed and whatever the envelope turns out to be: a `call` or an `ask_user`
+  /// response never produces a text delta, so a host that waits for visible text is not waiting for
+  /// native progress at all. The count is generation-scoped — a host awaits `>= n` for the n-th
+  /// generation of this adapter — which needs no buffering, no replay and no subscription race.
+  public var firstTokens: Int {
+    lock.lock()
+    defer { lock.unlock() }
+    return firstTokenCount
+  }
+
+  /// Suspends until the `ordinal`-th generation of this adapter has sampled its first native
+  /// token. Returns at once when it already has, so there is no race with starting the wait.
+  public func awaitFirstToken(ordinal: Int = 1) async {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+      lock.lock()
+      if firstTokenCount >= ordinal {
+        lock.unlock()
+        continuation.resume()
+        return
+      }
+      waiters.append((ordinal, continuation))
+      lock.unlock()
+    }
+  }
+
+  func recordFirstToken() {
+    lock.lock()
+    firstTokenCount += 1
+    let count = firstTokenCount
+    let ready = waiters.filter { $0.ordinal <= count }
+    waiters.removeAll { $0.ordinal <= count }
+    lock.unlock()
+    for waiter in ready { waiter.continuation.resume() }
+  }
 
   public func rejections() -> [Rejection] {
     lock.lock()
@@ -277,7 +318,12 @@ public final class LlamaAdapter: PizcoModelAdapter {
         break
       }
       // One returned step is one sampled token; the first also processed the prompt.
-      if firstTokenAt == 0 { firstTokenAt = pl_now_ns() }
+      if firstTokenAt == 0 {
+        firstTokenAt = pl_now_ns()
+        // Native progress, announced where it happens: this is the only moment the shim has
+        // actually decoded something, and it is what design §6.3's cancellation trigger names.
+        diagnostics.recordFirstToken()
+      }
       tokens += 1
       // length == 0 is a token that rendered as nothing, not the end of the stream.
       if length > 0 {

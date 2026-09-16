@@ -7,6 +7,7 @@ import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.tool.ToolSpec
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -219,6 +220,79 @@ class LlamaAdapterContractTest {
     assertEquals(21, stats.promptTokens)
     assertEquals(1, stats.tokensGenerated, "the one step that returned a piece")
     assertTrue(stats.cancelled)
+    engine.close()
+  }
+
+  /**
+   * Design §6.3's cancellation trigger is `after_first_native_token`, and this is the notification
+   * that makes it observable.
+   *
+   * A `call` envelope streams **no** text at all — the extractor only emits `respond.text` — so a
+   * host that waited for a `TextDelta` would wait for the whole generation and cancel nothing. The
+   * loop announces the first sampled token itself, at the return of the first `pl_gen_step`, before
+   * any envelope has been parsed.
+   */
+  @Test
+  fun theFirstNativeTokenIsAnnouncedEvenForAnEnvelopeThatStreamsNoText() = runTest {
+    val blocked =
+      FakeNative.Script(
+        pieces =
+          listOf(
+            """{"action":"call","tool":"add_item","arguments":{"name":"milk"}}"""
+              .encodeToByteArray()
+          ),
+        blockAtStep = 1,
+      )
+    val fake = FakeNative(listOf(blocked))
+    val engine = engine(fake)
+    val adapter = engine.adapter(constrained = true)
+
+    val streamed = AtomicInteger()
+    val collecting = launch {
+      adapter.generate(request()).collect {
+        if (it is ModelEvent.TextDelta) streamed.incrementAndGet()
+      }
+    }
+
+    // Never returns unless the loop raised it: no sleep, no polling, no timeout of its own.
+    adapter.diagnostics.awaitFirstToken()
+    assertEquals(1, adapter.diagnostics.firstTokens.value)
+    assertEquals(0, streamed.get(), "a call envelope streams nothing, and the signal fired anyway")
+
+    withContext(Dispatchers.IO) { blocked.stepEntered.await() }
+    collecting.cancel()
+    collecting.join()
+
+    assertTrue(
+      assertNotNull(adapter.diagnostics.lastGeneration).cancelled,
+      "the native stop reason is what proves the cancel reached the decode loop",
+    )
+    engine.close()
+  }
+
+  /** The signal is generation-scoped: the second generation raises it a second time. */
+  @Test
+  fun eachGenerationAnnouncesItsOwnFirstNativeToken() = runTest {
+    val fake =
+      FakeNative(
+        listOf(
+          FakeNative.Script(
+            pieces = listOf("""{"action":"respond","text":"a"}""".encodeToByteArray())
+          ),
+          FakeNative.Script(
+            pieces = listOf("""{"action":"respond","text":"b"}""".encodeToByteArray())
+          ),
+        )
+      )
+    val engine = engine(fake)
+    val adapter = engine.adapter(constrained = true)
+
+    adapter.generate(request()).toList()
+    adapter.diagnostics.awaitFirstToken(ordinal = 1)
+    adapter.generate(request()).toList()
+    adapter.diagnostics.awaitFirstToken(ordinal = 2)
+
+    assertEquals(2, adapter.diagnostics.firstTokens.value)
     engine.close()
   }
 

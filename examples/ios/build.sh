@@ -14,7 +14,10 @@
 #   3. runs `xcodebuild test` on an iPhone simulator: the unit suites and both XCUITest death
 #      cases;
 #   4. proves the simulator app did **not** link llama.cpp, which is what R-152/R-191 mean in
-#      practice;
+#      practice, and that the device-subset diagnostic self-test actually ran (R-204): the whole
+#      attempt machinery over a scripted adapter that answers one scenario wrongly on purpose, which
+#      is what proves a wrong model answer still produces a complete, honestly graded record set
+#      while the suite passes;
 #   5. prints the executed, failed and skipped counts, and the skip reasons, so a suite that
 #      silently did not run cannot pass for one that did.
 #
@@ -98,6 +101,16 @@ set -e
 tail -20 "$log"
 echo "exit code: $status"
 [ $status -eq 0 ] || exit $status
+
+# R-204: the record-honesty regression is not optional and is not gated on anything. It runs in
+# this scheme on every build, and a suite that quietly stopped running it must fail the script
+# rather than pass for one that did.
+if ! grep -q "DeviceSubsetDiagnosticTests.*passed" "$log"; then
+  echo "the device-subset diagnostic self-test did not run and pass on the simulator;" >&2
+  grep -n 'DeviceSubsetDiagnosticTests' "$log" >&2 || echo "  (it appears nowhere in $log)" >&2
+  exit 1
+fi
+echo "the device-subset diagnostic self-test ran: a wrong answer is recorded, not thrown"
 
 # R-152/R-191: the simulator app must carry no engine. A static archive has no LC_LOAD_DYLIB, so
 # the symbols are the only evidence either way.

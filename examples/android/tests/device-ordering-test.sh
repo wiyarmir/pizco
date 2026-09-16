@@ -68,6 +68,10 @@ require_before ':app:testDebugUnitTest' ':deathtest:connectedDebugAndroidTest'
 require_before ':deathtest:connectedDebugAndroidTest' 'pizcoEmbeddedModel'
 require_before 'pizcoEmbeddedModel' 'files/attempts'
 
+# The records are pulled **before** the suite's verdict is turned into one: a failing run is
+# exactly the run whose records need reading (R-204).
+require_before 'files/attempts' 'embedded gate'
+
 while IFS= read -r line; do
   case "$line" in
     *" devices"*) ;;

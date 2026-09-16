@@ -18,9 +18,12 @@
 #      read inside the container;
 #   4. runs the XCUITest death cases on that device (design §5, label below);
 #   5. runs the embedded subset with `TEST_RUNNER_PIZCO_EMBEDDED_MODEL` set, so it actually runs —
-#      a requested embedded run whose suite skipped is a run that did not happen (R-136), and the
-#      check below fails the script rather than letting the record claim one;
-#   6. copies the DeviceAttempt records out into docs/evidence/<date>-iphone-13-mini/.
+#      **without `set -e` killing the script on a failing suite**, because the records are the
+#      evidence and they must be copied out whatever the suite's verdict was (R-204);
+#   6. copies the DeviceAttempt records out into docs/evidence/<date>-iphone-13-mini/;
+#   7. only then applies the gate: a requested embedded run whose suite skipped is a run that did
+#      not happen (R-136), and a harness failure fails this script — a model-quality miss does not,
+#      it is counted in the summary below.
 #
 # Label for the death-test evidence this produces:
 # "XCUITest termination and relaunch on iPhone 13 mini".
@@ -164,7 +167,11 @@ act xcodebuild test-without-building \
 # `xcodebuild` does not hand the test process its own environment: a variable reaches the runner
 # only when it is prefixed `TEST_RUNNER_`, which Xcode strips before launching (R-188). That is how
 # the env-gated embedded suite is switched on from a shell.
+# `set +e` around the invocation, deliberately: the DeviceAttempt records are what this run exists
+# to produce, and a suite that failed is exactly the run whose records need reading. They are copied
+# out below, and only then is this status turned into a verdict (R-204).
 echo "== embedded device subset on $udid"
+set +e
 act env \
   TEST_RUNNER_PIZCO_EMBEDDED_MODEL="$model_file" \
   ${PIZCO_EMBEDDED_MODE:+TEST_RUNNER_PIZCO_EMBEDDED_MODE="$PIZCO_EMBEDDED_MODE"} \
@@ -177,22 +184,8 @@ act env \
   -resultBundlePath "$results-embedded.xcresult" \
   -only-testing:PizcoExampleDeviceTests \
   DEVELOPMENT_TEAM="$team"
-
-# R-136 semantics: an embedded run was *requested* with a verified model, so a skipped suite is a
-# failure of this script rather than a quiet pass.
-if ! dry_run; then
-  summary="$(xcrun xcresulttool get test-results summary --path "$results-embedded.xcresult" \
-    --format json)"
-  read -r embedded_total embedded_skipped embedded_failed <<<"$(
-    python3 -c 'import json,sys; s=json.load(sys.stdin); print(s.get("totalTestCount",0), s.get("skippedTests",0), s.get("failedTests",0))' <<<"$summary"
-  )"
-  if ((embedded_total == 0 || embedded_skipped > 0 || embedded_failed > 0)); then
-    echo "the embedded subset was requested with a verified model on $udid, but the report holds" \
-      "$embedded_total cases, $embedded_skipped skipped and $embedded_failed failed" >&2
-    exit 1
-  fi
-  echo "== embedded subset: $embedded_total cases executed, none skipped"
-fi
+embedded_status=$?
+set -e
 
 # ---------------------------------------------------------------------------------------------
 # 6. The records
@@ -210,6 +203,63 @@ else
     --domain-type appDataContainer --domain-identifier "$app_id" \
     --source "Documents/attempts" --destination "$evidence"
   pulled=0
+fi
+
+# ---------------------------------------------------------------------------------------------
+# 7. The gate, after the records are safely on disk
+# ---------------------------------------------------------------------------------------------
+# R-136 semantics: an embedded run was *requested* with a verified model, so a skipped suite is a
+# failure of this script rather than a quiet pass. R-204 semantics: the suite itself fails only for
+# harness, recovery and cancellation-contract failures; a model-quality miss is recorded as
+# `outcome: failed` and counted below, never here.
+
+# The outcome counts of the records this run actually produced, and every model-quality miss they
+# name. This is the summary design §6.3 asks for, and it is printed whatever the gate decides.
+outcome_counts() {
+  python3 - "$1" <<'PYOUTCOMES'
+import glob, json, os, sys
+from collections import Counter
+
+tally = Counter()
+misses = []
+for path in sorted(glob.glob(os.path.join(sys.argv[1], "**", "*.json"), recursive=True)):
+    try:
+        record = json.load(open(path))
+    except Exception as error:  # a record that will not parse is itself worth saying out loud
+        tally["unreadable"] += 1
+        misses.append(f"{os.path.basename(path)}: {error}")
+        continue
+    tally[record.get("outcome", "unknown")] += 1
+    harness = record.get("harnessFailures", [])
+    for failure in record.get("failures", []):
+        if failure not in harness:
+            name = f"{record.get('scenario')}/{record.get('mode')}/{record.get('repeat')}"
+            misses.append(f"{name}: {failure}")
+print(" ".join(f"{name} {count}" for name, count in sorted(tally.items())) or "no records")
+for line in misses:
+    print("model-quality miss:", line)
+PYOUTCOMES
+}
+
+echo "== embedded gate: applied after the records were copied out, never before (R-204)"
+if ! dry_run; then
+  summary="$(xcrun xcresulttool get test-results summary --path "$results-embedded.xcresult" \
+    --format json)"
+  read -r embedded_total embedded_skipped embedded_failed <<<"$(
+    python3 -c 'import json,sys; s=json.load(sys.stdin); print(s.get("totalTestCount",0), s.get("skippedTests",0), s.get("failedTests",0))' <<<"$summary"
+  )"
+  if ((embedded_total == 0 || embedded_skipped > 0)); then
+    echo "the embedded subset was requested with a verified model on $udid, but the report holds" \
+      "$embedded_total cases and $embedded_skipped skipped" >&2
+    exit 1
+  fi
+  if ((embedded_failed > 0 || embedded_status != 0)); then
+    echo "the embedded subset reported a harness failure ($embedded_failed failed cases," \
+      "xcodebuild exit $embedded_status); the records copied into ${evidence#"$root"/} say what" \
+      "happened" >&2
+    exit 1
+  fi
+  echo "== embedded subset: $embedded_total cases executed, none skipped, no harness failure"
 fi
 
 echo
@@ -230,5 +280,7 @@ else
       --format json | python3 -c 'import json,sys; s=json.load(sys.stdin); print("executed", s.get("totalTestCount",0), "passed", s.get("passedTests",0), "skipped", s.get("skippedTests",0), "failed", s.get("failedTests",0))')"
   done
   echo "attempt records:     $pulled copied into ${evidence#"$root"/}"
+  echo "attempt outcomes:"
+  outcome_counts "$evidence" | sed 's/^/  /'
 fi
 echo "==============================================================================="

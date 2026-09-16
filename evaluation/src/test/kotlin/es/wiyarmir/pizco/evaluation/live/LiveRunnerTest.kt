@@ -14,6 +14,8 @@ import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.Usage
+import es.wiyarmir.pizco.model.llama.ArgumentGrade
+import es.wiyarmir.pizco.model.llama.EnvelopeGrade
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
 import java.util.concurrent.atomic.AtomicInteger
@@ -629,7 +631,7 @@ class LiveRunnerTest {
       grades.responses.map { it.arguments },
     )
     assertEquals(false, grades.invalidThenRepaired)
-    assertEquals(AttemptStatus.PASSED, grades.final.status)
+    assertEquals("PASSED", grades.final.status)
     assertEquals(emptyList(), grades.final.failedPredicates)
     assertEquals(
       listOf("search_recipes: completed(success)"),

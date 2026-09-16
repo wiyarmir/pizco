@@ -1,6 +1,5 @@
-package es.wiyarmir.pizco.evaluation.live
+package es.wiyarmir.pizco.model.llama
 
-import es.wiyarmir.pizco.evaluation.PredicateResult
 import es.wiyarmir.pizco.model.FinishReason
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -16,18 +15,18 @@ import kotlin.test.assertTrue
  */
 class GradingTest {
 
-  private val predicates =
-    listOf(
-      PredicateResult("outcome", passed = true, detail = "ok"),
-      PredicateResult("servings", passed = false, detail = "expected 4, found 2"),
-    )
+  /** The attempt's own domain predicates: one passing, one failing. */
+  private val predicateNames = listOf("outcome", "servings")
+
+  private val failedPredicates = listOf("servings")
 
   private fun grades(
     events: List<GradeEvent>,
-    predicates: List<PredicateResult> = this.predicates,
-    status: AttemptStatus? = AttemptStatus.FAILED,
+    predicateNames: List<String> = this.predicateNames,
+    failedPredicates: List<String> = this.failedPredicates,
+    status: String? = "FAILED",
     terminal: String? = "completed",
-  ) = Grading.grade(events, predicates, status, terminal)
+  ) = Grading.grade(events, predicateNames, failedPredicates, status, terminal)
 
   @Test
   fun anInvalidEnvelopeFollowedByARepairKeepsBothFacts() {
@@ -40,7 +39,7 @@ class GradingTest {
           GradeEvent.ResponseCompleted(FinishReason.TOOL_CALLS, actions = 1),
           GradeEvent.ActionCompleted("save_plan", "success"),
         ),
-        status = AttemptStatus.PASSED,
+        status = "PASSED",
       )
 
     assertEquals(
@@ -61,7 +60,7 @@ class GradingTest {
       listOf("save_plan: completed(success)"),
       graded.responses.last().effect.policyOutcomes,
     )
-    assertEquals(AttemptStatus.PASSED, graded.final.status)
+    assertEquals("PASSED", graded.final.status)
   }
 
   @Test
@@ -186,8 +185,9 @@ class GradingTest {
           GradeEvent.ResponseCompleted(FinishReason.TOOL_CALLS, actions = 1),
           GradeEvent.ActionRejected("save_plan", "policy_denied", "saving is denied for this task"),
         ),
-        predicates = listOf(PredicateResult("outcome", passed = true, detail = "ok")),
-        status = AttemptStatus.PASSED,
+        predicateNames = listOf("outcome"),
+        failedPredicates = emptyList(),
+        status = "PASSED",
       )
 
     val response = graded.responses.single()
@@ -224,7 +224,7 @@ class GradingTest {
           GradeEvent.TurnStarted,
           GradeEvent.ResponseCompleted(FinishReason.STOP, actions = 0),
         ),
-        status = AttemptStatus.PASSED,
+        status = "PASSED",
       )
 
     assertEquals(EnvelopeGrade.VALID, graded.responses.single().envelope)
@@ -239,11 +239,11 @@ class GradingTest {
           GradeEvent.TurnStarted,
           GradeEvent.ResponseCompleted(FinishReason.ASK_USER, actions = 0),
         ),
-        status = AttemptStatus.HUMAN_REVIEW,
+        status = "HUMAN_REVIEW",
       )
 
     assertEquals(EnvelopeGrade.VALID, graded.responses.single().envelope)
-    assertEquals(AttemptStatus.HUMAN_REVIEW, graded.final.status)
+    assertEquals("HUMAN_REVIEW", graded.final.status)
   }
 
   @Test
@@ -257,7 +257,7 @@ class GradingTest {
           GradeEvent.ResponseCompleted(FinishReason.TOOL_CALLS, actions = 1),
           GradeEvent.ActionCompleted("search_recipes", "success"),
         ),
-        status = AttemptStatus.PASSED,
+        status = "PASSED",
       )
 
     assertEquals(

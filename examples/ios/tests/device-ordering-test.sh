@@ -66,6 +66,10 @@ require_before 'pizco.checksum' 'only-testing:PizcoExampleDeviceTests'
 require_before 'only-testing:PizcoExampleDeviceUITests' 'only-testing:PizcoExampleDeviceTests'
 require_before 'only-testing:PizcoExampleDeviceTests' 'devicectl device copy from'
 
+# The records are copied out **before** the suite's verdict is turned into one: a failing run is
+# exactly the run whose records need reading (R-204).
+require_before 'devicectl device copy from' 'embedded gate'
+
 # The engine gate reaches the runner only with the TEST_RUNNER_ prefix (R-188), and only for the
 # embedded suite.
 if ! grep -q 'TEST_RUNNER_PIZCO_EMBEDDED_MODEL' "$trace"; then

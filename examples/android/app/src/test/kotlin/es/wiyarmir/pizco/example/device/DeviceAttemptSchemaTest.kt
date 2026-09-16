@@ -1,5 +1,8 @@
 package es.wiyarmir.pizco.example.device
 
+import es.wiyarmir.pizco.model.llama.EffectGrade
+import es.wiyarmir.pizco.model.llama.FinalGrade
+import es.wiyarmir.pizco.model.llama.ResponseGrade
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -53,10 +56,24 @@ class DeviceAttemptSchemaTest {
         outcome = AttemptOutcome.PASSED,
         grades =
           AttemptGrades(
-            envelope = EnvelopeGrade.VALID,
-            arguments = ArgumentGrade.VALID,
-            effect = listOf("add_item: allowed", "ledgerLength: 1 == 1"),
+            responses =
+              listOf(
+                ResponseGrade(
+                  index = 0,
+                  envelope = EnvelopeGrade.VALID,
+                  arguments = ArgumentGrade.VALID,
+                  effect =
+                    EffectGrade(
+                      policyOutcomes = listOf("add_item: completed(success)"),
+                      predicateRefs = listOf("ledgerLength"),
+                    ),
+                )
+              ),
+            envelopeCounts = mapOf("VALID" to 1),
+            argumentCounts = mapOf("VALID" to 1),
+            final = FinalGrade(terminal = "Completed", status = "passed"),
           ),
+        predicates = listOf(PredicateVerdict("ledgerLength", passed = true, detail = "1")),
         cancellation = null,
         device = DeviceIdentity("Pixel 11 Pro", "Android 16", "cpu", BuildConfiguration.RELEASE),
         thermalState = "THERMAL_STATUS_NONE",
@@ -102,7 +119,7 @@ class DeviceAttemptSchemaTest {
               repeat = 1,
               warmUp = false,
               outcome = AttemptOutcome.PASSED,
-              grades = AttemptGrades(EnvelopeGrade.VALID, ArgumentGrade.NA),
+              grades = AttemptGrades(),
               cancellation = null,
               device = DeviceIdentity("m", "o", "cpu", BuildConfiguration.DEBUG),
               thermalState = null,

@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.evaluation.live
 import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.evaluation.PredicateResult
 import es.wiyarmir.pizco.evaluation.TraceEntry
+import es.wiyarmir.pizco.model.llama.AttemptGrades
 import kotlinx.serialization.Serializable
 
 /**

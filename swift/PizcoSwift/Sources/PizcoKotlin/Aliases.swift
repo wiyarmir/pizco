@@ -37,6 +37,9 @@ public typealias KEmitAck = EmitAck
 public typealias KLlamaBridge = LlamaBridge
 public typealias KLlamaExtractor = LlamaExtractor
 
+// The one grading algorithm of design §6.2, as a string bridge (R-202).
+public typealias KLlamaGradingBridge = LlamaGradingBridge
+
 // Tools.
 public typealias KToolRegistryHandle = ToolRegistryHandle
 public typealias KToolBinding = ToolBinding

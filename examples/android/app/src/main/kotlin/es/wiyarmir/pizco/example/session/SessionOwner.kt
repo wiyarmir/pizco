@@ -23,6 +23,7 @@ import es.wiyarmir.pizco.example.domain.ShoppingPolicy
 import es.wiyarmir.pizco.example.domain.ToolHooks
 import es.wiyarmir.pizco.example.store.FileSessionStore
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
+import es.wiyarmir.pizco.runtime.EventSink
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RecoveryResolution
 import es.wiyarmir.pizco.runtime.RunEvent
@@ -122,6 +123,16 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     /** Suspension points the cancellation tests gate on; the app runs with [ToolHooks.NONE]. */
     val toolHooks: ToolHooks = ToolHooks.NONE,
     /**
+     * A second [EventSink] every operation's events are delivered to, inline and in order, right
+     * after the owner's own collector. Null in the app.
+     *
+     * It exists for the device subset, which grades each model response from the real event
+     * sequence and must see core's events interleaved with the adapter's own — both are produced on
+     * the run's coroutine, so one sink observes their true order, which reading a bounded snapshot
+     * afterwards cannot (R-203).
+     */
+    val extraSink: EventSink? = null,
+    /**
      * How the owner builds its store. The default is the only one the app uses; a test supplies a
      * wrapper to observe or fail store calls, and the store is still created and owned here.
      */
@@ -178,6 +189,18 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     get() = _session.value
 
   private val events = EventCollector()
+
+  /**
+   * What core is actually handed: the owner's collector, and the host's extra sink behind it. A
+   * sink is called inline on the run's coroutine, so the two see the same events in the same order.
+   */
+  private val sink: EventSink =
+    deps.extraSink?.let { extra ->
+      EventSink { event ->
+        events.emit(event)
+        extra.emit(event)
+      }
+    } ?: events
 
   private val control =
     MutableStateFlow(Control(adapterIdentity = adapterHandle.get().adapter.identity.id))
@@ -246,14 +269,14 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     replaceSession()
   }
 
-  fun send(text: String): OperationStart = admit { runOperation { session.send(text, events) } }
+  fun send(text: String): OperationStart = admit { runOperation { session.send(text, sink) } }
 
   fun resume(decision: ConfirmationDecision): OperationStart = admit {
-    runOperation { session.resume(decision, events) }
+    runOperation { session.resume(decision, sink) }
   }
 
   fun recover(actionKey: ActionKey, resolution: RecoveryResolution): OperationStart = admit {
-    runOperation { session.recover(actionKey, resolution, events) }
+    runOperation { session.recover(actionKey, resolution, sink) }
   }
 
   /**

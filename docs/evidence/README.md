@@ -72,20 +72,51 @@ backend, and thermal state where the platform exposes it.
 
 Per model response, three independent facts, never inferred from one another (design §6.2):
 
-- **Envelope** — `valid`, `invalid(reason)`, or `not_evaluated` when the generation was cancelled or
-  failed before a complete output.
-- **Arguments** — `valid`, `schema_invalid(violations)`, or `n/a` when the response made no call.
-- **Effect** — the policy outcome and the domain predicate results.
+- **Envelope** — `VALID`, `INVALID` with a reason, or `NOT_EVALUATED` when the run was cancelled or
+  failed before that response existed.
+- **Arguments** — `VALID`, `SCHEMA_INVALID` with the violations, or `NA` when the response made no
+  call. A policy denial (`denied`, `denied_by_user`) is never an argument grade: core validated the
+  arguments before the policy saw the action, so the denial is recorded as an effect.
+- **Effect** — the policy outcome of each action the response proposed, and the *names* of the
+  attempt's domain predicates. The verdicts live on the attempt, in `predicates`; a response that
+  dispatched nothing points at nothing.
 
 An attempt aggregates the counts explicitly and records whether a repair followed an invalid output.
 An attempt may hold an invalid response and a successful repair; both facts survive. Schema validity
-is never inferred from task success.
+is never inferred from task success, and no response's grade is read off the run's final outcome.
 
-**Cancellation is graded as a contract, not an outcome**: generation started (a native first token
-was observed), cancellation was requested, the native loop exited within the declared bound, no
-event or effect followed the exit, and the engine was reusable. Any missing element fails the
-scenario. A generation that completed before cancellation took effect is `inconclusive` and counts
-as evidence for neither side.
+One algorithm produces all of this — `pizco-model-llama`'s `Grading` — and the desktop evaluation
+runner, both device suites and the Apple string bridge call it (R-202). Two records of the same
+event sequence therefore say the same thing.
+
+**Cancellation is graded as a contract, not an outcome**: the decode loop announced its first
+sampled native token (design §6.3's `after_first_native_token` trigger, raised inside the loop and
+never a `TextDelta`, which a `call` or `ask_user` envelope does not produce), cancellation was
+requested, the native loop exited within the declared bound **and recorded its stop reason as
+cancelled**, no event or effect followed the exit, and the engine was reusable. Any missing element
+fails the scenario. `inconclusive` means exactly one thing: the engine recorded a generation that
+finished, *not* cancelled, before the cancel took effect. A model or engine failure is a harness
+failure, never `inconclusive` (R-205).
+
+## What fails a device run
+
+A device run's suite and its `device.sh` fail for **harness, recovery and cancellation-contract**
+failures only (R-204):
+
+- a refused admission, an engine failure, a run that did not finish in its bound;
+- a record that is missing, unwritable, or violates `device-attempt.schema.json`;
+- a cancellation contract that did not hold on at least **2 of the 3 repeats per mode**;
+- a suite that was requested with a verified model and skipped (R-136).
+
+A **model-quality miss** — an expected outcome the model did not reach, a store predicate it did not
+satisfy — is not one of these. It is recorded as `outcome: failed` with the failed predicates named
+in `failures` and in `grades.final.failedPredicates`, counted in the suite's summary line and in
+`device.sh`'s own `attempt outcomes:` block, and it does not fail the run. There is no stated or
+unstated model-quality threshold: the report is the result.
+
+Records are written **before** anything is asserted against them, and both `device.sh` pull them
+before turning the suite's exit status into a verdict. A run that failed is exactly the run whose
+records need reading.
 
 ## Labels
 
