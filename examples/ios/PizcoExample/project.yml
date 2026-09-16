@@ -110,9 +110,14 @@ targets:
       - Tests/Shared
       # The four shared scenarios and the record schema, by folder reference: there is no copy of
       # them under examples/ios, so both device suites read the same files (design §6.3).
+      # `group:` is load-bearing (R-206): without it `createIntermediateGroups` synthesises the
+      # group chain up to this out-of-project path and names its top group after the checkout
+      # directory's basename, which makes the committed project match only the machine that
+      # generated it. `examples/ios/tests/xcodeproj-determinism-test.sh` holds that line.
       - path: ../../../evaluation/device-scenarios
         type: folder
         buildPhase: resources
+        group: Scenarios
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
@@ -160,9 +165,11 @@ targets:
     sources:
       - Tests/PizcoExampleDeviceTests
       - Tests/Shared
+      # The same single source, in the same group; see PizcoExampleTests above (R-206).
       - path: ../../../evaluation/device-scenarios
         type: folder
         buildPhase: resources
+        group: Scenarios
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES

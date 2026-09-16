@@ -10,7 +10,9 @@
 #      every `binaryTarget` path in `Package.swift` before it will load the package at all, and
 #      `PizcoLlama` is declared there whether or not this destination builds it;
 #   2. regenerates `PizcoExample.xcodeproj` from `project.yml` and fails if the committed project
-#      is not what XcodeGen produces, so the two cannot drift;
+#      is not what XcodeGen produces, so the two cannot drift; and first regenerates it once more in
+#      a detached worktree under a differently-named directory, so the committed project is proven
+#      independent of where the repository is checked out rather than of this machine only (R-206);
 #   3. runs `xcodebuild test` on an iPhone simulator: the unit suites and both XCUITest death
 #      cases;
 #   4. proves the simulator app did **not** link llama.cpp, which is what R-152/R-191 mean in
@@ -55,6 +57,9 @@ echo "== xcodegen"
 # Deliberately with DEVELOPMENT_TEAM unset: `project.yml` never names a team, and neither may the
 # generated project. `device.sh` passes the team to xcodebuild instead.
 (cd "$project" && env -u DEVELOPMENT_TEAM xcodegen generate --quiet)
+# Determinism first: the drift check below only proves the committed project matches `project.yml`
+# *in this directory*. R-206 is the case where it matched here and nowhere else.
+"$here/tests/xcodeproj-determinism-test.sh"
 if ! (cd "$root" && git diff --quiet -- "examples/ios/PizcoExample/PizcoExample.xcodeproj" \
   "examples/ios/PizcoExample/App/Info.plist"); then
   echo "the committed PizcoExample.xcodeproj is not what project.yml generates;" >&2
