@@ -153,10 +153,9 @@ private class ScriptedBinding : DeviceSubset.EngineBinding {
 
   override fun configFor(mode: AttemptMode): AdapterConfig = AdapterConfig.None
 
-  override fun factory(mode: AttemptMode, onModelEvent: (ModelEvent) -> Unit): AdapterFactory =
-    AdapterFactory {
-      AdapterHandle(MeasuringAdapter(DiagnosticAdapter(), onModelEvent)) {}
-    }
+  override fun factory(mode: AttemptMode): AdapterFactory = AdapterFactory {
+    AdapterHandle(MeasuringAdapter(DiagnosticAdapter())) {}
+  }
 
   override fun startAttempt(scope: CoroutineScope) = Unit
 

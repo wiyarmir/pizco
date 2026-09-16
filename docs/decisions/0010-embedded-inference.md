@@ -136,7 +136,10 @@ The desktop corpus is 20 tasks × 2 modes × 3 repeats with the seed shared by b
 with `compare --dimension mode` per repeat (R-169, R-170). Each model response records three
 independent facts — envelope validity, argument validity, and the effect from the existing
 predicates — and an attempt aggregates them without inferring one from another: an invalid response
-followed by a successful repair preserves both facts. The held-out six tasks run only after a named
+followed by a successful repair preserves both facts. Which events are a response is core's own
+answer: an accepted response is its `AssistantMessage`, a repaired one the `RepairRequested` core
+emits instead, and an engine failure the run's failed result (R-207). One algorithm in
+`pizco-model-llama` grades every harness, the Apple ones through `LlamaGradingBridge` (R-202). The held-out six tasks run only after a named
 frozen commit, are reported separately, and `evaluation/desktop-llama.sh` enforces the freeze rather
 than trusting it.
 

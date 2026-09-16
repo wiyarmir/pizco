@@ -9,6 +9,7 @@ import es.wiyarmir.pizco.example.device.AttemptMode
 import es.wiyarmir.pizco.example.device.AttemptOutcome
 import es.wiyarmir.pizco.example.device.BuildConfiguration
 import es.wiyarmir.pizco.example.device.CancellationContract
+import es.wiyarmir.pizco.example.device.CancellationGate
 import es.wiyarmir.pizco.example.device.CancellationTrigger
 import es.wiyarmir.pizco.example.device.CloseCycle
 import es.wiyarmir.pizco.example.device.ConfirmationAnswer
@@ -83,12 +84,15 @@ internal class DeviceSubset(
     /** The app's own `AdapterConfig` for this mode; the owner builds the adapter from it. */
     fun configFor(mode: AttemptMode): AdapterConfig
 
+    /** Builds one attempt's adapter. */
+    fun factory(mode: AttemptMode): AdapterFactory
+
     /**
-     * Builds one attempt's adapter. [onModelEvent] is called inline, on the run's coroutine, for
-     * every event the adapter produced: that is what interleaves the model's responses with core's
-     * events in one trace.
+     * The decoder's own rejection reasons for this attempt, oldest first, or empty where the
+     * binding decodes nothing. Grading joins them by order onto the responses core repaired away
+     * for a decode-level reason (R-207).
      */
-    fun factory(mode: AttemptMode, onModelEvent: (ModelEvent) -> Unit): AdapterFactory
+    fun decodeReasons(): List<String> = emptyList()
 
     /** Starts whatever this binding samples over the attempt. */
     fun startAttempt(scope: CoroutineScope)
@@ -171,45 +175,16 @@ internal class DeviceSubset(
         }
       }
     }
-    harnessFailures += cancellationGate(records)
+    harnessFailures += CancellationGate.failures(records, modes)
     return Report(records, harnessFailures)
   }
 
   private fun label(record: DeviceAttempt): String =
     "${record.scenario}/${record.mode.wireName}/${record.repeat}"
 
-  /**
-   * The harness gate for the cancellation scenario (R-205): at least [CONCLUSIVE_REQUIRED] of the
-   * [repeats] attempts **per mode** must be conclusive and hold the whole five-element contract.
-   *
-   * A generation that finished before the cancel took effect is honest evidence of nothing, so it
-   * neither passes nor fails on its own; a mode in which most repeats are inconclusive has not
-   * demonstrated the contract, and that is a harness failure rather than a quiet pass.
-   */
-  private fun cancellationGate(records: List<DeviceAttempt>): List<String> = buildList {
-    val cancellation = records.filter { it.cancellation != null }
-    if (cancellation.isEmpty()) return@buildList
-    for (mode in modes) {
-      val ofMode = cancellation.filter { it.mode == mode }
-      if (ofMode.isEmpty()) continue
-      val conclusive = ofMode.count { it.outcome != AttemptOutcome.INCONCLUSIVE && holds(it) }
-      if (conclusive < CONCLUSIVE_REQUIRED) {
-        add(
-          "the cancellation contract held on $conclusive of ${ofMode.size} ${mode.wireName} " +
-            "repeats; the gate requires $CONCLUSIVE_REQUIRED"
-        )
-      }
-    }
-  }
-
-  private fun holds(record: DeviceAttempt): Boolean {
-    val contract = record.cancellation ?: return false
-    return contract.started &&
-      contract.requested &&
-      contract.nativeExitedWithinBound &&
-      contract.noEventsAfterExit &&
-      contract.engineReusable
-  }
+  // The gate itself is `CancellationGate` (R-205), a pure function over the records this suite
+  // has already written: it is unit-tested over synthetic record matrices in the app's JVM suite,
+  // where no phone, model or emulator is involved.
 
   // -- One attempt -------------------------------------------------------------------------------
 
@@ -235,11 +210,12 @@ internal class DeviceSubset(
           SessionOwner.Deps(
             storeDir = namespace,
             adapterConfig = binding.configFor(mode),
-            adapterFactory = binding.factory(mode, recorder::record),
+            adapterFactory = binding.factory(mode),
             sessionId = "device-${scenario.id}",
-            // Core calls a sink inline on the run's coroutine and the adapter's flow is collected
-            // there, so this one recorder sees both streams in their real order (R-203). Reading
-            // the owner's bounded event snapshot afterwards could not.
+            // Response boundaries come from core's own event order (R-207), and core calls a sink
+            // inline on the run's coroutine, so this recorder sees every event of the run in the
+            // order core produced it. Reading the owner's bounded event snapshot afterwards could
+            // not: it drops events once the window is full.
             extraSink = recorder,
           )
         )
@@ -254,12 +230,18 @@ internal class DeviceSubset(
         // recorded: what it proves is the boolean in the cancellation contract, not a latency.
         val generation = cancellation?.snapshot ?: binding.snapshot()
         val events = cancellation?.events ?: recorder.events()
+        val decodeReasons = cancellation?.decodeReasons ?: binding.decodeReasons()
 
         val predicates = gradeStore(owner, scenario.store, failures)
         val terminal =
           owner.recentEvents().filterIsInstance<RunEvent.RunFinished>().lastOrNull()?.result?.let {
             it::class.simpleName
           }
+        val thermal = thermalState()
+        owner.onCleared()
+        failures.harness += binding.finishAttempt()
+        // The outcome is decided only once **every** failure is known, the late ones included: a
+        // record that read `passed` beside a non-empty `harnessFailures` would contradict itself.
         val outcome =
           when {
             cancellation != null && cancellation.inconclusive -> AttemptOutcome.INCONCLUSIVE
@@ -267,9 +249,6 @@ internal class DeviceSubset(
             scenario.expectedOutcome == ExpectedOutcome.CANCELLED -> AttemptOutcome.CANCELLED
             else -> AttemptOutcome.PASSED
           }
-        val thermal = thermalState()
-        owner.onCleared()
-        failures.harness += binding.finishAttempt()
         // Ruling B's three load-close cycles, measured once per suite run. Cycle 1 is *this*
         // attempt's own load and close, so the first attempt stays a genuine fresh-process load;
         // two further cycles follow it here.
@@ -287,8 +266,11 @@ internal class DeviceSubset(
               events = events,
               predicateNames = predicates.map { it.name },
               failedPredicates = predicates.filterNot { it.passed }.map { it.name },
-              status = outcome.name.lowercase(),
+              // The casing the desktop evaluation runner writes, so the two record kinds can be
+              // compared field for field (R-207).
+              status = outcome.name,
               terminal = terminal,
+              decodeReasons = decodeReasons,
             ),
           predicates = predicates,
           cancellation = cancellation?.contract,
@@ -420,6 +402,7 @@ internal class DeviceSubset(
           ),
         snapshot = binding.snapshot(),
         events = recorder.events(),
+        decodeReasons = binding.decodeReasons(),
         // Only this is evidence neither way: the generation ran to its own end before the cancel.
         inconclusive = completed,
       )
@@ -450,6 +433,7 @@ internal class DeviceSubset(
     // runs a second one over the same adapter and overwrites its marks and its graded responses.
     val frozen = binding.snapshot()
     val events = recorder.events()
+    val decodeReasons = binding.decodeReasons()
 
     // Reusable: the same engine answers a following generation.
     val reusable =
@@ -463,6 +447,7 @@ internal class DeviceSubset(
     return CancellationOutcome(
       snapshot = frozen,
       events = events,
+      decodeReasons = decodeReasons,
       contract =
         CancellationContract(
           started = true,
@@ -579,14 +564,13 @@ internal class DeviceSubset(
     val snapshot: GenerationSnapshot,
     /** The graded events of this generation, taken before the probe appended its own. */
     val events: List<GradeEvent>,
+    /** The decoder's rejections for this generation, taken at the same moment as [events]. */
+    val decodeReasons: List<String>,
     val inconclusive: Boolean,
   )
 
   internal companion object {
     const val REPEATS = 3
-
-    /** R-205: how many of the repeats per mode must hold the whole cancellation contract. */
-    const val CONCLUSIVE_REQUIRED = 2
 
     /**
      * A device generation is slow; every wait here is bounded by this rather than by the subset's.
@@ -608,14 +592,9 @@ internal class DeviceSubset(
 
 /**
  * Times what the app can actually see of a generation, from inside the adapter chain: when
- * `generate` was called, when its first `TextDelta` reached the host and when it terminated. Every
- * event also reaches [onEvent], inline, so the grading trace holds the model's own responses in the
- * order core saw them.
+ * `generate` was called, when its first `TextDelta` reached the host and when it terminated.
  */
-internal class MeasuringAdapter(
-  private val delegate: ModelAdapter,
-  private val onEvent: (ModelEvent) -> Unit = {},
-) : ModelAdapter {
+internal class MeasuringAdapter(private val delegate: ModelAdapter) : ModelAdapter {
   override val identity: ModelIdentity = delegate.identity
   override val capabilities: ModelCapabilities = delegate.capabilities
 
@@ -640,7 +619,6 @@ internal class MeasuringAdapter(
         is ModelEvent.Complete,
         is ModelEvent.Failed -> terminal.set(now)
       }
-      onEvent(event)
       emit(event)
     }
   }

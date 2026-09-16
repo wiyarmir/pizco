@@ -62,7 +62,8 @@ public final class LlamaDiagnostics: Sendable {
   nonisolated(unsafe) private var recorded: [Rejection] = []
   nonisolated(unsafe) private var recordedGenerations: [GenerationStats] = []
   nonisolated(unsafe) private var firstTokenCount = 0
-  nonisolated(unsafe) private var waiters: [(ordinal: Int, continuation: CheckedContinuation<Void, Never>)] = []
+  nonisolated(unsafe) private var waiters:
+    [(id: UUID, ordinal: Int, continuation: CheckedContinuation<Void, Never>)] = []
 
   public init() {}
 
@@ -82,16 +83,25 @@ public final class LlamaDiagnostics: Sendable {
 
   /// Suspends until the `ordinal`-th generation of this adapter has sampled its first native
   /// token. Returns at once when it already has, so there is no race with starting the wait.
+  ///
+  /// Cancelling the calling task ends the wait too, so a host can bound it by racing it against a
+  /// deadline instead of polling `firstTokens` (R-207). Read `firstTokens` afterwards to tell the
+  /// two apart: the wait ending is not by itself the token arriving.
   public func awaitFirstToken(ordinal: Int = 1) async {
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
-      lock.lock()
-      if firstTokenCount >= ordinal {
+    let id = UUID()
+    await withTaskCancellationHandler {
+      await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+        lock.lock()
+        if firstTokenCount >= ordinal || Task.isCancelled {
+          lock.unlock()
+          continuation.resume()
+          return
+        }
+        waiters.append((id, ordinal, continuation))
         lock.unlock()
-        continuation.resume()
-        return
       }
-      waiters.append((ordinal, continuation))
-      lock.unlock()
+    } onCancel: {
+      release { $0.id == id }
     }
   }
 
@@ -99,8 +109,15 @@ public final class LlamaDiagnostics: Sendable {
     lock.lock()
     firstTokenCount += 1
     let count = firstTokenCount
-    let ready = waiters.filter { $0.ordinal <= count }
-    waiters.removeAll { $0.ordinal <= count }
+    lock.unlock()
+    release { $0.ordinal <= count }
+  }
+
+  /// Resumes and removes every waiter the predicate matches, outside the lock.
+  private func release(_ matches: (_ waiter: (id: UUID, ordinal: Int, continuation: CheckedContinuation<Void, Never>)) -> Bool) {
+    lock.lock()
+    let ready = waiters.filter(matches)
+    waiters.removeAll(where: matches)
     lock.unlock()
     for waiter in ready { waiter.continuation.resume() }
   }

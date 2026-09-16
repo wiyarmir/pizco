@@ -125,7 +125,7 @@ final class LlamaBinding: DeviceEngineBinding {
     .llama(modelPath: config.modelPath, constrained: mode == .constrained)
   }
 
-  func factory(mode: AttemptMode, observer: ResponseObserver) -> AdapterFactory {
+  func factory(mode: AttemptMode) -> AdapterFactory {
     let config = self.config
     let built = self.built
     return { _ in
@@ -137,7 +137,7 @@ final class LlamaBinding: DeviceEngineBinding {
         engine: engine, llama: llama, measured: measured,
         loadMillis: Int64((DispatchTime.now().uptimeNanoseconds - started) / 1_000_000))
       return AdapterHandle(
-        adapter: ModelAdapter.host(observer.wrap(measured), identity: llama.identity),
+        adapter: ModelAdapter.host(measured, identity: llama.identity),
         identity: llama.identity,
         close: {
           try? await engine.close()
@@ -158,17 +158,32 @@ final class LlamaBinding: DeviceEngineBinding {
   func snapshot() async -> GenerationSnapshot { await built.snapshot() }
 
   /// The decode loop's own announcement of its first sampled native token — design §6.3's declared
-  /// `after_first_native_token` trigger. The adapter itself is built by the model's initial open,
-  /// so this waits for it to exist first; both waits share the one bound.
+  /// `after_first_native_token` trigger.
+  ///
+  /// Awaited, never polled (R-207): `LlamaDiagnostics.awaitFirstToken` returns when the loop raised
+  /// the signal, and `BuiltEngine.awaitDiagnostics` returns when the model's initial open has
+  /// installed the adapter. Both are cancellation-aware, so the bound is one sleeping task racing
+  /// them rather than a loop asking every 25 ms.
   func awaitFirstToken(ordinal: Int, seconds: TimeInterval) async -> Bool {
-    let deadline = ContinuousClock.now + .seconds(seconds)
-    while ContinuousClock.now < deadline {
-      if let diagnostics = await built.diagnostics(), diagnostics.firstTokens >= ordinal {
-        return true
+    let built = self.built
+    return await withTaskGroup(of: Bool.self) { group in
+      group.addTask {
+        guard let diagnostics = await built.awaitDiagnostics() else { return false }
+        await diagnostics.awaitFirstToken(ordinal: ordinal)
+        return diagnostics.firstTokens >= ordinal
       }
-      try? await Task.sleep(for: .milliseconds(25))
+      group.addTask {
+        try? await Task.sleep(for: .seconds(seconds))
+        return false
+      }
+      let first = await group.next() ?? false
+      group.cancelAll()
+      return first
     }
-    return (await built.diagnostics())?.firstTokens ?? 0 >= ordinal
+  }
+
+  func decodeReasons() async -> [String] {
+    await built.diagnostics()?.rejections().map(\.reason) ?? []
   }
 
   func lastGenerationCancelled() async -> Bool? {
@@ -325,6 +340,8 @@ final class LlamaBinding: DeviceEngineBinding {
     private var measured: MeasuringAdapter?
     private(set) var loadMillis: Int64?
     private(set) var isClosed = false
+    private var waiters: [(id: UUID, continuation: CheckedContinuation<LlamaDiagnostics?, Never>)] =
+      []
 
     func record(
       engine: LlamaEngine, llama: LlamaAdapter, measured: MeasuringAdapter, loadMillis: Int64
@@ -332,6 +349,35 @@ final class LlamaBinding: DeviceEngineBinding {
       self.llama = llama
       self.measured = measured
       self.loadMillis = loadMillis
+      let ready = waiters
+      waiters = []
+      for waiter in ready { waiter.continuation.resume(returning: llama.diagnostics) }
+    }
+
+    /// Suspends until the model's initial open has installed this attempt's adapter, and answers
+    /// with its diagnostics. Nil when the calling task was cancelled first, which is how a caller
+    /// bounds the wait without polling (R-207).
+    func awaitDiagnostics() async -> LlamaDiagnostics? {
+      if let llama { return llama.diagnostics }
+      let id = UUID()
+      return await withTaskCancellationHandler {
+        await withCheckedContinuation {
+          (continuation: CheckedContinuation<LlamaDiagnostics?, Never>) in
+          if let llama {
+            continuation.resume(returning: llama.diagnostics)
+            return
+          }
+          waiters.append((id, continuation))
+        }
+      } onCancel: {
+        Task { await self.abandon(id) }
+      }
+    }
+
+    private func abandon(_ id: UUID) {
+      let ready = waiters.filter { $0.id == id }
+      waiters.removeAll { $0.id == id }
+      for waiter in ready { waiter.continuation.resume(returning: nil) }
     }
 
     func noteClosed() { isClosed = true }

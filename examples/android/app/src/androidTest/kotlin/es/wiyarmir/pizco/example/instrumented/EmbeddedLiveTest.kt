@@ -15,7 +15,6 @@ import es.wiyarmir.pizco.example.device.DeviceScenario
 import es.wiyarmir.pizco.example.device.Measure
 import es.wiyarmir.pizco.example.device.MeasureTerm
 import es.wiyarmir.pizco.example.device.MeasureUnit
-import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.llama.LlamaAdapter
 import es.wiyarmir.pizco.model.llama.LlamaConfig
 import es.wiyarmir.pizco.model.llama.LlamaDiagnostics
@@ -164,22 +163,21 @@ internal class LlamaBinding(
   override fun configFor(mode: AttemptMode): AdapterConfig =
     AdapterConfig.Llama(engineConfig.modelPath, constrained = mode == AttemptMode.CONSTRAINED)
 
-  override fun factory(mode: AttemptMode, onModelEvent: (ModelEvent) -> Unit): AdapterFactory =
-    AdapterFactory { config ->
-      val llama = config as AdapterConfig.Llama
-      val started = System.nanoTime()
-      val loaded = LlamaEngine.load(engineConfig.copy(modelPath = llama.modelPath))
-      loadMillis.set((System.nanoTime() - started) / 1_000_000)
-      engine.set(loaded)
-      val inner = loaded.adapter(llama.constrained)
-      llamaAdapter.set(inner)
-      val adapter = MeasuringAdapter(inner, onModelEvent)
-      measured.set(adapter)
-      AdapterHandle(adapter) {
-        loaded.close()
-        engine.set(null)
-      }
+  override fun factory(mode: AttemptMode): AdapterFactory = AdapterFactory { config ->
+    val llama = config as AdapterConfig.Llama
+    val started = System.nanoTime()
+    val loaded = LlamaEngine.load(engineConfig.copy(modelPath = llama.modelPath))
+    loadMillis.set((System.nanoTime() - started) / 1_000_000)
+    engine.set(loaded)
+    val inner = loaded.adapter(llama.constrained)
+    llamaAdapter.set(inner)
+    val adapter = MeasuringAdapter(inner)
+    measured.set(adapter)
+    AdapterHandle(adapter) {
+      loaded.close()
+      engine.set(null)
     }
+  }
 
   override fun startAttempt(scope: CoroutineScope) {
     baselineRss = Vm.rssBytes()
@@ -218,6 +216,9 @@ internal class LlamaBinding(
 
   override fun lastGenerationCancelled(): Boolean? =
     llamaAdapter.get()?.diagnostics?.lastGeneration?.cancelled
+
+  override fun decodeReasons(): List<String> =
+    llamaAdapter.get()?.diagnostics?.rejections().orEmpty().map { it.reason }
 
   override suspend fun finishAttempt(): List<String> {
     val closed =

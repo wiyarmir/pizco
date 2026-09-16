@@ -270,4 +270,80 @@ struct EngineContractTests {
 
     try await engine.close()
   }
+  //
+  //  The first-native-token signal (design §6.3's `after_first_native_token` trigger, R-205).
+  //
+  //  These mirror the Kotlin `LlamaAdapterContractTest` cases
+  //  `theFirstNativeTokenIsAnnouncedEvenForAnEnvelopeThatStreamsNoText` and
+  //  `eachGenerationAnnouncesItsOwnFirstNativeToken`. Kotlin drives them over a `Native` fake;
+  //  **there is no fake C layer on this side** — see the note at the top of this file — so they run
+  //  over the real shim and the pinned model, and are skipped without `PIZCO_LLAMA_MODEL`. The
+  //  no-text case is made deterministic by a one-token budget rather than by a scripted `call`
+  //  envelope: one sampled token cannot complete an envelope, so the extractor forwards nothing and
+  //  a host that waited for visible text would wait forever.
+  //
+
+  @Test(
+    "the first native token is announced even for a generation that streams no text",
+    .enabled(if: LlamaEnv.configured))
+  func firstNativeTokenIsAnnouncedWithoutAnyText() async throws {
+    let engine = try await loadEngine()
+    let adapter = await engine.adapter(constrained: true)
+    let emitter = RecordingEmitter()
+
+    let running = Task {
+      await adapter.generate(
+        try hostRequest("Say hello.", maxOutputTokens: 1), emitter: emitter)
+    }
+    // Never returns unless the decode loop raised it: no sleep, no polling, no timeout of its own.
+    await adapter.diagnostics.awaitFirstToken()
+    #expect(adapter.diagnostics.firstTokens == 1)
+    try await running.value
+
+    let emissions = await emitter.emissions
+    #expect(
+      !emissions.contains { if case .delta = $0 { return true } else { return false } },
+      "one token cannot complete an envelope, so nothing was streamed: \(emissions)")
+    let stats = try #require(adapter.diagnostics.lastGeneration)
+    #expect(stats.tokensGenerated == 1)
+    #expect(stats.firstTokenNanos != nil, "the loop timed the token it announced")
+
+    try await engine.close()
+  }
+
+  @Test(
+    "each generation announces its own first native token",
+    .enabled(if: LlamaEnv.configured))
+  func eachGenerationAnnouncesItsOwnFirstNativeToken() async throws {
+    let engine = try await loadEngine()
+    let adapter = await engine.adapter(constrained: true)
+
+    await adapter.generate(try hostRequest("Say hello.", maxOutputTokens: 8), emitter: RecordingEmitter())
+    await adapter.diagnostics.awaitFirstToken(ordinal: 1)
+    await adapter.generate(try hostRequest("Say hello again.", maxOutputTokens: 8), emitter: RecordingEmitter())
+    await adapter.diagnostics.awaitFirstToken(ordinal: 2)
+
+    #expect(adapter.diagnostics.firstTokens == 2, "the signal is generation-scoped, not sticky")
+    #expect(adapter.diagnostics.generations().count == 2)
+
+    try await engine.close()
+  }
+
+  @Test(
+    "awaiting the first native token ends when the waiting task is cancelled",
+    .enabled(if: LlamaEnv.configured))
+  func awaitingTheFirstNativeTokenIsCancellable() async throws {
+    let engine = try await loadEngine()
+    let adapter = await engine.adapter(constrained: true)
+
+    // No generation has run, so the signal cannot fire; only the cancel can end this wait. That is
+    // what lets the device binding bound the wait by racing it instead of polling (R-207).
+    let waiting = Task { await adapter.diagnostics.awaitFirstToken() }
+    waiting.cancel()
+    await waiting.value
+
+    #expect(adapter.diagnostics.firstTokens == 0, "the wait ended without a token, and says so")
+
+    try await engine.close()
+  }
 }

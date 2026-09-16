@@ -105,18 +105,21 @@ struct ResponseGrade: Codable, Sendable {
   var index: Int
   var envelope: EnvelopeGrade
   var envelopeReason: String?
+  /// The decoder's own reason for an invalid envelope, where the host supplied one (R-207).
+  var decodeReason: String?
   var arguments: ArgumentGrade
   var argumentViolations: [String] = []
   var effect: EffectGrade = EffectGrade()
 
   enum CodingKeys: String, CodingKey {
-    case index, envelope, envelopeReason, arguments, argumentViolations, effect
+    case index, envelope, envelopeReason, decodeReason, arguments, argumentViolations, effect
   }
 
   init(
     index: Int,
     envelope: EnvelopeGrade,
     envelopeReason: String? = nil,
+    decodeReason: String? = nil,
     arguments: ArgumentGrade,
     argumentViolations: [String] = [],
     effect: EffectGrade = EffectGrade()
@@ -124,6 +127,7 @@ struct ResponseGrade: Codable, Sendable {
     self.index = index
     self.envelope = envelope
     self.envelopeReason = envelopeReason
+    self.decodeReason = decodeReason
     self.arguments = arguments
     self.argumentViolations = argumentViolations
     self.effect = effect
@@ -134,6 +138,7 @@ struct ResponseGrade: Codable, Sendable {
     index = try container.decode(Int.self, forKey: .index)
     envelope = try container.decode(EnvelopeGrade.self, forKey: .envelope)
     envelopeReason = try container.decodeIfPresent(String.self, forKey: .envelopeReason)
+    decodeReason = try container.decodeIfPresent(String.self, forKey: .decodeReason)
     arguments = try container.decode(ArgumentGrade.self, forKey: .arguments)
     argumentViolations =
       try container.decodeIfPresent([String].self, forKey: .argumentViolations) ?? []
@@ -145,6 +150,7 @@ struct ResponseGrade: Codable, Sendable {
     try container.encode(index, forKey: .index)
     try container.encode(envelope, forKey: .envelope)
     try container.encode(envelopeReason, forKey: .envelopeReason)
+    try container.encode(decodeReason, forKey: .decodeReason)
     try container.encode(arguments, forKey: .arguments)
     try container.encode(argumentViolations, forKey: .argumentViolations)
     try container.encode(effect, forKey: .effect)

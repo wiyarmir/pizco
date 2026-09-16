@@ -63,9 +63,13 @@ protocol DeviceEngineBinding {
 
   func configuration(for mode: AttemptMode) -> AdapterConfiguration
 
-  /// Builds one attempt's adapter. `observer` must wrap it, so every response the model produced
-  /// reaches the grading trace in the order core saw it.
-  func factory(mode: AttemptMode, observer: ResponseObserver) -> AdapterFactory
+  /// Builds one attempt's adapter.
+  func factory(mode: AttemptMode) -> AdapterFactory
+
+  /// The decoder's own rejection reasons for this attempt, oldest first, or empty where the
+  /// binding decodes nothing. Grading joins them by order onto the responses core repaired away
+  /// for a decode-level reason (R-207).
+  func decodeReasons() async -> [String]
 
   func startAttempt()
 
@@ -117,8 +121,6 @@ struct DeviceSubsetReport: Sendable {
 final class DeviceSubset {
 
   static let repeats = 3
-  /// R-205: how many of the repeats per mode must hold the whole cancellation contract.
-  static let conclusiveRequired = 2
   /// A device generation is slow; every wait here is bounded by this.
   static let attemptSeconds: TimeInterval = 180
   /// How long "nothing arrived after the exit" is observed for.
@@ -175,7 +177,7 @@ final class DeviceSubset {
         }
       }
     }
-    harnessFailures += cancellationGate(records)
+    harnessFailures += CancellationGate.failures(records, modes: modes)
     return DeviceSubsetReport(records: records, harnessFailures: harnessFailures)
   }
 
@@ -183,30 +185,9 @@ final class DeviceSubset {
     "\(record.scenario)/\(record.mode.rawValue)/\(record.repeatIndex)"
   }
 
-  /// The harness gate for the cancellation scenario (R-205): at least `conclusiveRequired` of the
-  /// repeats **per mode** must be conclusive and hold the whole five-element contract.
-  private func cancellationGate(_ records: [DeviceAttempt]) -> [String] {
-    let cancellation = records.filter { $0.cancellation != nil }
-    guard !cancellation.isEmpty else { return [] }
-    var out: [String] = []
-    for mode in modes {
-      let ofMode = cancellation.filter { $0.mode == mode }
-      if ofMode.isEmpty { continue }
-      let conclusive = ofMode.filter { $0.outcome != .inconclusive && holds($0) }.count
-      if conclusive < Self.conclusiveRequired {
-        out.append(
-          "the cancellation contract held on \(conclusive) of \(ofMode.count) "
-            + "\(mode.rawValue) repeats; the gate requires \(Self.conclusiveRequired)")
-      }
-    }
-    return out
-  }
-
-  private func holds(_ record: DeviceAttempt) -> Bool {
-    guard let contract = record.cancellation else { return false }
-    return contract.started && contract.requested && contract.nativeExitedWithinBound
-      && contract.noEventsAfterExit && contract.engineReusable
-  }
+  // The gate itself is `CancellationGate` (R-205), a pure function over the records this suite has
+  // already written: it is unit-tested over synthetic record matrices on the simulator, where no
+  // device, model or engine is involved.
 
   // MARK: - One attempt
 
@@ -224,8 +205,6 @@ final class DeviceSubset {
     defer { try? FileManager.default.removeItem(at: namespace) }
 
     var failures = Failures()
-    let recorder = ResponseRecorder()
-    let observer = ResponseObserver(recorder: recorder)
     binding.startAttempt()
 
     let model = SessionModel(
@@ -233,12 +212,11 @@ final class DeviceSubset {
         storeDir: namespace,
         sessionId: "device-\(scenario.id)",
         adapterConfiguration: binding.configuration(for: mode),
-        adapterFactory: binding.factory(mode: mode, observer: observer)))
-    observer.attach(model)
+        adapterFactory: binding.factory(mode: mode)))
 
     var cancellation: CancellationOutcome?
     if scenario.cancellation != nil {
-      cancellation = await runCancellation(model, scenario, &failures, recorder)
+      cancellation = await runCancellation(model, scenario, &failures)
     } else {
       await runPrompt(model, scenario, &failures)
     }
@@ -253,33 +231,17 @@ final class DeviceSubset {
     } else {
       generation = await binding.snapshot()
     }
-    let events =
-      cancellation?.events
-      ?? recorder.trace(events: model.collectedEvents, dropped: dropped(model))
-
-    let predicates = gradeStore(model, scenario.store, &failures)
-    let outcome: AttemptOutcome
-    if cancellation?.inconclusive == true {
-      outcome = .inconclusive
-    } else if !failures.all().isEmpty {
-      outcome = .failed
-    } else if scenario.expectedOutcome == .cancelled {
-      outcome = .cancelled
+    let events = cancellation?.events ?? EventTrace.of(model.collectedEvents)
+    let decodeReasons: [String]
+    if let frozen = cancellation?.decodeReasons {
+      decodeReasons = frozen
     } else {
-      outcome = .passed
+      decodeReasons = await binding.decodeReasons()
     }
-    var grades = AttemptGrades()
-    do {
-      grades = try GradeTrace(
-        events: events,
-        predicateNames: predicates.map(\.name),
-        failedPredicates: predicates.filter { !$0.passed }.map(\.name),
-        status: outcome.rawValue,
-        terminal: model.lastResultCode
-      ).graded()
-    } catch {
-      failures.harness.append("the grading bridge refused this attempt's trace: \(error)")
-    }
+
+    // Everything the record says about the run is read from the model before it is shut down.
+    let predicates = gradeStore(model, scenario.store, &failures)
+    let terminal = model.lastResultCode
     let thermal = Self.thermalState()
 
     await model.shutDown()
@@ -287,6 +249,27 @@ final class DeviceSubset {
     // R-175's three load-close cycles, measured once per suite run. Cycle 1 is *this* attempt's
     // own load and close, so the first attempt stays a genuine fresh-process load.
     let cycles = freshProcess ? await binding.loadCloseCycles() : nil
+
+    // The outcome is decided only once **every** failure is known, `finishAttempt`'s late ones and
+    // a refused trace included: a record that read `passed` beside a non-empty `harnessFailures`
+    // would contradict itself.
+    var outcome = Self.outcome(cancellation: cancellation, scenario: scenario, failures: failures)
+    var grades = AttemptGrades()
+    do {
+      grades = try GradeTrace(
+        events: events,
+        predicateNames: predicates.map(\.name),
+        failedPredicates: predicates.filter { !$0.passed }.map(\.name),
+        // The casing the desktop evaluation runner writes, so the two record kinds can be compared
+        // field for field (R-207).
+        status: outcome.rawValue.uppercased(),
+        terminal: terminal,
+        decodeReasons: decodeReasons
+      ).graded()
+    } catch {
+      failures.harness.append("the grading bridge refused this attempt's trace: \(error)")
+      outcome = Self.outcome(cancellation: cancellation, scenario: scenario, failures: failures)
+    }
 
     return DeviceAttempt(
       scenario: scenario.id,
@@ -309,9 +292,15 @@ final class DeviceSubset {
       harnessFailures: failures.harness)
   }
 
-  /// How many events the model's bounded window has already dropped from the front.
-  private func dropped(_ model: SessionModel) -> Int {
-    max(0, model.eventsSeen - model.collectedEvents.count)
+  private static func outcome(
+    cancellation: CancellationOutcome?,
+    scenario: DeviceScenario,
+    failures: Failures
+  ) -> AttemptOutcome {
+    if cancellation?.inconclusive == true { return .inconclusive }
+    if !failures.all().isEmpty { return .failed }
+    if scenario.expectedOutcome == .cancelled { return .cancelled }
+    return .passed
   }
 
   /// Sends the prompt, answers any confirmation the scenario declares, and grades the outcome.
@@ -377,8 +366,7 @@ final class DeviceSubset {
   private func runCancellation(
     _ model: SessionModel,
     _ scenario: DeviceScenario,
-    _ failures: inout Failures,
-    _ recorder: ResponseRecorder
+    _ failures: inout Failures
   ) async -> CancellationOutcome {
     let trigger = scenario.cancellation!
     if trigger.trigger != DeviceScenario.CancellationTrigger.afterFirstNativeToken {
@@ -407,18 +395,26 @@ final class DeviceSubset {
           boundMillis: trigger.boundMillis, latencyMillis: nil, noEventsAfterExit: false,
           engineReusable: false),
         snapshot: await binding.snapshot(),
-        events: recorder.trace(events: model.collectedEvents, dropped: dropped(model)),
+        events: EventTrace.of(model.collectedEvents),
+        decodeReasons: await binding.decodeReasons(),
         // Only this is evidence neither way: the generation ran to its own end before the cancel.
         inconclusive: completed)
     }
 
     let before = model.collectedEvents.count
     let requestedAt = DispatchTime.now().uptimeNanoseconds
-    await model.cancel()
+    // Bounded exactly as the Android suite bounds its own wait: a native loop that never exits
+    // must not hang the suite, and the attempt still writes its record with the contract element
+    // it failed stated plainly.
+    model.requestCancel()
+    let exited = await awaitIdle(model)
     let latency = Int64((DispatchTime.now().uptimeNanoseconds - requestedAt) / 1_000_000)
     let cancelledNatively = await binding.lastGenerationCancelled()
-    let withinBound = latency <= trigger.boundMillis && cancelledNatively == true
-    if latency > trigger.boundMillis {
+    let withinBound = exited && latency <= trigger.boundMillis && cancelledNatively == true
+    if !exited {
+      failures.harness.append(
+        "the native loop did not exit within \(Self.attemptSeconds)s")
+    } else if latency > trigger.boundMillis {
       failures.harness.append("cancellation took \(latency)ms, past \(trigger.boundMillis)ms")
     }
     if cancelledNatively != true {
@@ -439,7 +435,8 @@ final class DeviceSubset {
     // Everything the record says about *this* generation is taken here, before the probe below
     // runs a second one over the same adapter and overwrites its marks and its graded responses.
     let frozen = await binding.snapshot()
-    let events = recorder.trace(events: model.collectedEvents, dropped: dropped(model))
+    let events = EventTrace.of(model.collectedEvents)
+    let decodeReasons = await binding.decodeReasons()
 
     // Reusable: the same engine answers a following generation.
     var reusable = model.send("Say ok.") == .started
@@ -458,6 +455,7 @@ final class DeviceSubset {
         engineReusable: reusable),
       snapshot: frozen,
       events: events,
+      decodeReasons: decodeReasons,
       inconclusive: false)
   }
 
@@ -585,6 +583,8 @@ final class DeviceSubset {
     let snapshot: GenerationSnapshot
     /// The graded events of this generation, taken before the probe appended its own.
     let events: [GradeEvent]
+    /// The decoder's rejections for this generation, taken at the same moment as `events`.
+    let decodeReasons: [String]
     let inconclusive: Bool
   }
 
@@ -623,76 +623,5 @@ final class DeviceSubset {
     #else
       return .release
     #endif
-  }
-}
-
-// MARK: - Observing the model's own responses
-
-/// Wraps an adapter so every terminal response reaches the grading trace, stamped with how many
-/// run events the model had applied at that moment (R-203).
-@MainActor
-final class ResponseObserver {
-  private let recorder: ResponseRecorder
-  private weak var model: SessionModel?
-
-  init(recorder: ResponseRecorder) { self.recorder = recorder }
-
-  func attach(_ model: SessionModel) { self.model = model }
-
-  /// The adapter the binding built, with the recording emitter around it.
-  nonisolated func wrap(_ adapter: any PizcoModelAdapter) -> any PizcoModelAdapter {
-    RecordingAdapter(delegate: adapter, observer: self)
-  }
-
-  fileprivate func record(_ event: GradeEvent) {
-    recorder.record(seen: model?.eventsSeen ?? 0, event)
-  }
-}
-
-/// Times what the app can see of a generation and records its terminal response.
-private struct RecordingAdapter: PizcoModelAdapter {
-  let delegate: any PizcoModelAdapter
-  let observer: ResponseObserver
-
-  func generate(_ request: HostModelRequest, emitter: any Emitter) async {
-    await delegate.generate(request, emitter: RecordingEmitter(observer: observer, inner: emitter))
-  }
-}
-
-/// Records the response **before** handing it to the facade: core cannot have reacted to it yet,
-/// so every event of that response's own window is stamped later than the marker.
-private struct RecordingEmitter: Emitter {
-  let observer: ResponseObserver
-  let inner: any Emitter
-
-  func textDelta(_ text: String) async -> EmitResult { await inner.textDelta(text) }
-
-  func complete(_ response: ModelResponse) async -> EmitResult {
-    await record(
-      .responseCompleted(finishReason: response.finishReason, actions: response.actions.count))
-    return await inner.complete(response)
-  }
-
-  func completeRaw(_ responseJson: String) async -> EmitResult {
-    let value = try? JSONValue(jsonString: responseJson)
-    let reason =
-      value?["finishReason"]?.stringValue.flatMap(FinishReason.init(rawValue:)) ?? .error
-    let actions = value?["actions"]?.arrayValue?.count ?? 0
-    await record(.responseCompleted(finishReason: reason, actions: actions))
-    return await inner.completeRaw(responseJson)
-  }
-
-  func fail(code: String, message: String, retryable: Bool) async -> EmitResult {
-    await record(.responseFailed(code: code))
-    return await inner.fail(code: code, message: message, retryable: retryable)
-  }
-
-  func cancelled() async -> EmitResult {
-    await record(.responseFailed(code: "cancelled"))
-    return await inner.cancelled()
-  }
-
-  private func record(_ event: GradeEvent) async {
-    await MainActor.run { observer.record(event) }
   }
 }

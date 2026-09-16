@@ -23,17 +23,18 @@ import kotlinx.serialization.Serializable
 public object LlamaGradingBridge {
 
   /** The trace format this bridge reads. Bumped when the event vocabulary changes shape. */
-  public const val FORMAT: Int = 1
+  public const val FORMAT: Int = 2
 
   /**
    * Grades one attempt from its event trace.
    *
-   * [traceJson] is `{"format":1,"events":[…],"predicateNames":[…],"failedPredicates":[…],
-   * "status":…,"terminal":…}`, where each event is one `GradeEvent` under the `type` discriminator
-   * the rest of this boundary uses: `turn_started`, `response_completed` (`finishReason`,
-   * `actions`), `response_failed` (`code`), `repair_requested` (`reason`), `action_rejected`
+   * [traceJson] is `{"format":2,"events":[…],"predicateNames":[…],"failedPredicates":[…],
+   * "status":…,"terminal":…,"decodeReasons":[…]}`, where each event is one `GradeEvent` under the
+   * `type` discriminator the rest of this boundary uses: `turn_started`, `assistant_message`
+   * (`actions`), `repair_requested` (`reason`), `run_failed` (`code`), `action_rejected`
    * (`toolName`, `code`, `message`), `action_completed` (`toolName`, `outcome`) and
-   * `action_deduplicated` (`toolName`).
+   * `action_deduplicated` (`toolName`). An Apple host records **core's events alone** (R-207), so
+   * the adapter-side markers `response_completed` and `response_failed` are read but never sent.
    *
    * Returns `{"grades": <AttemptGrades>}` or `{"invalid": <reason>}`.
    */
@@ -64,6 +65,7 @@ public object LlamaGradingBridge {
             failedPredicates = trace.failedPredicates,
             status = trace.status,
             terminal = trace.terminal,
+            decodeReasons = trace.decodeReasons,
           )
       )
     )
@@ -82,6 +84,7 @@ private data class GradeTrace(
   val failedPredicates: List<String> = emptyList(),
   val status: String? = null,
   val terminal: String? = null,
+  val decodeReasons: List<String> = emptyList(),
 )
 
 /** Exactly one member is ever set; `PizcoJson` writes neither nulls nor defaults. */

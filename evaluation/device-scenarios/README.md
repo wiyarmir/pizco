@@ -85,6 +85,15 @@ of its own. `predicates` holds this attempt's domain verdicts; `grades` points a
 never copies them, so a rejected or repaired response cannot read as having produced the domain
 state they graded.
 
+What counts as one response is **core's** answer, never the harness's (R-207): an accepted response
+is its `AssistantMessage`, a repaired one the `RepairRequested` core emits instead of one, and an
+engine failure the run's own failed result. A response's window never crosses a turn boundary, and a
+turn that produced no response at all is `NOT_EVALUATED`. `decodeReason` carries the engine's own
+reason for an envelope core repaired away, joined by order from its decode rejections, and is null
+where the repair was core's own reading of a well-decoded envelope. `grades.final.status` is written
+in the casing the desktop evaluation runner writes (`PASSED`, `FAILED`, …) so the two record kinds
+compare field for field; the record's own top-level `outcome` keeps this schema's lower-case form.
+
 ### What fails a run
 
 `failures` says why an attempt is not `passed`. `harnessFailures` is the subset that fails the

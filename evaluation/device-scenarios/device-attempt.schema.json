@@ -104,6 +104,10 @@
           "description": "NOT_EVALUATED is the honest third value: the run was cancelled or failed before this response existed."
         },
         "envelopeReason": { "type": ["string", "null"] },
+        "decodeReason": {
+          "type": ["string", "null"],
+          "description": "The adapter's own decode-level reason for an invalid envelope, joined by order from the engine's rejections (R-207). Null where the host decodes nothing, and for a repair that was core's own reading of a well-decoded envelope."
+        },
         "arguments": {
           "type": "string",
           "enum": ["VALID", "SCHEMA_INVALID", "NA"],
@@ -136,7 +140,10 @@
       "required": [],
       "properties": {
         "terminal": { "type": ["string", "null"] },
-        "status": { "type": ["string", "null"] },
+        "status": {
+          "type": ["string", "null"],
+          "description": "The attempt's own status, in the casing the desktop evaluation runner writes (PASSED, FAILED, CANCELLED, INCONCLUSIVE), so a device record and an evaluation record can be compared field for field (R-207). The record's top-level `outcome` is the same fact in this schema's own lower-case wire form."
+        },
         "failedPredicates": { "type": "array", "items": { "type": "string" } }
       }
     },

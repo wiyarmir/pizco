@@ -629,7 +629,9 @@ public enum EventKind: Sendable, Equatable {
   case runStarted
   case turnStarted(allowedTools: [String])
   case textDelta(String)
-  case assistantMessage(String)
+  /// The message core accepted, and how many tool calls it carried: core's own count, which
+  /// grading takes its response boundaries and its argument grades from (R-207).
+  case assistantMessage(String, actions: Int)
   case repairRequested(reason: String)
   case actionRejected(actionId: String?, actionKey: String?, toolName: String?, reason: String)
   case actionValidated(
@@ -652,7 +654,7 @@ public enum EventKind: Sendable, Equatable {
     case "TEXT_DELTA":
       return .textDelta(event.text ?? "")
     case "ASSISTANT_MESSAGE":
-      return .assistantMessage(event.text ?? "")
+      return .assistantMessage(event.text ?? "", actions: event.reason.flatMap(Int.init) ?? 0)
     case "REPAIR_REQUESTED":
       return .repairRequested(reason: event.reason ?? "")
     case "ACTION_REJECTED":

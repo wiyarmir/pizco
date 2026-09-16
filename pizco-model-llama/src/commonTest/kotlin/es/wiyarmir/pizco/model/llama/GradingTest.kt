@@ -26,7 +26,8 @@ class GradingTest {
     failedPredicates: List<String> = this.failedPredicates,
     status: String? = "FAILED",
     terminal: String? = "completed",
-  ) = Grading.grade(events, predicateNames, failedPredicates, status, terminal)
+    decodeReasons: List<String> = emptyList(),
+  ) = Grading.grade(events, predicateNames, failedPredicates, status, terminal, decodeReasons)
 
   @Test
   fun anInvalidEnvelopeFollowedByARepairKeepsBothFacts() {
@@ -275,5 +276,183 @@ class GradingTest {
     assertEquals(emptyList(), graded.responses)
     assertEquals(emptyMap(), graded.envelopeCounts)
     assertEquals(false, graded.invalidThenRepaired)
+  }
+
+  /**
+   * The sequence the re-review named, in core's own order: turn 1's action completes *before* turn
+   * 2 opens, so its effect belongs to response 1 and never to the response turn 2 produced.
+   */
+  @Test
+  fun aCompletedActionIsAttributedToTheResponseOfItsOwnTurn() {
+    val graded =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.AssistantMessage(actions = 1),
+          GradeEvent.ActionCompleted("add_item", "success"),
+          GradeEvent.TurnStarted,
+          GradeEvent.AssistantMessage(actions = 0),
+        ),
+        status = "PASSED",
+      )
+
+    assertEquals(
+      listOf(EnvelopeGrade.VALID, EnvelopeGrade.VALID),
+      graded.responses.map { it.envelope },
+    )
+    val first = graded.responses.first()
+    assertEquals(listOf("add_item: completed(success)"), first.effect.policyOutcomes)
+    assertEquals(predicateNames, first.effect.predicateRefs)
+    val second = graded.responses.last()
+    assertEquals(emptyList(), second.effect.policyOutcomes)
+    assertEquals(
+      emptyList(),
+      second.effect.predicateRefs,
+      "the second response dispatched nothing, so it points at no domain predicate",
+    )
+  }
+
+  /**
+   * The same run, read twice: once from core's events alone (what both device suites record) and
+   * once with the adapter's own response markers interleaved (what the desktop evaluation runner
+   * records). One algorithm, one answer (R-207).
+   */
+  @Test
+  fun coreEventsAloneGradeATraceExactlyAsTheAdaptersOwnMarkersDo() {
+    val fromCore =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.RepairRequested("truncated"),
+          GradeEvent.AssistantMessage(actions = 1),
+          GradeEvent.ActionCompleted("add_item", "success"),
+          GradeEvent.TurnStarted,
+          GradeEvent.AssistantMessage(actions = 0),
+        ),
+        status = "PASSED",
+      )
+    val fromMarkers =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.ResponseCompleted(FinishReason.LENGTH, actions = 0),
+          GradeEvent.RepairRequested("truncated"),
+          GradeEvent.ResponseCompleted(FinishReason.TOOL_CALLS, actions = 1),
+          GradeEvent.ActionCompleted("add_item", "success"),
+          GradeEvent.TurnStarted,
+          GradeEvent.ResponseCompleted(FinishReason.STOP, actions = 0),
+        ),
+        status = "PASSED",
+      )
+
+    assertEquals(fromMarkers, fromCore)
+    assertEquals(
+      listOf(EnvelopeGrade.INVALID, EnvelopeGrade.VALID, EnvelopeGrade.VALID),
+      fromCore.responses.map { it.envelope },
+    )
+    assertEquals("truncated", fromCore.responses.first().envelopeReason)
+    assertTrue(fromCore.invalidThenRepaired)
+  }
+
+  @Test
+  fun anEngineFailureEndsTheTurnItFailedAsANotEvaluatedResponse() {
+    val graded =
+      grades(
+        listOf(GradeEvent.TurnStarted, GradeEvent.RunFailed("model_error")),
+        status = null,
+        terminal = "Failed",
+      )
+
+    assertEquals(EnvelopeGrade.NOT_EVALUATED, graded.responses.single().envelope)
+    assertEquals("model_error", graded.responses.single().envelopeReason)
+  }
+
+  @Test
+  fun aRunThatFailedAfterItsTurnAnsweredDoesNotInventAFurtherResponse() {
+    val graded =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.AssistantMessage(actions = 1),
+          GradeEvent.ActionCompleted("add_item", "success"),
+          GradeEvent.RunFailed("store_unavailable"),
+        ),
+        status = null,
+        terminal = "Failed",
+      )
+
+    assertEquals(listOf(EnvelopeGrade.VALID), graded.responses.map { it.envelope })
+  }
+
+  /**
+   * The row the arithmetic used to lose: a turn that held two responses hid a turn that held none.
+   */
+  @Test
+  fun aTurnThatSawNoResponseIsNotEvaluatedEvenAfterAMultiResponseTurn() {
+    val graded =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.ResponseCompleted(FinishReason.ERROR, actions = 0),
+          GradeEvent.RepairRequested("model reported an error finish reason"),
+          GradeEvent.ResponseCompleted(FinishReason.TOOL_CALLS, actions = 1),
+          GradeEvent.TurnStarted,
+        ),
+        status = null,
+        terminal = null,
+      )
+
+    assertEquals(
+      listOf(EnvelopeGrade.INVALID, EnvelopeGrade.VALID, EnvelopeGrade.NOT_EVALUATED),
+      graded.responses.map { it.envelope },
+      "two responses in turn 1 must not cancel out the turn that never answered",
+    )
+    assertEquals(1, graded.envelopeCounts["NOT_EVALUATED"])
+  }
+
+  /** The same, read from core's events alone. */
+  @Test
+  fun theSameOpenTurnIsNotEvaluatedUnderCoresOwnOrder() {
+    val graded =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.RepairRequested("model reported an error finish reason"),
+          GradeEvent.AssistantMessage(actions = 1),
+          GradeEvent.TurnStarted,
+        ),
+        status = null,
+        terminal = null,
+      )
+
+    assertEquals(
+      listOf(EnvelopeGrade.INVALID, EnvelopeGrade.VALID, EnvelopeGrade.NOT_EVALUATED),
+      graded.responses.map { it.envelope },
+    )
+  }
+
+  /**
+   * The decoder's own reason for each envelope core repaired away, joined by order. A batch repair
+   * is core's own reading of a well-decoded envelope, so it consumes none.
+   */
+  @Test
+  fun decodeReasonsJoinByOrderOntoTheResponsesCoreRepairedForADecodeLevelReason() {
+    val graded =
+      grades(
+        listOf(
+          GradeEvent.TurnStarted,
+          GradeEvent.RepairRequested("truncated"),
+          GradeEvent.RepairRequested("batch of 2 actions rejected; send one action per turn"),
+          GradeEvent.RepairRequested("model reported an error finish reason"),
+          GradeEvent.AssistantMessage(actions = 0),
+        ),
+        status = "PASSED",
+        decodeReasons = listOf("the output stopped inside the envelope", "no envelope found"),
+      )
+
+    assertEquals(
+      listOf("the output stopped inside the envelope", null, "no envelope found", null),
+      graded.responses.map { it.decodeReason },
+    )
   }
 }

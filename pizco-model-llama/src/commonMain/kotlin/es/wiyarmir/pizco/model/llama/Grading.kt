@@ -6,6 +6,7 @@ import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.runtime.EventSink
 import es.wiyarmir.pizco.runtime.RunEvent
+import es.wiyarmir.pizco.runtime.RunResult
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlinx.serialization.SerialName
@@ -54,6 +55,15 @@ public data class ResponseGrade(
   val index: Int,
   val envelope: EnvelopeGrade,
   val envelopeReason: String? = null,
+  /**
+   * The adapter's own decode-level reason for an invalid envelope, where the host supplied one.
+   *
+   * Core's [envelopeReason] says what core refused (`truncated`, `model reported an error finish
+   * reason`); this says what the decoder saw. They are joined by order (R-207): the k-th decode
+   * rejection belongs to the k-th response core repaired away *for a decode-level reason*, because
+   * core emits `RepairRequested` in the same order the adapter recorded the rejections.
+   */
+  val decodeReason: String? = null,
   val arguments: ArgumentGrade,
   val argumentViolations: List<String> = emptyList(),
   val effect: EffectGrade = EffectGrade(),
@@ -96,14 +106,39 @@ public data class AttemptGrades(
 public sealed interface GradeEvent {
 
   /**
-   * A turn opened. Turns are **counted**, not used as response boundaries: a turn that produced no
-   * response at all is the [EnvelopeGrade.NOT_EVALUATED] case, and counting is the only reading
-   * that does not depend on this event reaching the recorder before the response it opened (the
-   * Apple binding observes the two streams through different isolation domains).
+   * A turn opened, and every response of that turn follows it: core emits it once per turn, before
+   * it asks the adapter for anything. A turn that ends without a response of its own is the
+   * [EnvelopeGrade.NOT_EVALUATED] case.
    */
   @Serializable @SerialName("turn_started") public data object TurnStarted : GradeEvent
 
-  /** One model response, terminal. [actions] is how many tool calls it proposed. */
+  /**
+   * Core accepted a response: `RunEvent.AssistantMessage`, emitted after the transcript was
+   * persisted and **before** the action it proposed is prepared (`TurnEngine.kt:728-731` precede
+   * `prepareAction` at `TurnEngine.kt:742`). It is the boundary of an accepted response.
+   *
+   * [actions] is how many tool calls the accepted message carried.
+   */
+  @Serializable
+  @SerialName("assistant_message")
+  public data class AssistantMessage(val actions: Int) : GradeEvent
+
+  /**
+   * The run ended failed: `RunEvent.RunFinished(RunResult.Failed)`, whose [code] is the run
+   * failure's own (`model_error` for an engine failure). It is the boundary of a response the
+   * engine never produced, and only where the turn it ends had no response of its own.
+   */
+  @Serializable @SerialName("run_failed") public data class RunFailed(val code: String) : GradeEvent
+
+  /**
+   * One model response as the **adapter** reported it, terminal. [actions] is how many tool calls
+   * it proposed.
+   *
+   * A host-side marker, not one of core's events: only the desktop evaluation runner records it,
+   * because its recorder sees the adapter's `ModelEvent` stream inline with core's (R-207). A trace
+   * that carries these is graded from them; a trace of core's events alone is graded from
+   * [AssistantMessage], [RepairRequested] and [RunFailed], and both readings agree.
+   */
   @Serializable
   @SerialName("response_completed")
   public data class ResponseCompleted(val finishReason: FinishReason, val actions: Int) : GradeEvent
@@ -114,7 +149,9 @@ public sealed interface GradeEvent {
   public data class ResponseFailed(val code: String) : GradeEvent
 
   /**
-   * Core asked for a regeneration, with its reason: the envelope it repaired away was not valid.
+   * Core asked for a regeneration, with its reason: the envelope it repaired away was not valid
+   * (`TurnEngine.kt:801`, inside `generateWithRepairs`, and core emits it **instead of** an
+   * [AssistantMessage] for that response). It is therefore the boundary of a repaired response.
    */
   @Serializable
   @SerialName("repair_requested")
@@ -148,16 +185,36 @@ public object Grading {
   private const val VIOLATION_PREFIX = "schema violations: "
 
   /**
+   * Core's reasons for a repair that the **decoder** also has something to say about.
+   *
+   * A batch or a duplicate action id is core's own reading of a well-decoded envelope; a truncation
+   * or an error finish reason is the decoder's rejection reaching core. Only the latter consumes a
+   * decode reason, so the join by order stays honest (R-207).
+   */
+  private val DECODE_LEVEL_REPAIRS = listOf("truncated", "model reported an error finish reason")
+
+  /**
    * The three facts per response, and the attempt's explicit aggregation of them.
    *
-   * A response window runs from one completion to the next: core's repair loop lives *inside* a
-   * turn, so a turn can hold several responses, and the `RepairRequested` that followed a response
-   * is part of that response's window rather than of the next one.
+   * **Response boundaries come from core's own event order (R-207).** An accepted response is its
+   * [GradeEvent.AssistantMessage]; a repaired one is its [GradeEvent.RepairRequested], which core
+   * emits instead of an assistant message; a run the engine failed is its [GradeEvent.RunFailed]. A
+   * trace that also carries the adapter's own [GradeEvent.ResponseCompleted] markers — only the
+   * desktop evaluation runner records those — is graded from the markers instead, and the two
+   * readings agree response for response.
+   *
+   * A response window runs from one boundary to the next, and never across a
+   * [GradeEvent.TurnStarted]: core finishes a turn's actions before it opens the next turn, so a
+   * turn's action events belong to the response of that turn and to no other.
    *
    * [predicateNames] and [failedPredicates] are the attempt's own domain predicates: the first is
    * what a response that dispatched something points at, the second is stated once in [FinalGrade].
    * A policy outcome is never an argument grade — an `ActionRejected` whose code is `denied` or
    * `denied_by_user` leaves the arguments [ArgumentGrade.VALID] and records the denial as effect.
+   *
+   * [decodeReasons] are the adapter's own decode rejections, oldest first (`LlamaDiagnostics`
+   * supplies them); they are joined by order onto the responses core repaired away for a
+   * decode-level reason.
    */
   public fun grade(
     events: List<GradeEvent>,
@@ -165,43 +222,77 @@ public object Grading {
     failedPredicates: List<String>,
     status: String?,
     terminal: String?,
+    decodeReasons: List<String> = emptyList(),
   ): AttemptGrades {
+    // Which reading this trace asks for. The adapter's markers are recorded by one caller only;
+    // where they are present they are the finer record of what the model produced, and core's own
+    // boundaries would double-count against them.
+    val hostMarked = events.any {
+      it is GradeEvent.ResponseCompleted || it is GradeEvent.ResponseFailed
+    }
+
     val responses = mutableListOf<ResponseGrade>()
-    var open: GradeEvent.ResponseCompleted? = null
+    var open: Open? = null
     var window = mutableListOf<GradeEvent>()
-    var turns = 0
+    var turnOpen = false
+    var turnAnswered = false
+    var unansweredTurns = 0
+    val decodes = ArrayDeque(decodeReasons)
 
     fun close() {
       val completed = open ?: return
-      responses += completed(responses.size, completed, window, predicateNames)
+      responses += completed(responses.size, completed, window, predicateNames, decodes)
       open = null
       window = mutableListOf()
     }
 
+    fun answer(value: Open) {
+      close()
+      open = value
+      turnAnswered = true
+    }
+
+    fun unevaluated(reason: String) {
+      close()
+      responses +=
+        ResponseGrade(
+          index = responses.size,
+          envelope = EnvelopeGrade.NOT_EVALUATED,
+          envelopeReason = reason,
+          arguments = ArgumentGrade.NA,
+        )
+      turnAnswered = true
+    }
+
     for (event in events) {
       when (event) {
-        is GradeEvent.TurnStarted -> turns++
-        is GradeEvent.ResponseCompleted -> {
+        is GradeEvent.TurnStarted -> {
           close()
-          open = event
+          if (turnOpen && !turnAnswered) unansweredTurns++
+          turnOpen = true
+          turnAnswered = false
         }
-        is GradeEvent.ResponseFailed -> {
-          close()
-          responses +=
-            ResponseGrade(
-              index = responses.size,
-              envelope = EnvelopeGrade.NOT_EVALUATED,
-              envelopeReason = event.code,
-              arguments = ArgumentGrade.NA,
-            )
-        }
+        is GradeEvent.ResponseCompleted ->
+          if (hostMarked) answer(Open(event.actions, finishReason = event.finishReason))
+        is GradeEvent.ResponseFailed -> if (hostMarked) unevaluated(event.code)
+        is GradeEvent.AssistantMessage -> if (!hostMarked) answer(Open(event.actions))
+        is GradeEvent.RunFailed ->
+          // A run that failed after its turn had already produced a response ends the attempt; it
+          // is not a further response the model was asked for.
+          if (!hostMarked && turnOpen && !turnAnswered) unevaluated(event.code)
+        is GradeEvent.RepairRequested ->
+          if (hostMarked) window += event
+          else answer(Open(actions = 0, repairReason = event.reason))
         else -> window += event
       }
     }
     close()
+    if (turnOpen && !turnAnswered) unansweredTurns++
     // A turn that produced no response at all — the run was cancelled or the budget ran out — is
-    // graded, honestly, as a response nobody ever asked the model to be right about.
-    repeat((turns - responses.size).coerceAtLeast(0)) {
+    // graded, honestly, as a response nobody ever asked the model to be right about. It is tracked
+    // per turn rather than counted against the responses, because a turn that held two responses
+    // used to hide a turn that held none.
+    repeat(unansweredTurns) {
       responses +=
         ResponseGrade(
           index = responses.size,
@@ -221,6 +312,18 @@ public object Grading {
   }
 
   /**
+   * One response that has begun but whose window is still open.
+   *
+   * [finishReason] is set only under the adapter-marker reading; [repairReason] only under core's,
+   * where a repaired response has no assistant message and therefore no actions of its own.
+   */
+  private data class Open(
+    val actions: Int,
+    val finishReason: FinishReason? = null,
+    val repairReason: String? = null,
+  )
+
+  /**
    * True when an invalid response was followed by another response the model actually produced: a
    * repair that was asked for and never answered (the budget ran out, the run was cancelled) is not
    * a repair that happened.
@@ -236,9 +339,10 @@ public object Grading {
 
   private fun completed(
     index: Int,
-    response: GradeEvent.ResponseCompleted,
+    response: Open,
     window: List<GradeEvent>,
     predicateNames: List<String>,
+    decodes: ArrayDeque<String>,
   ): ResponseGrade {
     val repair = window.filterIsInstance<GradeEvent.RepairRequested>().firstOrNull()
     val truncatedOrErrored =
@@ -247,18 +351,29 @@ public object Grading {
     // finish: a repair request is core saying the envelope it received was not usable, whatever
     // the finish reason said.
     val envelope =
-      if (truncatedOrErrored || repair != null) EnvelopeGrade.INVALID else EnvelopeGrade.VALID
+      if (response.repairReason != null || truncatedOrErrored || repair != null) {
+        EnvelopeGrade.INVALID
+      } else EnvelopeGrade.VALID
     val reason =
       when {
         envelope == EnvelopeGrade.VALID -> null
+        response.repairReason != null -> response.repairReason
         repair != null -> repair.reason
         else -> "finish reason ${response.finishReason}, no repair requested"
       }
+    val decodeReason =
+      if (envelope == EnvelopeGrade.INVALID && reason in DECODE_LEVEL_REPAIRS) {
+        decodes.removeFirstOrNull()
+      } else null
 
     val rejections = window.filterIsInstance<GradeEvent.ActionRejected>()
     val schemaInvalid = rejections.filter { it.code == ErrorCodes.SCHEMA_INVALID }
     val arguments =
       when {
+        // Core never validated the arguments of an envelope it repaired away: it emits
+        // RepairRequested instead of the assistant message, before any action is prepared. There
+        // is nothing to grade, under either reading of the trace.
+        envelope == EnvelopeGrade.INVALID -> ArgumentGrade.NA
         response.actions == 0 -> ArgumentGrade.NA
         schemaInvalid.isNotEmpty() -> ArgumentGrade.SCHEMA_INVALID
         // A policy denial (ErrorCodes.DENIED, ErrorCodes.DENIED_BY_USER) says nothing about the
@@ -283,6 +398,7 @@ public object Grading {
       index = index,
       envelope = envelope,
       envelopeReason = reason,
+      decodeReason = decodeReason,
       arguments = arguments,
       argumentViolations = schemaInvalid.flatMap { violations(it.message) },
       effect =
@@ -301,13 +417,16 @@ public object Grading {
 }
 
 /**
- * Translates one attempt's `RunEvent`s and the adapter's own `ModelEvent`s into [GradeEvent]s.
+ * Translates one attempt's `RunEvent`s — and, where a host also observes them, the adapter's own
+ * `ModelEvent`s — into [GradeEvent]s.
  *
- * Both streams are produced on the run's own coroutine wherever a host can arrange it — core calls
- * the sink inline and the adapter's flow is collected there — so one append-only list preserves
- * their real order. The list is thread-safe anyway, because a host may observe the two streams from
- * different dispatchers (the Apple facade drains events on its own actor), and because a record is
- * built after the attempt's scope has ended.
+ * Core's events alone are a complete trace (R-207): [Grading.grade] takes its response boundaries
+ * from them, so a host that cannot see the adapter's stream in the run's own order simply does not
+ * call [record] and grades the same attempt identically. The desktop evaluation runner does see
+ * both streams inline on the run's coroutine and records both.
+ *
+ * The list is thread-safe because a record is built after the attempt's scope has ended, and
+ * because a host may observe the two streams from different dispatchers.
  *
  * The tool name of a completed action is learned from the validation or start event that precedes
  * it: `ActionCompleted` carries only the action key.
@@ -351,7 +470,11 @@ public class GradingRecorder : EventSink {
   override suspend fun emit(event: RunEvent) {
     when (event) {
       is RunEvent.TurnStarted -> append(GradeEvent.TurnStarted)
+      is RunEvent.AssistantMessage ->
+        append(GradeEvent.AssistantMessage(event.message.actions.size))
       is RunEvent.RepairRequested -> append(GradeEvent.RepairRequested(event.reason))
+      is RunEvent.RunFinished ->
+        (event.result as? RunResult.Failed)?.let { append(GradeEvent.RunFailed(it.failure.code)) }
       is RunEvent.ActionValidated ->
         update {
           it.copy(toolNames = it.toolNames + (event.actionKey.value to event.action.toolName))

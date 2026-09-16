@@ -179,15 +179,6 @@ final class SessionModel: ObservableObject {
   /// below so a long run cannot grow it without limit.
   @Published private(set) var collectedEvents: [Event] = []
 
-  /// How many events of the current operation have been applied, including any the window above
-  /// has already dropped.
-  ///
-  /// It is what lets an observer place something of its own — the device subset places the model's
-  /// own responses — at the right point in `collectedEvents`, whose first index moves once the
-  /// window is full (R-203). A count that only ever grows cannot be read wrong; an index into a
-  /// sliding array can.
-  @Published private(set) var eventsSeen: Int = 0
-
   init(deps: SessionDeps) {
     self.deps = deps
     initialOpen = Task { [weak self] in await self?.open() }
@@ -332,9 +323,18 @@ final class SessionModel: ObservableObject {
   /// Cancels the operation in the slot and waits for it. Never used by the death tests, which kill
   /// the process instead.
   func cancel() async {
-    let running = activeOperation
-    running?.cancel()
-    await running?.value
+    requestCancel()
+    await activeOperation?.value
+  }
+
+  /// Requests cancellation and returns at once.
+  ///
+  /// `await`ing a `Task<Void, Never>` cannot itself be cancelled or timed out, so a caller that
+  /// must not wait forever — the device subset cancels a **native** decode loop — requests the
+  /// cancel here and then waits for `isIdle` under its own bound (R-207). A loop that never exits
+  /// is then a contract element the record states, not a suite that hangs.
+  func requestCancel() {
+    activeOperation?.cancel()
   }
 
   /// Whether the admission slot is empty. A test seam — the app never waits for an operation —
@@ -387,7 +387,6 @@ final class SessionModel: ObservableObject {
   /// Runs one core call, streaming its events into the screen and mapping its terminal result.
   private func runOperation(_ start: @escaping @Sendable () async -> RunStream) async {
     collectedEvents = []
-    eventsSeen = 0
     streamedText = ""
     terminalText = nil
     lastResultCode = nil
@@ -418,7 +417,6 @@ final class SessionModel: ObservableObject {
 
   private func apply(event: Event) {
     collectedEvents.append(event)
-    eventsSeen += 1
     if collectedEvents.count > SessionModel.eventWindow { collectedEvents.removeFirst() }
     switch event.kind {
     case .textDelta(let text): streamedText += text

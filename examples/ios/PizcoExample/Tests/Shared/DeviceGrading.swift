@@ -6,23 +6,30 @@ import PizcoSwift
 //  graded on the other (R-202).
 //
 //  There is **one** grading algorithm, in `pizco-model-llama`, and this suite does not own a second
-//  one: it records the same `GradeEvent` sequence the JVM and Android suites record, hands it to
-//  `Grading.grade(traceJson:)` as JSON, and writes the answer into the record verbatim. A device
-//  record and an evaluation record therefore say the same thing about the same events.
+//  one: it translates **core's own events** into the `GradeEvent` sequence the JVM and Android
+//  suites record, hands it to `Grading.grade(traceJson:)` as JSON, and writes the answer into the
+//  record verbatim. A device record and an evaluation record therefore say the same thing about the
+//  same events.
+//
+//  Nothing of this host's own goes into the trace (R-207). Response boundaries are core's: an
+//  accepted response is its `ASSISTANT_MESSAGE`, a repaired one is the `REPAIR_REQUESTED` core
+//  emitted instead of an assistant message, and an engine failure is the run's own failed outcome.
+//  There is therefore no marker to place, no count of applied events to place it against, and no
+//  hop onto the main actor to record it — the order in `collectedEvents` is core's order.
 //
 
 /// One event the grading reads, in the vocabulary the Kotlin `GradeEvent` declares.
-enum GradeEvent: Encodable, Sendable {
+enum GradeEvent: Encodable, Sendable, Equatable {
   case turnStarted
-  case responseCompleted(finishReason: FinishReason, actions: Int)
-  case responseFailed(code: String)
+  case assistantMessage(actions: Int)
+  case runFailed(code: String)
   case repairRequested(reason: String)
   case actionRejected(toolName: String, code: String, message: String)
   case actionCompleted(toolName: String, outcome: String)
   case actionDeduplicated(toolName: String)
 
   private enum CodingKeys: String, CodingKey {
-    case type, finishReason, actions, code, reason, toolName, message, outcome
+    case type, actions, code, reason, toolName, message, outcome
   }
 
   func encode(to encoder: any Encoder) throws {
@@ -30,12 +37,11 @@ enum GradeEvent: Encodable, Sendable {
     switch self {
     case .turnStarted:
       try container.encode("turn_started", forKey: .type)
-    case .responseCompleted(let finishReason, let actions):
-      try container.encode("response_completed", forKey: .type)
-      try container.encode(finishReason.rawValue, forKey: .finishReason)
+    case .assistantMessage(let actions):
+      try container.encode("assistant_message", forKey: .type)
       try container.encode(actions, forKey: .actions)
-    case .responseFailed(let code):
-      try container.encode("response_failed", forKey: .type)
+    case .runFailed(let code):
+      try container.encode("run_failed", forKey: .type)
       try container.encode(code, forKey: .code)
     case .repairRequested(let reason):
       try container.encode("repair_requested", forKey: .type)
@@ -64,6 +70,9 @@ struct GradeTrace: Encodable, Sendable {
   var failedPredicates: [String]
   var status: String?
   var terminal: String?
+  /// The decoder's own rejection reasons, oldest first; grading joins them by order onto the
+  /// responses core repaired away for a decode-level reason (R-207).
+  var decodeReasons: [String] = []
 }
 
 enum GradeTraceError: Error, CustomStringConvertible {
@@ -95,51 +104,35 @@ extension GradeTrace {
   }
 }
 
-/// Collects the model's own terminal responses, each stamped with the number of run events the
-/// model had applied when it was recorded.
+/// Core's events, in the vocabulary design §6.2's grading reads.
 ///
-/// The two streams reach this suite through different isolation domains — core's events arrive on
-/// the model's event loop, the adapter's responses through the emitter — so a marker is recorded on
-/// the main actor, **before** the response is handed on to the facade. Core cannot yet have reacted
-/// to it, so every event of that response's own window is stamped later than the marker (R-203).
-@MainActor
-final class ResponseRecorder {
-  private(set) var markers: [(seen: Int, event: GradeEvent)] = []
+/// A pure translation, in place: core emitted these in the order it produced them and the facade
+/// delivers them in that order, so there is nothing to interleave and nothing to stamp. Anything
+/// grading does not read is left out. It is the twin of the Kotlin `GradingRecorder`.
+enum EventTrace {
 
-  func record(seen: Int, _ event: GradeEvent) {
-    markers.append((seen, event))
-  }
-
-  func reset() { markers.removeAll() }
-
-  /// The whole trace, in order: `events` are the run's, `dropped` is how many the model's bounded
-  /// window discarded from the front, so a marker's stamp still lands where it belongs.
-  func trace(events: [Event], dropped: Int) -> [GradeEvent] {
+  static func of(_ events: [Event]) -> [GradeEvent] {
     var out: [GradeEvent] = []
     var names: [String: String] = [:]
-    var next = 0
-    for (offset, event) in events.enumerated() {
-      let seen = dropped + offset
-      while next < markers.count && markers[next].seen <= seen {
-        out.append(markers[next].event)
-        next += 1
-      }
-      if let translated = Self.translate(event, names: &names) { out.append(translated) }
-    }
-    while next < markers.count {
-      out.append(markers[next].event)
-      next += 1
+    for event in events {
+      if let translated = translate(event, names: &names) { out.append(translated) }
     }
     return out
   }
 
-  /// Core's event, in the grading vocabulary. Anything grading does not read is left out.
   private static func translate(_ event: Event, names: inout [String: String]) -> GradeEvent? {
     switch event.kind {
     case .turnStarted:
       return .turnStarted
+    case .assistantMessage(_, let actions):
+      return .assistantMessage(actions: actions)
     case .repairRequested(let reason):
       return .repairRequested(reason: reason)
+    case .runFinished(let outcome):
+      // Only a failed run is a response the engine never produced; every other terminal result is
+      // the attempt's own outcome and is stated once, in the final grade.
+      guard case .failed(let failure)? = outcome?.result else { return nil }
+      return .runFailed(code: failure?.code ?? unavailable)
     case .actionValidated(_, let actionKey, let toolName, _):
       if let actionKey, let toolName { names[actionKey] = toolName }
       return nil
@@ -148,6 +141,8 @@ final class ResponseRecorder {
       return nil
     case .actionRejected(_, _, let toolName, let reason):
       // The facade's rejection carries one free-text field, `"<code>: <message>"`, code first.
+      // `ActionRejectedFormatTest` in `pizco-interop-apple` pins that format on the other side, so
+      // this split cannot silently diverge from it.
       let parts = reason.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
       let code = parts.first.map(String.init)?.trimmingCharacters(in: .whitespaces) ?? reason
       let message =
@@ -157,7 +152,7 @@ final class ResponseRecorder {
       return .actionDeduplicated(toolName: name(of: actionKey, names))
     case .actionCompleted(_, let actionKey, let resultJson):
       return .actionCompleted(
-        toolName: name(of: actionKey, names), outcome: Self.outcome(resultJson))
+        toolName: name(of: actionKey, names), outcome: outcome(resultJson))
     default:
       return nil
     }

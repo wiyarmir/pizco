@@ -13,15 +13,16 @@ import PizcoKotlin
 public enum Grading {
 
   /// The trace format ``grade(traceJson:)`` reads. Bumped when the event vocabulary changes shape.
-  public static let format = 1
+  public static let format = 2
 
   /// Grades one attempt from its event trace.
   ///
-  /// `traceJson` is `{"format":1,"events":[…],"predicateNames":[…],"failedPredicates":[…],
-  /// "status":…,"terminal":…}`, where each event carries a `type` discriminator: `turn_started`,
-  /// `response_completed` (`finishReason`, `actions`), `response_failed` (`code`),
-  /// `repair_requested` (`reason`), `action_rejected` (`toolName`, `code`, `message`),
-  /// `action_completed` (`toolName`, `outcome`) and `action_deduplicated` (`toolName`).
+  /// `traceJson` is `{"format":2,"events":[…],"predicateNames":[…],"failedPredicates":[…],
+  /// "status":…,"terminal":…,"decodeReasons":[…]}`, where each event carries a `type`
+  /// discriminator: `turn_started`, `assistant_message` (`actions`), `repair_requested` (`reason`),
+  /// `run_failed` (`code`), `action_rejected` (`toolName`, `code`, `message`), `action_completed`
+  /// (`toolName`, `outcome`) and `action_deduplicated` (`toolName`). Response boundaries come from
+  /// core's own event order (R-207), so an Apple host sends core's events and nothing of its own.
   ///
   /// Returns `{"grades": …}` or `{"invalid": <reason>}`. Nothing throws: a trace the bridge cannot
   /// read is a value, because a Kotlin exception out of this boundary would end the process.

@@ -98,11 +98,11 @@ private final class ScriptedBinding: DeviceEngineBinding {
 
   func configuration(for mode: AttemptMode) -> AdapterConfiguration { .none }
 
-  func factory(mode: AttemptMode, observer: ResponseObserver) -> AdapterFactory {
+  func factory(mode: AttemptMode) -> AdapterFactory {
     { _ in
       AdapterHandle(
         adapter: ModelAdapter.host(
-          observer.wrap(DiagnosticAdapter()), identity: "scripted:device-diagnostic"),
+          DiagnosticAdapter(), identity: "scripted:device-diagnostic"),
         identity: "scripted:device-diagnostic",
         close: {})
     }
@@ -113,6 +113,8 @@ private final class ScriptedBinding: DeviceEngineBinding {
   func snapshot() async -> GenerationSnapshot { GenerationSnapshot() }
 
   func awaitFirstToken(ordinal: Int, seconds: TimeInterval) async -> Bool { false }
+
+  func decodeReasons() async -> [String] { [] }
 
   func lastGenerationCancelled() async -> Bool? { nil }
 
