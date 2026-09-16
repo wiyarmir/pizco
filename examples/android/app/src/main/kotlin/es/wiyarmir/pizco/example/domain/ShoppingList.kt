@@ -6,6 +6,7 @@ import java.io.IOException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.FlowCollector
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,8 +62,10 @@ class RepositoryWriteFailed(message: String, cause: Throwable? = null) : IOExcep
  *
  * - The domain effect and its ledger entry are **one** document write: a temp file, `fsync`, then a
  *   rename over the target.
- * - In-memory state is published **only after** that write succeeds. Ledger absence therefore
- *   proves `DidNotHappen` and presence proves the effect, because the two commit atomically here.
+ * - In-memory state is published **only after** that write succeeds, and under [NonCancellable]
+ *   together with the write, so a cancellation can never land between the two. Ledger absence
+ *   therefore proves `DidNotHappen` and presence proves the effect, because the two commit
+ *   atomically here.
  * - Missing storage initialises an empty repository; unreadable storage raises [CorruptRepository].
  *
  * File I/O runs on the injected dispatcher ([Dispatchers.IO] in the app), inside the lock: the
@@ -102,8 +105,15 @@ internal constructor(
       val current = state.value
       val entry = LedgerEntry(operationKey, item, current.ledger.size + 1, output)
       val next = Snapshot(items = current.items + item, ledger = current.ledger + entry)
-      publish(next)
-      state.value = next
+      // The file commit and its publication to memory are one indivisible step. `withContext`
+      // throws on the way back from the io dispatcher when the caller has been cancelled, so
+      // without this a rename that already succeeded would leave the live repository holding a
+      // ledger the document has moved past — and `SessionOwner.resolveFromLedger` would read that
+      // stale ledger and answer `DidNotHappen` for a committed operation.
+      withContext(NonCancellable) {
+        publish(next)
+        state.value = next
+      }
       entry
     }
 

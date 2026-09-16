@@ -1,6 +1,6 @@
 @file:OptIn(org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi::class)
 
-import es.wiyarmir.pizco.build.CMakeBuild
+import es.wiyarmir.pizco.gradle.CMakeBuild
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KotlinPlatformType
 

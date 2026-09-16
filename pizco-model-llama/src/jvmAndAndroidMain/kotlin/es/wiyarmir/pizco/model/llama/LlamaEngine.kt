@@ -4,6 +4,10 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 /** Sampling for one adapter. The defaults are the pinned values of `pinned.properties` (R-150). */
@@ -78,6 +82,12 @@ internal constructor(
   /**
    * Frees the context and the model. Idempotent. Throws [IllegalStateException] while a generation
    * is admitted: an engine freed underneath a live decode loop is a native crash, not an error.
+   *
+   * Once the slot is claimed as [CLOSED] the native release must happen: every later [close]
+   * returns early, so a release skipped because the caller was cancelled before the hop to
+   * `Dispatchers.IO` would be a permanent leak with nothing left to retry it. The claim and the
+   * free are therefore one [NonCancellable] region, exactly as `SessionOwner.installAdapter` does
+   * for a displaced handle (R-183).
    */
   public suspend fun close() {
     while (true) {
@@ -85,7 +95,9 @@ internal constructor(
         CLOSED -> return
         null ->
           if (slot.compareAndSet(null, CLOSED)) {
-            withContext(Dispatchers.IO) { native.engineClose(handle) }
+            withContext(NonCancellable) {
+              withContext(Dispatchers.IO) { native.engineClose(handle) }
+            }
             return
           }
         else ->
@@ -124,26 +136,39 @@ internal constructor(
     public suspend fun load(config: LlamaConfig): LlamaEngine =
       open(JniNative, config, digestOf(config.modelPath))
 
+    /**
+     * `pl_engine_open` is blocking C that no cancellation can interrupt: once it has been entered
+     * it returns a live handle whatever the caller does. Acquisition therefore runs under
+     * [NonCancellable], and a caller that was cancelled while it blocked gets the handle freed here
+     * — before its cancellation propagates — rather than leaking a model nobody owns.
+     */
     internal suspend fun open(
       native: Native,
       config: LlamaConfig,
       modelDigest: String,
     ): LlamaEngine {
-      val handle =
-        withContext(Dispatchers.IO) {
-          native.engineOpen(
-            config.modelPath.encodeToByteArray(),
-            config.nCtx,
-            config.nBatch,
-            config.threads,
-            config.gpuLayers,
-            vocabOnly = false,
-          )
+      val caller = currentCoroutineContext()
+      return withContext(NonCancellable) {
+        val handle =
+          withContext(Dispatchers.IO) {
+            native.engineOpen(
+              config.modelPath.encodeToByteArray(),
+              config.nCtx,
+              config.nBatch,
+              config.threads,
+              config.gpuLayers,
+              vocabOnly = false,
+            )
+          }
+        check(handle > 0) {
+          "llama.cpp could not open ${config.modelPath} (pl_engine_open returned $handle)"
         }
-      check(handle > 0) {
-        "llama.cpp could not open ${config.modelPath} (pl_engine_open returned $handle)"
+        if (!caller.isActive) {
+          withContext(Dispatchers.IO) { native.engineClose(handle) }
+          caller.ensureActive()
+        }
+        LlamaEngine(native, handle, config, modelDigest)
       }
-      return LlamaEngine(native, handle, config, modelDigest)
     }
 
     private suspend fun digestOf(modelPath: String): String =

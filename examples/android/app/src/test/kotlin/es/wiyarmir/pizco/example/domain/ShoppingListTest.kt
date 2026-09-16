@@ -7,8 +7,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonElement
@@ -132,6 +134,41 @@ class ShoppingListTest {
     // And the repository still works once publishing does: nothing was left half-committed.
     val working = ShoppingList(file, io).also { it.load() }
     assertEquals(1, working.commit(Item("milk", 1), "add_item:r1", output("one")).sequence)
+  }
+
+  /**
+   * The other half of publish-after-write: a rename that *succeeded* must reach memory even if the
+   * caller is cancelled at that exact instant. The injected rename publishes the document and then
+   * cancels the committing job, which is where `withContext`'s return from the io dispatcher used
+   * to throw — leaving the live repository one entry behind the document, so
+   * `SessionOwner.resolveFromLedger` would read a stale ledger and answer `DidNotHappen` for an
+   * operation that had committed, and the next commit would overwrite the file from that snapshot.
+   */
+  @Test
+  fun aCancellationAtThePublishBoundaryLeavesMemoryAndDiskAgreeing() = runTest {
+    val io = UnconfinedTestDispatcher(testScheduler)
+    val file = File(dir, ShoppingList.DOCUMENT_PATH)
+    lateinit var writer: Job
+    val list =
+      ShoppingList(file, io, rename = { from, to -> from.renameTo(to).also { writer.cancel() } })
+        .also { it.load() }
+
+    writer = launch { list.commit(Item("milk", 1), "add_item:r1", output("one")) }
+    writer.join()
+
+    val reopened = ShoppingList.open(dir, io)
+    assertEquals(reopened.ledger, list.ledger, "the live ledger is what the document holds")
+    assertEquals(reopened.items.value, list.items.value)
+    assertEquals(1, list.ledger.size)
+
+    // And the committed entry survives the next commit rather than being overwritten from a stale
+    // snapshot.
+    val second = list.commit(Item("bread", 2), "add_item:r2", output("two"))
+    assertEquals(2, second.sequence)
+    assertEquals(
+      listOf("add_item:r1", "add_item:r2"),
+      ShoppingList.open(dir, io).ledger.map { it.operationKey },
+    )
   }
 
   @Test

@@ -62,6 +62,23 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
   @Volatile var engineClosed: Boolean = false
 
   /**
+   * `engineOpen` waits for [openGate] before returning, the way blocking C does: a coroutine
+   * cancelled meanwhile cannot stop it, which is the whole point of the acquisition test.
+   */
+  @Volatile var blockInOpen: Boolean = false
+
+  /** Counted down when `engineOpen` has actually been entered. */
+  val openEntered: CountDownLatch = CountDownLatch(1)
+
+  /** Released by a test to let a blocked `engineOpen` return. */
+  val openGate: CountDownLatch = CountDownLatch(1)
+
+  /**
+   * Every handle `engineClose` was called with, in order, so a leak or a double free is visible.
+   */
+  val closedHandles: ConcurrentLinkedQueue<Long> = ConcurrentLinkedQueue()
+
+  /**
    * Handles whose loop has run to completion; the tests assert a free happened before the flow
    * ends.
    */
@@ -85,10 +102,15 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     nThreads: Int,
     nGpuLayers: Int,
     vocabOnly: Boolean,
-  ): Long = engineHandle
+  ): Long {
+    openEntered.countDown()
+    if (blockInOpen) openGate.await()
+    return engineHandle
+  }
 
   override fun engineClose(engine: Long) {
     engineClosed = true
+    closedHandles.add(engine)
   }
 
   override fun render(
