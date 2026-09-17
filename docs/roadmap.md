@@ -144,6 +144,8 @@ atomic within a running system and makes no power-loss claim (none is made). The
 
 Update 2026-09-17: the [physical Pixel run](evidence/2026-09-17-pixel-11-pro-llama.md) verified model transfer/checksum and both death cases. Embedded generation remains blocked by signed tagged-pointer handling; the device script loses app/model state across Gradle test invocations, and Compose UI tests fail on Android 17. Earlier never-executed/no-device-evidence statements below describe the initial milestone snapshot and are superseded for this partial Android run. Android acceptance, iPhone evidence and the corpus remain open.
 
+Update 2026-09-17 (agent session, pending maintainer acceptance): the three defects that run named are addressed on the branch — the signed tagged-pointer handling (R-209), the device script's install/push/pull lifecycle (R-210, R-211) and the Android 17 Espresso incompatibility (R-212). The rerun that would confirm them on the phone did **not** happen: the Pixel was locked with a secure keyguard and dozing, and the agent session cannot unlock it. See [the rerun record](evidence/2026-09-17-pixel-11-pro-llama-run2.md) (R-213) for the exact device state and for what the emulator does and does not establish. The Android device run remains the open item; a rerun is expected to pull its records and still fail the embedded cancellation gate, which is a separate, unfixed defect.
+
 - **Run the spike on the iPhone 13 mini.** `DEVELOPMENT_TEAM=<team> spikes/llama-ios/run.sh <udid>`,
   commit the device `spikes/llama-ios/spike.log`, and then confirm or replace **R-150**, clearing
   `provisional=true` in `pizco-model-llama/pinned.properties`. The device was unavailable to the
