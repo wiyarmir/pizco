@@ -190,6 +190,11 @@ final class LlamaBinding: DeviceEngineBinding {
     await built.diagnostics()?.lastGeneration?.cancelled
   }
 
+  /// The engine's own count of the generations it has run this attempt (R-216).
+  func generationCount() async -> Int {
+    await built.diagnostics()?.generations().count ?? 0
+  }
+
   func finishAttempt() async -> [String] {
     let deadline = ContinuousClock.now + .seconds(DeviceSubset.attemptSeconds)
     while ContinuousClock.now < deadline {

@@ -136,14 +136,14 @@ resolves either way. The iOS device-ordering check exempts the `env … xcodebui
 assertion, and its dry-run checksum fixture is trivially equal to the expected value. The iOS
 measurement code still uses `NSLock` helpers where the rest of the target is actor-isolated.
 
-**The iOS device subset, after R-214/R-216.** The Android suite now bounds each attempt by a
-deadline measured on the device (R-214) and grades `engineReusable` on the engine's own generation
-count rather than on the probe's run completing (R-216). The Swift suite does neither: it takes
-core's 60 s default and reads `model.lastResultCode == "completed"`
-(`examples/ios/PizcoExample/Tests/Shared/DeviceSubset.swift`). Both have to be brought in line
-before the iOS device run, the deadline from that platform's own measurement, or the two suites will
-write the same record field with two different meanings. Not done here because no iOS device run
-could verify it in this session.
+**The iOS device subset, after R-214/R-216.** Closed by R-218: the Swift suite now takes the same
+measured five-minute deadline through `DeviceRunBudgets` and `SessionDeps.budgets`, and grades
+`engineReusable` on the engine's own generation count, predicate for predicate with the Android
+suite. Both suites grade identically, so one `DeviceAttempt` field means one thing. Bringing the
+cancellation scenario under the simulator self-test also found that `SessionModel.cancel` never
+cancelled the run at all — it cancelled only the consuming task, and core generated on until its
+wall deadline — which is fixed as R-219. Still unrun on an iPhone: the deadline is the figure
+measured on the Pixel, not an iOS measurement, and only `examples/ios/device.sh` can produce one.
 
 **Durability.** Neither example fsyncs the containing directory after the rename, so the commit is
 atomic within a running system and makes no power-loss claim (none is made). The SwiftPM package's
@@ -156,6 +156,8 @@ Update 2026-09-17: the [physical Pixel run](evidence/2026-09-17-pixel-11-pro-lla
 Update 2026-09-17 (agent session, pending maintainer acceptance): the three defects that run named are addressed on the branch — the signed tagged-pointer handling (R-209), the device script's install/push/pull lifecycle (R-210, R-211) and the Android 17 Espresso incompatibility (R-212). The rerun that would confirm them on the phone did **not** happen: the Pixel was locked with a secure keyguard and dozing, and the agent session cannot unlock it. See [the rerun record](evidence/2026-09-17-pixel-11-pro-llama-run2.md) (R-213) for the exact device state and for what the emulator does and does not establish. The Android device run remains the open item; a rerun is expected to pull its records and still fail the embedded cancellation gate, which is a separate, unfixed defect.
 
 Update 2026-09-17 (agent session, second attempt): the cancellation-gate failure the note above called "a separate, unfixed defect" was diagnosed and is fixed — it was **three harness defects, not an engine defect**: the device suite inherited core's 60 s wall deadline (R-214), it read the pending confirmation from the owner's derived UI state instead of core's terminal result (R-215), and it graded `engineReusable` on the probe's *run* completing rather than on the engine running a further generation (R-216). `device.sh` also pulled into the maintainer's own raw evidence directory and now takes a run label and refuses an occupied directory (R-217). **`examples/android/device.sh` still has not been run on the phone**, so there is no run3 record: the Pixel was unlocked at 11:45 UTC, relocked behind its keyguard by 12:00 UTC when the run would have started, and was physically detached from USB by 12:13 UTC. An uncommitted direct `am instrument` diagnostic taken while it was attached produced three records at this head — `policy-denied-write/constrained/1` passed, and `cancel-during-generation/constrained/1` recorded the whole contract holding with `engineReusable: true` — which is one repeat of two scenarios in one mode and is **not** the 2-of-3 gate, not the full matrix and not evidence. The next rerun should pass `PIZCO_RUN_LABEL=run3`.
+
+Update 2026-09-17 (agent session, third attempt): the iOS device subset was brought in line with the two Android fixes — the same measured five-minute deadline carried by `SessionDeps.budgets` and the same engine-graded `engineReusable` (R-218) — and driving all four scenarios through the simulator self-test exposed a third, iOS-only defect: `SessionModel.requestCancel` cancelled the consuming task and not the run, so a cancel took **300 s** (core's newly raised wall deadline) instead of milliseconds and the app's own Cancel button never ended a run either; it now cancels the `RunStream` (R-219). **No iPhone was available**, so `examples/ios/device.sh` was not run, there is no iOS device record, and the deadline figure is still the Pixel's measurement rather than an iOS one. The evidence for these three is `examples/ios/build.sh` on the simulator.
 
 - **Run the spike on the iPhone 13 mini.** `DEVELOPMENT_TEAM=<team> spikes/llama-ios/run.sh <udid>`,
   commit the device `spikes/llama-ios/spike.log`, and then confirm or replace **R-150**, clearing

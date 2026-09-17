@@ -84,6 +84,13 @@ protocol DeviceEngineBinding {
   /// nil when it recorded no generation at all.
   func lastGenerationCancelled() async -> Bool?
 
+  /// How many generations this attempt's engine has run so far, or a negative number where the
+  /// binding runs no engine and therefore counts nothing. The cancellation contract's reusability
+  /// element compares it across the probe: a count that rose, over a generation the engine did not
+  /// cancel, is the engine answering again — which is what the contract asks, and is independent of
+  /// what the model said or of the budget the run was under (R-216).
+  func generationCount() async -> Int
+
   /// Runs after the model was shut down: waits for the engine to be released, stops samplers.
   func finishAttempt() async -> [String]
 
@@ -91,6 +98,10 @@ protocol DeviceEngineBinding {
 
   /// Design §6.4's three load-close cycles, or nil where this binding loads nothing.
   func loadCloseCycles() async -> [CloseCycle]?
+}
+
+extension DeviceEngineBinding {
+  func generationCount() async -> Int { -1 }
 }
 
 /// The whole matrix's result. `harnessFailures` is what may fail the suite, and only it.
@@ -121,11 +132,19 @@ struct DeviceSubsetReport: Sendable {
 final class DeviceSubset {
 
   static let repeats = 3
-  /// A device generation is slow; every wait here is bounded by this.
-  static let attemptSeconds: TimeInterval = 180
+  /// A device generation is slow; every wait here is bounded by this rather than by the subset's.
+  ///
+  /// It is derived from the run's own wall deadline and must stay longer than it: a harness that
+  /// gives up first reports "the run did not finish" for a run core is still legitimately running,
+  /// and turns a recorded `exhausted` outcome into a harness failure. Before R-218 this was 180 s
+  /// against core's 60 s default — the two disagreed in the other direction, and no wait here ever
+  /// bounded anything.
+  static let attemptSeconds: TimeInterval = DeviceRunBudgets.attemptSeconds
   /// How long "nothing arrived after the exit" is observed for.
   static let settleSeconds: TimeInterval = 0.25
   static let closeCycles = 3
+  /// The reusability probe's prompt: the shortest thing that still needs a whole generation.
+  nonisolated static let probePrompt = "Say ok."
 
   private let attemptsDirectory: URL
   private let schema: JSONValue
@@ -212,7 +231,9 @@ final class DeviceSubset {
         storeDir: namespace,
         sessionId: "device-\(scenario.id)",
         adapterConfiguration: binding.configuration(for: mode),
-        adapterFactory: binding.factory(mode: mode)))
+        adapterFactory: binding.factory(mode: mode),
+        // The device's own deadline, not core's hosted-model default (R-214, R-218).
+        budgets: DeviceRunBudgets.budgets()))
 
     var cancellation: CancellationOutcome?
     if scenario.cancellation != nil {
@@ -425,7 +446,7 @@ final class DeviceSubset {
 
     // "Nothing arrived after the exit" is observed over a bounded window, not assumed.
     let quiet = await stayedTrue(for: Self.settleSeconds) {
-      model.collectedEvents.count == before
+      Self.eventsAfterTheExit(model, since: before) == 0
     }
     let ledgerEmpty = model.ledgerCount == 0
     if !quiet || !ledgerEmpty {
@@ -438,11 +459,51 @@ final class DeviceSubset {
     let events = EventTrace.of(model.collectedEvents)
     let decodeReasons = await binding.decodeReasons()
 
-    // Reusable: the same engine answers a following generation.
-    var reusable = model.send("Say ok.") == .started
-    if reusable { reusable = await awaitIdle(model) }
-    if reusable { reusable = model.lastResultCode == "completed" }
-    if !reusable { failures.harness.append("the engine did not answer a following generation") }
+    // Reusable: the **engine** answers a following generation. What that asks of the engine is that
+    // it admits a second generation over the same native context and decodes it; what the *model*
+    // then says, and whether the agentic run around it reaches `completed` inside its budget, is
+    // model quality and belongs to R-204, not to this contract. The first device run on the other
+    // platform graded this by requiring `completed` and so recorded `engineReusable: false` for all
+    // six attempts of a run whose probes had in fact decoded and were cut off by the run's own wall
+    // deadline (R-216): a budget and a model were being read as a broken engine. This suite graded
+    // it the same wrong way until R-218.
+    let generationsBefore = await binding.generationCount()
+    let probeStart = model.send(Self.probePrompt)
+    var probeIdle = probeStart == .started
+    if probeIdle { probeIdle = await awaitIdle(model) }
+    let probeResult = model.lastResult
+    let generationsAfter = await binding.generationCount()
+    let lastCancelled = await binding.lastGenerationCancelled()
+    // A binding that runs no engine at all says so with a negative count; for it the probe's own
+    // run reaching a terminal is everything there is to observe.
+    let decoded =
+      generationsBefore < 0
+      ? probeResult != nil
+      : (generationsAfter > generationsBefore && lastCancelled != true)
+    // `.failed` is the one terminal the model cannot cause: a failed engine, host or store. An
+    // engine that failed the probe is not a reusable engine, whatever it counted.
+    let probeFailed: Bool
+    if case .failed = probeResult { probeFailed = true } else { probeFailed = false }
+    let reusable = probeIdle && decoded && !probeFailed
+    if !reusable {
+      let why: String
+      if probeStart != .started {
+        why = "was refused by the model (\(probeStart))"
+      } else if !probeIdle {
+        why = "did not finish within \(Self.attemptSeconds)s"
+      } else if generationsAfter <= generationsBefore {
+        why =
+          "ran no generation on the engine at all (count stayed \(generationsBefore)) and the run "
+          + "ended \(model.lastResultCode ?? "—")"
+      } else if probeFailed {
+        why = "failed the run: \(model.lastResultCode ?? "—")"
+      } else {
+        why =
+          "ran a generation the engine recorded as cancelled; the run ended "
+          + "\(model.lastResultCode ?? "—")"
+      }
+      failures.harness.append("the engine did not answer a following generation: the probe \(why)")
+    }
 
     return CancellationOutcome(
       contract: CancellationContract(
@@ -457,6 +518,24 @@ final class DeviceSubset {
       events: events,
       decodeReasons: decodeReasons,
       inconclusive: false)
+  }
+
+  /// How many events the model recorded after `index` that are **not** the run's own terminal.
+  ///
+  /// A `runFinished` carrying the cancellation *is* the exit, not an event after it. The Android
+  /// owner never sees one — core's sink is cancelled with the run, which is why every Android
+  /// cancellation record reads `noEventsAfterExit: true` — while the Swift facade delivers it on
+  /// the handle before the stream ends. Counting it would make the same contract element mean
+  /// "the facade told me the run ended" on one platform and nothing on the other (R-219). What the
+  /// element is evidence of is a generation that kept emitting, or an effect that landed, after the
+  /// loop left.
+  private static func eventsAfterTheExit(_ model: SessionModel, since index: Int) -> Int {
+    model.collectedEvents.dropFirst(index)
+      .filter { event in
+        if case .runFinished = event.kind { return false }
+        return true
+      }
+      .count
   }
 
   // MARK: - Grading

@@ -15,17 +15,18 @@ order alternates per repeat. Each attempt starts from fresh domain and session s
 storage namespace — and writes one `DeviceAttempt` record into the app's documents directory. Three
 repeats are initial evidence, not a reliability claim.
 
-Each attempt's run is bounded by a **wall deadline measured on the device it runs on** — a harness
-parameter per platform, not a shared literal — rather than by core's 60 s default, which is a hosted
-model's figure (R-214). The Android figure is below; the iOS one is set when that platform's device
-run measures it. On the Pixel 11 Pro the one attempt of the first
-embedded run that completed end to end took **36.9 s** — `straightforward-add/constrained/1`,
+Each attempt's run is bounded by a **wall deadline measured on a device**, rather than by core's
+60 s default, which is a hosted model's figure (R-214). On the Pixel 11 Pro the one attempt of the
+first embedded run that completed end to end took **36.9 s** — `straightforward-add/constrained/1`,
 `elapsedMillis=36867`, of which 14.2 s was prompt processing for a 471-token prompt before the first
 token was sampled — and 11 of the other 23 attempts were cut off at exactly 60.0 s by the deadline
-itself. The Android suite therefore runs at **five minutes** per run, roughly eight times that
-measurement, and the harness's own per-wait bound is one minute longer again so that it never gives
-up before core does. A run that still exhausts the deadline is a recorded outcome (`Exhausted`, graded as the
-miss it is), never a harness failure.
+itself. Both suites therefore run at **five minutes** per run, roughly eight times that measurement,
+and each harness's own per-wait bound is one minute longer again so that it never gives up before
+core does (`DeviceRunBudgets`, once per platform, same figures — R-218). That measurement is the
+Android one, and it is the only device measurement this repository holds; the iPhone has never run
+the subset, so the iOS figure is the Android figure rather than a claim about an iPhone. A run that
+still exhausts the deadline is a recorded outcome (graded as the miss it is), never a harness
+failure.
 
 ## Scenario shape
 
@@ -79,9 +80,14 @@ miss it is), never a harness failure.
    such (R-204, R-216). Grading this element on the probe's run reaching `Completed` is how the
    first Pixel run recorded `engineReusable: false` on all six attempts of an engine that had in
    fact admitted, decoded and finished a second generation, while the probe's own run was being cut
-   off by the wall deadline of R-214. **The Android suite reads it this way as of R-216; the iOS
-   suite still grades this element on the probe's run reaching `completed` and has to be brought in
-   line before its own device run** (`docs/roadmap.md`, milestone 3.3).
+   off by the wall deadline of R-214. **Both suites grade it this way**: Android as of R-216, iOS as
+   of R-218, predicate for predicate, so the element means one thing in every record.
+
+   *What "no event or effect after the exit" counts:* an event the generation emitted, or a ledger
+   entry an effect committed, after the native loop left. The run's own terminal is the exit, not
+   something after it — the Kotlin owner never sees one for a cancelled run, because core's sink is
+   cancelled with the run, while the Swift facade delivers a `RUN_FINISHED` carrying `cancelled` on
+   the handle — so neither suite counts it (R-219).
 
    A generation that ran to its own end before the cancel took effect is recorded `inconclusive` and
    counts as evidence neither way — and that is the only thing `inconclusive` means; a model or

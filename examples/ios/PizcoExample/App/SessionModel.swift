@@ -121,6 +121,10 @@ struct SessionDeps {
   var adapterConfiguration: AdapterConfiguration = .none
   var adapterFactory: AdapterFactory = defaultAdapterFactory
   var toolHooks: any ToolHooks = NoHooks()
+  /// The budgets every run of this session is bounded by. The app's default is core's own; the
+  /// device subset replaces it with a deadline measured on a phone, because core's 60 s default is
+  /// a hosted model's figure and truncates an embedded run that was going to finish (R-214, R-218).
+  var budgets: Budgets = Budgets()
 }
 
 /// Owns the repository, the store, the adapter and the `Session`, and publishes what the screen
@@ -151,6 +155,11 @@ final class SessionModel: ObservableObject {
   /// they differ: core refused before generating and the barrier is untouched (design §5 step 5,
   /// R-178).
   @Published private(set) var lastResultCode: String?
+  /// The last `RunResult` core returned, whole. `lastResultCode` is only its *code*, and a failed
+  /// result carries the failure's own code rather than the word "failed", so a caller that has to
+  /// tell a host-side failure from any other terminal — the device subset's reusability element does
+  /// (R-216) — cannot get that from the string.
+  @Published private(set) var lastResult: RunResult?
   /// The kind of the last recovery resolution **this app applied** — `succeeded`, `didNotHappen`
   /// or `abort` — and the JSON that resolution carried, or nil for one that carries none.
   ///
@@ -170,6 +179,9 @@ final class SessionModel: ObservableObject {
   private var session: Session?
   private var handle: AdapterHandle?
   private var activeOperation: Task<Void, Never>?
+  /// The run the slot's operation is streaming, while it is streaming one. It is what `cancel`
+  /// cancels; the task around it is only the consumer (R-219).
+  private var activeStream: RunStream?
   /// Completed once the repository is loaded and the adapter installed. Every admitted operation
   /// awaits it before touching core, which is the ordering the slot cannot express.
   private var initialOpen: Task<Void, Never>?
@@ -226,7 +238,7 @@ final class SessionModel: ObservableObject {
     do {
       let fresh = try Session(
         id: deps.sessionId,
-        config: SessionConfig(instructions: ShoppingInstructions.text),
+        config: SessionConfig(instructions: ShoppingInstructions.text, budgets: deps.budgets),
         adapter: handle.adapter,
         tools: [AddItemTool(list: list, hooks: deps.toolHooks), ListItemsTool(list: list)],
         policy: ShoppingPolicy(),
@@ -333,8 +345,19 @@ final class SessionModel: ObservableObject {
   /// must not wait forever — the device subset cancels a **native** decode loop — requests the
   /// cancel here and then waits for `isIdle` under its own bound (R-207). A loop that never exits
   /// is then a contract element the record states, not a suite that hangs.
+  ///
+  /// What is cancelled is the **run**, through its own `RunStream`. Cancelling the consuming task
+  /// instead cancels nothing in core: leaving a `RunStream` is documented as not cancelling, so the
+  /// task's own cancellation only ended the iteration and made `outcome` report `.cancelled` while
+  /// core carried on generating (R-219). An operation that holds no run — the initial open, a
+  /// settings change, a session replacement — has nothing but its task to cancel, and that is what
+  /// it gets.
   func requestCancel() {
-    activeOperation?.cancel()
+    if let activeStream {
+      activeStream.cancel()
+    } else {
+      activeOperation?.cancel()
+    }
   }
 
   /// Whether the admission slot is empty. A test seam — the app never waits for an operation —
@@ -346,6 +369,10 @@ final class SessionModel: ObservableObject {
     phase = .closed
     let running = activeOperation
     activeOperation = nil
+    // The run first, then its consumer: `Session.close()` waits for the active run, so a task
+    // cancelled while core is still generating would leave this awaiting a close that cannot
+    // return (R-219).
+    activeStream?.cancel()
     running?.cancel()
     await running?.value
     await session?.close()
@@ -390,8 +417,11 @@ final class SessionModel: ObservableObject {
     streamedText = ""
     terminalText = nil
     lastResultCode = nil
+    lastResult = nil
     phase = .running(runId: nil)
     let stream = await start()
+    activeStream = stream
+    defer { activeStream = nil }
     do {
       for try await event in stream { apply(event: event) }
     } catch {
@@ -400,6 +430,7 @@ final class SessionModel: ObservableObject {
     }
     let outcome = await stream.outcome
     lastResultCode = Self.code(for: outcome.result)
+    lastResult = outcome.result
     let snapshot = await session?.currentSnapshot
     revision = snapshot?.revision
     switch outcome.result {
