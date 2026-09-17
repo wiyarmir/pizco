@@ -15,6 +15,7 @@ import es.wiyarmir.pizco.example.device.CloseCycle
 import es.wiyarmir.pizco.example.device.ConfirmationAnswer
 import es.wiyarmir.pizco.example.device.DeviceAttempt
 import es.wiyarmir.pizco.example.device.DeviceIdentity
+import es.wiyarmir.pizco.example.device.DeviceRunBudgets
 import es.wiyarmir.pizco.example.device.DeviceScenario
 import es.wiyarmir.pizco.example.device.ExpectedOutcome
 import es.wiyarmir.pizco.example.device.JsonSchemaCheck
@@ -23,7 +24,6 @@ import es.wiyarmir.pizco.example.device.PredicateVerdict
 import es.wiyarmir.pizco.example.device.StorePredicates
 import es.wiyarmir.pizco.example.domain.Item
 import es.wiyarmir.pizco.example.session.OperationStart
-import es.wiyarmir.pizco.example.session.Phase
 import es.wiyarmir.pizco.example.session.SessionOwner
 import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.ModelCapabilities
@@ -37,6 +37,7 @@ import es.wiyarmir.pizco.model.llama.LlamaDiagnostics
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
+import es.wiyarmir.pizco.session.PendingConfirmation
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CoroutineScope
@@ -111,6 +112,15 @@ internal class DeviceSubset(
      * null when it recorded no generation at all.
      */
     fun lastGenerationCancelled(): Boolean?
+
+    /**
+     * How many generations this attempt's engine has run so far, or a negative number where the
+     * binding runs no engine and therefore counts nothing. The cancellation contract's reusability
+     * element compares it across the probe: a count that rose, over a generation that decoded
+     * tokens and was not cancelled, is the engine answering again — which is what the contract
+     * asks, and is independent of what the model said or of the budget the run was under (R-216).
+     */
+    fun generationCount(): Int = -1
 
     /** Runs after the owner was cleared: waits for the engine to be released, stops samplers. */
     suspend fun finishAttempt(): List<String>
@@ -212,6 +222,8 @@ internal class DeviceSubset(
             adapterConfig = binding.configFor(mode),
             adapterFactory = binding.factory(mode),
             sessionId = "device-${scenario.id}",
+            // The device's own deadline, not core's hosted-model default (R-214).
+            budgets = DeviceRunBudgets.budgets(),
             // Response boundaries come from core's own event order (R-207), and core calls a sink
             // inline on the run's coroutine, so this recorder sees every event of the run in the
             // order core produced it. Reading the owner's bounded event snapshot afterwards could
@@ -308,7 +320,14 @@ internal class DeviceSubset(
       failures.harness += "the run did not finish within ${ATTEMPT_MILLIS}ms"
     }
 
-    val pending = owner.state.value.phase as? Phase.AwaitingConfirmation
+    // Core's own terminal result, never the owner's UI state (R-215). `SessionOwner.state` is a
+    // `combine(...).stateIn(viewModelScope)`, recomputed by a coroutine on the main dispatcher: a
+    // harness thread that has just joined the run's job reads a value that main has not recomputed
+    // yet, so a confirmation core really did request reads as `Phase.Running` and the attempt
+    // records "the policy asked for none" beside a terminal that says `AwaitingConfirmation`. The
+    // events the collector holds are emitted inline on the run's own coroutine and are already
+    // there when the join returns.
+    val pending = pendingConfirmation(owner)
     when (scenario.confirmation) {
       null ->
         if (pending != null) {
@@ -435,14 +454,40 @@ internal class DeviceSubset(
     val events = recorder.events()
     val decodeReasons = binding.decodeReasons()
 
-    // Reusable: the same engine answers a following generation.
-    val reusable =
-      owner.send("Say ok.") == OperationStart.Started &&
-        awaitIdle(owner) != null &&
-        owner.recentEvents().filterIsInstance<RunEvent.RunFinished>().any {
-          it.result is RunResult.Completed
-        }
-    if (!reusable) failures.harness += "the engine did not answer a following generation"
+    // Reusable: the **engine** answers a following generation. What that asks of the engine is that
+    // it admits a second generation over the same native context and decodes it; what the *model*
+    // then says, and whether the agentic run around it reaches `Completed` inside its budget, is
+    // model quality and belongs to R-204, not to this contract. The first device run graded this
+    // by requiring `RunResult.Completed` and so recorded `engineReusable: false` for all six
+    // attempts of a run whose probes had in fact decoded and were cut off by the run's own wall
+    // deadline (R-216): a budget and a model were being read as a broken engine.
+    val generationsBefore = binding.generationCount()
+    val probeStart = owner.send(PROBE_PROMPT)
+    val probeIdle = probeStart == OperationStart.Started && awaitIdle(owner) != null
+    val probeResult =
+      owner.recentEvents().filterIsInstance<RunEvent.RunFinished>().lastOrNull()?.result
+    val generationsAfter = binding.generationCount()
+    // A binding that runs no engine at all says so with a negative count; for it the probe's own
+    // run reaching a terminal is everything there is to observe.
+    val decoded =
+      if (generationsBefore < 0) probeResult != null
+      else generationsAfter > generationsBefore && binding.lastGenerationCancelled() != true
+    // `RunResult.Failed` is the one terminal the model cannot cause: a failed engine, host or
+    // store. An engine that failed the probe is not a reusable engine, whatever it counted.
+    val reusable = probeIdle && decoded && probeResult !is RunResult.Failed
+    if (!reusable) {
+      failures.harness +=
+        "the engine did not answer a following generation: the probe " +
+          when {
+            probeStart != OperationStart.Started -> "was refused by the owner ($probeStart)"
+            !probeIdle -> "did not finish within ${ATTEMPT_MILLIS}ms"
+            generationsAfter <= generationsBefore ->
+              "ran no generation on the engine at all (count stayed $generationsBefore) and the " +
+                "run ended $probeResult"
+            probeResult is RunResult.Failed -> "failed the run: $probeResult"
+            else -> "ran a generation the engine recorded as cancelled; the run ended $probeResult"
+          }
+    }
 
     return CancellationOutcome(
       snapshot = frozen,
@@ -545,6 +590,18 @@ internal class DeviceSubset(
   private suspend fun awaitIdle(owner: SessionOwner): Unit? =
     withTimeoutOrNull(ATTEMPT_MILLIS) { owner.awaitIdle() }
 
+  /**
+   * The confirmation core is paused at, read from core's own terminal result (R-215).
+   *
+   * [SessionOwner.state] is derived through `stateIn(viewModelScope)` and is recomputed on the main
+   * dispatcher, so it lags a run this harness has already joined; the `RunFinished` event the
+   * collector holds was emitted inline on the run's coroutine and cannot.
+   */
+  private fun pendingConfirmation(owner: SessionOwner): PendingConfirmation? =
+    (owner.recentEvents().filterIsInstance<RunEvent.RunFinished>().lastOrNull()?.result
+        as? RunResult.AwaitingConfirmation)
+      ?.pending
+
   private suspend fun <T> coroutineScopeOf(body: suspend (CoroutineScope) -> T): T =
     coroutineScope {
       body(this)
@@ -574,8 +631,14 @@ internal class DeviceSubset(
 
     /**
      * A device generation is slow; every wait here is bounded by this rather than by the subset's.
+     *
+     * It is derived from the run's own wall deadline and must stay longer than it: a harness that
+     * gives up first reports "the run did not finish" for a run core is still legitimately running,
+     * and turns a recorded `Exhausted` outcome into a harness failure. Before R-214 this was 180 s
+     * against a 60 s deadline — the two disagreed in the other direction, and no wait here ever
+     * bounded anything.
      */
-    const val ATTEMPT_MILLIS: Long = 180_000
+    val ATTEMPT_MILLIS: Long = DeviceRunBudgets.ATTEMPT_BOUND.inWholeMilliseconds
 
     const val POLL_MILLIS: Long = 25
 
@@ -583,6 +646,9 @@ internal class DeviceSubset(
     const val SETTLE_MILLIS: Long = 250
 
     const val CLOSE_CYCLES = 3
+
+    /** The reusability probe's prompt: the shortest thing that still needs a whole generation. */
+    const val PROBE_PROMPT = "Say ok."
 
     val BUILD_CONFIGURATION: BuildConfiguration =
       if (es.wiyarmir.pizco.example.BuildConfig.DEBUG) BuildConfiguration.DEBUG

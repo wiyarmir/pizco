@@ -15,6 +15,18 @@ order alternates per repeat. Each attempt starts from fresh domain and session s
 storage namespace — and writes one `DeviceAttempt` record into the app's documents directory. Three
 repeats are initial evidence, not a reliability claim.
 
+Each attempt's run is bounded by a **wall deadline measured on the device it runs on** — a harness
+parameter per platform, not a shared literal — rather than by core's 60 s default, which is a hosted
+model's figure (R-214). The Android figure is below; the iOS one is set when that platform's device
+run measures it. On the Pixel 11 Pro the one attempt of the first
+embedded run that completed end to end took **36.9 s** — `straightforward-add/constrained/1`,
+`elapsedMillis=36867`, of which 14.2 s was prompt processing for a 471-token prompt before the first
+token was sampled — and 11 of the other 23 attempts were cut off at exactly 60.0 s by the deadline
+itself. The Android suite therefore runs at **five minutes** per run, roughly eight times that
+measurement, and the harness's own per-wait bound is one minute longer again so that it never gives
+up before core does. A run that still exhausts the deadline is a recorded outcome (`Exhausted`, graded as the
+miss it is), never a harness failure.
+
 ## Scenario shape
 
 | Field | Meaning |
@@ -48,7 +60,7 @@ repeats are initial evidence, not a reliability claim.
 4. **`cancel-during-generation`** — cancellation is requested after the first native token. Graded
    as a **contract**, not an outcome (design §6.3): generation started, cancellation requested, the
    native loop exited within `boundMillis`, no event or effect after the exit, and the engine is
-   reusable (a following generation succeeds). Any missing element fails the scenario.
+   reusable. Any missing element fails the scenario.
 
    *What "after the first native token" means, and how it is observed:* the engine's decode loop
    announces its own first sampled token, at the return of the first `pl_gen_step`, before any
@@ -58,6 +70,18 @@ repeats are initial evidence, not a reliability claim.
    after the generation, or not at all. `nativeExitedWithinBound` additionally requires the
    statistics the engine recorded for that generation to say it stopped *cancelled*. Recorded as
    R-205.
+
+   *What `engineReusable` claims, and what it does not:* the **engine** answered a following
+   generation — after the cancelled one the suite sends a short probe and asks the engine, not the
+   model: did the engine's own generation count rise, did that generation record itself as not
+   cancelled, and did the probe's run avoid a host-side failure. What the model said in reply, and
+   whether the agentic run around it completed inside its budget, is model quality and is graded as
+   such (R-204, R-216). Grading this element on the probe's run reaching `Completed` is how the
+   first Pixel run recorded `engineReusable: false` on all six attempts of an engine that had in
+   fact admitted, decoded and finished a second generation, while the probe's own run was being cut
+   off by the wall deadline of R-214. **The Android suite reads it this way as of R-216; the iOS
+   suite still grades this element on the probe's run reaching `completed` and has to be brought in
+   line before its own device run** (`docs/roadmap.md`, milestone 3.3).
 
    A generation that ran to its own end before the cancel took effect is recorded `inconclusive` and
    counts as evidence neither way — and that is the only thing `inconclusive` means; a model or

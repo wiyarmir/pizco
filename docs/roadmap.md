@@ -136,6 +136,15 @@ resolves either way. The iOS device-ordering check exempts the `env … xcodebui
 assertion, and its dry-run checksum fixture is trivially equal to the expected value. The iOS
 measurement code still uses `NSLock` helpers where the rest of the target is actor-isolated.
 
+**The iOS device subset, after R-214/R-216.** The Android suite now bounds each attempt by a
+deadline measured on the device (R-214) and grades `engineReusable` on the engine's own generation
+count rather than on the probe's run completing (R-216). The Swift suite does neither: it takes
+core's 60 s default and reads `model.lastResultCode == "completed"`
+(`examples/ios/PizcoExample/Tests/Shared/DeviceSubset.swift`). Both have to be brought in line
+before the iOS device run, the deadline from that platform's own measurement, or the two suites will
+write the same record field with two different meanings. Not done here because no iOS device run
+could verify it in this session.
+
 **Durability.** Neither example fsyncs the containing directory after the rename, so the commit is
 atomic within a running system and makes no power-loss claim (none is made). The SwiftPM package's
 "artifacts must exist" note should say what to run when they do not.

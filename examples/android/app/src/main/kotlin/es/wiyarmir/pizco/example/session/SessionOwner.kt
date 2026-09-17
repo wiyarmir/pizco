@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import arrow.core.raise.catch
 import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.example.config.AdapterConfig
 import es.wiyarmir.pizco.example.config.AdapterFactory
 import es.wiyarmir.pizco.example.config.AdapterHandle
@@ -120,6 +121,13 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     val adapterFactory: AdapterFactory = DefaultAdapterFactory,
     val sessionId: String = "default",
     val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /**
+     * The budgets every run of this owner's session is bounded by. The app takes core's defaults,
+     * whose `wallDeadline` of 60 s is a hosted model's figure; the device subset overrides it with
+     * one measured on the device it runs on (R-214), because a deadline shorter than the device's
+     * own end-to-end decides outcomes instead of bounding them.
+     */
+    val budgets: Budgets = Budgets(),
     /** Suspension points the cancellation tests gate on; the app runs with [ToolHooks.NONE]. */
     val toolHooks: ToolHooks = ToolHooks.NONE,
     /**
@@ -587,6 +595,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
         instructions = ShoppingInstructions.TEXT,
         policy = policy,
         store = store,
+        budgets = deps.budgets,
       ),
     )
 

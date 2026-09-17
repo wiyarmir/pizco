@@ -19,7 +19,8 @@
 #      pizcoEmbeddedModel set, so the embedded device subset actually runs — **without `set -e`
 #      killing the script on a failing suite**, because the records are the evidence and they must
 #      be pulled whatever the suite's verdict was (R-204);
-#   7. pulls the DeviceAttempt records into docs/evidence/<date>-<device>/;
+#   7. pulls the DeviceAttempt records into docs/evidence/<date>-<device>-<label>/, refusing to
+#      write into a directory that already holds files;
 #   8. only then applies the gate: a requested embedded run whose suite skipped is a run that did
 #      not happen (R-136), and a harness failure fails this script — a model-quality miss does not,
 #      it is counted in the summary below.
@@ -40,6 +41,12 @@
 #
 # Environment:
 #   PIZCO_MODEL_DIR       where the GGUF lives (default ~/models)
+#   PIZCO_RUN_LABEL       names this run inside the evidence directory (default run1). Every run of
+#                         this script on one device on one day would otherwise pull into the same
+#                         docs/evidence/<date>-<device>/ and overwrite the records already there,
+#                         including a maintainer's own (R-213, R-217): the label keeps each run's
+#                         records apart, and a directory that already holds files is refused rather
+#                         than merged into.
 #   PIZCO_EMBEDDED_MODE   narrows the embedded matrix to one mode
 #   PIZCO_SCENARIOS       narrows the embedded matrix to named scenarios
 #   PIZCO_DRY_RUN         trace every device and Gradle command instead of running it, and answer
@@ -206,8 +213,17 @@ death_results="$here/deathtest/build/outputs/androidTest-results/connected"
 # 7. The records
 # ---------------------------------------------------------------------------------------------
 slug="$(echo "$device_model" | tr '[:upper:] ' '[:lower:]-')"
-evidence="$root/docs/evidence/$(date +%Y-%m-%d)-$slug"
+label="${PIZCO_RUN_LABEL:-run1}"
+evidence="$root/docs/evidence/$(date +%Y-%m-%d)-$slug-$label"
 echo "== pulling DeviceAttempt records into ${evidence#"$root"/}"
+# One run's records never land on another's. A directory that already holds files belongs to a run
+# that already happened — possibly the maintainer's own, which no agent run may touch (R-213) — so
+# this refuses rather than merges, and the operator names the run with PIZCO_RUN_LABEL.
+if [[ -d "$evidence" ]] && [[ -n "$(ls -A "$evidence" 2>/dev/null)" ]]; then
+  echo "${evidence#"$root"/} already holds files: it is another run's evidence, and pulling into" \
+    "it would overwrite records by name. Set PIZCO_RUN_LABEL to name this run." >&2
+  exit 1
+fi
 if ! dry_run; then
   mkdir -p "$evidence"
   "$adb" -s "$serial" shell "run-as $app ls files/attempts" | tr -d '\r' | while read -r name; do

@@ -9,7 +9,9 @@ import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.tool.ToolSpec
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -84,6 +86,9 @@ class LlamaSmokeTest {
     collecting.cancel()
     collecting.join()
 
+    val cancelled = assertNotNull(adapter.diagnostics.lastGeneration, "no generation was recorded")
+    assertTrue(cancelled.cancelled, "the cancelled generation recorded itself as cancelled")
+
     // The slot is free: a second generation is admitted rather than refused as llama_busy.
     val events =
       adapter
@@ -97,6 +102,15 @@ class LlamaSmokeTest {
         )
         .toList()
     assertIs<ModelEvent.Complete>(events.last(), "events: $events")
+
+    // What the device subset's cancellation contract reads as "the engine answered again" (R-216):
+    // a further generation the engine counted, which decoded tokens and was not cancelled. The
+    // device harness graded this on the *run* completing instead, and so recorded a working engine
+    // as unusable; this is the same claim, at the layer that can actually make it.
+    assertEquals(2, adapter.diagnostics.generations().size, "the engine ran a second generation")
+    val second = assertNotNull(adapter.diagnostics.lastGeneration)
+    assertFalse(second.cancelled, "the generation after a cancelled one is not itself cancelled")
+    assertTrue(second.tokensGenerated > 0, "the generation after a cancelled one decoded tokens")
   }
 
   @Test

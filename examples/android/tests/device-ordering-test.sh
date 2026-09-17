@@ -25,8 +25,11 @@ fail() {
 trace="$(mktemp)"
 trap 'rm -f "$trace"' EXIT
 
+# A label of this run's own, so the check never depends on which evidence directories exist.
+label="ordering-dry-run"
+
 # stderr carries the trace, stdout the script's own narration; both are kept, in order.
-if ! PIZCO_DRY_RUN=1 "$script" TESTSERIAL >"$trace" 2>&1; then
+if ! PIZCO_DRY_RUN=1 PIZCO_RUN_LABEL="$label" "$script" TESTSERIAL >"$trace" 2>&1; then
   echo "FAIL: device.sh exited non-zero under PIZCO_DRY_RUN; output was:" >&2
   cat "$trace" >&2
   exit 1
@@ -114,6 +117,25 @@ done < <(grep -E '^\+ .*adb' "$trace" | grep -v -- '-s TESTSERIAL' || true)
 if ! grep -q 'DRY RUN: nothing above was executed' "$trace"; then
   fail "the dry run's record must say that nothing was executed"
 fi
+
+# The run's label is part of the directory the records are pulled into, so two runs on one device on
+# one day cannot land on each other — and no run of this script can land on the maintainer's own
+# records, which carry no label at all (R-213, R-217).
+if ! grep -q "docs/evidence/[0-9-]*-pixel-11-pro-$label" "$trace"; then
+  fail "the pull path must carry the run label; the trace says: $(grep -m1 'pulling DeviceAttempt' "$trace")"
+fi
+
+# And a directory that already holds a run's records is refused, not merged into.
+occupied="$(cd "$here/../../.." && pwd)/docs/evidence/$(date +%Y-%m-%d)-pixel-11-pro-$label-occupied"
+mkdir -p "$occupied"
+echo '{}' >"$occupied/already-here.json"
+refusal="$(mktemp)"
+if PIZCO_DRY_RUN=1 PIZCO_RUN_LABEL="$label-occupied" "$script" TESTSERIAL >"$refusal" 2>&1; then
+  fail "device.sh pulled into a directory that already holds records instead of refusing"
+elif ! grep -q 'already holds files' "$refusal"; then
+  fail "the refusal must name what it refused; it said: $(tail -2 "$refusal")"
+fi
+rm -rf "$occupied" "$refusal"
 
 if (( failures > 0 )); then
   echo "device.sh ordering: $failures check(s) failed" >&2

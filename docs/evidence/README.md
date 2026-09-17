@@ -1,8 +1,9 @@
 # Evidence records
 
 Each file in this directory records one executed run: what was run, on what, from which commit, and
-what it produced. A record is written only after the run happened. Nothing here is a placeholder for
-a run that is planned.
+what it produced. A record is written only after the run happened — or, where a run that was asked
+for could not start, a record clearly labelled **BLOCKED** that says exactly why and claims no
+measurement of its own. Nothing here is a placeholder for a run that is planned.
 
 | Record | What it covers |
 |---|---|

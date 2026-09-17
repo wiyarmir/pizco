@@ -231,6 +231,9 @@ internal class LlamaBinding(
   override fun lastGenerationCancelled(): Boolean? =
     llamaAdapter.get()?.diagnostics?.lastGeneration?.cancelled
 
+  /** How many generations this attempt's engine has run, as the engine itself counted them. */
+  override fun generationCount(): Int = llamaAdapter.get()?.diagnostics?.generations()?.size ?: 0
+
   override fun decodeReasons(): List<String> =
     llamaAdapter.get()?.diagnostics?.rejections().orEmpty().map { it.reason }
 
