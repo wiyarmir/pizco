@@ -9,7 +9,7 @@ a run that is planned.
 | [2026-09-14-apple-live.md](2026-09-14-apple-live.md) | Milestone 3.1's maintainer run of the Swift consumer on macOS and the iOS Simulator |
 | [2026-09-15-android-live.md](2026-09-15-android-live.md) | Milestone 3.2's maintainer run of the Android consumer on the API 34 emulator |
 
-Milestone 3.3's three records — desktop corpus, Pixel 11 Pro, iPhone 13 mini — do not exist yet.
+Milestone 3.3 has a [partial Pixel device record](2026-09-17-pixel-11-pro-llama.md): death tests passed, but embedded generation is blocked by a native handle defect. Desktop corpus and iPhone records remain pending.
 The runs that would produce them are listed under "Milestone 3.3 maintainer todos" in
 [the roadmap](../roadmap.md). This page defines the vocabulary those records will use, which is a
 statement about definitions and not about results.

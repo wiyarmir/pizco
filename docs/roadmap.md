@@ -142,6 +142,8 @@ atomic within a running system and makes no power-loss claim (none is made). The
 
 ## Milestone 3.3 maintainer todos (recorded 2026-09-15)
 
+Update 2026-09-17: the [physical Pixel run](evidence/2026-09-17-pixel-11-pro-llama.md) verified model transfer/checksum and both death cases. Embedded generation remains blocked by signed tagged-pointer handling; the device script loses app/model state across Gradle test invocations, and Compose UI tests fail on Android 17. Earlier never-executed/no-device-evidence statements below describe the initial milestone snapshot and are superseded for this partial Android run. Android acceptance, iPhone evidence and the corpus remain open.
+
 - **Run the spike on the iPhone 13 mini.** `DEVELOPMENT_TEAM=<team> spikes/llama-ios/run.sh <udid>`,
   commit the device `spikes/llama-ios/spike.log`, and then confirm or replace **R-150**, clearing
   `provisional=true` in `pizco-model-llama/pinned.properties`. The device was unavailable to the
