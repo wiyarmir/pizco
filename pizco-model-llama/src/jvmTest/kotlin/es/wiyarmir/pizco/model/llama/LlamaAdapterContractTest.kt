@@ -343,8 +343,7 @@ class LlamaAdapterContractTest {
 
   @Test
   fun contextOverflowFromTheShimIsATerminalFailure() = runTest {
-    val fake =
-      FakeNative(listOf(FakeNative.Script(startCode = PlCodes.E_CONTEXT_OVERFLOW.toLong())))
+    val fake = FakeNative(listOf(FakeNative.Script(startCode = PlCodes.E_CONTEXT_OVERFLOW)))
     val adapter = engine(fake).adapter(constrained = true)
 
     val failed = assertIs<ModelEvent.Failed>(adapter.generate(request()).toList().single())
@@ -384,11 +383,41 @@ class LlamaAdapterContractTest {
 
   @Test
   fun busyFromTheShimIsRetryable() = runTest {
-    val fake = FakeNative(listOf(FakeNative.Script(startCode = PlCodes.E_BUSY.toLong())))
+    val fake = FakeNative(listOf(FakeNative.Script(startCode = PlCodes.E_BUSY)))
     val adapter = engine(fake).adapter(constrained = true)
 
     val failed = assertIs<ModelEvent.Failed>(adapter.generate(request()).toList().single())
     assertEquals(LlamaCodes.BUSY, failed.failure.code)
+  }
+
+  // ---- tagged native handles (R-209) ---------------------------------------------------------
+
+  @Test
+  fun aGenerationOnANegativeTaggedHandleRunsAndIsFreed() = runTest {
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond","text":"hello"}""")))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val events = adapter.generate(request()).toList()
+
+    assertIs<ModelEvent.Complete>(events.last())
+    val freed = fake.freedHandles.toList()
+    assertEquals(1, freed.size, "the generation handle must be freed exactly once")
+    assertTrue(
+      freed.single() < 0L,
+      "the fake hands out tagged pointers, so this proves no caller reads a handle's sign",
+    )
+  }
+
+  @Test
+  fun aStartFailureIsReportedByStatusAndFreesNothing() = runTest {
+    val fake = FakeNative(listOf(FakeNative.Script(startCode = PlCodes.E_BUSY)))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val failed = assertIs<ModelEvent.Failed>(adapter.generate(request()).toList().single())
+
+    assertEquals(LlamaCodes.BUSY, failed.failure.code)
+    assertEquals(0, fake.frees.get(), "no generation was admitted, so nothing may be freed")
+    assertEquals(emptyList(), fake.freedHandles.toList())
   }
 
   // ---- per-adapter sampling ------------------------------------------------------------------

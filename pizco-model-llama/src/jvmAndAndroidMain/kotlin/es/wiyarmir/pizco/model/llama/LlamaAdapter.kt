@@ -218,6 +218,7 @@ internal constructor(
       return
     }
 
+    val status = IntArray(1)
     val handle =
       native.genStart(
         engine.handle,
@@ -228,9 +229,11 @@ internal constructor(
         sampling.temperature,
         sampling.topP,
         sampling.seed,
+        status,
       )
-    if (handle <= 0) {
-      events.send(startFailure(handle.toInt()))
+    // As in LlamaEngine.open: the status decides, never the handle's sign (R-209).
+    if (status[0] != PlCodes.OK || handle == 0L) {
+      events.send(startFailure(status[0]))
       return
     }
     generation.publish(handle)

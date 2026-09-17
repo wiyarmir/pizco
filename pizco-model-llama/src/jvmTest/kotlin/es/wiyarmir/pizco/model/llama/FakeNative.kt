@@ -21,8 +21,8 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     /** Piece bytes, in the order `genStep` hands them out. */
     val pieces: List<ByteArray> = emptyList(),
     val stopReason: Int = PlCodes.STOP_EOS,
-    /** A negative `PL_E_*` to fail `genStart` instead of admitting. */
-    val startCode: Long? = null,
+    /** A `PL_E_*` status to fail `genStart` with instead of admitting. */
+    val startCode: Int? = null,
     /** `genStart` waits for [startGate] before returning. */
     val blockInStart: Boolean = false,
     /** The step index (0-based) that waits for a cancel before returning "finished". */
@@ -43,7 +43,11 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
   }
 
   var renderBytes: ByteArray? = "RENDERED".toByteArray()
-  var engineHandle: Long = 7L
+  /**
+   * A tagged heap pointer, the shape Android hands back: negative as a signed `Long`. Every test
+   * that drives this fake therefore proves the bindings never read a handle's sign (R-209).
+   */
+  var engineHandle: Long = 0xB400_0073_66CA_B0D0uL.toLong()
   var footprintBytes: LongArray = longArrayOf(100, 200)
   var grammarVerdict: Int = PlCodes.OK
 
@@ -67,6 +71,9 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
    */
   @Volatile var blockInOpen: Boolean = false
 
+  /** A `PL_E_*` status to fail `engineOpen` with instead of handing back [engineHandle]. */
+  @Volatile var openStatus: Int = PlCodes.OK
+
   /** Counted down when `engineOpen` has actually been entered. */
   val openEntered: CountDownLatch = CountDownLatch(1)
 
@@ -86,7 +93,8 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
 
   private val pending = ConcurrentLinkedQueue(generations)
   private val live = ConcurrentHashMap<Long, Live>()
-  private val nextHandle = AtomicLong(100L)
+  /** Generation handles are tagged too, and negative, for the same reason as [engineHandle]. */
+  private val nextHandle = AtomicLong(0xB400_0073_66CB_0064uL.toLong())
 
   private class Live(val script: Script) {
     var stepIndex = 0
@@ -102,10 +110,12 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     nThreads: Int,
     nGpuLayers: Int,
     vocabOnly: Boolean,
+    status: IntArray,
   ): Long {
     openEntered.countDown()
     if (blockInOpen) openGate.await()
-    return engineHandle
+    status[0] = openStatus
+    return if (openStatus == PlCodes.OK) engineHandle else 0L
   }
 
   override fun engineClose(engine: Long) {
@@ -133,6 +143,7 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     temperature: Float,
     topP: Float,
     seed: Int,
+    status: IntArray,
   ): Long {
     val script = pending.poll() ?: Script()
     startedPrompts.add(prompt.decodeToString())
@@ -143,8 +154,10 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     script.startEntered.countDown()
     if (script.blockInStart) script.startGate.await()
     script.startCode?.let {
-      return it
+      status[0] = it
+      return 0L
     }
+    status[0] = PlCodes.OK
     val handle = nextHandle.getAndIncrement()
     live[handle] = Live(script)
     return handle

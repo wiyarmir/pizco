@@ -2,6 +2,8 @@ package es.wiyarmir.pizco.model.llama
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
@@ -56,5 +58,34 @@ class LlamaEngineLifecycleTest {
     // And the claim still stands: nothing frees it a second time.
     engine.close()
     assertEquals(listOf(native.engineHandle), native.closedHandles.toList())
+  }
+
+  @Test
+  fun aNegativeTaggedHandleIsOwnedAndFreedVerbatim() = runBlocking {
+    val native = FakeNative()
+    assertTrue(native.engineHandle < 0L, "the fake must model a tagged heap pointer (R-209)")
+
+    val engine = LlamaEngine.open(native, config, "digest")
+    engine.close()
+
+    assertEquals(
+      listOf(native.engineHandle),
+      native.closedHandles.toList(),
+      "open kept the tagged pointer and close freed exactly it, bits intact",
+    )
+  }
+
+  @Test
+  fun aNativeOpenFailureIsReportedByStatusAndFreesNothing() = runBlocking {
+    val native = FakeNative().apply { openStatus = PlCodes.E_NATIVE }
+
+    val failure =
+      assertFailsWith<IllegalStateException> { LlamaEngine.open(native, config, "digest") }
+
+    assertTrue(
+      failure.message.orEmpty().endsWith("(pl_engine_open returned ${PlCodes.E_NATIVE})"),
+      "the PL_E_* status is reported, not a pointer: ${failure.message}",
+    )
+    assertEquals(emptyList(), native.closedHandles.toList())
   }
 }

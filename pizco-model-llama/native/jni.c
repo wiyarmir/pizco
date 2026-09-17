@@ -18,12 +18,28 @@ static char *pl_jni_cstring(JNIEnv *env, jbyteArray array) {
   return out;
 }
 
+/**
+ * Writes one status into a Java int[1] out-parameter.
+ *
+ * The status cannot ride in the returned handle: Android tags the top byte of every heap pointer,
+ * so a live engine or generation is a negative jlong and its sign cannot distinguish a pointer from
+ * a PL_E_* code (R-209). The handle is therefore returned verbatim, 0 when none exists.
+ */
+static void pl_jni_set_status(JNIEnv *env, jintArray status, int value) {
+  if (status == NULL) return;
+  const jint out = (jint)value;
+  (*env)->SetIntArrayRegion(env, status, 0, 1, &out);
+}
+
 JNIEXPORT jlong JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_engineOpen(
     JNIEnv *env, jobject self, jbyteArray model_path, jint n_ctx, jint n_batch, jint n_threads,
-    jint n_gpu_layers, jboolean vocab_only) {
+    jint n_gpu_layers, jboolean vocab_only, jintArray status) {
   (void)self;
   char *path = pl_jni_cstring(env, model_path);
-  if (path == NULL) return PL_E_NATIVE;
+  if (path == NULL) {
+    pl_jni_set_status(env, status, PL_E_NATIVE);
+    return 0;
+  }
   pl_engine_params params;
   params.n_ctx = n_ctx;
   params.n_batch = n_batch;
@@ -31,9 +47,10 @@ JNIEXPORT jlong JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_engineOpen(
   params.n_gpu_layers = n_gpu_layers;
   params.vocab_only = vocab_only == JNI_TRUE ? 1 : 0;
   pl_engine *engine = NULL;
-  const int status = pl_engine_open(path, params, &engine);
+  const int code = pl_engine_open(path, params, &engine);
   free(path);
-  return status == PL_OK ? (jlong)(intptr_t)engine : (jlong)status;
+  pl_jni_set_status(env, status, code);
+  return code == PL_OK ? (jlong)(intptr_t)engine : 0;
 }
 
 JNIEXPORT void JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_engineClose(JNIEnv *env,
@@ -110,14 +127,18 @@ JNIEXPORT jlong JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_nowNanos(JN
 
 JNIEXPORT jlong JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_genStart(
     JNIEnv *env, jobject self, jlong engine, jbyteArray prompt, jbyteArray grammar, jint max_tokens,
-    jlong deadline_nanos, jfloat temperature, jfloat top_p, jint seed) {
+    jlong deadline_nanos, jfloat temperature, jfloat top_p, jint seed, jintArray status) {
   (void)self;
   char *prompt_string = pl_jni_cstring(env, prompt);
-  if (prompt_string == NULL) return PL_E_NATIVE;
+  if (prompt_string == NULL) {
+    pl_jni_set_status(env, status, PL_E_NATIVE);
+    return 0;
+  }
   char *grammar_string = pl_jni_cstring(env, grammar);
   if (grammar != NULL && grammar_string == NULL) {
     free(prompt_string);
-    return PL_E_NATIVE;
+    pl_jni_set_status(env, status, PL_E_NATIVE);
+    return 0;
   }
   pl_gen_params params;
   params.prompt = prompt_string;
@@ -128,10 +149,11 @@ JNIEXPORT jlong JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_genStart(
   params.top_p = top_p;
   params.seed = (uint32_t)seed;
   pl_gen *gen = NULL;
-  const int status = pl_gen_start((pl_engine *)(intptr_t)engine, params, &gen);
+  const int code = pl_gen_start((pl_engine *)(intptr_t)engine, params, &gen);
   free(prompt_string);
   free(grammar_string);
-  return status == PL_OK ? (jlong)(intptr_t)gen : (jlong)status;
+  pl_jni_set_status(env, status, code);
+  return code == PL_OK ? (jlong)(intptr_t)gen : 0;
 }
 
 JNIEXPORT jint JNICALL Java_es_wiyarmir_pizco_model_llama_JniNative_genStep(JNIEnv *env,

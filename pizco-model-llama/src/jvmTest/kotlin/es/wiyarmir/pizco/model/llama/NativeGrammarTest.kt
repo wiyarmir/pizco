@@ -114,6 +114,7 @@ class NativeGrammarTest {
       assumeTrue(SKIP_REASON, false)
       return
     }
+    val status = IntArray(1)
     val handle =
       JniNative.engineOpen(
         path.encodeToByteArray(),
@@ -122,8 +123,11 @@ class NativeGrammarTest {
         nThreads = 0,
         nGpuLayers = 0,
         vocabOnly = true,
+        status,
       )
-    check(handle > 0) { "could not load the vocabulary of $path (pl_engine_open returned $handle)" }
+    check(status[0] == PlCodes.OK && handle != 0L) {
+      "could not load the vocabulary of $path (pl_engine_open returned ${status[0]})"
+    }
     try {
       body(handle)
     } finally {

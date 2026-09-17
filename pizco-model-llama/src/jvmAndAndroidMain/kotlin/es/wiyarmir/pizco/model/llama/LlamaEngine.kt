@@ -149,6 +149,7 @@ internal constructor(
     ): LlamaEngine {
       val caller = currentCoroutineContext()
       return withContext(NonCancellable) {
+        val status = IntArray(1)
         val handle =
           withContext(Dispatchers.IO) {
             native.engineOpen(
@@ -158,10 +159,13 @@ internal constructor(
               config.threads,
               config.gpuLayers,
               vocabOnly = false,
+              status,
             )
           }
-        check(handle > 0) {
-          "llama.cpp could not open ${config.modelPath} (pl_engine_open returned $handle)"
+        // The status decides, never the handle's sign: a tagged heap pointer is a negative Long
+        // and rejecting it would abandon a live engine (R-209).
+        check(status[0] == PlCodes.OK && handle != 0L) {
+          "llama.cpp could not open ${config.modelPath} (pl_engine_open returned ${status[0]})"
         }
         if (!caller.isActive) {
           withContext(Dispatchers.IO) { native.engineClose(handle) }

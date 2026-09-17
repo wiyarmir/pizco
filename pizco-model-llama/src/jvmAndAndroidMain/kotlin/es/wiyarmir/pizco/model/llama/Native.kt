@@ -40,7 +40,15 @@ internal object PlCodes {
  */
 internal interface Native {
 
-  /** The engine handle (a positive pointer), or a negative `PL_E_*` code. */
+  /**
+   * The engine handle: the shim's pointer verbatim, or 0 when no engine was opened.
+   *
+   * [status] is a caller-allocated array of length 1 that receives [PlCodes.OK] or a `PL_E_*` code.
+   * The status travels beside the handle rather than inside it because a pointer's sign says
+   * nothing about success: Android tags the top byte of every heap pointer, so a live engine at
+   * `0xb400…` is a negative `Long` (R-209). Only [status] decides whether the handle is owned, and
+   * an out-parameter keeps that decision per-call and therefore thread-safe by construction.
+   */
   fun engineOpen(
     modelPath: ByteArray,
     nCtx: Int,
@@ -48,6 +56,7 @@ internal interface Native {
     nThreads: Int,
     nGpuLayers: Int,
     vocabOnly: Boolean,
+    status: IntArray,
   ): Long
 
   fun engineClose(engine: Long)
@@ -60,7 +69,10 @@ internal interface Native {
    */
   fun nowNanos(): Long
 
-  /** The generation handle (a positive pointer), or a negative `PL_E_*` code. */
+  /**
+   * The generation handle: the shim's pointer verbatim, or 0 when no generation was admitted.
+   * [status] carries [PlCodes.OK] or a `PL_E_*` code, on the same terms as [engineOpen].
+   */
   fun genStart(
     engine: Long,
     prompt: ByteArray,
@@ -70,6 +82,7 @@ internal interface Native {
     temperature: Float,
     topP: Float,
     seed: Int,
+    status: IntArray,
   ): Long
 
   /**
@@ -111,6 +124,7 @@ internal object JniNative : Native {
     nThreads: Int,
     nGpuLayers: Int,
     vocabOnly: Boolean,
+    status: IntArray,
   ): Long
 
   external override fun engineClose(engine: Long)
@@ -132,6 +146,7 @@ internal object JniNative : Native {
     temperature: Float,
     topP: Float,
     seed: Int,
+    status: IntArray,
   ): Long
 
   external override fun genStep(gen: Long, piece: ByteArray): Int
