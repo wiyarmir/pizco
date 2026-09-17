@@ -104,6 +104,34 @@ extension DeviceEngineBinding {
   func generationCount() async -> Int { -1 }
 }
 
+/// The one vocabulary for a run's terminal result in a record's `grades.final.terminal` (R-220),
+/// and the twin of `pizco-model-llama`'s `RunTerminal` — a lower-case label with the detail that
+/// distinguishes one terminal of that kind from another in parentheses. It is the desktop
+/// evaluation runner's own form, and both device suites write it so the record kinds compare field
+/// for field (R-207).
+///
+/// `nil` is a run that produced no terminal event at all, which a cancelled generation never does.
+/// The last three cases have no counterpart in core's `RunResult`: the facade reports them for
+/// states core does not return as a run result at all.
+enum RunTerminal {
+
+  static func label(_ result: RunResult?) -> String? {
+    switch result {
+    case nil: return nil
+    case .completed: return "completed"
+    case .awaitingInput: return "awaiting_input"
+    case .awaitingConfirmation: return "awaiting_confirmation"
+    case .exhausted(let limit): return "exhausted(\(limit))"
+    case .failed(let failure): return "failed(\(failure?.code ?? "—"))"
+    case .recoveryRequired: return "recovery_required"
+    case .busy: return "busy"
+    case .cancelled: return "cancelled"
+    case .closed: return "closed"
+    case .unknown(let kind): return "unknown(\(kind))"
+    }
+  }
+}
+
 /// The whole matrix's result. `harnessFailures` is what may fail the suite, and only it.
 struct DeviceSubsetReport: Sendable {
   var records: [DeviceAttempt]
@@ -262,7 +290,10 @@ final class DeviceSubset {
 
     // Everything the record says about the run is read from the model before it is shut down.
     let predicates = gradeStore(model, scenario.store, &failures)
-    let terminal = model.lastResultCode
+    // The one terminal vocabulary every harness writes (R-220). `lastResultCode` was this
+    // platform's own spelling of the same fact and dropped both details: an exhausted run lost the
+    // limit that ended it, and a failed one was written as its bare failure code.
+    let terminal = RunTerminal.label(model.lastResult)
     let thermal = Self.thermalState()
 
     await model.shutDown()

@@ -99,11 +99,15 @@ echo "== xcodegen"
 act env -u DEVELOPMENT_TEAM sh -c "cd '$project' && xcodegen generate --quiet"
 
 echo "== building $scheme for testing on $udid"
+# SWIFT_TREAT_WARNINGS_AS_ERRORS=YES, as build.sh's simulator scheme has always had it: the device
+# target is held to the same bar, so a warning cannot reach a device run that only this script
+# performs and that nothing else compiles (R-221).
 act xcodebuild build-for-testing \
   -project "$project/PizcoExample.xcodeproj" \
   -scheme "$scheme" \
   -destination "id=$udid" \
   -derivedDataPath "$derived" \
+  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
   DEVELOPMENT_TEAM="$team"
 
 app_bundle="$derived/Build/Products/Debug-iphoneos/PizcoExampleDevice.app"

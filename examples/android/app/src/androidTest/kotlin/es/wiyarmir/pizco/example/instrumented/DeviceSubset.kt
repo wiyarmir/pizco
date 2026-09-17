@@ -34,6 +34,7 @@ import es.wiyarmir.pizco.model.llama.GradeEvent
 import es.wiyarmir.pizco.model.llama.Grading
 import es.wiyarmir.pizco.model.llama.GradingRecorder
 import es.wiyarmir.pizco.model.llama.LlamaDiagnostics
+import es.wiyarmir.pizco.model.llama.RunTerminal
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
@@ -116,9 +117,9 @@ internal class DeviceSubset(
     /**
      * How many generations this attempt's engine has run so far, or a negative number where the
      * binding runs no engine and therefore counts nothing. The cancellation contract's reusability
-     * element compares it across the probe: a count that rose, over a generation that decoded
-     * tokens and was not cancelled, is the engine answering again — which is what the contract
-     * asks, and is independent of what the model said or of the budget the run was under (R-216).
+     * element compares it across the probe: a count that rose, over a generation the engine did not
+     * cancel, is the engine answering again — which is what the contract asks, and is independent
+     * of what the model said or of the budget the run was under (R-216).
      */
     fun generationCount(): Int = -1
 
@@ -245,10 +246,14 @@ internal class DeviceSubset(
         val decodeReasons = cancellation?.decodeReasons ?: binding.decodeReasons()
 
         val predicates = gradeStore(owner, scenario.store, failures)
+        // The one terminal vocabulary every harness writes (R-220): the desktop evaluation
+        // runner's lower-case label, with the budget limit or failure code in parentheses. The
+        // Kotlin class's simple name was this platform's own spelling of the same fact, and it
+        // dropped both details.
         val terminal =
-          owner.recentEvents().filterIsInstance<RunEvent.RunFinished>().lastOrNull()?.result?.let {
-            it::class.simpleName
-          }
+          RunTerminal.label(
+            owner.recentEvents().filterIsInstance<RunEvent.RunFinished>().lastOrNull()?.result
+          )
         val thermal = thermalState()
         owner.onCleared()
         failures.harness += binding.finishAttempt()

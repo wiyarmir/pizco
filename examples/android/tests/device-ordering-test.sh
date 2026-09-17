@@ -23,10 +23,16 @@ fail() {
 }
 
 trace="$(mktemp)"
-trap 'rm -f "$trace"' EXIT
+refusal="$(mktemp)"
 
 # A label of this run's own, so the check never depends on which evidence directories exist.
 label="ordering-dry-run"
+
+# The negative case below has to create a real directory under docs/evidence/, because refusing an
+# occupied one is exactly what is being checked. It is registered for cleanup here, with the
+# temporary files, so an interrupted run leaves nothing behind to commit.
+occupied="$(cd "$here/../../.." && pwd)/docs/evidence/$(date +%Y-%m-%d)-pixel-11-pro-$label-occupied"
+trap 'rm -f "$trace" "$refusal"; rm -rf "$occupied"' EXIT
 
 # stderr carries the trace, stdout the script's own narration; both are kept, in order.
 if ! PIZCO_DRY_RUN=1 PIZCO_RUN_LABEL="$label" "$script" TESTSERIAL >"$trace" 2>&1; then
@@ -125,17 +131,21 @@ if ! grep -q "docs/evidence/[0-9-]*-pixel-11-pro-$label" "$trace"; then
   fail "the pull path must carry the run label; the trace says: $(grep -m1 'pulling DeviceAttempt' "$trace")"
 fi
 
-# And a directory that already holds a run's records is refused, not merged into.
-occupied="$(cd "$here/../../.." && pwd)/docs/evidence/$(date +%Y-%m-%d)-pixel-11-pro-$label-occupied"
+# And a directory that already holds a run's records is refused, not merged into — before anything
+# is installed, pushed or run, so a mislabelled run costs seconds rather than the whole matrix.
 mkdir -p "$occupied"
 echo '{}' >"$occupied/already-here.json"
-refusal="$(mktemp)"
 if PIZCO_DRY_RUN=1 PIZCO_RUN_LABEL="$label-occupied" "$script" TESTSERIAL >"$refusal" 2>&1; then
   fail "device.sh pulled into a directory that already holds records instead of refusing"
-elif ! grep -q 'already holds files' "$refusal"; then
-  fail "the refusal must name what it refused; it said: $(tail -2 "$refusal")"
+else
+  if ! grep -q 'already holds files' "$refusal"; then
+    fail "the refusal must name what it refused; it said: $(tail -2 "$refusal")"
+  fi
+  if grep -q 'installDebug' "$refusal"; then
+    fail "the refusal must come before the install, not after the suites have run"
+  fi
 fi
-rm -rf "$occupied" "$refusal"
+rm -rf "$occupied"
 
 if (( failures > 0 )); then
   echo "device.sh ordering: $failures check(s) failed" >&2

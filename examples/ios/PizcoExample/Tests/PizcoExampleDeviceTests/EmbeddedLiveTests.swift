@@ -39,7 +39,13 @@ final class EmbeddedLiveTests: XCTestCase {
   private var schema: JSONValue!
   private var engineConfig: LlamaConfig!
 
-  override func setUpWithError() throws {
+  /// `async throws`, not `setUpWithError()`: this class is `@MainActor` — it builds a
+  /// `SessionModel` and reads the app's own main-actor resolvers — and `setUpWithError()` is a
+  /// nonisolated requirement, so satisfying it from a main-actor-isolated method is exactly the
+  /// mismatch Swift 6 warns about, ten times over in this body. `setUp() async throws` is the
+  /// requirement that *does* run in the class's isolation, so the body needs no `@preconcurrency`,
+  /// no `MainActor.assumeIsolated` and no suppressed warning (R-221).
+  override func setUp() async throws {
     // `device.sh` can only name the file: `devicectl device copy to` reports no container path.
     // `resolveContainerPath` is the app's own resolver, so the checksum launch and this suite
     // agree on which file they are talking about.

@@ -528,3 +528,29 @@ public class GradingRecorder : EventSink {
 
   private fun name(actionKey: String): String = state.load().toolNames[actionKey] ?: "unavailable"
 }
+
+/**
+ * The one vocabulary for a run's terminal result in a record's `grades.final.terminal` (R-220).
+ *
+ * Every harness that writes a `DeviceAttempt` or a scenario report writes this form: a lower-case
+ * label, with the detail that distinguishes one terminal of that kind from another in parentheses —
+ * the budget limit for an exhausted run, the failure code for a failed one. It is the desktop
+ * evaluation runner's own form, kept here because the device suites write the same field and the
+ * point of R-207's shared grading is that the record kinds compare field for field.
+ *
+ * `null` is a run that produced no terminal event at all, which a cancelled generation never does.
+ */
+public object RunTerminal {
+
+  public fun label(result: RunResult?): String? =
+    when (result) {
+      null -> null
+      is RunResult.Completed -> "completed"
+      is RunResult.AwaitingInput -> "awaiting_input"
+      is RunResult.AwaitingConfirmation -> "awaiting_confirmation"
+      is RunResult.Exhausted -> "exhausted(${result.limit})"
+      is RunResult.Failed -> "failed(${result.failure.code})"
+      is RunResult.RecoveryRequired -> "recovery_required"
+      is RunResult.Busy -> "busy"
+    }
+}

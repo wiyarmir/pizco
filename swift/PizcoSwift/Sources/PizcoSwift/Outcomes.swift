@@ -262,6 +262,13 @@ public struct RunFailure: Sendable, Equatable {
   public let code: String
   public let message: String
 
+  /// Public so a consumer can construct the value it is given — a host that maps a `RunResult` to
+  /// its own vocabulary has to be able to state the shape it is mapping (R-220).
+  public init(code: String, message: String) {
+    self.code = code
+    self.message = message
+  }
+
   static func from(_ failure: KRunFailure) -> RunFailure {
     RunFailure(code: failure.code, message: failure.message)
   }

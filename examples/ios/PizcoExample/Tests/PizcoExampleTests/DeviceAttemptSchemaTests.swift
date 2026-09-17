@@ -18,6 +18,39 @@ final class DeviceAttemptSchemaTests: XCTestCase {
     schema = try JSONValue(jsonString: text)
   }
 
+  /// The terminal vocabulary the schema prescribes (R-220), pinned here so neither writer can
+  /// drift back to a platform's own spelling: this suite wrote `exhausted` with the limit dropped
+  /// and a bare failure code, and Android wrote the Kotlin class's simple name, for the same run.
+  func testTheTerminalVocabularyIsTheOneTheSchemaDescribes() throws {
+    XCTAssertNil(RunTerminal.label(nil))
+    XCTAssertEqual(RunTerminal.label(.completed(text: "ok")), "completed")
+    XCTAssertEqual(RunTerminal.label(.awaitingInput(question: "?")), "awaiting_input")
+    XCTAssertEqual(RunTerminal.label(.awaitingConfirmation(nil)), "awaiting_confirmation")
+    XCTAssertEqual(
+      RunTerminal.label(.exhausted(limit: "WALL_DEADLINE")), "exhausted(WALL_DEADLINE)")
+    XCTAssertEqual(RunTerminal.label(.exhausted(limit: "REPAIRS")), "exhausted(REPAIRS)")
+    XCTAssertEqual(
+      RunTerminal.label(.failed(RunFailure(code: "model_error", message: "boom"))),
+      "failed(model_error)")
+    XCTAssertEqual(RunTerminal.label(.busy), "busy")
+
+    // And the schema says so, in the field the record carries it in.
+    guard
+      case .object(let root) = schema!,
+      case .object(let definitions)? = root["definitions"],
+      case .object(let finalGrade)? = definitions["finalGrade"],
+      case .object(let properties)? = finalGrade["properties"],
+      case .object(let terminal)? = properties["terminal"],
+      case .string(let described)? = terminal["description"]
+    else {
+      return XCTFail("the schema's finalGrade.terminal carries no description")
+    }
+    for form in ["completed", "awaiting_confirmation", "exhausted(<limit>)", "failed(<code>)"] {
+      XCTAssertTrue(
+        described.contains(form), "the schema's terminal description must name \(form)")
+    }
+  }
+
   func testTheSchemaDeclaresFormatOne() throws {
     XCTAssertEqual(
       schema["properties"]?["format"]?["enum"],

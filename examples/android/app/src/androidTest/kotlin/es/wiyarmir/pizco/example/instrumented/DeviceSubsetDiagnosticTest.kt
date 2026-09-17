@@ -169,7 +169,7 @@ class DeviceSubsetDiagnosticTest {
         "the policy did request a confirmation and the harness saw it: ${denied.failures}",
       )
       assertEquals(
-        "Completed",
+        "completed",
         denied.grades.final.terminal,
         "the rejected confirmation let the run finish: ${denied.failures}",
       )
@@ -187,7 +187,8 @@ class DeviceSubsetDiagnosticTest {
         "a probe that decoded inside a run that did not complete is still a reusable engine",
       )
       assertEquals(
-        "Exhausted",
+        // The shared vocabulary, with the limit that ended the probe's run (R-220).
+        "exhausted(REPAIRS)",
         cancelled.grades.final.terminal,
         "the probe's run really did not complete, which is what makes this the regression",
       )

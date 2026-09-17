@@ -1,8 +1,15 @@
 package es.wiyarmir.pizco.example.device
 
+import es.wiyarmir.pizco.RunId
+import es.wiyarmir.pizco.budget.BudgetLimit
+import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.model.llama.EffectGrade
 import es.wiyarmir.pizco.model.llama.FinalGrade
 import es.wiyarmir.pizco.model.llama.ResponseGrade
+import es.wiyarmir.pizco.model.llama.RunTerminal
+import es.wiyarmir.pizco.runtime.FailureCodes
+import es.wiyarmir.pizco.runtime.RunFailure
+import es.wiyarmir.pizco.runtime.RunResult
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,6 +50,53 @@ class DeviceAttemptSchemaTest {
     )
   }
 
+  /**
+   * The terminal vocabulary the schema prescribes (R-220), pinned here so neither writer can drift
+   * back to a language's own spelling: Android wrote `Exhausted`, the Kotlin class's simple name,
+   * and iOS wrote `exhausted` with the limit dropped, for the same run.
+   */
+  @Test
+  fun theTerminalVocabularyIsTheOneTheSchemaDescribes() {
+    val runId = RunId("r")
+    val usage = BudgetUsage()
+    assertEquals(null, RunTerminal.label(null))
+    assertEquals("completed", RunTerminal.label(RunResult.Completed(runId, "ok", usage)))
+    assertEquals("awaiting_input", RunTerminal.label(RunResult.AwaitingInput(runId, "?", usage)))
+    assertEquals(
+      "exhausted(WALL_DEADLINE)",
+      RunTerminal.label(RunResult.Exhausted(runId, BudgetLimit.WALL_DEADLINE, usage)),
+    )
+    assertEquals(
+      "exhausted(REPAIRS)",
+      RunTerminal.label(RunResult.Exhausted(runId, BudgetLimit.REPAIRS, usage)),
+    )
+    assertEquals(
+      "failed(model_error)",
+      RunTerminal.label(
+        RunResult.Failed(runId, RunFailure(FailureCodes.MODEL_ERROR, "boom"), usage)
+      ),
+    )
+    assertEquals("busy", RunTerminal.label(RunResult.Busy(runId)))
+
+    // And the schema says so, in the field the record carries it in.
+    val described =
+      schema
+        .getValue("definitions")
+        .jsonObject
+        .getValue("finalGrade")
+        .jsonObject
+        .getValue("properties")
+        .jsonObject
+        .getValue("terminal")
+        .jsonObject
+        .getValue("description")
+        .jsonPrimitive
+        .content
+    listOf("completed", "awaiting_confirmation", "exhausted(<limit>)", "failed(<code>)").forEach {
+      assertTrue(described.contains(it), "the schema's terminal description must name $it")
+    }
+  }
+
   /** A complete record round-trips through the very check the instrumented suite applies. */
   @Test
   fun aWrittenRecordValidatesAgainstTheSchema() {
@@ -71,7 +125,7 @@ class DeviceAttemptSchemaTest {
               ),
             envelopeCounts = mapOf("VALID" to 1),
             argumentCounts = mapOf("VALID" to 1),
-            final = FinalGrade(terminal = "Completed", status = "passed"),
+            final = FinalGrade(terminal = "completed", status = "passed"),
           ),
         predicates = listOf(PredicateVerdict("ledgerLength", passed = true, detail = "1")),
         cancellation = null,

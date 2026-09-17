@@ -115,6 +115,24 @@ echo "== device: $serial — $device_model, Android $device_release (API $device
 export ANDROID_SERIAL="$serial"
 
 # ---------------------------------------------------------------------------------------------
+# 1b. Where this run's records will go, decided and validated before anything is installed
+# ---------------------------------------------------------------------------------------------
+# One run's records never land on another's. A directory that already holds files belongs to a run
+# that already happened — possibly the maintainer's own, which no agent run may touch (R-213) — so
+# this refuses rather than merges, and the operator names the run with PIZCO_RUN_LABEL. It is
+# checked here, before the install, the push and the suites, so a mislabelled run costs seconds
+# rather than the whole matrix (R-217).
+slug="$(echo "$device_model" | tr '[:upper:] ' '[:lower:]-')"
+label="${PIZCO_RUN_LABEL:-run1}"
+evidence="$root/docs/evidence/$(date +%Y-%m-%d)-$slug-$label"
+if [[ -d "$evidence" ]] && [[ -n "$(ls -A "$evidence" 2>/dev/null)" ]]; then
+  echo "${evidence#"$root"/} already holds files: it is another run's evidence, and pulling into" \
+    "it would overwrite records by name. Set PIZCO_RUN_LABEL to name this run." >&2
+  exit 1
+fi
+echo "== this run's records will go to ${evidence#"$root"/}"
+
+# ---------------------------------------------------------------------------------------------
 # 2. The app, before anything that needs `run-as`
 # ---------------------------------------------------------------------------------------------
 # `run-as <package>` works only for an installed, debuggable package: without this step the model
@@ -212,18 +230,7 @@ death_results="$here/deathtest/build/outputs/androidTest-results/connected"
 # ---------------------------------------------------------------------------------------------
 # 7. The records
 # ---------------------------------------------------------------------------------------------
-slug="$(echo "$device_model" | tr '[:upper:] ' '[:lower:]-')"
-label="${PIZCO_RUN_LABEL:-run1}"
-evidence="$root/docs/evidence/$(date +%Y-%m-%d)-$slug-$label"
 echo "== pulling DeviceAttempt records into ${evidence#"$root"/}"
-# One run's records never land on another's. A directory that already holds files belongs to a run
-# that already happened — possibly the maintainer's own, which no agent run may touch (R-213) — so
-# this refuses rather than merges, and the operator names the run with PIZCO_RUN_LABEL.
-if [[ -d "$evidence" ]] && [[ -n "$(ls -A "$evidence" 2>/dev/null)" ]]; then
-  echo "${evidence#"$root"/} already holds files: it is another run's evidence, and pulling into" \
-    "it would overwrite records by name. Set PIZCO_RUN_LABEL to name this run." >&2
-  exit 1
-fi
 if ! dry_run; then
   mkdir -p "$evidence"
   "$adb" -s "$serial" shell "run-as $app ls files/attempts" | tr -d '\r' | while read -r name; do

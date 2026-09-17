@@ -122,7 +122,8 @@ final class DeviceSubsetDiagnosticTests: XCTestCase {
       contract.engineReusable,
       "a probe that decoded inside a run that did not complete is still a reusable engine")
     XCTAssertEqual(
-      cancelled.grades.final.terminal, "exhausted",
+      // The shared vocabulary, with the limit that ended the probe's run (R-220).
+      cancelled.grades.final.terminal, "exhausted(REPAIRS)",
       "the probe's run really did not complete, which is what makes this the regression")
     XCTAssertEqual(cancelled.harnessFailures, [], "\(cancelled.failures)")
     XCTAssertEqual(cancelled.outcome, .cancelled, "\(cancelled.failures)")
