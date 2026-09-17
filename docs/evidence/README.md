@@ -10,6 +10,8 @@ measurement of its own. Nothing here is a placeholder for a run that is planned.
 | [2026-09-14-apple-live.md](2026-09-14-apple-live.md) | Milestone 3.1's maintainer run of the Swift consumer on macOS and the iOS Simulator |
 | [2026-09-15-android-live.md](2026-09-15-android-live.md) | Milestone 3.2's maintainer run of the Android consumer on the API 34 emulator |
 
+Milestone 3.3 also has an [agent-run embedded diagnostic](2026-09-17-pixel-11-pro-llama-diagnostic.md) whose 24 `DeviceAttempt` records are committed beside it and are what R-214's measured deadline is derived from (R-222); like every agent record it stands only if the maintainer accepts it (R-213).
+
 Milestone 3.3 has a [partial Pixel device record](2026-09-17-pixel-11-pro-llama.md): death tests passed, but embedded generation is blocked by a native handle defect. Desktop corpus and iPhone records remain pending. An [agent-written rerun record](2026-09-17-pixel-11-pro-llama-run2.md) reports that rerun as blocked — the phone was locked — and stands only if the maintainer accepts it (R-213).
 The runs that would produce them are listed under "Milestone 3.3 maintainer todos" in
 [the roadmap](../roadmap.md). This page defines the vocabulary those records will use, which is a

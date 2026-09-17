@@ -16,16 +16,21 @@ storage namespace — and writes one `DeviceAttempt` record into the app's docum
 repeats are initial evidence, not a reliability claim.
 
 Each attempt's run is bounded by a **wall deadline measured on a device**, rather than by core's
-60 s default, which is a hosted model's figure (R-214). On the Pixel 11 Pro the one attempt of the
-first embedded run that completed end to end took **36.9 s** — `straightforward-add/constrained/1`,
-`elapsedMillis=36867`, of which 14.2 s was prompt processing for a 471-token prompt before the first
-token was sampled — and 11 of the other 23 attempts were cut off at exactly 60.0 s by the deadline
-itself. Both suites therefore run at **five minutes** per run, roughly eight times that measurement,
-and each harness's own per-wait bound is one minute longer again so that it never gives up before
-core does (`DeviceRunBudgets`, once per platform, same figures — R-218). That measurement is the
-Android one, and it is the only device measurement this repository holds; the iPhone has never run
-the subset, so the iOS figure is the Android figure rather than a claim about an iPhone. A run that
-still exhausts the deadline is a recorded outcome (graded as the miss it is), never a harness
+60 s default, which is a hosted model's figure (R-214). The records it is measured from are
+committed at `docs/evidence/2026-09-17-pixel-11-pro-diagnostic/` and described by
+`docs/evidence/2026-09-17-pixel-11-pro-llama-diagnostic.md`. On the Pixel 11 Pro the longest run that
+reached a terminal of its own rather than the deadline took **55.3 s**
+(`policy-denied-write/constrained/1`, `elapsedMillis=55260`); the one attempt that **passed** spent
+**15.4 s** reaching its first sampled token for a 536-token prompt
+(`straightforward-add/constrained/1`, generation end to end 19.6 s); the worst first token observed
+was **48.1 s** (`policy-denied-write/unconstrained/2`); and **13 of the 24** attempts were cut off at
+60.0–60.1 s by the deadline itself, which therefore sat below what the device needed. Both suites
+therefore run at **five minutes** per run, about 5.4 times the longest run that device finished on
+its own, and each harness's own per-wait bound is one minute longer again so that it never gives up
+before core does (`DeviceRunBudgets`, once per platform, same figures — R-218). That measurement is
+the Android one, and it is the only device measurement this repository holds; the iPhone has never
+run the subset, so the iOS figure is the Android figure rather than a claim about an iPhone. A run
+that still exhausts the deadline is a recorded outcome (graded as the miss it is), never a harness
 failure.
 
 ## Scenario shape

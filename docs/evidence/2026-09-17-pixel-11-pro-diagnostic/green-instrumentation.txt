@@ -1,0 +1,110 @@
+INSTRUMENTATION_STATUS: class=es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stream=
+es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest:
+INSTRUMENTATION_STATUS: test=theEmbeddedDeviceSubset
+INSTRUMENTATION_STATUS_CODE: 1
+INSTRUMENTATION_STATUS: class=es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest
+INSTRUMENTATION_STATUS: current=1
+INSTRUMENTATION_STATUS: id=AndroidJUnitRunner
+INSTRUMENTATION_STATUS: numtests=1
+INSTRUMENTATION_STATUS: stack=java.lang.AssertionError: cancel-during-generation/constrained/1: the engine did not answer a following generation
+cancel-during-generation/unconstrained/1: the engine did not answer a following generation
+cancel-during-generation/unconstrained/2: the engine did not answer a following generation
+cancel-during-generation/constrained/2: the engine did not answer a following generation
+cancel-during-generation/constrained/3: the engine did not answer a following generation
+cancel-during-generation/unconstrained/3: the engine did not answer a following generation
+the cancellation contract held on 0 of 3 constrained repeats; the gate requires 2
+the cancellation contract held on 0 of 3 unconstrained repeats; the gate requires 2
+	at org.junit.Assert.fail(Assert.java:89)
+	at kotlin.test.junit.JUnitAsserter.fail(JUnitSupport.kt:56)
+	at kotlin.test.AssertionsKt__AssertionsKt.fail(Assertions.kt:565)
+	at kotlin.test.AssertionsKt.fail(dex-id-3ef988de1383e8dba6a676f92aad324c101a82c9:1)
+	at es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest$theEmbeddedDeviceSubset$1.invokeSuspend(EmbeddedLiveTest.kt:132)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(dex-id-6306a4d9e1522c89a2ca6324c0b1e36860f39f70:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(dex-id-6306a4d9e1522c89a2ca6324c0b1e36860f39f70:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(dex-id-6306a4d9e1522c89a2ca6324c0b1e36860f39f70:1)
+	at es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest.theEmbeddedDeviceSubset(EmbeddedLiveTest.kt:114)
+
+INSTRUMENTATION_STATUS: stream=
+Error in theEmbeddedDeviceSubset(es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest):
+java.lang.AssertionError: cancel-during-generation/constrained/1: the engine did not answer a following generation
+cancel-during-generation/unconstrained/1: the engine did not answer a following generation
+cancel-during-generation/unconstrained/2: the engine did not answer a following generation
+cancel-during-generation/constrained/2: the engine did not answer a following generation
+cancel-during-generation/constrained/3: the engine did not answer a following generation
+cancel-during-generation/unconstrained/3: the engine did not answer a following generation
+the cancellation contract held on 0 of 3 constrained repeats; the gate requires 2
+the cancellation contract held on 0 of 3 unconstrained repeats; the gate requires 2
+	at org.junit.Assert.fail(Assert.java:89)
+	at kotlin.test.junit.JUnitAsserter.fail(JUnitSupport.kt:56)
+	at kotlin.test.AssertionsKt__AssertionsKt.fail(Assertions.kt:565)
+	at kotlin.test.AssertionsKt.fail(dex-id-3ef988de1383e8dba6a676f92aad324c101a82c9:1)
+	at es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest$theEmbeddedDeviceSubset$1.invokeSuspend(EmbeddedLiveTest.kt:132)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(dex-id-6306a4d9e1522c89a2ca6324c0b1e36860f39f70:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(dex-id-6306a4d9e1522c89a2ca6324c0b1e36860f39f70:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(dex-id-6306a4d9e1522c89a2ca6324c0b1e36860f39f70:1)
+	at es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest.theEmbeddedDeviceSubset(EmbeddedLiveTest.kt:114)
+
+INSTRUMENTATION_STATUS: test=theEmbeddedDeviceSubset
+INSTRUMENTATION_STATUS_CODE: -2
+INSTRUMENTATION_RESULT: stream=
+
+Time: 1,514.109
+There was 1 failure:
+1) theEmbeddedDeviceSubset(es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest)
+java.lang.AssertionError: cancel-during-generation/constrained/1: the engine did not answer a following generation
+cancel-during-generation/unconstrained/1: the engine did not answer a following generation
+cancel-during-generation/unconstrained/2: the engine did not answer a following generation
+cancel-during-generation/constrained/2: the engine did not answer a following generation
+cancel-during-generation/constrained/3: the engine did not answer a following generation
+cancel-during-generation/unconstrained/3: the engine did not answer a following generation
+the cancellation contract held on 0 of 3 constrained repeats; the gate requires 2
+the cancellation contract held on 0 of 3 unconstrained repeats; the gate requires 2
+	at org.junit.Assert.fail(Assert.java:89)
+	at kotlin.test.junit.JUnitAsserter.fail(JUnitSupport.kt:56)
+	at kotlin.test.AssertionsKt__AssertionsKt.fail(Assertions.kt:565)
+	at kotlin.test.AssertionsKt.fail(dex-id-3ef988de1383e8dba6a676f92aad324c101a82c9:1)
+	at es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest$theEmbeddedDeviceSubset$1.invokeSuspend(EmbeddedLiveTest.kt:132)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+	at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
+	at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
+	at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
+	at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+	at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+	at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+	at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+	at kotlinx.coroutines.BuildersKt.runBlockingImpl(dex-id-6306a4d9e1522c89a2ca6324c0b1e36860f39f70:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+	at kotlinx.coroutines.BuildersKt.runBlockingK(dex-id-6306a4d9e1522c89a2ca6324c0b1e36860f39f70:1)
+	at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+	at kotlinx.coroutines.BuildersKt.runBlockingK$default(dex-id-6306a4d9e1522c89a2ca6324c0b1e36860f39f70:1)
+	at es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest.theEmbeddedDeviceSubset(EmbeddedLiveTest.kt:114)
+
+FAILURES!!!
+Tests run: 1,  Failures: 1
+
+
+INSTRUMENTATION_CODE: -1

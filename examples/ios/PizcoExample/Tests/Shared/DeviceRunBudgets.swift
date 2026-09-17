@@ -9,14 +9,21 @@ import PizcoSwift
 
 /// `Budgets.wallDeadlineMillis` defaults to 60 s, which is the library's default for a hosted model
 /// over a network — not a figure measured on a phone running the pinned GGUF on its own silicon.
-/// The first embedded run on the Pixel 11 Pro measured what a phone actually needs: the one attempt
-/// that completed end to end took **36.9 s** (`straightforward-add/constrained/1`,
-/// `elapsedMillis=36867` in `docs/evidence/2026-09-17-pixel-11-pro/`), with **14.2 s** of that spent
-/// in prompt processing for a 471-token prompt before the first token was sampled; 11 of the other
-/// 23 attempts were cut off at 60.0 s by the deadline itself. A deadline that truncates the median
-/// run is a harness parameter set wrong, so it is set here from that measurement with headroom for a
-/// slower, thermally throttled or longer-prompted run: **five minutes**, roughly eight times the
-/// measured end-to-end (R-214).
+/// The first embedded run on the Pixel 11 Pro measured what a phone actually needs, and every figure
+/// below is a named record in `docs/evidence/2026-09-17-pixel-11-pro-diagnostic/` (the record beside
+/// it, `docs/evidence/2026-09-17-pixel-11-pro-llama-diagnostic.md`, says how they were produced):
+///
+/// - the longest run that reached a terminal of its own rather than the deadline took **55.3 s**
+///   (`policy-denied-write/constrained/1`, `elapsedMillis=55260`);
+/// - the one attempt that passed took **15.4 s** just to its first sampled token, for a 536-token
+///   prompt (`straightforward-add/constrained/1`, generation end to end 19.6 s);
+/// - the worst first token observed was **48.1 s** (`policy-denied-write/unconstrained/2`);
+/// - **13 of the 24 attempts** ended `Exhausted(WALL_DEADLINE)` at 60.0–60.1 s.
+///
+/// So the default sat *below* the longest run that device finished on its own: it was deciding
+/// outcomes rather than bounding them. It is set here from that measurement with headroom for a
+/// slower, thermally throttled or longer-prompted run: **five minutes**, about 5.4 times the
+/// longest observed run (R-214).
 ///
 /// The figure is the Android measurement because that is the only device measurement this
 /// repository holds; the iPhone has never run the subset. It is **not** an iOS measurement and does
@@ -33,8 +40,10 @@ import PizcoSwift
 /// are derived here together so they cannot drift apart.
 enum DeviceRunBudgets {
 
-  /// The measured end-to-end of the one completed attempt of the first embedded Pixel run.
-  static let measuredEndToEndMillis: Int64 = 36_867
+  /// The longest run of the first embedded Pixel run that ended on its own rather than at the
+  /// deadline: `policy-denied-write/constrained/1`, `elapsedMillis=55260`. It is the figure the
+  /// deadline below has to clear, which the one *passing* attempt's shorter generation is not.
+  static let measuredEndToEndMillis: Int64 = 55_260
 
   static let wallDeadlineMillis: Int64 = 5 * 60_000
 

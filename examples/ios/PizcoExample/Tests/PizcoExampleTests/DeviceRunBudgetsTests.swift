@@ -9,8 +9,8 @@ import XCTest
 //  core (R-214, R-218). The twin of the Android suite's `DeviceRunBudgetsTest`.
 //
 //  The first embedded Pixel run was bounded by `Budgets()`'s default 60 s deadline because the
-//  owner had no way to be given another, and 11 of its 24 attempts ended `Exhausted(WALL_DEADLINE)`
-//  at 60.0 s on a device whose one completed run took 36.9 s. Two facts keep that from recurring:
+//  owner had no way to be given another, and 13 of its 24 attempts ended `Exhausted(WALL_DEADLINE)`
+//  at 60.0-60.1 s on a device whose longest run that ended on its own took 55.3 s. Two facts keep that from recurring:
 //  the deadline the device suite runs under is longer than the figure measured on a device, and a
 //  deadline handed to `SessionModel` is the one core actually enforces.
 //

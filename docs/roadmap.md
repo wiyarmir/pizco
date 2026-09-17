@@ -145,6 +145,14 @@ cancelled the run at all — it cancelled only the consuming task, and core gene
 wall deadline — which is fixed as R-219. Still unrun on an iPhone: the deadline is the figure
 measured on the Pixel, not an iOS measurement, and only `examples/ios/device.sh` can produce one.
 
+**One simulator and one AVD, shared by CI and the developer.** The self-hosted runner is the
+maintainer's Mac, so a CI job and a local `examples/ios/build.sh` or `examples/android/build.sh`
+compete for the same iOS Simulator device and the same managed AVD; a concurrent local run makes
+CI's XCUITest death cases fail as "crash with signal kill", which reads as a product defect and is
+not one. Follow-up: clone a simulator per run (`xcrun simctl clone`/`create` with a run-scoped name)
+and give the managed device a run-scoped AVD, so neither run can evict the other. Until then, check
+`gh run list --branch <branch>` and wait for the runs to complete before starting a local suite.
+
 **Durability.** Neither example fsyncs the containing directory after the rename, so the commit is
 atomic within a running system and makes no power-loss claim (none is made). The SwiftPM package's
 "artifacts must exist" note should say what to run when they do not.

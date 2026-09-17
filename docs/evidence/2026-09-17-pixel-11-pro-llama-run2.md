@@ -66,7 +66,7 @@ Stated here so that a rerun's verdict is read against a known baseline rather th
 
 At this head the embedded suite reaches inference on the Pixel: it produced 24 `DeviceAttempt` records (23 `outcome: failed`, 1 passed) instead of dying before generation. It **failed the cancellation gate**. Cancellation itself behaves — all six `cancel-during-generation` attempts record `nativeExitedWithinBound: true` and `noEventsAfterExit: true` — but every one of them also records `engineReusable: false`: the engine never answers the generation that follows the cancelled one, so the contract held on 0 of 3 repeats in each mode against a gate of 2. Model-quality misses were widespread across the other three scenarios.
 
-None of that is touched by this wave's changes; it belongs to the engine and the scenarios. A rerun of `device.sh` is therefore expected to pull its records and then **fail** the embedded gate on them, which is the harness behaving correctly (R-204: pull first, judge after). Those failures are for the next wave to diagnose, not this one.
+None of that is touched by this wave's changes; it belongs to the engine and the scenarios. **Superseded by R-214/R-216:** it belonged to neither — the engine was reusable all along, and the gate failure was the harness's own wall deadline and its reading of the reusability probe. A rerun of `device.sh` is therefore expected to pull its records and then **fail** the embedded gate on them, which is the harness behaving correctly (R-204: pull first, judge after). Those failures are for the next wave to diagnose, not this one.
 
 ## What is and is not established
 
