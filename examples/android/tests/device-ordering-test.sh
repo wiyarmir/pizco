@@ -72,6 +72,38 @@ require_before 'pizcoEmbeddedModel' 'files/attempts'
 # exactly the run whose records need reading (R-204).
 require_before 'files/attempts' 'embedded gate'
 
+# The model survives both connected suites (R-210). AGP uninstalls every APK a connected invocation
+# installed once it ends, and uninstalling the app deletes the pushed GGUF with its private
+# directory, so both invocations must carry the flag that switches that off.
+keep_apks="$(grep -c -- '-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true' "$trace" || true)"
+if (( keep_apks != 2 )); then
+  fail "both connected invocations must pass leaveApksInstalledAfterRun=true; $keep_apks line(s) do"
+fi
+for suite in ':deathtest:connectedDebugAndroidTest' 'pizcoEmbeddedModel'; do
+  if ! grep -- "$suite" "$trace" | grep -q -- '-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true'; then
+    fail "the invocation carrying '$suite' does not pass leaveApksInstalledAfterRun=true"
+  fi
+done
+
+# Nothing uninstalls anything before the records are on disk: an uninstall is what made the earlier
+# script's pull answer `run-as: unknown package`.
+pull_line="$(first_line 'files/attempts')"
+while IFS=: read -r line _; do
+  if (( line < pull_line )); then
+    fail "an uninstall precedes the pull, at line $line"
+  fi
+done < <(grep -n 'uninstall' "$trace" | grep -v 'leaveApksInstalledAfterRun' || true)
+
+# The checksum is read again after the death suite and before the embedded suite, so a model that
+# did not survive is named where it went missing rather than where it is first needed.
+last_checksum="$(grep -n 'sha256sum' "$trace" | tail -1 | cut -d: -f1 || true)"
+death_suite="$(first_line ':deathtest:connectedDebugAndroidTest')"
+embedded="$(first_line 'pizcoEmbeddedModel')"
+if (( ${last_checksum:-0} <= death_suite || ${last_checksum:-0} >= embedded )); then
+  fail "the model's checksum (line ${last_checksum:-none}) must be re-read between the death suite" \
+    "(line $death_suite) and the embedded suite (line $embedded)"
+fi
+
 while IFS= read -r line; do
   case "$line" in
     *" devices"*) ;;

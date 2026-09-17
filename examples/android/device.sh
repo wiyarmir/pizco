@@ -15,13 +15,26 @@
 #   3. pushes the pinned GGUF and verifies its SHA-256 *on the device* against pinned.properties;
 #   4. runs the JVM unit suite;
 #   5. runs the black-box death test on that device (design §5, label below);
-#   6. runs the app's instrumented suite with pizcoEmbeddedModel set, so the embedded device subset
-#      actually runs — **without `set -e` killing the script on a failing suite**, because the
-#      records are the evidence and they must be pulled whatever the suite's verdict was (R-204);
+#   6. re-verifies the model's checksum, then runs the app's instrumented suite with
+#      pizcoEmbeddedModel set, so the embedded device subset actually runs — **without `set -e`
+#      killing the script on a failing suite**, because the records are the evidence and they must
+#      be pulled whatever the suite's verdict was (R-204);
 #   7. pulls the DeviceAttempt records into docs/evidence/<date>-<device>/;
 #   8. only then applies the gate: a requested embedded run whose suite skipped is a run that did
 #      not happen (R-136), and a harness failure fails this script — a model-quality miss does not,
 #      it is counted in the summary below.
+#
+# Both connected suites are asked to leave the APKs installed (R-210). By default AGP uninstalls
+# every APK it installed for a `connected*AndroidTest` invocation once that invocation ends, and
+# uninstalling an app deletes its private directory: the death suite installs the example app as an
+# `androidTestUtil` extra and its uninstall took the pushed GGUF with it, so the embedded suite that
+# ran next found the right path and no file, and the pull afterwards answered `run-as: unknown
+# package`. `android.injected.androidTest.leaveApksInstalledAfterRun` is AGP's stable, default-false
+# project option for exactly this (AGP 9.4.0 `BooleanOption.ANDROID_TEST_LEAVE_APKS_INSTALLED_AFTER_RUN`,
+# read by `DeviceProviderInstrumentTestTask` as `uninstallApksAfterTest = !keepInstalledApks`), so
+# the install of step 2 and the push of step 3 survive both suites and the pull of step 7. Nothing
+# in this script uninstalls anything; the debug app and the two instrumentations are left on the
+# device afterwards, which is what makes the evidence path re-runnable.
 #
 # Label for the death-test evidence this produces: "`am kill` and relaunch on Pixel 11 Pro".
 #
@@ -132,13 +145,23 @@ act "$adb" -s "$serial" shell "run-as $app mkdir -p files/models"
 act "$adb" -s "$serial" shell "run-as $app sh -c 'cat $staged > $on_device'"
 act "$adb" -s "$serial" shell "rm -f $staged"
 
+# Reads the model's checksum off the device and compares it with pinned.properties. Called twice:
+# once after the push, and again immediately before the embedded suite, because between them the
+# death suite's connected run installs and could uninstall the app — and an uninstalled app takes
+# its private directory, and the model in it, with it. The second call turns that into one line
+# naming the missing model instead of an embedded suite that reports the right path and no file.
+verify_model_on_device() {
+  device_sha="$(read_back "$model_sha  $on_device" "$adb" -s "$serial" shell "run-as $app sha256sum $on_device" | tr -d '\r' | awk '{print $1}')"
+  if [[ "$device_sha" != "$model_sha" ]]; then
+    echo "$1: the model on $serial reads back sha256 '${device_sha:-nothing}'; $pinned pins" \
+      "$model_sha" >&2
+    exit 1
+  fi
+  echo "   $device_sha matches pinned.properties"
+}
+
 echo "== verifying the model's SHA-256 on the device"
-device_sha="$(read_back "$model_sha  $on_device" "$adb" -s "$serial" shell "run-as $app sha256sum $on_device" | tr -d '\r' | awk '{print $1}')"
-if [[ "$device_sha" != "$model_sha" ]]; then
-  echo "the model on $serial has sha256 $device_sha; $pinned pins $model_sha" >&2
-  exit 1
-fi
-echo "   $device_sha matches pinned.properties"
+verify_model_on_device "after the push"
 
 model_dir="$(read_back "/data/user/0/$app/files/models" "$adb" -s "$serial" shell "run-as $app sh -c 'cd files/models && pwd'" | tr -d '\r')"
 model_path="$model_dir/$model_file"
@@ -150,15 +173,26 @@ echo "== model path for the instrumented run: $model_path"
 echo "== unit tests"
 act "$here/gradlew" -p "$here" :app:testDebugUnitTest --rerun
 
+# The flag that keeps the install of step 2 and the push of step 3 alive through both connected
+# suites and the pull; see the header. It is passed on the command line rather than written into
+# gradle.properties so that only this script's runs are affected: an ordinary
+# `connectedDebugAndroidTest` keeps AGP's default of cleaning up after itself.
+keep_apks="-Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true"
+
 echo "== process-death test on $device_model"
-act "$here/gradlew" -p "$here" :deathtest:connectedDebugAndroidTest --rerun
+act "$here/gradlew" -p "$here" :deathtest:connectedDebugAndroidTest --rerun "$keep_apks"
+
+# The death suite just ran a connected invocation over the app; this says, in one line, whether the
+# model it was pushed with is still there.
+echo "== re-verifying the model's SHA-256 after the death suite"
+verify_model_on_device "after the death suite"
 
 # `set +e` around the invocation, deliberately: the DeviceAttempt records are what this run exists
 # to produce, and a suite that failed is exactly the run whose records need reading. They are pulled
 # below, and only then is this status turned into a verdict (R-204).
 echo "== embedded device subset on $device_model"
 set +e
-act "$here/gradlew" -p "$here" :app:connectedDebugAndroidTest --rerun \
+act "$here/gradlew" -p "$here" :app:connectedDebugAndroidTest --rerun "$keep_apks" \
   "-PpizcoEmbeddedModel=$model_path" \
   ${PIZCO_EMBEDDED_MODE:+"-PpizcoEmbeddedMode=$PIZCO_EMBEDDED_MODE"} \
   ${PIZCO_SCENARIOS:+"-PpizcoScenarios=$PIZCO_SCENARIOS"}

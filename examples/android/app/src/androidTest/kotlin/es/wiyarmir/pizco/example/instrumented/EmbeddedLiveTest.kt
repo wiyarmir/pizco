@@ -43,7 +43,9 @@ import org.junit.runner.RunWith
  * `pizcoEmbeddedMode` and `pizcoScenarios` narrow the matrix for a diagnostic run. With no model
  * argument every case here is **skipped** through `Assume`, with the reason printed — never
  * silently passed. That is what the managed-emulator run does: the emulator has no model, and an
- * arm64 emulator is not where this evidence is produced.
+ * arm64 emulator is not where this evidence is produced. With the argument set and no file at that
+ * path the suite **fails** instead (R-211): an embedded run was requested and did not happen, and
+ * R-136 calls that a failure, not a skip.
  *
  * The matrix, the attempt machinery and the grading are [DeviceSubset]'s, which
  * `DeviceSubsetDiagnosticTest` drives over a scripted adapter on the managed emulator — so the
@@ -78,13 +80,25 @@ class EmbeddedLiveTest {
   fun requireAModelOnTheDevice() {
     val arguments: Bundle = InstrumentationRegistry.getArguments()
     val path = arguments.getString(ARG_MODEL)?.takeIf { it.isNotBlank() }
+    // No argument at all is a run that was never asked for: the managed-emulator build passes none
+    // and every case here skips itself, with the reason printed.
     val reason =
       "the embedded subset needs the instrumentation argument $ARG_MODEL naming a GGUF on the " +
         "device (examples/android/device.sh pushes it and passes -P$ARG_MODEL); got $path"
-    if (path == null || !File(path).isFile) {
+    if (path == null) {
       println("SKIPPED EmbeddedLiveTest: $reason")
     }
-    Assume.assumeTrue(reason, path != null && File(path).isFile)
+    Assume.assumeTrue(reason, path != null)
+    // An argument naming a file that is not there is the opposite: an embedded run *was* requested
+    // and did not happen, which under R-136 is a failure of the harness and never a skip. Skipping
+    // it is how a device run reports "all green" for a suite that never loaded a model (R-211).
+    if (!File(path!!).isFile) {
+      fail(
+        "$ARG_MODEL=$path was passed, so an embedded run was requested, but no file is there: the " +
+          "model was never pushed, or something removed the app's private directory between the " +
+          "push and this suite"
+      )
+    }
     // One configuration for the whole suite: everything but the path is the pinned default
     // (R-150), and nCtx is what the context-occupancy measure divides the prompt tokens by.
     engineConfig = LlamaConfig(modelPath = checkNotNull(path))

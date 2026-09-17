@@ -145,6 +145,10 @@ dependencies {
   androidTestImplementation(libs.androidx.test.rules)
   androidTestImplementation(libs.androidx.test.core.ktx)
   androidTestImplementation(libs.androidx.test.ext.junit)
+  // Declared, not inherited: compose-ui-test-junit4 reaches espresso-core through an old
+  // androidx.test.ext:junit and would leave it at 3.5.0, whose reflective
+  // `InputManager.getInstance` does not exist on Android 17 / API 37 (R-212).
+  androidTestImplementation(libs.androidx.test.espresso.core)
   androidTestImplementation(libs.compose.ui.test.junit4)
   debugImplementation(libs.compose.ui.test.manifest)
 }
