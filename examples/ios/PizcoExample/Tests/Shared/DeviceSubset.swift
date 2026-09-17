@@ -122,7 +122,9 @@ enum RunTerminal {
     case .awaitingInput: return "awaiting_input"
     case .awaitingConfirmation: return "awaiting_confirmation"
     case .exhausted(let limit): return "exhausted(\(limit))"
-    case .failed(let failure): return "failed(\(failure?.code ?? "—"))"
+    // `unknown` where the facade carried no `RunFailure` at all: an em dash is not a failure code,
+    // and the vocabulary the schema prescribes has no room for one Kotlin can never produce.
+    case .failed(let failure): return "failed(\(failure?.code ?? "unknown"))"
     case .recoveryRequired: return "recovery_required"
     case .busy: return "busy"
     case .cancelled: return "cancelled"

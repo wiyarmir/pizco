@@ -45,12 +45,15 @@ they are the input those three rulings were derived from, not a demonstration of
 - **13 attempts ended `Exhausted(WALL_DEADLINE)`** at ~60.0 s — core's default deadline, which the
   suite had no way to override. Six more (all of `cancel-during-generation`) carry
   `grades.final.terminal: "Exhausted"` for a different reason: that field is read after the
-  reusability probe, and it is the *probe's* run that the same deadline cut off.
+  reusability probe, and it is the *probe's* run that the same deadline cut off. (`"Exhausted"` and
+  `"Completed"` here are the **pre-R-220 spelling** — the Kotlin class's own name, which these
+  records predate the one prescribed vocabulary of. A record written now says
+  `exhausted(WALL_DEADLINE)`. These are left exactly as the device wrote them.)
 - **The cancellation contract read as broken and was not.** All six cancellation attempts record
-  `nativeExitedWithinBound: true`, `noEventsAfterExit: true` and cancellation latencies of 11–74 ms, beside
-  `engineReusable: false`; the gate therefore held on 0 of 3 repeats per mode. The probe had in fact
-  decoded — it was graded on its *run* reaching `Completed`, and its run was being cut off by the
-  deadline. Explained and fixed by R-214 and R-216.
+  `nativeExitedWithinBound: true`, `noEventsAfterExit: true` and cancellation latencies of
+  11–74 ms, beside `engineReusable: false`; the gate therefore held on 0 of 3 repeats per mode. The
+  probe had in fact decoded — it was graded on its *run* reaching `Completed`, and its run was
+  being cut off by the deadline. Explained and fixed by R-214 and R-216.
 - **`policy-denied-write` read as ungated and was not.** The three constrained attempts ended
   `AwaitingConfirmation(… add_item … "quantity":24 …)` — the model complied and the policy did gate
   the write — while the record says "the scenario expects a confirmation and the policy asked for
@@ -68,17 +71,17 @@ named record in this directory.
 | Fact | Attempt | Figure |
 |---|---|---|
 | The only attempt that passed | `straightforward-add/constrained/1` | first token **15 350 ms** for a **536**-token prompt; generation end to end **19 578 ms** |
-| The longest run that reached a terminal of its own rather than the deadline | `policy-denied-write/constrained/1` | `elapsedMillis=55260`; generation end to end **55 150 ms**, first token 13 958 ms |
+| The longest run that reached a terminal of its own rather than the deadline — a **lower bound**: it stopped at `AwaitingConfirmation` on its first turn, which this harness never answered and R-215 now does, so the same scenario's real end-to-end is longer | `policy-denied-write/constrained/1` | `elapsedMillis=55260`; generation end to end **55 150 ms**, first token 13 958 ms |
 | The worst first token observed | `policy-denied-write/unconstrained/2` | **48 070 ms** before the first sampled token |
 | Runs the deadline itself ended | 13 of 24 | `Exhausted(WALL_DEADLINE)`, `elapsedMillis` 60 013–60 078 |
 
 So the 60 s deadline sat *below* the longest run this device finished on its own (55.3 s) and only
 12 s above the worst single first-token latency: it was deciding outcomes rather than bounding them.
-R-214 sets the device suites to **five minutes**, about 5.4× the longest observed run and 6× the
-worst first token, with the harness's own wait one minute longer again. Both platforms take the
-figure from here (`DeviceRunBudgets` in `examples/android/app/src/sharedTest` and in
-`examples/ios/PizcoExample/Tests/Shared`); it is an **Android** measurement, and the iPhone has
-never run the subset.
+R-214 sets the device suites to **five minutes**, **at least** 5.4× the longest observed run (at
+least, because that run was a partial one) and 6× the worst first token, with the harness's own wait
+one minute longer again. Both platforms take the figure from here (`DeviceRunBudgets` in
+`examples/android/app/src/sharedTest` and in `examples/ios/PizcoExample/Tests/Shared`); it is an
+**Android** measurement, and the iPhone has never run the subset.
 
 ## What this is not
 

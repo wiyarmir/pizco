@@ -14,7 +14,10 @@ import PizcoSwift
 /// it, `docs/evidence/2026-09-17-pixel-11-pro-llama-diagnostic.md`, says how they were produced):
 ///
 /// - the longest run that reached a terminal of its own rather than the deadline took **55.3 s**
-///   (`policy-denied-write/constrained/1`, `elapsedMillis=55260`);
+///   (`policy-denied-write/constrained/1`, `elapsedMillis=55260`) — and that is a **lower bound**:
+///   the run stopped at `awaiting_confirmation` on its first turn, which the harness of the day
+///   never answered, and under R-215 the same scenario now answers the confirmation and runs on, so
+///   its real end-to-end is longer than the figure this deadline was derived from;
 /// - the one attempt that passed took **15.4 s** just to its first sampled token, for a 536-token
 ///   prompt (`straightforward-add/constrained/1`, generation end to end 19.6 s);
 /// - the worst first token observed was **48.1 s** (`policy-denied-write/unconstrained/2`);
@@ -22,8 +25,8 @@ import PizcoSwift
 ///
 /// So the default sat *below* the longest run that device finished on its own: it was deciding
 /// outcomes rather than bounding them. It is set here from that measurement with headroom for a
-/// slower, thermally throttled or longer-prompted run: **five minutes**, about 5.4 times the
-/// longest observed run (R-214).
+/// slower, thermally throttled or longer-prompted run: **five minutes**, **at least** 5.4 times the
+/// longest run observed — at least, because that run was a partial one (R-214).
 ///
 /// The figure is the Android measurement because that is the only device measurement this
 /// repository holds; the iPhone has never run the subset. It is **not** an iOS measurement and does
@@ -42,7 +45,9 @@ enum DeviceRunBudgets {
 
   /// The longest run of the first embedded Pixel run that ended on its own rather than at the
   /// deadline: `policy-denied-write/constrained/1`, `elapsedMillis=55260`. It is the figure the
-  /// deadline below has to clear, which the one *passing* attempt's shorter generation is not.
+  /// deadline below has to clear, which the one *passing* attempt's shorter generation is not — and
+  /// it is a lower bound, because that run stopped at a confirmation the harness of the day never
+  /// answered and the scenario now runs past (R-215).
   static let measuredEndToEndMillis: Int64 = 55_260
 
   static let wallDeadlineMillis: Int64 = 5 * 60_000

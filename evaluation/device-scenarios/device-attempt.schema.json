@@ -141,7 +141,7 @@
       "properties": {
         "terminal": {
           "type": ["string", "null"],
-          "description": "The run's terminal result in the desktop evaluation runner's vocabulary, which every harness writes verbatim (R-220): a lower-case label with the detail that distinguishes one terminal of that kind from another in parentheses \u2014 `completed`, `awaiting_input`, `awaiting_confirmation`, `exhausted(<limit>)` (for example `exhausted(WALL_DEADLINE)`), `failed(<code>)` (for example `failed(model_error)`), `recovery_required`, `busy`. Never a language's own type name. `null` is a run that produced no terminal event at all, which a cancelled generation never does."
+          "description": "The run's terminal result in the desktop evaluation runner's vocabulary, which every harness writes verbatim (R-220): a lower-case label with the detail that distinguishes one terminal of that kind from another in parentheses \u2014 `completed`, `awaiting_input`, `awaiting_confirmation`, `exhausted(<limit>)` (for example `exhausted(WALL_DEADLINE)`), `failed(<code>)` (for example `failed(model_error)`; `failed(unknown)` where a facade reported a failed run without carrying the failure itself), `recovery_required`, `busy`. Never a language's own type name. `null` is a run that produced no terminal event at all, which a cancelled generation never does."
         },
         "status": {
           "type": ["string", "null"],

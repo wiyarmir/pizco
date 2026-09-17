@@ -32,6 +32,9 @@ final class DeviceAttemptSchemaTests: XCTestCase {
     XCTAssertEqual(
       RunTerminal.label(.failed(RunFailure(code: "model_error", message: "boom"))),
       "failed(model_error)")
+    // The facade can report a failed run without the failure; `unknown` is the code then, because
+    // the vocabulary has no place for a value Kotlin can never write.
+    XCTAssertEqual(RunTerminal.label(.failed(nil)), "failed(unknown)")
     XCTAssertEqual(RunTerminal.label(.busy), "busy")
 
     // And the schema says so, in the field the record carries it in.

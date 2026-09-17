@@ -15,7 +15,10 @@ import kotlin.time.Duration.Companion.minutes
  * `docs/evidence/2026-09-17-pixel-11-pro-llama-diagnostic.md`, says how they were produced):
  *
  * - the longest run that reached a terminal of its own rather than the deadline took **55.3 s**
- *   (`policy-denied-write/constrained/1`, `elapsedMillis=55260`);
+ *   (`policy-denied-write/constrained/1`, `elapsedMillis=55260`) — and that is a **lower bound**:
+ *   the run stopped at `AwaitingConfirmation` on its first turn, which the harness of the day never
+ *   answered, and under R-215 the same scenario now answers the confirmation and runs on, so its
+ *   real end-to-end is longer than the figure this deadline was derived from;
  * - the one attempt that passed took **15.4 s** just to its first sampled token, for a 536-token
  *   prompt (`straightforward-add/constrained/1`, generation end to end 19.6 s);
  * - the worst first token observed was **48.1 s** (`policy-denied-write/unconstrained/2`);
@@ -24,7 +27,8 @@ import kotlin.time.Duration.Companion.minutes
  * So the default sat *below* the longest run this device finished on its own and 12 s above the
  * worst single first-token latency: it was deciding outcomes rather than bounding them. It is set
  * here from that measurement with headroom for a slower, thermally throttled or longer-prompted
- * run: **five minutes**, about 5.4 times the longest observed run (R-214).
+ * run: **five minutes**, **at least** 5.4 times the longest run observed — at least, because that
+ * run was a partial one (R-214).
  *
  * A run that still exhausts this deadline is a recorded outcome — `Exhausted(WALL_DEADLINE)` in the
  * record, graded as the miss it is — and never a harness failure. What the deadline must not do is
@@ -39,7 +43,9 @@ object DeviceRunBudgets {
   /**
    * The longest run of the first embedded Pixel run that ended on its own rather than at the
    * deadline: `policy-denied-write/constrained/1`, `elapsedMillis=55260`. It is the figure the
-   * deadline below has to clear, which the one *passing* attempt's shorter generation is not.
+   * deadline below has to clear, which the one *passing* attempt's shorter generation is not — and
+   * it is a lower bound, because that run stopped at a confirmation the harness of the day never
+   * answered and the scenario now runs past (R-215).
    */
   val MEASURED_END_TO_END: Duration = 55_260.milliseconds
 

@@ -20,13 +20,13 @@ Each attempt's run is bounded by a **wall deadline measured on a device**, rathe
 committed at `docs/evidence/2026-09-17-pixel-11-pro-diagnostic/` and described by
 `docs/evidence/2026-09-17-pixel-11-pro-llama-diagnostic.md`. On the Pixel 11 Pro the longest run that
 reached a terminal of its own rather than the deadline took **55.3 s**
-(`policy-denied-write/constrained/1`, `elapsedMillis=55260`); the one attempt that **passed** spent
+(`policy-denied-write/constrained/1`, `elapsedMillis=55260`) — a **lower bound**: that run stopped at `awaiting_confirmation` on its first turn, which the harness of the day never answered and which the suites now answer (R-215), so the same scenario's real end-to-end is longer; the one attempt that **passed** spent
 **15.4 s** reaching its first sampled token for a 536-token prompt
 (`straightforward-add/constrained/1`, generation end to end 19.6 s); the worst first token observed
 was **48.1 s** (`policy-denied-write/unconstrained/2`); and **13 of the 24** attempts were cut off at
 60.0–60.1 s by the deadline itself, which therefore sat below what the device needed. Both suites
-therefore run at **five minutes** per run, about 5.4 times the longest run that device finished on
-its own, and each harness's own per-wait bound is one minute longer again so that it never gives up
+therefore run at **five minutes** per run, **at least** 5.4 times the longest run that device
+finished on its own — at least, because that run was a partial one — and each harness's own per-wait bound is one minute longer again so that it never gives up
 before core does (`DeviceRunBudgets`, once per platform, same figures — R-218). That measurement is
 the Android one, and it is the only device measurement this repository holds; the iPhone has never
 run the subset, so the iOS figure is the Android figure rather than a claim about an iPhone. A run
