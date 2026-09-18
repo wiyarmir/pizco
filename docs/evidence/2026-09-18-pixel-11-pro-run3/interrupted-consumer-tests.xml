@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='UTF-8' ?>
+<testsuites tests="25" failures="1" errors="0" skipped="0" time="0.000" timestamp="2026-09-18T10:34:00" hostname="localhost">
+  <testsuite name="es.wiyarmir.pizco.example.instrumented.ActivityConsumerTest" tests="5" failures="0" errors="0" skipped="0" time="6.612" timestamp="2026-09-18T10:34:00" hostname="localhost">
+    <properties>
+      <property name="device" value="67171FDKX004HJ" />
+    </properties>
+    <testcase name="reviewItem_savingSettingsReconfiguresTheRunningApp" classname="es.wiyarmir.pizco.example.instrumented.ActivityConsumerTest" time="2.178" />
+    <testcase name="reviewItem_cancellingAGatedWriteOffersResolve" classname="es.wiyarmir.pizco.example.instrumented.ActivityConsumerTest" time="1.197" />
+    <testcase name="item13_typingAndSendingStreamsTextAddsTheItemAndEnablesCancelOnlyWhileRunning" classname="es.wiyarmir.pizco.example.instrumented.ActivityConsumerTest" time="1.269" />
+    <testcase name="reviewItem_theUnconfiguredAppShowsTheNoModelInstructions" classname="es.wiyarmir.pizco.example.instrumented.ActivityConsumerTest" time="1.098" />
+    <testcase name="item12_activityRecreationKeepsTheSameRunAndTheToolExecutesOnce" classname="es.wiyarmir.pizco.example.instrumented.ActivityConsumerTest" time="0.870" />
+  </testsuite>
+  <testsuite name="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" tests="18" failures="0" errors="0" skipped="0" time="0.944" timestamp="2026-09-18T10:34:00" hostname="localhost">
+    <properties>
+      <property name="device" value="67171FDKX004HJ" />
+    </properties>
+    <testcase name="item9c_aStateWrittenInAnotherFormatFailsTheOpenAndNoRunIsAttempted" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.009" />
+    <testcase name="item2_blankNameIsRejectedAsBusinessValidationAndTheRepairExecutesOnce" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.085" />
+    <testcase name="item8a_anActivePauseSurvivesRecreationAndOnlyRecoverClearsIt" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.120" />
+    <testcase name="item5_writeCancelledAfterTheCommitLeavesARecoverableBarrier" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.064" />
+    <testcase name="item5b_writeCancelledBeforeTheCommitIsResolvedWithDidNotHappen" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.117" />
+    <testcase name="item10_arecreatedSessionReopensTheSameStoreAndContinuesTheTranscript" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.081" />
+    <testcase name="item6_readCancelledLeavesNoBarrier" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.035" />
+    <testcase name="item9b_anIoFailureOnAWriteOfARunEndsItWithStoreError" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.008" />
+    <testcase name="item8b_anAbortedRecoveryLeavesAHistoricalBarrierThatReconcileClears" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.114" />
+    <testcase name="item9d_twoConcurrentCompareAndSetsOnTheRealStoreLeaveOneWinnerAndOneConflict" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.005" />
+    <testcase name="item4_deltasArriveInOrderAndRunFinishedIsLast" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.010" />
+    <testcase name="item3a_aRetryWithTheSameRequestIdDeduplicates" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.057" />
+    <testcase name="item3b_anIntentionalRepeatWithANewRequestIdExecutesAgain" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.055" />
+    <testcase name="item1_hostToolRoundTrip" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.039" />
+    <testcase name="item11_recreationIsRefusedWhileAnOperationHoldsTheSlotAndTheRunStillCompletes" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.036" />
+    <testcase name="item9a_aConflictOnTheSecondWriteOfARunEndsItWithStoreConflict" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.002" />
+    <testcase name="item8c_reconcileWithAbortIsRefusedBeforeCoreIsTouched" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.020" />
+    <testcase name="item7_confirmationRejectedThenApproved" classname="es.wiyarmir.pizco.example.instrumented.ConsumerSubsetTest" time="0.087" />
+  </testsuite>
+  <testsuite name="es.wiyarmir.pizco.example.instrumented.DeviceSubsetDiagnosticTest" tests="1" failures="0" errors="0" skipped="0" time="0.770" timestamp="2026-09-18T10:34:00" hostname="localhost">
+    <properties>
+      <property name="device" value="67171FDKX004HJ" />
+    </properties>
+    <testcase name="aWrongAnswerIsRecordedAndReportedAndDoesNotFailTheHarness" classname="es.wiyarmir.pizco.example.instrumented.DeviceSubsetDiagnosticTest" time="0.770" />
+  </testsuite>
+  <testsuite name="es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest" tests="1" failures="1" errors="0" skipped="0" time="855.605" timestamp="2026-09-18T10:34:00" hostname="localhost">
+    <properties>
+      <property name="device" value="67171FDKX004HJ" />
+    </properties>
+    <testcase name="theEmbeddedDeviceSubset" classname="es.wiyarmir.pizco.example.instrumented.EmbeddedLiveTest" time="855.605">
+      <failure></failure>
+    </testcase>
+  </testsuite>
+</testsuites>
