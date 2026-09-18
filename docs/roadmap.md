@@ -159,6 +159,8 @@ atomic within a running system and makes no power-loss claim (none is made). The
 
 ## Milestone 3.3 maintainer todos (recorded 2026-09-15)
 
+Update 2026-09-18: the [Mac Studio development corpus](evidence/2026-09-18-desktop-llama.md) completed all 84 attempts and three controlled mode comparisons at 6266173. Results: 0 passed, 54 failed, 30 human review; all 168 response envelopes valid. The 36 held-out attempts were skipped and await a frozen commit. This supersedes earlier statements that no desktop corpus has run, while model confirmation and held-out evidence remain open.
+
 Update 2026-09-18: [Pixel run3](evidence/2026-09-18-pixel-11-pro-llama-run3.md) produced all 24 records, recovered from the continuing on-device process after USB disconnected. All 93 JVM tests and both death cases passed. Four cancellation reuse probes exhausted the five-minute deadline; the constrained 2-of-3 gate fails (0/3), so Android acceptance remains open. Native cancellation itself exited in 10–36 ms on all six repeats. The host Gradle invocation failed on disconnection and is not claimed green. iPhone and corpus work remain pending.
 
 Update 2026-09-17: the [physical Pixel run](evidence/2026-09-17-pixel-11-pro-llama.md) verified model transfer/checksum and both death cases. Embedded generation remains blocked by signed tagged-pointer handling; the device script loses app/model state across Gradle test invocations, and Compose UI tests fail on Android 17. Earlier never-executed/no-device-evidence statements below describe the initial milestone snapshot and are superseded for this partial Android run. Android acceptance, iPhone evidence and the corpus remain open.

@@ -135,3 +135,5 @@ A label names the machine the evidence came from, and a record never claims a st
 - Three repeats show counts and spread. They support no statistical reliability claim.
 
 [Pixel run3 (2026-09-18)](2026-09-18-pixel-11-pro-llama-run3.md) recovers the full 24-attempt matrix after a USB interruption. Native cancellation was prompt, but four reuse probes failed and Android acceptance remains open.
+
+[Mac Studio development corpus (2026-09-18)](2026-09-18-desktop-llama.md): 84 attempts and three mode comparisons; 0 passed, 54 failed, 30 human review. Held-out tasks remain untouched.
