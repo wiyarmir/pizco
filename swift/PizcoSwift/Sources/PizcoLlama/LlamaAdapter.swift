@@ -41,6 +41,32 @@ public final class LlamaDiagnostics: Sendable {
     public let output: String
   }
 
+  /// Why one generation's decode loop left, as the shim decided it (R-225).
+  ///
+  /// `deadline` and `cancelledByHost` are the distinction the shim exists to make: the adapter
+  /// raises the shim's cancel flag for a cancellation the host asked for **and** for the one core's
+  /// own wall-deadline timer produces when the run's budget runs out, so the flag alone cannot say
+  /// which happened. The generation's own deadline can, and the shim tests it first.
+  public enum StopCause: String, Sendable, Equatable {
+    /// The model emitted an end-of-generation token.
+    case eos = "EOS"
+    /// `maxOutputTokens`, or the context, was reached.
+    case length = "LENGTH"
+    /// The generation's own wall deadline had passed. Nobody's cancellation; a budget.
+    case deadline = "DEADLINE"
+    /// Cancellation was requested while the generation still had wall budget left.
+    case cancelledByHost = "CANCELLED_BY_HOST"
+
+    static func of(_ stopReason: Int32) -> StopCause {
+      switch stopReason {
+      case PL_STOP_LENGTH: return .length
+      case PL_STOP_DEADLINE: return .deadline
+      case PL_STOP_CANCELLED: return .cancelledByHost
+      default: return .eos
+      }
+    }
+  }
+
   /// What one generation's decode loop did, in the terms design §6.4 measures.
   ///
   /// - `firstTokenNanos`: generate start (the adapter's own entry, before the request is prepared
@@ -48,14 +74,21 @@ public final class LlamaDiagnostics: Sendable {
   ///   plus the first sampled token.
   /// - `decodeNanos`: that first step's return to the loop's exit — decode wall time, excluding
   ///   prompt processing, which is what a decode rate divides `tokensGenerated` by.
-  /// - `cancelled`: the loop left because cancellation was requested, so the figures describe a
-  ///   partial generation.
+  /// - `stop`: why the loop left, the shim's own verdict.
   public struct GenerationStats: Sendable, Equatable {
     public let promptTokens: Int32
     public let tokensGenerated: Int
     public let firstTokenNanos: Int64?
     public let decodeNanos: Int64?
-    public let cancelled: Bool
+    public let stop: StopCause
+
+    /// The loop left because a cancellation was **asked for**, so the figures describe a partial
+    /// generation.
+    ///
+    /// A generation that ran out of the run's wall budget is `.deadline` and is **not** cancelled:
+    /// reading it as one turned every budget exhaustion into an engine that looked cancelled, which
+    /// is the defect R-225 names.
+    public var cancelled: Bool { stop == .cancelledByHost }
   }
 
   private let lock = NSLock()
@@ -295,7 +328,12 @@ public final class LlamaAdapter: PizcoModelAdapter {
     }
     let prompt = String(decoding: rendered, as: UTF8.self) + config.thinkingSuppressionPrefix
 
-    let deadline = prepared.remainingMillis.map { pl_now_ns() + $0 * 1_000_000 } ?? 0
+    // Anchored at the adapter's own entry, not here: `remainingMillis` is what remained of the
+    // run's wall budget when core handed the request over, and the prepare and render that follow
+    // are spent inside that budget. Anchoring after them displaced the shim's deadline past core's
+    // own wall-deadline timer, so the shim's deadline could never fire first and PL_STOP_DEADLINE
+    // was unreachable in an agentic run (R-225).
+    let deadline = prepared.remainingMillis.map { startedAt + $0 * 1_000_000 } ?? 0
     var started: OpaquePointer?
     let code = start(
       engine: engine,
@@ -356,7 +394,7 @@ public final class LlamaAdapter: PizcoModelAdapter {
         tokensGenerated: tokens,
         firstTokenNanos: firstTokenAt == 0 ? nil : firstTokenAt - startedAt,
         decodeNanos: firstTokenAt == 0 ? nil : pl_now_ns() - firstTokenAt,
-        cancelled: pl_gen_stop_reason(gen) == PL_STOP_CANCELLED))
+        stop: LlamaDiagnostics.StopCause.of(pl_gen_stop_reason(gen))))
 
     if let failure {
       emit(failure)

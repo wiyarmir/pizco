@@ -43,6 +43,35 @@ public class LlamaDiagnostics {
   public data class Rejection(val reason: String, val output: String)
 
   /**
+   * Why one generation's decode loop left, as the shim decided it (R-225).
+   *
+   * [DEADLINE] and [CANCELLED_BY_HOST] are the distinction the shim exists to make: the adapter
+   * raises the shim's cancel flag for a cancellation the host asked for **and** for the one core's
+   * own `withTimeoutOrNull` produces when the run's wall budget runs out, so the flag alone cannot
+   * say which happened. The generation's own deadline can, and the shim tests it first.
+   */
+  public enum class StopCause {
+    /** The model emitted an end-of-generation token. */
+    EOS,
+    /** `maxOutputTokens`, or the context, was reached. */
+    LENGTH,
+    /** The generation's own wall deadline had passed. Nobody's cancellation; a budget. */
+    DEADLINE,
+    /** Cancellation was requested while the generation still had wall budget left. */
+    CANCELLED_BY_HOST;
+
+    internal companion object {
+      fun of(stopReason: Int): StopCause =
+        when (stopReason) {
+          PlCodes.STOP_LENGTH -> LENGTH
+          PlCodes.STOP_DEADLINE -> DEADLINE
+          PlCodes.STOP_CANCELLED -> CANCELLED_BY_HOST
+          else -> EOS
+        }
+    }
+  }
+
+  /**
    * What one generation's decode loop did, in the terms design §6.4 measures.
    *
    * The loop is the only place these are knowable: one `pl_gen_step` is one sampled token, the
@@ -54,16 +83,26 @@ public class LlamaDiagnostics {
    *   plus the first sampled token.
    * - [decodeNanos]: that first step's return to the loop's exit — decode wall time, excluding
    *   prompt processing, which is what a decode rate divides [tokensGenerated] by.
-   * - [cancelled]: the loop left because cancellation was requested, so the figures describe a
-   *   partial generation.
+   * - [stop]: why the loop left, the shim's own verdict.
    */
   public data class GenerationStats(
     val promptTokens: Int,
     val tokensGenerated: Int,
     val firstTokenNanos: Long?,
     val decodeNanos: Long?,
-    val cancelled: Boolean,
-  )
+    val stop: StopCause,
+  ) {
+    /**
+     * The loop left because a cancellation was **asked for**, so the figures describe a partial
+     * generation.
+     *
+     * A generation that ran out of the run's wall budget is [StopCause.DEADLINE] and is **not**
+     * cancelled: reading it as one turned every budget exhaustion into an engine that looked
+     * cancelled, which is the defect R-225 names.
+     */
+    public val cancelled: Boolean
+      get() = stop == StopCause.CANCELLED_BY_HOST
+  }
 
   private val recorded = CopyOnWriteArrayList<Rejection>()
 
@@ -148,7 +187,16 @@ internal constructor(
     // prepared or the prompt rendered. Every timing below is relative to it, and it is taken here
     // rather than in the loop so both bindings measure the same span.
     val startedAt = System.nanoTime()
+    // The generation's deadline is anchored here, on the shim's own clock, and not at `genStart`
+    // below: `limits.deadline` is what remained of the run's wall budget when core handed the
+    // request over, and the prompt render and tokenisation that follow are spent inside that
+    // budget. Anchoring after them displaced the shim's deadline past core's own
+    // `withTimeoutOrNull`, so the shim's deadline could never fire first and PL_STOP_DEADLINE was
+    // unreachable in an agentic run (R-225).
+    val deadlineAnchorNanos = engine.native.nowNanos()
     val prepared = LlamaProtocol.prepare(request, constrained)
+    val deadlineNanos =
+      prepared.remaining?.let { deadlineAnchorNanos + it.inWholeNanoseconds } ?: 0L
     val generation = Generation(engine.native)
     when (engine.admit(generation)) {
       LlamaEngine.Admission.BUSY -> {
@@ -166,7 +214,7 @@ internal constructor(
     val loop =
       CoroutineScope(Dispatchers.IO).launch {
         try {
-          runGeneration(prepared, request, generation, events, startedAt)
+          runGeneration(prepared, request, generation, events, startedAt, deadlineNanos)
         } catch (cancellation: CancellationException) {
           throw cancellation
         } catch (failure: Throwable) {
@@ -205,6 +253,7 @@ internal constructor(
     generation: Generation,
     events: SendChannel<ModelEvent>,
     startedAt: Long,
+    deadlineNanos: Long,
   ) {
     val native = engine.native
     val rendered =
@@ -225,7 +274,7 @@ internal constructor(
         rendered + engine.config.thinkingSuppressionPrefix.encodeToByteArray(),
         prepared.grammar?.encodeToByteArray(),
         prepared.maxOutputTokens ?: 0,
-        prepared.remaining?.let { native.nowNanos() + it.inWholeNanoseconds } ?: 0L,
+        deadlineNanos,
         sampling.temperature,
         sampling.topP,
         sampling.seed,
@@ -272,7 +321,7 @@ internal constructor(
           tokensGenerated = tokens,
           firstTokenNanos = if (firstTokenAt == 0L) null else firstTokenAt - startedAt,
           decodeNanos = if (firstTokenAt == 0L) null else System.nanoTime() - firstTokenAt,
-          cancelled = native.genStopReason(handle) == PlCodes.STOP_CANCELLED,
+          stop = LlamaDiagnostics.StopCause.of(native.genStopReason(handle)),
         )
       )
     }

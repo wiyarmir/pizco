@@ -186,6 +186,10 @@ class DeviceSubsetDiagnosticTest {
         contract.engineReusable,
         "a probe that decoded inside a run that did not complete is still a reusable engine",
       )
+      // R-225: the probe ran into the harness's own wall bound. The record says so, and the
+      // element is graded on what the probe decoded rather than on a flag the bound itself sets.
+      assertEquals("DEADLINE", contract.probeStop, "the probe's own stop cause is recorded")
+      assertEquals(1, contract.probeTokens, "the probe's own token count is recorded")
       assertEquals(
         // The shared vocabulary, with the limit that ended the probe's run (R-220).
         "exhausted(REPAIRS)",
@@ -247,6 +251,13 @@ private class ScriptedBinding : DeviceSubset.EngineBinding {
 
   override fun generationCount(): Int = adapter.get()?.generations ?: 0
 
+  override fun lastGenerationSummary(): DeviceSubset.ProbeGeneration? =
+    adapter.get()?.let { scripted ->
+      scripted.lastStop?.let {
+        DeviceSubset.ProbeGeneration(stop = it, tokens = scripted.lastTokens)
+      }
+    }
+
   override suspend fun finishAttempt(): List<String> = emptyList()
 
   override fun measures(
@@ -269,10 +280,12 @@ private class ScriptedBinding : DeviceSubset.EngineBinding {
  *   policy really does require a confirmation and the harness must answer it.
  * - `cancel-during-generation` emits one delta and then never terminates, so the harness's cancel
  *   is what ends it.
- * - the probe emits a delta and then answers with an **invalid** envelope, twice: core repairs once
- *   and then ends the run `Exhausted(REPAIRS)`. That is a generation that decoded inside a run that
- *   did not complete — the exact shape the first Pixel run recorded as `engineReusable: false`
- *   (R-216) — and the contract must now read it as the engine answering again.
+ * - the probe emits a delta, records a **deadline** stop — the run's own wall budget ran out around
+ *   it, which is the shape four of run3's six probes had — and then answers with an **invalid**
+ *   envelope, twice: core repairs once and then ends the run `Exhausted(REPAIRS)`. That is a
+ *   generation that decoded, inside a run that did not complete, cut off by a harness bound — the
+ *   exact shape the Pixel runs recorded as `engineReusable: false` (R-216, R-225) — and the
+ *   contract must read it as the engine answering again.
  */
 private class DiagnosticAdapter : ModelAdapter {
   override val identity: ModelIdentity = ModelIdentity("scripted:device-diagnostic")
@@ -283,6 +296,8 @@ private class DiagnosticAdapter : ModelAdapter {
   private val tokens = MutableStateFlow(0)
 
   @Volatile private var cancelled: Boolean? = null
+  @Volatile private var stop: String? = null
+  @Volatile private var decoded: Int = 0
 
   /** How many generations this adapter has started, as [DeviceSubset.EngineBinding] counts them. */
   val generations: Int
@@ -294,9 +309,19 @@ private class DiagnosticAdapter : ModelAdapter {
   val lastCancelled: Boolean?
     get() = cancelled
 
+  /** Why the generation that ran last stopped, in the engine's own vocabulary (R-225). */
+  val lastStop: String?
+    get() = stop
+
+  /** How many tokens the generation that ran last decoded. */
+  val lastTokens: Int
+    get() = decoded
+
   override fun generate(request: ModelRequest): Flow<ModelEvent> = flow {
     started.incrementAndGet()
     cancelled = null
+    stop = null
+    decoded = 0
     val asked = request.messages.filterIsInstance<Message.User>().lastOrNull()?.text.orEmpty()
     val calledATool = request.messages.any { it is Message.ToolResult }
     try {
@@ -304,11 +329,17 @@ private class DiagnosticAdapter : ModelAdapter {
         asked.contains(DeviceSubset.PROBE_PROMPT) -> {
           emit(ModelEvent.TextDelta("o"))
           tokens.update { it + 1 }
+          decoded = 1
+          // The run3 shape: the probe decoded and was then cut off by the **run's own wall
+          // deadline**, which the engine records as a deadline stop and never as a cancellation
+          // (R-225). The harness must read this as the engine answering again.
+          stop = DEADLINE_STOP
           emit(ModelEvent.Complete(ModelResponse("", finishReason = FinishReason.ERROR)))
         }
         asked.contains("aisle by aisle", ignoreCase = true) -> {
           emit(ModelEvent.TextDelta("Start with the produce aisle"))
           tokens.update { it + 1 }
+          decoded = 1
           // Never terminates: this generation ends when the harness cancels it, which is what the
           // scenario is evidence of.
           awaitCancellation()
@@ -328,9 +359,18 @@ private class DiagnosticAdapter : ModelAdapter {
       }
     } catch (cancellation: CancellationException) {
       cancelled = true
+      stop = CANCELLED_STOP
       throw cancellation
     }
     cancelled = false
+    if (stop == null) stop = EOS_STOP
+  }
+
+  private companion object {
+    /** The engine's own vocabulary, as `LlamaDiagnostics.StopCause` spells it. */
+    const val EOS_STOP = "EOS"
+    const val DEADLINE_STOP = "DEADLINE"
+    const val CANCELLED_STOP = "CANCELLED_BY_HOST"
   }
 
   private fun call(name: String, quantity: Int, requestId: String): ModelEvent =

@@ -117,11 +117,22 @@ internal class DeviceSubset(
     /**
      * How many generations this attempt's engine has run so far, or a negative number where the
      * binding runs no engine and therefore counts nothing. The cancellation contract's reusability
-     * element compares it across the probe: a count that rose, over a generation the engine did not
-     * cancel, is the engine answering again — which is what the contract asks, and is independent
-     * of what the model said or of the budget the run was under (R-216).
+     * element compares it across the probe: a count that rose, over a generation that decoded
+     * tokens, is the engine answering again — which is what the contract asks, and is independent
+     * of what the model said and of the budget the run was under (R-216, R-225).
      */
     fun generationCount(): Int = -1
+
+    /**
+     * What the engine recorded for the generation it ran last: why it stopped and how much it
+     * decoded. Null where the binding recorded no generation at all.
+     *
+     * This is what the reusability element is graded on. The engine's `cancelled` flag is not: core
+     * enforces the wall deadline by cancelling the collector, which raises the shim's cancel flag,
+     * so *every* budget exhaustion left the last generation looking cancelled and four healthy
+     * probes of the Pixel run3 were recorded as a broken engine (R-225).
+     */
+    fun lastGenerationSummary(): ProbeGeneration? = null
 
     /** Runs after the owner was cleared: waits for the engine to be released, stops samplers. */
     suspend fun finishAttempt(): List<String>
@@ -131,6 +142,12 @@ internal class DeviceSubset(
     /** Design §6.4's three load-close cycles, or null where this binding loads nothing. */
     suspend fun loadCloseCycles(): List<CloseCycle>?
   }
+
+  /**
+   * The engine's own account of one generation, in the two terms the reusability element needs: why
+   * the loop left, and how much it decoded (R-225).
+   */
+  internal data class ProbeGeneration(val stop: String, val tokens: Int)
 
   /**
    * What one generation did, frozen at the moment it ended: the two timings the app can see, and
@@ -423,6 +440,9 @@ internal class DeviceSubset(
             latencyMillis = null,
             noEventsAfterExit = false,
             engineReusable = false,
+            // No probe ran: this attempt never reached one.
+            probeStop = null,
+            probeTokens = null,
           ),
         snapshot = binding.snapshot(),
         events = recorder.events(),
@@ -465,18 +485,23 @@ internal class DeviceSubset(
     // model quality and belongs to R-204, not to this contract. The first device run graded this
     // by requiring `RunResult.Completed` and so recorded `engineReusable: false` for all six
     // attempts of a run whose probes had in fact decoded and were cut off by the run's own wall
-    // deadline (R-216): a budget and a model were being read as a broken engine.
+    // deadline (R-216): a budget and a model were being read as a broken engine. R-216 kept one
+    // budget-contaminated term — the engine's `cancelled` flag, which core's own wall-deadline
+    // timeout raises through the adapter's cancel path — and run3 failed on exactly it in four of
+    // six attempts. The element is now graded on the probe's **own generation**: it exists, and it
+    // decoded (R-225).
     val generationsBefore = binding.generationCount()
     val probeStart = owner.send(PROBE_PROMPT)
     val probeIdle = probeStart == OperationStart.Started && awaitIdle(owner) != null
     val probeResult =
       owner.recentEvents().filterIsInstance<RunEvent.RunFinished>().lastOrNull()?.result
     val generationsAfter = binding.generationCount()
+    val probe = binding.lastGenerationSummary()
     // A binding that runs no engine at all says so with a negative count; for it the probe's own
     // run reaching a terminal is everything there is to observe.
     val decoded =
       if (generationsBefore < 0) probeResult != null
-      else generationsAfter > generationsBefore && binding.lastGenerationCancelled() != true
+      else generationsAfter > generationsBefore && (probe?.tokens ?: 0) > 0
     // `RunResult.Failed` is the one terminal the model cannot cause: a failed engine, host or
     // store. An engine that failed the probe is not a reusable engine, whatever it counted.
     val reusable = probeIdle && decoded && probeResult !is RunResult.Failed
@@ -490,7 +515,9 @@ internal class DeviceSubset(
               "ran no generation on the engine at all (count stayed $generationsBefore) and the " +
                 "run ended $probeResult"
             probeResult is RunResult.Failed -> "failed the run: $probeResult"
-            else -> "ran a generation the engine recorded as cancelled; the run ended $probeResult"
+            else ->
+              "ran a generation that decoded nothing (stopped ${probe?.stop}); the run ended " +
+                "$probeResult"
           }
     }
 
@@ -507,6 +534,11 @@ internal class DeviceSubset(
           latencyMillis = latency,
           noEventsAfterExit = quiet,
           engineReusable = reusable,
+          // The probe's own two figures, and only these: a probe that ran to the run's wall
+          // deadline is a harness bound, and the record has to be able to say so (R-225). The
+          // comment above still holds for its latencies, which describe no contract element.
+          probeStop = probe?.stop,
+          probeTokens = probe?.tokens,
         ),
       inconclusive = false,
     )

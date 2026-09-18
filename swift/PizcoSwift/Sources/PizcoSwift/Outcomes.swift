@@ -300,6 +300,12 @@ public struct Budgets: Sendable, Equatable {
   public var wallDeadlineMillis: Int64
   public var maxArgumentBytes: Int
   public var maxToolResultBytes: Int
+  /// The cap on one generation's output tokens; `0` is core's own default of "unset".
+  ///
+  /// A run bounded in wall time and not in tokens has not bounded a generation at all: the llama
+  /// adapter forwards an absent cap to the shim as "no cap", and the generation then runs to the
+  /// context or to the deadline (R-225).
+  public var maxOutputTokens: Int32
 
   public init(
     maxTurns: Int = 8,
@@ -307,7 +313,8 @@ public struct Budgets: Sendable, Equatable {
     maxRepairs: Int = 1,
     wallDeadlineMillis: Int64 = 60_000,
     maxArgumentBytes: Int = 16_384,
-    maxToolResultBytes: Int = 16_384
+    maxToolResultBytes: Int = 16_384,
+    maxOutputTokens: Int32 = 0
   ) {
     self.maxTurns = maxTurns
     self.maxToolCalls = maxToolCalls
@@ -315,6 +322,7 @@ public struct Budgets: Sendable, Equatable {
     self.wallDeadlineMillis = wallDeadlineMillis
     self.maxArgumentBytes = maxArgumentBytes
     self.maxToolResultBytes = maxToolResultBytes
+    self.maxOutputTokens = maxOutputTokens
   }
 
   var kotlin: KBudgets {
@@ -324,7 +332,8 @@ public struct Budgets: Sendable, Equatable {
       maxRepairs: Int32(maxRepairs),
       wallDeadlineMillis: wallDeadlineMillis,
       maxArgumentBytes: Int32(maxArgumentBytes),
-      maxToolResultBytes: Int32(maxToolResultBytes)
+      maxToolResultBytes: Int32(maxToolResultBytes),
+      maxOutputTokens: maxOutputTokens
     )
   }
 }

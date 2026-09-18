@@ -26,6 +26,9 @@ extern "C" {
 #define PL_E_BUFFER_TOO_SMALL  (-5)
 
 // Why a generation stopped, reported by pl_gen_stop_reason once pl_gen_step has returned 0.
+// Where the deadline has passed *and* the cancel flag is raised, PL_STOP_DEADLINE is the answer:
+// the host raises that flag for its own wall-deadline timer as well as for a cancellation someone
+// asked for, so the deadline is what separates the two (R-225).
 #define PL_STOP_EOS        0
 #define PL_STOP_LENGTH     1
 #define PL_STOP_DEADLINE   2
@@ -97,7 +100,8 @@ int pl_gen_start(pl_engine *engine, pl_gen_params params, pl_gen **out);
  * `*piece_len`, or another PL_E_* on a native failure. `*piece_len` is the capacity on entry.
  *
  * The first call also processes the prompt, in batches, polling the cancel flag between them; the
- * abort callback aborts a batch already in flight. Every call polls cancel and the deadline first.
+ * abort callback aborts a batch already in flight. Every call polls the deadline and then cancel,
+ * in that order (R-225).
  */
 int pl_gen_step(pl_gen *gen, char *piece, int *piece_len);
 

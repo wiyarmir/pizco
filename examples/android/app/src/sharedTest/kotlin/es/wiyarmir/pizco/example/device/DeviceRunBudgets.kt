@@ -56,6 +56,29 @@ object DeviceRunBudgets {
 
   val ATTEMPT_BOUND: Duration = WALL_DEADLINE + HARNESS_HEADROOM
 
+  /**
+   * The output-token bound every device generation runs under.
+   *
+   * Left null — core's default — the adapter forwards `0` to the shim, which means *no token cap*
+   * there, and a generation is then bounded only by the engine's `n_ctx` (about 3 600 further
+   * tokens on the pinned 4 096-token context) and by [WALL_DEADLINE]. That is how run3's reuse
+   * probes spent the whole five minutes on the prompt "Say ok." — `turns=1, toolCalls=0,
+   * repairs=0`, `elapsedMillis` 300 013 to 300 022 — and a deadline is a poor bound on a model
+   * that will not stop talking (R-225).
+   *
+   * The figure is derived from what the scenarios actually need. The largest **complete**
+   * generation in any committed device record is 31 tokens (`policy-denied-write`, a single `call`
+   * envelope, in both `docs/evidence/2026-09-17-pixel-11-pro-diagnostic/` and
+   * `docs/evidence/2026-09-18-pixel-11-pro-run3/`); the largest envelope any scenario asks for is
+   * one `call` or one short `respond`. 512 is that envelope with sixteen times its observed size in
+   * headroom, and it is the repository's own working figure for an envelope — every prepare fixture
+   * under `pizco-model-llama/fixtures/prepare` carries `maxOutputTokens: 512`. It also stays well
+   * clear of the shim's context-overflow refusal, which needs the rendered prompt to fit in
+   * `n_ctx - maxOutputTokens`: 3 584 tokens of prompt against the 471–536 the scenarios render.
+   */
+  const val MAX_OUTPUT_TOKENS: Int = 512
+
   /** The budget set every device attempt's session runs under. */
-  fun budgets(): Budgets = Budgets(wallDeadline = WALL_DEADLINE)
+  fun budgets(): Budgets =
+    Budgets(maxOutputTokens = MAX_OUTPUT_TOKENS, wallDeadline = WALL_DEADLINE)
 }

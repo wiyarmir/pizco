@@ -86,10 +86,19 @@ protocol DeviceEngineBinding {
 
   /// How many generations this attempt's engine has run so far, or a negative number where the
   /// binding runs no engine and therefore counts nothing. The cancellation contract's reusability
-  /// element compares it across the probe: a count that rose, over a generation the engine did not
-  /// cancel, is the engine answering again — which is what the contract asks, and is independent of
-  /// what the model said or of the budget the run was under (R-216).
+  /// element compares it across the probe: a count that rose, over a generation that decoded
+  /// tokens, is the engine answering again — which is what the contract asks, and is independent of
+  /// what the model said and of the budget the run was under (R-216, R-225).
   func generationCount() async -> Int
+
+  /// What the engine recorded for the generation it ran last: why it stopped and how much it
+  /// decoded. Nil where the binding recorded no generation at all.
+  ///
+  /// This is what the reusability element is graded on. The engine's `cancelled` flag is not: core
+  /// enforces the wall deadline by cancelling the collector, which raises the shim's cancel flag,
+  /// so *every* budget exhaustion left the last generation looking cancelled and four healthy
+  /// probes of the Pixel run3 were recorded as a broken engine (R-225).
+  func lastGenerationSummary() async -> ProbeGeneration?
 
   /// Runs after the model was shut down: waits for the engine to be released, stops samplers.
   func finishAttempt() async -> [String]
@@ -102,6 +111,15 @@ protocol DeviceEngineBinding {
 
 extension DeviceEngineBinding {
   func generationCount() async -> Int { -1 }
+
+  func lastGenerationSummary() async -> ProbeGeneration? { nil }
+}
+
+/// The engine's own account of one generation, in the two terms the reusability element needs: why
+/// the loop left, and how much it decoded (R-225).
+struct ProbeGeneration: Sendable, Equatable {
+  let stop: String
+  let tokens: Int
 }
 
 /// The one vocabulary for a run's terminal result in a record's `grades.final.terminal` (R-220),
@@ -447,7 +465,8 @@ final class DeviceSubset {
         contract: CancellationContract(
           started: false, requested: false, nativeExitedWithinBound: false,
           boundMillis: trigger.boundMillis, latencyMillis: nil, noEventsAfterExit: false,
-          engineReusable: false),
+          // No probe ran: this attempt never reached one.
+          engineReusable: false, probeStop: nil, probeTokens: nil),
         snapshot: await binding.snapshot(),
         events: EventTrace.of(model.collectedEvents),
         decodeReasons: await binding.decodeReasons(),
@@ -499,20 +518,23 @@ final class DeviceSubset {
     // platform graded this by requiring `completed` and so recorded `engineReusable: false` for all
     // six attempts of a run whose probes had in fact decoded and were cut off by the run's own wall
     // deadline (R-216): a budget and a model were being read as a broken engine. This suite graded
-    // it the same wrong way until R-218.
+    // it the same wrong way until R-218. R-216 kept one budget-contaminated term — the engine's
+    // `cancelled` flag, which core's own wall-deadline timeout raises through the adapter's cancel
+    // path — and the other platform's run3 failed on exactly it in four of six attempts. The
+    // element is now graded on the probe's **own generation**: it exists, and it decoded (R-225).
     let generationsBefore = await binding.generationCount()
     let probeStart = model.send(Self.probePrompt)
     var probeIdle = probeStart == .started
     if probeIdle { probeIdle = await awaitIdle(model) }
     let probeResult = model.lastResult
     let generationsAfter = await binding.generationCount()
-    let lastCancelled = await binding.lastGenerationCancelled()
+    let probe = await binding.lastGenerationSummary()
     // A binding that runs no engine at all says so with a negative count; for it the probe's own
     // run reaching a terminal is everything there is to observe.
     let decoded =
       generationsBefore < 0
       ? probeResult != nil
-      : (generationsAfter > generationsBefore && lastCancelled != true)
+      : (generationsAfter > generationsBefore && (probe?.tokens ?? 0) > 0)
     // `.failed` is the one terminal the model cannot cause: a failed engine, host or store. An
     // engine that failed the probe is not a reusable engine, whatever it counted.
     let probeFailed: Bool
@@ -532,7 +554,7 @@ final class DeviceSubset {
         why = "failed the run: \(model.lastResultCode ?? "—")"
       } else {
         why =
-          "ran a generation the engine recorded as cancelled; the run ended "
+          "ran a generation that decoded nothing (stopped \(probe?.stop ?? "—")); the run ended "
           + "\(model.lastResultCode ?? "—")"
       }
       failures.harness.append("the engine did not answer a following generation: the probe \(why)")
@@ -546,7 +568,12 @@ final class DeviceSubset {
         boundMillis: trigger.boundMillis,
         latencyMillis: latency,
         noEventsAfterExit: quiet && ledgerEmpty,
-        engineReusable: reusable),
+        engineReusable: reusable,
+        // The probe's own two figures, and only these: a probe that ran to the run's wall deadline
+        // is a harness bound, and the record has to be able to say so (R-225). The comment above
+        // still holds for its latencies, which describe no contract element.
+        probeStop: probe?.stop,
+        probeTokens: probe?.tokens),
       snapshot: frozen,
       events: events,
       decodeReasons: decodeReasons,

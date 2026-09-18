@@ -277,20 +277,21 @@ static int pl_stop(pl_gen *gen, int reason) {
   return 0;
 }
 
-/** Decodes the prompt in batches, polling cancel and the deadline between them. */
+/** Decodes the prompt in batches, polling the deadline and then cancel between them (R-225). */
 static int pl_process_prompt(pl_gen *gen) {
   pl_engine *engine = gen->engine;
   while (gen->prompt_pos < gen->n_prompt) {
-    if (atomic_load(&gen->cancel) != 0) return pl_stop(gen, PL_STOP_CANCELLED);
     if (pl_past_deadline(gen)) return pl_stop(gen, PL_STOP_DEADLINE);
+    if (atomic_load(&gen->cancel) != 0) return pl_stop(gen, PL_STOP_CANCELLED);
     int32_t n = gen->n_prompt - gen->prompt_pos;
     if (n > engine->n_batch) n = engine->n_batch;
     struct llama_batch batch = llama_batch_get_one(gen->prompt_tokens + gen->prompt_pos, n);
     const int status = llama_decode(engine->ctx, batch);
     if (status != 0) {
-      // 2 is "aborted by the abort callback": the flag it read says which of the two it was.
-      if (atomic_load(&gen->cancel) != 0) return pl_stop(gen, PL_STOP_CANCELLED);
+      // 2 is "aborted by the abort callback": the flag it read says which of the two it was,
+      // and where both hold the deadline is the one that decides (R-225).
       if (pl_past_deadline(gen)) return pl_stop(gen, PL_STOP_DEADLINE);
+      if (atomic_load(&gen->cancel) != 0) return pl_stop(gen, PL_STOP_CANCELLED);
       return PL_E_NATIVE;
     }
     gen->prompt_pos += n;
@@ -304,8 +305,12 @@ int pl_gen_step(pl_gen *gen, char *piece, int *piece_len) {
   *piece_len = 0;
   if (gen->finished) return 0;
 
-  if (atomic_load(&gen->cancel) != 0) return pl_stop(gen, PL_STOP_CANCELLED);
+  // The deadline is tested first, and this order is the contract (R-225). The host raises the
+  // cancel flag for a cancellation it was asked for *and* for one its own wall-deadline timer
+  // produced, so a cancel-first test reported PL_STOP_CANCELLED for every budget exhaustion and
+  // the two became indistinguishable to every reader of the statistics.
   if (pl_past_deadline(gen)) return pl_stop(gen, PL_STOP_DEADLINE);
+  if (atomic_load(&gen->cancel) != 0) return pl_stop(gen, PL_STOP_CANCELLED);
 
   pl_engine *engine = gen->engine;
 
@@ -316,8 +321,8 @@ int pl_gen_step(pl_gen *gen, char *piece, int *piece_len) {
     llama_token next = gen->pending;
     gen->has_pending = 0;
     if (llama_decode(engine->ctx, llama_batch_get_one(&next, 1)) != 0) {
-      if (atomic_load(&gen->cancel) != 0) return pl_stop(gen, PL_STOP_CANCELLED);
       if (pl_past_deadline(gen)) return pl_stop(gen, PL_STOP_DEADLINE);
+      if (atomic_load(&gen->cancel) != 0) return pl_stop(gen, PL_STOP_CANCELLED);
       return PL_E_NATIVE;
     }
   }

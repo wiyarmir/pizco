@@ -59,6 +59,29 @@ enum DeviceRunBudgets {
 
   static var attemptSeconds: TimeInterval { TimeInterval(attemptBoundMillis) / 1000 }
 
+  /// The output-token bound every device generation runs under.
+  ///
+  /// Left nil — core's default — the adapter forwards `0` to the shim, which means *no token cap*
+  /// there, and a generation is then bounded only by the engine's `n_ctx` (about 3 600 further
+  /// tokens on the pinned 4 096-token context) and by the wall deadline. That is how run3's reuse
+  /// probes spent the whole five minutes on the prompt "Say ok." — `turns=1, toolCalls=0,
+  /// repairs=0`, `elapsedMillis` 300 013 to 300 022 — and a deadline is a poor bound on a model
+  /// that will not stop talking (R-225).
+  ///
+  /// The figure is derived from what the scenarios actually need. The largest **complete**
+  /// generation in any committed device record is 31 tokens (`policy-denied-write`, a single
+  /// `call` envelope, in both `docs/evidence/2026-09-17-pixel-11-pro-diagnostic/` and
+  /// `docs/evidence/2026-09-18-pixel-11-pro-run3/`); the largest envelope any scenario asks for is
+  /// one `call` or one short `respond`. 512 is that envelope with sixteen times its observed size
+  /// in headroom, and it is the repository's own working figure for an envelope — every
+  /// `pizco-model-llama/fixtures/prepare/*.json` carries `maxOutputTokens: 512`. It also stays
+  /// well clear of the shim's context-overflow refusal, which needs the rendered prompt to fit in
+  /// `n_ctx - maxOutputTokens`. It is the Android suite's figure, so one record means the same
+  /// thing whichever platform wrote it.
+  static let maxOutputTokens: Int32 = 512
+
   /// The budget set every device attempt's session runs under.
-  static func budgets() -> Budgets { Budgets(wallDeadlineMillis: wallDeadlineMillis) }
+  static func budgets() -> Budgets {
+    Budgets(wallDeadlineMillis: wallDeadlineMillis, maxOutputTokens: maxOutputTokens)
+  }
 }

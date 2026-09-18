@@ -32,7 +32,9 @@ final class CancellationGateTests: XCTestCase {
       boundMillis: 500,
       latencyMillis: 42,
       noEventsAfterExit: noEventsAfterExit,
-      engineReusable: engineReusable)
+      engineReusable: engineReusable,
+      probeStop: "EOS",
+      probeTokens: 4)
   }
 
   private func record(

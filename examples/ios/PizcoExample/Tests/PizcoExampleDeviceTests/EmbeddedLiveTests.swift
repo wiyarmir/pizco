@@ -201,6 +201,12 @@ final class LlamaBinding: DeviceEngineBinding {
     await built.diagnostics()?.generations().count ?? 0
   }
 
+  /// The engine's own account of the generation it ran last: why it stopped, and what it decoded.
+  func lastGenerationSummary() async -> ProbeGeneration? {
+    guard let stats = await built.diagnostics()?.lastGeneration else { return nil }
+    return ProbeGeneration(stop: stats.stop.rawValue, tokens: stats.tokensGenerated)
+  }
+
   func finishAttempt() async -> [String] {
     let deadline = ContinuousClock.now + .seconds(DeviceSubset.attemptSeconds)
     while ContinuousClock.now < deadline {

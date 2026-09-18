@@ -138,8 +138,10 @@ measurement code still uses `NSLock` helpers where the rest of the target is act
 
 **The iOS device subset, after R-214/R-216.** Closed by R-218: the Swift suite now takes the same
 measured five-minute deadline through `DeviceRunBudgets` and `SessionDeps.budgets`, and grades
-`engineReusable` on the engine's own generation count, predicate for predicate with the Android
-suite. Both suites grade identically, so one `DeviceAttempt` field means one thing. Bringing the
+`engineReusable` on the probe's own generation — that it exists and decoded tokens — predicate for
+predicate with the Android suite. (R-218 originally copied R-216's predicate, which also required
+the engine's last generation not to be `cancelled`; that term is set by the run's own wall deadline
+and was removed from both suites by R-225.) Both suites grade identically, so one `DeviceAttempt` field means one thing. Bringing the
 cancellation scenario under the simulator self-test also found that `SessionModel.cancel` never
 cancelled the run at all — it cancelled only the consuming task, and core generated on until its
 wall deadline — which is fixed as R-219. Still unrun on an iPhone: the deadline is the figure
@@ -158,6 +160,8 @@ atomic within a running system and makes no power-loss claim (none is made). The
 "artifacts must exist" note should say what to run when they do not.
 
 ## Milestone 3.3 maintainer todos (recorded 2026-09-15)
+
+Update 2026-09-18 (latest): run3's four `engineReusable` failures are explained and fixed by R-225 — they were the run's own wall deadline being recorded as a cancellation, plus an unbounded probe generation — so the constrained 2-of-3 cancellation gate's 0/3 is a harness verdict and not an engine one. **A run4 on the Pixel is needed** to re-establish Android acceptance at this head; the run3 record itself is the maintainer's and is untouched.
 
 Update 2026-09-18 (later): `evaluation/desktop-llama.sh` gained the partition selector, the occupied-directory refusal and a freeze gate that is evaluated before the development half (R-224); the held-out todo below carries the new invocation. The development records committed that day are untouched.
 

@@ -170,7 +170,9 @@
         "boundMillis",
         "latencyMillis",
         "noEventsAfterExit",
-        "engineReusable"
+        "engineReusable",
+        "probeStop",
+        "probeTokens"
       ],
       "properties": {
         "started": {
@@ -190,7 +192,15 @@
         "noEventsAfterExit": { "type": "boolean" },
         "engineReusable": {
           "type": "boolean",
-          "description": "A following generation on the same engine succeeded."
+          "description": "The engine answered a following generation: the probe's own generation exists (the engine's generation count rose across it) and decoded at least one token. It is never graded on the engine's cancelled flag, which the run's own wall deadline raises as well as a host cancellation (R-225)."
+        },
+        "probeStop": {
+          "type": ["string", "null"],
+          "description": "Why the reusability probe's own generation stopped, as the engine recorded it: EOS, LENGTH, DEADLINE or CANCELLED_BY_HOST. DEADLINE is a harness bound the probe ran into, not evidence about the engine. Null where the binding runs no engine."
+        },
+        "probeTokens": {
+          "type": ["integer", "null"],
+          "description": "How many tokens the reusability probe's own generation decoded. Null where the binding runs no engine."
         }
       }
     },

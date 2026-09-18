@@ -219,7 +219,51 @@ class LlamaAdapterContractTest {
     val stats = assertNotNull(adapter.diagnostics.lastGeneration)
     assertEquals(21, stats.promptTokens)
     assertEquals(1, stats.tokensGenerated, "the one step that returned a piece")
+    assertEquals(LlamaDiagnostics.StopCause.CANCELLED_BY_HOST, stats.stop)
     assertTrue(stats.cancelled)
+    engine.close()
+  }
+
+  /**
+   * The other half of R-225's distinction: the **same** coroutine cancellation, over a generation
+   * whose own wall deadline had already passed when the shim next polled, is a budget and not a
+   * cancellation anybody asked for.
+   *
+   * This is the shape core produces on every wall-deadline exhaustion — `withTimeoutOrNull` cancels
+   * the collector, the adapter's `finally` raises the shim's cancel flag — and the flag alone
+   * cannot tell it from a host's `cancel()`. The shim's deadline-first test can, and the statistics
+   * carry its verdict rather than the flag's.
+   */
+  @Test
+  fun aGenerationStoppedByItsOwnDeadlineIsNotRecordedAsCancelled() = runTest {
+    val blocked =
+      FakeNative.Script(
+        pieces = listOf("""{"action":"respond","text":"str""".encodeToByteArray()),
+        blockAtStep = 1,
+        // The cancel arrives *after* the deadline passed, so the shim stops on the deadline.
+        stopReasonWhenCancelled = PlCodes.STOP_DEADLINE,
+        promptTokens = 21,
+      )
+    val fake = FakeNative(listOf(blocked))
+    val engine = engine(fake)
+    val adapter = engine.adapter(constrained = true)
+
+    val deltas = Channel<String>(Channel.UNLIMITED)
+    val collecting = launch {
+      adapter.generate(request()).collect { if (it is ModelEvent.TextDelta) deltas.send(it.text) }
+    }
+    assertEquals("str", deltas.receive())
+    withContext(Dispatchers.IO) { blocked.stepEntered.await() }
+    collecting.cancel()
+    collecting.join()
+
+    val stats = assertNotNull(adapter.diagnostics.lastGeneration)
+    assertEquals(1, stats.tokensGenerated, "the generation decoded before its budget ran out")
+    assertEquals(LlamaDiagnostics.StopCause.DEADLINE, stats.stop)
+    assertFalse(
+      stats.cancelled,
+      "a generation stopped by its own deadline must not be recorded as cancelled",
+    )
     engine.close()
   }
 

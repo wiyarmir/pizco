@@ -101,6 +101,13 @@ fails the scenario. `inconclusive` means exactly one thing: the engine recorded 
 finished, *not* cancelled, before the cancel took effect. A model or engine failure is a harness
 failure, never `inconclusive` (R-205).
 
+A generation's stop reason separates a cancellation somebody asked for from the run's own budget
+running out: the shim tests the generation's deadline **before** the cancel flag, so `DEADLINE` is a
+budget and `CANCELLED_BY_HOST` is a cancellation, and the statistics say which (R-225).
+`engineReusable` is therefore graded on the probe's **own** generation — it exists, and it decoded —
+and the record states that generation's `probeStop` and `probeTokens`. A probe that ran to the
+run's wall deadline is a harness bound, not evidence of engine failure.
+
 ## What fails a device run
 
 A device run's suite and its `device.sh` fail for **harness, recovery and cancellation-contract**

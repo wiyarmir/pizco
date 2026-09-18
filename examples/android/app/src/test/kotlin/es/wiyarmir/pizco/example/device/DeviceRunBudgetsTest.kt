@@ -61,6 +61,20 @@ class DeviceRunBudgetsTest {
     assertEquals(5.minutes, DeviceRunBudgets.budgets().wallDeadline)
   }
 
+  /**
+   * A deadline is a poor bound on a model that will not stop talking: with no token cap the adapter
+   * forwards `0` to the shim, which caps nothing, and run3's reuse probes spent the whole five
+   * minutes decoding into `n_ctx` on the prompt "Say ok." (R-225).
+   */
+  @Test
+  fun everyDeviceGenerationIsBoundedInTokensAsWellAsInWallTime() {
+    assertEquals(512, DeviceRunBudgets.budgets().maxOutputTokens)
+    assertTrue(
+      DeviceRunBudgets.MAX_OUTPUT_TOKENS > 31,
+      "the bound must clear the largest complete generation any committed device record holds",
+    )
+  }
+
   @Test
   fun theHarnessWaitsLongerThanTheRunsOwnDeadline() {
     assertTrue(

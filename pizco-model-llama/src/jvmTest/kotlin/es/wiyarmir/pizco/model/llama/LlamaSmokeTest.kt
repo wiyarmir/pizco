@@ -12,13 +12,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assume.assumeTrue
@@ -87,7 +90,11 @@ class LlamaSmokeTest {
     collecting.join()
 
     val cancelled = assertNotNull(adapter.diagnostics.lastGeneration, "no generation was recorded")
-    assertTrue(cancelled.cancelled, "the cancelled generation recorded itself as cancelled")
+    assertEquals(
+      LlamaDiagnostics.StopCause.CANCELLED_BY_HOST,
+      cancelled.stop,
+      "a cancellation asked for while the generation still had budget is the host's (R-225)",
+    )
 
     // The slot is free: a second generation is admitted rather than refused as llama_busy.
     val events =
@@ -111,6 +118,69 @@ class LlamaSmokeTest {
     val second = assertNotNull(adapter.diagnostics.lastGeneration)
     assertFalse(second.cancelled, "the generation after a cancelled one is not itself cancelled")
     assertTrue(second.tokensGenerated > 0, "the generation after a cancelled one decoded tokens")
+  }
+
+  /**
+   * The engine-layer regression for R-225: a generation cut off by the run's **own wall deadline**
+   * does not make the engine look cancelled, and the engine answers the next one.
+   *
+   * It reproduces core's exact shape — `TurnEngine` passes the same remaining wall time as the
+   * generation's deadline (`TurnEngine.kt:786`) and as its own `withTimeoutOrNull`
+   * (`TurnEngine.kt:821`), and leaves `maxOutputTokens` null wherever the budgets do — so the
+   * generation is stopped by its deadline while the collector is cancelled around it. The device
+   * suite's reuse probe read the cancelled flag of exactly this generation and graded a healthy
+   * engine unusable in four of the six run3 cancellation attempts.
+   */
+  @Test
+  fun aGenerationStoppedByTheRunsWallDeadlineLeavesTheEngineReusable() = withEngine { engine ->
+    val adapter = engine.adapter(constrained = true)
+    val deadline = 3.seconds
+
+    val completedInTime =
+      withTimeoutOrNull(deadline) {
+        adapter
+          .generate(
+            ModelRequest(
+              instructions = "You are a storyteller.",
+              messages = listOf(Message.User("Tell me a very long story about a lighthouse.")),
+              tools = emptyList(),
+              limits = GenerationLimits(maxOutputTokens = null, deadline = deadline),
+            )
+          )
+          .collect {}
+      }
+    assertNull(completedInTime, "the generation was meant to outlive its deadline")
+
+    val exhausted = assertNotNull(adapter.diagnostics.lastGeneration, "no generation was recorded")
+    assertTrue(exhausted.tokensGenerated > 0, "the engine decoded nothing, so this proves nothing")
+    assertEquals(
+      LlamaDiagnostics.StopCause.DEADLINE,
+      exhausted.stop,
+      "a generation stopped by its own deadline is a budget, not somebody's cancellation",
+    )
+    assertFalse(exhausted.cancelled, "the device reuse probe reads exactly this flag")
+
+    // And the engine answers again, which is all the cancellation contract's reuse element asks.
+    val events =
+      adapter
+        .generate(
+          ModelRequest(
+            instructions = "Answer in one word.",
+            messages = listOf(Message.User("Say hello.")),
+            tools = emptyList(),
+            limits = GenerationLimits(maxOutputTokens = 64),
+          )
+        )
+        .toList()
+    assertIs<ModelEvent.Complete>(events.last(), "events: $events")
+
+    assertEquals(2, adapter.diagnostics.generations().size, "the engine ran a second generation")
+    val second = assertNotNull(adapter.diagnostics.lastGeneration)
+    assertTrue(second.tokensGenerated > 0, "the generation after a deadline-cut one decoded tokens")
+    assertFalse(
+      second.cancelled,
+      "the generation after a deadline-exhausted one is not itself cancelled",
+    )
   }
 
   @Test

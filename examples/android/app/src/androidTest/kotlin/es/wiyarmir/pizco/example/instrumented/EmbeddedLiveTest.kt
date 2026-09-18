@@ -234,6 +234,14 @@ internal class LlamaBinding(
   /** How many generations this attempt's engine has run, as the engine itself counted them. */
   override fun generationCount(): Int = llamaAdapter.get()?.diagnostics?.generations()?.size ?: 0
 
+  /**
+   * The engine's own account of the generation it ran last: why it stopped, and what it decoded.
+   */
+  override fun lastGenerationSummary(): DeviceSubset.ProbeGeneration? =
+    llamaAdapter.get()?.diagnostics?.lastGeneration?.let {
+      DeviceSubset.ProbeGeneration(stop = it.stop.name, tokens = it.tokensGenerated)
+    }
+
   override fun decodeReasons(): List<String> =
     llamaAdapter.get()?.diagnostics?.rejections().orEmpty().map { it.reason }
 

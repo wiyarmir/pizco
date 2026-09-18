@@ -137,8 +137,23 @@ data class CancellationContract(
   /** Cancel call to native loop exit (design §6.4). */
   val latencyMillis: Long?,
   val noEventsAfterExit: Boolean,
-  /** A following generation on the same engine succeeded. */
+  /**
+   * The engine answered a following generation: the probe's own generation exists — the engine's
+   * generation count rose across it — and decoded at least one token.
+   *
+   * It is never graded on the engine's `cancelled` flag. The run's own wall deadline raises that
+   * flag as surely as a host cancellation does, so grading on it read four healthy probes of the
+   * Pixel run3 as a broken engine (R-225).
+   */
   val engineReusable: Boolean,
+  /**
+   * Why the probe's **own** generation stopped, as the engine recorded it — `DEADLINE` is the
+   * harness bound the probe ran into, not evidence about the engine. Null where the binding runs no
+   * engine, and therefore records no generation (R-225).
+   */
+  val probeStop: String?,
+  /** How many tokens the probe's own generation decoded; null where no engine recorded one. */
+  val probeTokens: Int?,
 )
 
 /**

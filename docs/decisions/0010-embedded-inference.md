@@ -147,7 +147,11 @@ The device subsets are four shared scenarios (`evaluation/device-scenarios/`) ×
 loaded verbatim by both apps and written out as `DeviceAttempt` records against one shared schema.
 Cancellation is graded as a contract — generation started, cancellation requested, native loop
 exited within the bound, nothing emitted after exit, engine reusable — and a generation that
-finished first is `inconclusive`, never evidence either way.
+finished first is `inconclusive`, never evidence either way. Two things are **not** established by
+this contract: a generation that finished before the cancel says nothing about cancellation, and a
+probe that ran to the run's wall deadline is a harness bound, not evidence of engine failure — so
+`engineReusable` is graded on the probe's own generation existing and decoding, and the record
+carries that generation's stop cause and token count beside it (R-225).
 
 ### Measurements and labels
 

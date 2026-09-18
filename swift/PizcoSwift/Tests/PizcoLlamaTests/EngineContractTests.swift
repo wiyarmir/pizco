@@ -110,10 +110,12 @@ actor RecordingEmitter: Emitter {
 func hostRequest(
   _ text: String,
   instructions: String = "You are a terse assistant. Answer in one short sentence.",
-  maxOutputTokens: Int64? = nil
+  maxOutputTokens: Int64? = nil,
+  deadlineMillis: Int64? = nil
 ) throws -> HostModelRequest {
   var limits: [String: JSONValue] = [:]
   if let maxOutputTokens { limits["maxOutputTokens"] = .integer(maxOutputTokens) }
+  if let deadlineMillis { limits["deadlineMillis"] = .integer(deadlineMillis) }
   return try HostModelRequest(
     json: JSONValue.object([
       "format": .integer(1),
@@ -215,7 +217,7 @@ struct EngineContractTests {
     let emissions = await emitter.emissions
     #expect(await emitter.terminal == nil, "\(emissions)")
     let stats = try #require(adapter.diagnostics.lastGeneration)
-    #expect(stats.cancelled, "the shim did not report the stop as cancelled")
+    #expect(stats.stop == .cancelledByHost, "the shim did not report the stop as cancelled")
     #expect(stats.tokensGenerated == 0, "the cancel arrived after \(stats.tokensGenerated) tokens")
 
     try await engine.close()
@@ -236,7 +238,7 @@ struct EngineContractTests {
     let emissions = await emitter.emissions
     #expect(await emitter.terminal == nil, "\(emissions)")
     let stats = try #require(adapter.diagnostics.lastGeneration)
-    #expect(stats.cancelled)
+    #expect(stats.stop == .cancelledByHost)
     #expect(stats.tokensGenerated > 0, "the cancel arrived before any token was sampled")
 
     // The engine was released, not merely abandoned: the next generation is admitted and answers.
@@ -246,6 +248,51 @@ struct EngineContractTests {
     if case .complete = await next.terminal {} else {
       Issue.record("the generation after a cancel did not complete: \(afterCancel)")
     }
+
+    try await engine.close()
+  }
+
+  /// The twin of `LlamaSmokeTest.aGenerationStoppedByTheRunsWallDeadlineLeavesTheEngineReusable`.
+  ///
+  /// Core enforces the run's wall deadline by cancelling the task around the adapter, which raises
+  /// the shim's cancel flag — the very same flag a host's `cancel()` raises. The shim's own
+  /// deadline is what separates the two, and the statistics carry its verdict: a budget, not
+  /// somebody's cancellation, and an engine that answers the next generation (R-225).
+  @Test(
+    "a generation stopped by the run's wall deadline is not recorded as cancelled",
+    .enabled(if: LlamaEnv.configured))
+  func deadlineExhaustedGenerationLeavesTheEngineReusable() async throws {
+    let engine = try await loadEngine()
+    let adapter = await engine.adapter(constrained: true)
+    let emitter = RecordingEmitter()
+    // No token cap, exactly as `Budgets` left it before R-225: only the deadline can stop this.
+    let running = Task {
+      await adapter.generate(
+        try hostRequest(
+          "Tell me a very long story about a lighthouse.",
+          instructions: "You are a storyteller.",
+          deadlineMillis: 3_000),
+        emitter: emitter)
+    }
+    try? await Task.sleep(for: .milliseconds(3_500))
+    running.cancel()
+    try await running.value
+
+    let stats = try #require(adapter.diagnostics.lastGeneration)
+    #expect(stats.tokensGenerated > 0, "the engine decoded nothing, so this proves nothing")
+    #expect(stats.stop == .deadline, "a deadline is a budget, not somebody's cancellation")
+    #expect(stats.cancelled == false, "the device reuse probe read exactly this flag")
+
+    // And the engine answers again, which is all the cancellation contract's reuse element asks.
+    let next = RecordingEmitter()
+    await adapter.generate(try hostRequest("Say hello.", maxOutputTokens: 64), emitter: next)
+    if case .complete = await next.terminal {} else {
+      Issue.record("the generation after a deadline-cut one did not complete")
+    }
+    #expect(adapter.diagnostics.generations().count == 2)
+    let second = try #require(adapter.diagnostics.lastGeneration)
+    #expect(second.tokensGenerated > 0)
+    #expect(second.cancelled == false)
 
     try await engine.close()
   }

@@ -79,14 +79,20 @@ failure.
 
    *What `engineReusable` claims, and what it does not:* the **engine** answered a following
    generation — after the cancelled one the suite sends a short probe and asks the engine, not the
-   model: did the engine's own generation count rise, did that generation record itself as not
-   cancelled, and did the probe's run avoid a host-side failure. What the model said in reply, and
+   model: did the engine's own generation count rise, did that generation decode at least one
+   token, and did the probe's run avoid a host-side failure. What the model said in reply, and
    whether the agentic run around it completed inside its budget, is model quality and is graded as
    such (R-204, R-216). Grading this element on the probe's run reaching `Completed` is how the
    first Pixel run recorded `engineReusable: false` on all six attempts of an engine that had in
    fact admitted, decoded and finished a second generation, while the probe's own run was being cut
-   off by the wall deadline of R-214. **Both suites grade it this way**: Android as of R-216, iOS as
-   of R-218, predicate for predicate, so the element means one thing in every record.
+   off by the wall deadline of R-214. Grading it on the engine's **cancelled flag** is how run3
+   recorded it `false` four more times: core enforces the wall deadline by cancelling the collector,
+   which raises the shim's cancel flag, so a probe that simply ran out of budget looked cancelled.
+   No term of this element may be one the run's own budget can set (R-225). The record carries the
+   probe's own `probeStop` — `EOS`, `LENGTH`, `DEADLINE` or `CANCELLED_BY_HOST` — and `probeTokens`
+   beside it, so a probe that ran into a harness bound can be read as one. **Both suites grade it
+   this way**: Android as of R-216, iOS as of R-218, both corrected by R-225, predicate for
+   predicate, so the element means one thing in every record.
 
    *What "no event or effect after the exit" counts:* an event the generation emitted, or a ledger
    entry an effect committed, after the native loop left. The run's own terminal is the exit, not

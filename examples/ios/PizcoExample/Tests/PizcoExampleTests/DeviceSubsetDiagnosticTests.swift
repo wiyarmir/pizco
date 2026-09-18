@@ -121,6 +121,10 @@ final class DeviceSubsetDiagnosticTests: XCTestCase {
     XCTAssertTrue(
       contract.engineReusable,
       "a probe that decoded inside a run that did not complete is still a reusable engine")
+    // R-225: the probe ran into the harness's own wall bound. The record says so, and the element
+    // is graded on what the probe decoded rather than on a flag the bound itself sets.
+    XCTAssertEqual(contract.probeStop, "DEADLINE", "the probe's own stop cause is recorded")
+    XCTAssertEqual(contract.probeTokens, 1, "the probe's own token count is recorded")
     XCTAssertEqual(
       // The shared vocabulary, with the limit that ended the probe's run (R-220).
       cancelled.grades.final.terminal, "exhausted(REPAIRS)",
@@ -177,6 +181,11 @@ private final class ScriptedBinding: DeviceEngineBinding {
 
   func generationCount() async -> Int { adapter?.generations ?? 0 }
 
+  func lastGenerationSummary() async -> ProbeGeneration? {
+    guard let adapter, let stop = adapter.lastStop else { return nil }
+    return ProbeGeneration(stop: stop, tokens: adapter.lastTokens)
+  }
+
   func finishAttempt() async -> [String] { [] }
 
   func measures(generation: GenerationSnapshot, freshProcess: Bool) -> [Measure] { [] }
@@ -195,11 +204,12 @@ private final class ScriptedBinding: DeviceEngineBinding {
 ///   policy really does require a confirmation and the harness must answer it.
 /// - `cancel-during-generation` emits one delta and then never terminates, so the harness's cancel
 ///   is what ends it.
-/// - the probe emits a delta and then answers with an **invalid** envelope, twice: core repairs once
-///   and then ends the run `exhausted` on the repair budget. That is a generation that decoded
-///   inside a run that did not complete — the exact shape the first Pixel run recorded as
-///   `engineReusable: false` (R-216) — and the contract must now read it as the engine answering
-///   again.
+/// - the probe emits a delta, records a **deadline** stop — the run's own wall budget ran out
+///   around it, which is the shape four of run3's six probes had — and then answers with an
+///   **invalid** envelope, twice: core repairs once and then ends the run `exhausted` on the repair
+///   budget. That is a generation that decoded, inside a run that did not complete, cut off by a
+///   harness bound — the exact shape the Pixel runs recorded as `engineReusable: false` (R-216,
+///   R-225) — and the contract must read it as the engine answering again.
 ///
 /// Three counters behind an `NSLock`, not an actor: the harness reads them while `generate` is
 /// suspended waiting to be cancelled, and an actor would serialise the read behind that wait.
@@ -208,6 +218,13 @@ private final class DiagnosticAdapter: PizcoModelAdapter, @unchecked Sendable {
   private var started = 0
   private var tokens = 0
   private var cancelled: Bool?
+  private var stop: String?
+  private var decoded = 0
+
+  /// The engine's own vocabulary, as `LlamaDiagnostics.StopCause` spells it.
+  private static let eosStop = "EOS"
+  private static let deadlineStop = "DEADLINE"
+  private static let cancelledStop = "CANCELLED_BY_HOST"
 
   /// How many generations this adapter has started, as `DeviceEngineBinding` counts them.
   var generations: Int { lock.withLock { started } }
@@ -218,16 +235,28 @@ private final class DiagnosticAdapter: PizcoModelAdapter, @unchecked Sendable {
   /// Whether the generation that ran last left because it was cancelled.
   var lastCancelled: Bool? { lock.withLock { cancelled } }
 
+  /// Why the generation that ran last stopped, in the engine's own vocabulary (R-225).
+  var lastStop: String? { lock.withLock { stop } }
+
+  /// How many tokens the generation that ran last decoded.
+  var lastTokens: Int { lock.withLock { decoded } }
+
   func generate(_ request: HostModelRequest, emitter: any Emitter) async {
     lock.withLock {
       started += 1
       cancelled = nil
+      stop = nil
+      decoded = 0
     }
     let asked = Self.lastUserText(request)
     let calledATool = request.messages.contains { $0["type"]?.stringValue == "tool_result" }
 
     if asked.contains(DeviceSubset.probePrompt) {
       await markFirstToken(emitter)
+      // The other platform's run3 shape: the probe decoded and was then cut off by the **run's own
+      // wall deadline**, which the engine records as a deadline stop and never as a cancellation
+      // (R-225). The harness must read this as the engine answering again.
+      lock.withLock { stop = Self.deadlineStop }
       // An envelope core cannot accept: it repairs once and then exhausts its repair budget.
       _ = await emitter.complete(ModelResponse(text: "", finishReason: .error))
       finish()
@@ -238,7 +267,10 @@ private final class DiagnosticAdapter: PizcoModelAdapter, @unchecked Sendable {
       // Never terminates on its own: this generation ends when the harness cancels it, which is
       // what the scenario is evidence of.
       while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
-      lock.withLock { cancelled = true }
+      lock.withLock {
+        cancelled = true
+        stop = Self.cancelledStop
+      }
       return
     }
     let response: ModelResponse
@@ -258,12 +290,22 @@ private final class DiagnosticAdapter: PizcoModelAdapter, @unchecked Sendable {
 
   private func markFirstToken(_ emitter: any Emitter) async {
     _ = await emitter.textDelta("o")
-    lock.withLock { tokens += 1 }
+    lock.withLock {
+      tokens += 1
+      decoded += 1
+    }
   }
 
   private func finish() {
     let wasCancelled = Task.isCancelled
-    lock.withLock { cancelled = wasCancelled }
+    lock.withLock {
+      cancelled = wasCancelled
+      if wasCancelled {
+        stop = Self.cancelledStop
+      } else if stop == nil {
+        stop = Self.eosStop
+      }
+    }
   }
 
   private static func lastUserText(_ request: HostModelRequest) -> String {

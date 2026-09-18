@@ -245,12 +245,23 @@ struct CancellationContract: Encodable, Sendable {
   /// Cancel call to native loop exit (design §6.4).
   var latencyMillis: Int64?
   var noEventsAfterExit: Bool
-  /// A following generation on the same engine succeeded.
+  /// The engine answered a following generation: the probe's own generation exists — the engine's
+  /// generation count rose across it — and decoded at least one token.
+  ///
+  /// It is never graded on the engine's `cancelled` flag. The run's own wall deadline raises that
+  /// flag as surely as a host cancellation does, so grading on it read four healthy probes of the
+  /// other platform's run3 as a broken engine (R-225).
   var engineReusable: Bool
+  /// Why the probe's **own** generation stopped, as the engine recorded it — `DEADLINE` is the
+  /// harness bound the probe ran into, not evidence about the engine. Nil where the binding runs no
+  /// engine, and therefore records no generation (R-225).
+  var probeStop: String?
+  /// How many tokens the probe's own generation decoded; nil where no engine recorded one.
+  var probeTokens: Int?
 
   enum CodingKeys: String, CodingKey {
     case started, requested, nativeExitedWithinBound, boundMillis, latencyMillis,
-      noEventsAfterExit, engineReusable
+      noEventsAfterExit, engineReusable, probeStop, probeTokens
   }
 
   func encode(to encoder: any Encoder) throws {
@@ -262,6 +273,8 @@ struct CancellationContract: Encodable, Sendable {
     try container.encode(latencyMillis, forKey: .latencyMillis)
     try container.encode(noEventsAfterExit, forKey: .noEventsAfterExit)
     try container.encode(engineReusable, forKey: .engineReusable)
+    try container.encode(probeStop, forKey: .probeStop)
+    try container.encode(probeTokens, forKey: .probeTokens)
   }
 }
 

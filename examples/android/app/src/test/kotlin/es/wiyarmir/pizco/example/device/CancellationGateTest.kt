@@ -34,6 +34,8 @@ class CancellationGateTest {
       latencyMillis = 42,
       noEventsAfterExit = noEventsAfterExit,
       engineReusable = engineReusable,
+      probeStop = "EOS",
+      probeTokens = 4,
     )
 
   private fun record(

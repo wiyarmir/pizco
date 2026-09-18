@@ -27,6 +27,15 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     val blockInStart: Boolean = false,
     /** The step index (0-based) that waits for a cancel before returning "finished". */
     val blockAtStep: Int? = null,
+    /**
+     * What `pl_gen_stop_reason` answers once the cancel released the blocked step.
+     *
+     * The shim decides it from the generation's own deadline, which it tests *before* the cancel
+     * flag: `PL_STOP_DEADLINE` when that deadline had passed by then — the run's wall budget ran
+     * out and the cancellation is core's own timer — and `PL_STOP_CANCELLED` when it had not, which
+     * is a cancellation somebody asked for (R-225).
+     */
+    val stopReasonWhenCancelled: Int = PlCodes.STOP_CANCELLED,
     /** The step index that returns [stepErrorCode] instead of a piece. */
     val stepErrorAt: Int? = null,
     val stepErrorCode: Int = PlCodes.E_NATIVE,
@@ -171,7 +180,7 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     if (script.blockAtStep == index) {
       script.stepEntered.countDown()
       script.cancelGate.await()
-      state.stopReason = PlCodes.STOP_CANCELLED
+      state.stopReason = script.stopReasonWhenCancelled
       return PlCodes.STEP_FINISHED
     }
     if (index >= script.pieces.size) {

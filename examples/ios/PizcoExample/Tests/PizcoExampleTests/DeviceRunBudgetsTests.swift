@@ -28,6 +28,16 @@ final class DeviceRunBudgetsTests: XCTestCase {
       "the figure is the Android suite's, so one record means one thing on both platforms")
   }
 
+  /// A deadline is a poor bound on a model that will not stop talking: with no token cap the
+  /// adapter forwards `0` to the shim, which caps nothing, and the other platform's run3 reuse
+  /// probes spent the whole five minutes decoding into `n_ctx` on the prompt "Say ok." (R-225).
+  func testEveryDeviceGenerationIsBoundedInTokensAsWellAsInWallTime() {
+    XCTAssertEqual(DeviceRunBudgets.budgets().maxOutputTokens, 512)
+    XCTAssertGreaterThan(
+      DeviceRunBudgets.maxOutputTokens, 31,
+      "the bound must clear the largest complete generation any committed device record holds")
+  }
+
   func testTheHarnessWaitsLongerThanTheRunsOwnDeadline() {
     XCTAssertGreaterThan(
       DeviceRunBudgets.attemptBoundMillis, DeviceRunBudgets.wallDeadlineMillis,

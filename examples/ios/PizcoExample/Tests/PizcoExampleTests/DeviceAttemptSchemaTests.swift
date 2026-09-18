@@ -137,7 +137,11 @@ final class DeviceAttemptSchemaTests: XCTestCase {
         boundMillis: 2000,
         latencyMillis: 140,
         noEventsAfterExit: true,
-        engineReusable: true),
+        engineReusable: true,
+        // The probe's own generation: it decoded, and the run's wall budget is what stopped it —
+        // a harness bound, not an engine that failed (R-225).
+        probeStop: "DEADLINE",
+        probeTokens: 7),
       device: DeviceIdentity(
         model: "iPhone 13 mini", os: "iOS 18.2", backend: "metal", build: .release),
       thermalState: nil,
