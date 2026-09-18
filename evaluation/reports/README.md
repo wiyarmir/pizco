@@ -121,18 +121,37 @@ The six held-out tasks of [HELD_OUT.md](../tasks/HELD_OUT.md) are evidence only 
 untouched, so `evaluation/desktop-llama.sh` runs them under a procedure rather than on request
 (design §6.1):
 
-1. The fourteen development tasks run first, `--partition development`, both generation modes at
-   three repeats. Nothing in the held-out partition is executed by that pass.
+1. The fourteen development tasks run first, `PIZCO_COMMIT=<commit> evaluation/desktop-llama.sh`,
+   both generation modes at three repeats. Nothing in the held-out partition is executed by that
+   pass.
 2. When the implementation, the prompts and the model settings are frozen, the maintainer names the
-   freezing commit and runs the script again with `PIZCO_FROZEN_COMMIT` set to it. The script
-   refuses the held-out partition — exit 1, nothing run — unless that value equals
-   `git rev-parse HEAD`, and skips it silently (exit 0) when the variable is not set at all.
+   freezing commit and runs the held-out half alone:
+
+   ```sh
+   PIZCO_COMMIT=<commit> PIZCO_PARTITION=held-out PIZCO_FROZEN_COMMIT=<freezing commit> \
+     evaluation/desktop-llama.sh
+   ```
+
+   The script decides the freeze **before it runs anything**: it refuses — exit 1, nothing run —
+   unless `PIZCO_FROZEN_COMMIT` equals `git rev-parse HEAD`, and `PIZCO_PARTITION=held-out` also
+   refuses when the variable is not set at all, because a held-out run that was asked for and did
+   not happen is a failure. The default `PIZCO_PARTITION=all` runs both halves in one invocation
+   and still skips the held-out one silently (exit 0) when no freeze is named.
 3. The held-out attempts land in their own run set directories, `<date>-desktop-llama/held-out/`,
    never mixed into the development ones, and every `SUMMARY.md` and `COMPARE.md` reports held-out
-   tasks in their own section.
+   tasks in their own section. A partition directory that already holds files is another run's
+   evidence: the script names it and exits 1 rather than writing records over it, and
+   `PIZCO_RUN_LABEL=<label>` gives a deliberate second run of the same partition on the same day a
+   directory of its own, `<date>-desktop-llama-<label>/` (R-224).
 4. The commit that publishes held-out results names the freezing commit in this file. If those
    results drive any change to the implementation, the prompts or the settings, that is recorded
    here and the partition stops being reported as untouched evidence.
+
+This procedure was corrected after the development run of 2026-09-18: until then the script ran the
+development partition before evaluating the freeze and had no partition selector and no occupied
+directory refusal, so the held-out invocation on the same day would have re-run the 84 development
+attempts over the records committed at `2026-09-18-desktop-llama/development/`. Those records are
+untouched; only the procedure and the script changed.
 
 One invocation runs one mode and one repeat, because the runner takes a single `--mode` and loads
 one engine per run set (R-168), and the mode order alternates per repeat — repeat 1 constrained

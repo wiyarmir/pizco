@@ -159,6 +159,8 @@ atomic within a running system and makes no power-loss claim (none is made). The
 
 ## Milestone 3.3 maintainer todos (recorded 2026-09-15)
 
+Update 2026-09-18 (later): `evaluation/desktop-llama.sh` gained the partition selector, the occupied-directory refusal and a freeze gate that is evaluated before the development half (R-224); the held-out todo below carries the new invocation. The development records committed that day are untouched.
+
 Update 2026-09-18: the [Mac Studio development corpus](evidence/2026-09-18-desktop-llama.md) completed all 84 attempts and three controlled mode comparisons at 6266173. Results: 0 passed, 54 failed, 30 human review; all 168 response envelopes valid. The 36 held-out attempts were skipped and await a frozen commit. This supersedes earlier statements that no desktop corpus has run, while model confirmation and held-out evidence remain open.
 
 Update 2026-09-18: [Pixel run3](evidence/2026-09-18-pixel-11-pro-llama-run3.md) produced all 24 records, recovered from the continuing on-device process after USB disconnected. All 93 JVM tests and both death cases passed. Four cancellation reuse probes exhausted the five-minute deadline; the constrained 2-of-3 gate fails (0/3), so Android acceptance remains open. Native cancellation itself exited in 10–36 ms on all six repeats. The host Gradle invocation failed on disconnection and is not claimed green. iPhone and corpus work remain pending.
@@ -199,11 +201,14 @@ Update 2026-09-17 (agent session, third attempt): the iOS device subset was brou
   iPhone 13 mini, committed as `docs/evidence/<date>-iphone-13-mini-llama.md`. Never executed
   either; its `xcresulttool` result parsing in particular is not covered by the ordering dry run.
 - **Run the desktop corpus.** `PIZCO_COMMIT=<commit> evaluation/desktop-llama.sh` for the 14
-  development tasks × 2 modes × 3 repeats, and then, with `PIZCO_FROZEN_COMMIT` set to the freezing
-  commit and equal to `HEAD`, the six held-out tasks — 120 attempts in total, reported under the
-  procedure in [evaluation/reports/README.md](../evaluation/reports/README.md) (R-195). Only smokes
-  of the harness have been run; no run set is committed and no statement about this model's task
-  quality is warranted yet.
+  development tasks × 2 modes × 3 repeats — **done on 2026-09-18**, committed at
+  `evaluation/reports/2026-09-18-desktop-llama/development/` — and then the six held-out tasks,
+  which are now run alone against that directory:
+  `PIZCO_COMMIT=<commit> PIZCO_PARTITION=held-out PIZCO_FROZEN_COMMIT=<freezing commit> evaluation/desktop-llama.sh`,
+  the freeze evaluated and an occupied partition directory refused before anything runs (R-224).
+  120 attempts in total, reported under the procedure in
+  [evaluation/reports/README.md](../evaluation/reports/README.md) (R-195). The held-out 36 have
+  never run, so no statement about this model on unseen tasks is warranted yet.
 - **Measurement vocabulary is already written**: [docs/evidence/README.md](evidence/README.md)
   defines every design §6.4 term, the grading vocabulary and the label set, so the three records
   above have one vocabulary to use (R-196). No record exists for any of them.
