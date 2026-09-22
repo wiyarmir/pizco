@@ -78,10 +78,33 @@ public class SearchRecipesTool(private val service: DinnerService) :
     Schema.Obj(
       properties =
         mapOf(
-          "query" to Schema.Nullable(Schema.Str(maxLength = 100)),
-          "tags" to Schema.Nullable(Schema.Arr(Schema.Str(enum = RecipeTags.ALL), maxItems = 6)),
-          "maxPrepMinutes" to Schema.Nullable(Schema.Int(minimum = 1, maximum = 240)),
-          "limit" to Schema.Nullable(Schema.Int(minimum = 1, maximum = 10)),
+          "query" to
+            Schema.Nullable(
+              Schema.Str(maxLength = 100),
+              description =
+                "Optional case-insensitive substring of a recipe title or ingredient name. " +
+                  "Omit or use null when filtering only by dietary tags or preparation time. " +
+                  "All supplied filters must match; tags are not searched by this text query.",
+            ),
+          "tags" to
+            Schema.Nullable(
+              Schema.Arr(Schema.Str(enum = RecipeTags.ALL), maxItems = 6),
+              description =
+                "Dietary or recipe tags that must all be present. Omit or use null for no tag filter.",
+            ),
+          "maxPrepMinutes" to
+            Schema.Nullable(
+              Schema.Int(minimum = 1, maximum = 240),
+              description =
+                "Inclusive maximum preparation time in minutes. Omit or use null for no time limit.",
+            ),
+          "limit" to
+            Schema.Nullable(
+              Schema.Int(minimum = 1, maximum = 10),
+              description =
+                "Maximum recipes returned, from 1 to 10; defaults to 5 when omitted or null. " +
+                  "Results are ordered by preparation time, then title.",
+            ),
         ),
       required = emptySet(),
     )

@@ -57,6 +57,7 @@ internal object Envelope {
     {"action":"call","tool":"<tool name>","arguments":{<arguments for that tool>}}
     {"action":"ask_user","question":"<what you need to know>"}
     Use "call" only with a tool listed under Tools, and give its arguments exactly as that tool's schema describes.
+    Use "ask_user" only when information only the end user can provide is missing.
     A tool result comes back as a JSON object with "tool", "call_id" and either "result" or "error"; its "call_id" names the call it answers. You never write a "call_id" yourself.
     Your earlier questions appear in this conversation as "respond" messages: that is how they are recorded, and it does not mean they were answered.
     """
