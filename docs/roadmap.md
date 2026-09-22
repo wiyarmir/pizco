@@ -161,6 +161,8 @@ atomic within a running system and makes no power-loss claim (none is made). The
 
 ## Milestone 3.3 maintainer todos (recorded 2026-09-15)
 
+Update 2026-09-22: R-226 implements both proposed prompt descriptions and aligns the llama ask_user guard with HTTP. The [fresh 84-attempt development run](evidence/2026-09-22-desktop-llama-prompt-tuning.md) still records 0 passed, 54 failed and 30 human review. No held-out freeze was selected. Pixel run4 and both iPhone runs remain blocked on device availability; neither phone was accessible this session.
+
 Update 2026-09-18 (latest): run3's four `engineReusable` failures are explained and fixed by R-225 — they were the run's own wall deadline being recorded as a cancellation, plus an unbounded probe generation — so the constrained 2-of-3 cancellation gate's 0/3 is a harness verdict and not an engine one. **A run4 on the Pixel is needed** to re-establish Android acceptance at this head; the run3 record itself is the maintainer's and is untouched.
 
 Update 2026-09-18 (later): `evaluation/desktop-llama.sh` gained the partition selector, the occupied-directory refusal and a freeze gate that is evaluated before the development half (R-224); the held-out todo below carries the new invocation. The development records committed that day are untouched.
