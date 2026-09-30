@@ -4,14 +4,16 @@ import PackageDescription
 let package = Package(
   name: "PizcoSwift",
   platforms: [.iOS(.v17), .macOS(.v14)],
+  // Keep the static Kotlin runtime in the final host binary. Automatic linkage can promote
+  // overlapping products to separate frameworks, each embedding that runtime (R-229).
   products: [
-    .library(name: "PizcoSwift", targets: ["PizcoSwift"]),
-    .library(name: "PizcoScripted", targets: ["PizcoScripted"]),
+    .library(name: "PizcoSwift", type: .static, targets: ["PizcoSwift"]),
+    .library(name: "PizcoScripted", type: .static, targets: ["PizcoScripted"]),
     // Embedded llama.cpp inference. Device and Mac only: the pinned upstream XCFramework has no
     // iOS Simulator slice (R-152), so nothing that links it can build for the simulator, and this
     // product is left out of the `PizcoSwift-Simulator` scheme. `PizcoSwift` and `PizcoScripted`
     // link no engine and build everywhere.
-    .library(name: "PizcoLlama", targets: ["PizcoLlama"]),
+    .library(name: "PizcoLlama", type: .static, targets: ["PizcoLlama"]),
   ],
   targets: [
     .binaryTarget(

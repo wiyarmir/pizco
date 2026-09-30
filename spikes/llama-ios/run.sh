@@ -53,7 +53,7 @@ else
   suite=LlamaSpikeTests
   destination="id=$target"
   dd="$spike/build/dd-ios"
-  sign=(DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM")
+  sign=(-allowProvisioningUpdates DEVELOPMENT_TEAM="$DEVELOPMENT_TEAM")
   host="iPhone $target"
 fi
 

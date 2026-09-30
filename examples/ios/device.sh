@@ -111,6 +111,7 @@ act xcodebuild build-for-testing \
   DEVELOPMENT_TEAM="$team"
 
 app_bundle="$derived/Build/Products/Debug-iphoneos/PizcoExampleDevice.app"
+if ! dry_run; then python3 "$here/tests/kotlin-linkage-check.py" "$app_bundle"; fi
 echo "== installing $app_bundle"
 act xcrun devicectl device install app --device "$udid" "$app_bundle"
 

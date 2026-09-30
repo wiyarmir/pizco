@@ -28,7 +28,6 @@
 		4FD71D1271366FCDFB43BD1C /* ProcessDeathUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF7BACDBC92A9A9C8E9F46AA /* ProcessDeathUITests.swift */; };
 		6306B79B1B3C87D0E06D52E9 /* device-scenarios in Resources */ = {isa = PBXBuildFile; fileRef = 23D5F60F2553EE8BCE97F37D /* device-scenarios */; };
 		65C267D9E3596B35C672B23C /* ConfirmPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D804209A73AF980329B898 /* ConfirmPolicy.swift */; };
-		68E8FAC35AA5196CBED4A456 /* PizcoSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 8366B6BA71B4C2BED8F2C14D /* PizcoSwift */; };
 		6DDC916E7B14FB8E23BFE6E7 /* EmbeddedLiveTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D26D769421614FC902FDCAE7 /* EmbeddedLiveTests.swift */; };
 		6F692A64CB691C7F66EB35E3 /* DeviceRunBudgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE55262D1C957C6420E8D405 /* DeviceRunBudgets.swift */; };
 		785CBA790BC3C0918EBFBDDC /* SessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4AB9C602C4DDCAA232120BB /* SessionView.swift */; };
@@ -48,8 +47,6 @@
 		B486E880DD96BBF4F1DF1611 /* device-scenarios in Resources */ = {isa = PBXBuildFile; fileRef = 23D5F60F2553EE8BCE97F37D /* device-scenarios */; };
 		B92A4EB8C982AD74D43D71D9 /* FileSessionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 630970CE1B179EC4DB27A808 /* FileSessionStore.swift */; };
 		BCC5AE943AD0DD832F58EC5D /* ConfirmPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 96D804209A73AF980329B898 /* ConfirmPolicy.swift */; };
-		BE8CB86BB0BC9FD05CDF769A /* PizcoSwift in Frameworks */ = {isa = PBXBuildFile; productRef = 3C0E127145C3FBEDDF8E915A /* PizcoSwift */; };
-		C2DB5831EC70AC6E2B18F376 /* PizcoLlama in Frameworks */ = {isa = PBXBuildFile; productRef = B6479D2DEBBE5793B69EC72E /* PizcoLlama */; };
 		C3BD71C3772828833A28849D /* RecoverFromLedgerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15868EC00B43E8D74345061D /* RecoverFromLedgerTests.swift */; };
 		C5AF3562D638BDA8BAD2C9DD /* SessionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 520EF3F65EF6EFAA4E508905 /* SessionModel.swift */; };
 		C6E9DBF416A9B7E42DE42DEB /* TestLaunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 69D664C3A0BF7CC1890620A3 /* TestLaunchTests.swift */; };
@@ -147,29 +144,12 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		6BB9517FBA6704643F225C7D /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				68E8FAC35AA5196CBED4A456 /* PizcoSwift in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 		6D6A8D29BE07E65C738304C9 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 				248B525986437FA460BA108B /* PizcoSwift in Frameworks */,
 				0A209519767362463B7258F4 /* PizcoScripted in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		CD23495D31C7AC910E63D952 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				BE8CB86BB0BC9FD05CDF769A /* PizcoSwift in Frameworks */,
-				C2DB5831EC70AC6E2B18F376 /* PizcoLlama in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -320,7 +300,6 @@
 			buildPhases = (
 				870BD7F593B44DB35F067204 /* Sources */,
 				6A2BDF134340EF69048EB1D2 /* Resources */,
-				6BB9517FBA6704643F225C7D /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -329,7 +308,6 @@
 			);
 			name = PizcoExampleTests;
 			packageProductDependencies = (
-				8366B6BA71B4C2BED8F2C14D /* PizcoSwift */,
 			);
 			productName = PizcoExampleTests;
 			productReference = EDAB5DEAE3A1FD2A60C85098 /* PizcoExampleTests.xctest */;
@@ -359,7 +337,6 @@
 			buildPhases = (
 				62D4D8641222DE10CFF11EF6 /* Sources */,
 				0DCD2A05E3582F453509056F /* Resources */,
-				CD23495D31C7AC910E63D952 /* Frameworks */,
 			);
 			buildRules = (
 			);
@@ -368,8 +345,6 @@
 			);
 			name = PizcoExampleDeviceTests;
 			packageProductDependencies = (
-				3C0E127145C3FBEDDF8E915A /* PizcoSwift */,
-				B6479D2DEBBE5793B69EC72E /* PizcoLlama */,
 			);
 			productName = PizcoExampleDeviceTests;
 			productReference = 616442B78F0B01DDDF9F19A0 /* PizcoExampleDeviceTests.xctest */;
@@ -1045,14 +1020,6 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = PizcoScripted;
 		};
-		3C0E127145C3FBEDDF8E915A /* PizcoSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = PizcoSwift;
-		};
-		8366B6BA71B4C2BED8F2C14D /* PizcoSwift */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = PizcoSwift;
-		};
 		87A8D2EF38F5A62928F03B98 /* PizcoSwift */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PizcoSwift;
@@ -1068,10 +1035,6 @@
 		9FE23B8772CAB4B1D8A72059 /* PizcoScripted */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = PizcoScripted;
-		};
-		B6479D2DEBBE5793B69EC72E /* PizcoLlama */ = {
-			isa = XCSwiftPackageProductDependency;
-			productName = PizcoLlama;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

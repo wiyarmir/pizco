@@ -120,6 +120,7 @@ echo "the device-subset diagnostic self-test ran: a wrong answer is recorded, no
 # R-152/R-191: the simulator app must carry no engine. A static archive has no LC_LOAD_DYLIB, so
 # the symbols are the only evidence either way.
 app="$derived/Build/Products/Debug-iphonesimulator/PizcoExample.app/PizcoExample"
+python3 "$here/tests/kotlin-linkage-check.py" "$(dirname "$app")"
 if [ ! -f "$app" ]; then
   echo "could not find the built simulator app at $app" >&2
   exit 1
