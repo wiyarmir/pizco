@@ -86,11 +86,11 @@ done
 # name is not enough: `simctl list devices available` lists runtimes this scheme cannot use.
 simulator_id="$(
   cd "$here" && xcodebuild -scheme "$simulator_scheme" -showdestinations 2>/dev/null \
-    | sed -n '/Available destinations/,/Ineligible destinations/p' \
-    | grep 'platform:iOS Simulator' \
-    | grep 'name:iPhone' \
-    | head -1 \
-    | sed -E 's/.*id:([0-9A-Fa-f-]+).*/\1/'
+    | awk '/platform:iOS Simulator/ && /name:iPhone/ && !/error:/ && !found {
+        if (match($0, /id:[0-9A-Fa-f-]+/)) {
+          print substr($0, RSTART + 3, RLENGTH - 3); found = 1
+        }
+      }'
 )"
 if [ -z "$simulator_id" ]; then
   echo "no eligible iPhone simulator for scheme $simulator_scheme"

@@ -19,11 +19,9 @@ is what an HTTP adapter already needs. The binding design is
 `docs/superpowers/specs/2026-09-15-m3-3-embedded-inference-design.md`; the rulings taken while
 building it are R-150…R-196 in [rulings.md](rulings.md).
 
-The milestone landed its code, its simulator and emulator evidence and its desktop smoke. It did
-**not** land physical-device evidence: on 2026-09-15 the iPhone 13 mini was offline to
-`xcrun devicectl` and the Pixel 11 Pro was not visible to `adb`. What that means for each claim is
-stated in "What is and is not established" below, and the pending runs are listed in
-[the roadmap](../roadmap.md).
+The milestone has simulator, emulator, desktop-development and physical-device records. The
+2026-09-30 iPhone feasibility spike confirms the unchanged model pin (R-228). Acceptance of the
+full consumer subsets and the held-out corpus is tracked separately in [the roadmap](../roadmap.md).
 
 ## Decision
 
@@ -34,16 +32,12 @@ chat template and one action protocol on iOS, Android and the desktop JVM (R-150
 Models is not available on the iPhone 13 mini at any iOS version, so a platform-native engine could
 not have been the shared one; platform-native engines remain a later, additional integration.
 
-The model ruling is **provisional**. It was taken from a macOS run of the feasibility spike
-(`spikes/llama-ios/`, R-151) because the phone was unavailable. The macOS run settles what the
-template renders, that the `tool` role survives it, that a closed `<think></think>` prefix
-suppresses thinking, that the grammar-constrained envelope parses and that cancellation stops the
-native loop. It does not settle whether a 4 GB phone can hold the model: the estimate for
-Qwen3-1.7B Q4_K_M is about 2000 MiB of weights plus non-weight high-water mark against a foreground
-jetsam limit near 2 GB — level with the limit, not inside it. The choice among the three candidates
-rests on that ordering (≈2000 MiB versus ≈2296 MiB for Q6_K and ≈3460 MiB for the 4B), not on a
-margin. `pizco-model-llama/pinned.properties` carries `provisional=true` until a device run confirms
-or replaces R-150.
+The model ruling is **confirmed** on the physical iPhone 13 mini with iOS 26.7 (R-228).
+Both 1.7B candidates completed the template, constrained-output, cancellation and repeated
+load-close spike. Q4_K_M remains the smaller pinned model. The 4B candidate was killed during
+its test and produced no completed measurement log; the record does not diagnose jetsam.
+`pizco-model-llama/pinned.properties` now carries `provisional=false`. Sampled process footprint
+excludes clean mapped pages and does not establish a total memory margin or pressure tolerance.
 
 ### The layout: a shared Kotlin protocol, native execution outside it
 
@@ -204,16 +198,10 @@ Established:
 
 Not established:
 
-- **Nothing ran on a physical device.** `examples/android/device.sh` and `examples/ios/device.sh`
-  have never been executed; the iOS `EmbeddedLiveTests` and the Android `EmbeddedLiveTest` have
-  never run anywhere — they compile, package their scenarios and skip visibly. Every number they
-  would produce, every grade and the whole cancellation contract are unexercised on hardware.
-- **No device measurement exists**, so `docs/evidence/README.md` defines the terms and no record
-  reports them.
-- **The model ruling is provisional**; whether the phone can hold the model is exactly the open
-  question.
-- **The desktop corpus has not been run.** Only smokes of the harness exist; no run set is
-  committed, and no statement about this model's task quality is warranted.
+- The full device-consumer acceptance status is in the dated evidence records and roadmap;
+  the feasibility spike alone does not establish it.
+- The 36 held-out desktop attempts have not run. The latest 84 development attempts recorded
+  0 passed, 54 failed and 30 human review; valid action envelopes did not imply task success.
 - Process death here is an external kill and a relaunch. It says nothing about jetsam, power loss or
   an arbitrary crash, and three repeats support no statistical reliability claim.
 

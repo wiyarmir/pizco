@@ -12,10 +12,12 @@ measurement of its own. Nothing here is a placeholder for a run that is planned.
 
 Milestone 3.3 also has an [agent-run embedded diagnostic](2026-09-17-pixel-11-pro-llama-diagnostic.md) whose 24 `DeviceAttempt` records are committed beside it and are what R-214's measured deadline is derived from (R-222); like every agent record it stands only if the maintainer accepts it (R-213).
 
-Milestone 3.3 has a [partial Pixel device record](2026-09-17-pixel-11-pro-llama.md): death tests passed, but embedded generation is blocked by a native handle defect. Desktop corpus and iPhone records remain pending. An [agent-written rerun record](2026-09-17-pixel-11-pro-llama-run2.md) reports that rerun as blocked — the phone was locked — and stands only if the maintainer accepts it (R-213).
-The runs that would produce them are listed under "Milestone 3.3 maintainer todos" in
-[the roadmap](../roadmap.md). This page defines the vocabulary those records will use, which is a
-statement about definitions and not about results.
+Milestone 3.3's dated records include the [Pixel run3](2026-09-18-pixel-11-pro-llama-run3.md),
+the [latest desktop development corpus](2026-09-22-desktop-llama-prompt-tuning.md), and the
+[physical iPhone spike and blocked consumer acceptance](2026-09-30-iphone-13-mini-llama.md).
+Older records retain the failures and limits observed at their respective revisions. Current
+acceptance and outstanding runs are tracked in [the roadmap](../roadmap.md).
+This page defines measurement vocabulary; each dated record states its own results.
 
 ## Measurement terms
 

@@ -398,8 +398,8 @@ protocol — one JSON envelope per turn (`respond`, `call`, `ask_user`), history
 schema-to-GBNF conversion and incremental extraction of the visible text — with no native dependency
 at all; the engine is one C ABI over llama.cpp with thin JNI and Swift bindings above it. The engine
 build, model file, checksum, chat template and sampling are pinned in
-`pizco-model-llama/pinned.properties`, and the ruling that chose them is **provisional** until a
-physical device confirms it. See [ADR 0010](docs/decisions/0010-embedded-inference.md) and the
+`pizco-model-llama/pinned.properties`. The physical iPhone 13 mini feasibility spike confirmed
+the unchanged 1.7B Q4_K_M pin on 2026-09-30 (R-228); model quality is evaluated separately. See [ADR 0010](docs/decisions/0010-embedded-inference.md) and the
 [module README](pizco-model-llama/README.md).
 
 The JVM suites build the shim from source and run the adapter contract against it. The two
