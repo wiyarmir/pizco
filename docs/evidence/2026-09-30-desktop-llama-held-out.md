@@ -65,3 +65,11 @@ this desktop run does not close it. PR #10 remains a draft.
 Validation: all 36 records identify the frozen commit and `heldOut: true`, every mode pair has
 matching requested seeds, and six run sets plus three comparison reports exist. Repository
 checks `./gradlew ktfmtCheck jvmTest :evaluation:test` passed. No code or task file changed.
+
+Correction (review, 2026-09-30): the sentence "Every attempt called `search_recipes` once; 33 of
+those searches returned an empty recipe list" is imprecise. Every attempt proposed `search_recipes`
+once, but 33 searches were dispatched. The three unconstrained `beef-wellington-and-duck` attempts
+(repeats 1 to 3) proposed `search_recipes` with arguments core rejected as `schema_invalid`
+(`ActionRejected`), so those searches never ran. Per-response argument grades were 33 valid and 3
+`schema_invalid`, so "valid structured actions" holds for the 72 envelopes, not for every tool
+argument set.

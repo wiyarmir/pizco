@@ -184,7 +184,7 @@ passed. iOS embedded acceptance remains open (R-230). [Pixel run4](evidence/2026
 all six cancellation/reuse checks pass, both death cases pass, and no harness failures remain.
 Model quality is 6 passed / 12 failed across the 18 non-cancellation tasks. R-232 repairs the
 one-file adb pull, recovering and verifying all records without rerunning inference. Android
-acceptance is closed; the held-out corpus remains untouched.
+acceptance is closed. The held-out corpus was later run once at the frozen commit `71c2f69` (R-234, update above).
 
 Update 2026-09-22: R-226 implements both proposed prompt descriptions and aligns the llama ask_user guard with HTTP. The [fresh 84-attempt development run](evidence/2026-09-22-desktop-llama-prompt-tuning.md) still records 0 passed, 54 failed and 30 human review. No held-out freeze was selected. Pixel run4 and both iPhone runs remain blocked on device availability; neither phone was accessible this session.
 

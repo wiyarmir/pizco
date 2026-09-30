@@ -88,3 +88,5 @@ Android's harness and physical death-test requirements now pass at the tested im
 The iPhone death cases and spike also have separate evidence, but its full embedded matrix is
 blocked by memory pressure. The 36 held-out desktop attempts remain unrun pending a frozen commit.
 PR #10 remains a draft.
+
+Note (review, 2026-09-30): the 36 held-out desktop attempts were subsequently run at the frozen commit `71c2f69` (R-234; `2026-09-30-desktop-llama-held-out.md`).

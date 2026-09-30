@@ -146,9 +146,9 @@ A label names the machine the evidence came from, and a record never claims a st
 
 [Pixel run3 (2026-09-18)](2026-09-18-pixel-11-pro-llama-run3.md) recovers the full 24-attempt matrix after a USB interruption. Native cancellation was prompt, but four reuse probes failed and Android acceptance remains open.
 
-[Mac Studio development corpus (2026-09-18)](2026-09-18-desktop-llama.md): 84 attempts and three mode comparisons; 0 passed, 54 failed, 30 human review. Held-out tasks remain untouched.
+[Mac Studio development corpus (2026-09-18)](2026-09-18-desktop-llama.md): 84 attempts and three mode comparisons; 0 passed, 54 failed, 30 human review. Held-out tasks were untouched at this record's date; they were run once on 2026-09-30 at the frozen commit `71c2f69` (R-234).
 
-[Development prompt tuning (2026-09-22)](2026-09-22-desktop-llama-prompt-tuning.md): both R-226 changes checked across required targets; 84 fresh development attempts show no task-success gain. Held-out tasks remain untouched.
+[Development prompt tuning (2026-09-22)](2026-09-22-desktop-llama-prompt-tuning.md): both R-226 changes checked across required targets; 84 fresh development attempts show no task-success gain. Held-out tasks were untouched at this record's date; they were run once on 2026-09-30 at the frozen commit `71c2f69` (R-234).
 
 [Pixel run4 (2026-09-30)](2026-09-30-pixel-11-pro-llama-run4.md): all 24 attempts, all six cancellation/reuse checks and both death cases pass with no harness failures; model quality is 6 passed / 12 failed. Records recovered by the repaired pull (R-232). Android acceptance is closed.
 
