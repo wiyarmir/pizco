@@ -162,3 +162,14 @@ are the pair whose manifests agree.
 
 Every run set produced this way is labelled *desktop llama.cpp on macOS, model-quality evidence,
 not embedded*: it says what the pinned model does on a Mac, and nothing about what a phone does.
+
+### Published held-out run — 2026-09-30
+
+Frozen implementation: **`71c2f69767646551a7c28f4bc3e4e94d421da512`**, selected before execution
+(R-234). The [36 raw attempts and three compatible mode comparisons](2026-09-30-desktop-llama-frozen-71c2f69/)
+complete the held-out half after the September 22 development run. Results: **0 passed, 24 failed,
+12 human review**; both modes have identical counts. All 72 response envelopes were valid.
+The [evidence record](../../docs/evidence/2026-09-30-desktop-llama-held-out.md) contains the executed
+command and interpretation limits. No implementation, prompt, model-setting or grading change
+was made from these results. They are now observed: any later tuning based on them must be
+recorded here, and this partition then ceases to be untouched evidence for that tuned version.

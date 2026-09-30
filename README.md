@@ -425,7 +425,9 @@ The script runs one invocation per mode and repeat, alternates the mode order, c
 with `compare --dimension mode`, and runs the six held-out tasks only when `PIZCO_FROZEN_COMMIT` is
 set and equals `HEAD`. Every run set it writes is labelled *desktop llama.cpp on macOS,
 model-quality evidence, not embedded*. The latest development run recorded 0 passed, 54 failed
-and 30 human review. The 36 held-out attempts remain unrun pending a frozen commit.
+and 30 human review. The [36 held-out attempts](docs/evidence/2026-09-30-desktop-llama-held-out.md)
+at frozen commit `71c2f69` recorded 0 passed, 24 failed and 12 human review. Both partitions are
+reported separately; the desktop evidence requirement is complete.
 
 ### The iOS example
 

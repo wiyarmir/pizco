@@ -202,12 +202,17 @@ Established:
   and cancellation behaviour for all three candidates; its log is `spikes/llama-ios/spike.log` at
   revision 39dd015 (the file now holds the iPhone run, R-228).
 
+- The desktop corpus is complete: 84 development attempts and the
+  [36 held-out attempts](../evidence/2026-09-30-desktop-llama-held-out.md) at frozen commit
+  `71c2f69` (R-234), with each partition separately reported and three compatible mode
+  comparisons per partition. Held-out results are 0 passed, 24 failed and 12 human review.
+
 Not established:
 
 - The full device-consumer acceptance status is in the dated evidence records and roadmap;
   the feasibility spike alone does not establish it.
-- The 36 held-out desktop attempts have not run. The latest 84 development attempts recorded
-  0 passed, 54 failed and 30 human review; valid action envelopes did not imply task success.
+- Successful planning by the pinned small model is not established. Neither the development
+  nor the held-out partition recorded a passed task; valid action envelopes did not imply success.
 - Process death here is an external kill and a relaunch. It says nothing about jetsam, power loss or
   an arbitrary crash, and three repeats support no statistical reliability claim.
 
@@ -237,10 +242,9 @@ Not established:
   fixtures on four targets, runs the model-gated JVM suites as visible skips, and runs both example
   applications including the two death cases on the emulator and the simulator. Physical devices
   never run in CI.
-- The milestone's own exit criteria are **not** met until the maintainer's three runs land: the
-  device spike and R-150's confirmation, both `device.sh` runs with their records, and the
-  120-attempt desktop corpus with the held-out partition under its frozen commit. Until then this
-  ADR's claims stop at simulator, emulator and desktop.
+- The remaining milestone acceptance item is the full iOS embedded matrix, currently blocked
+  by memory pressure (R-230). Android acceptance, the iPhone spike and physical death cases,
+  and the 120-attempt desktop corpus are recorded; desktop results do not replace device evidence.
 
 ## Commands
 
