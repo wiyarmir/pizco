@@ -344,7 +344,8 @@ spikes/swift-probe/run.sh
 ```
 
 The probe script links the release framework, runs the executable probe (exit 0 pass, 1 assertion
-failure, 2 timeout), then type-checks `Direct.swift` and rewrites `direct-probe.log`.
+failure, 2 timeout), then type-checks `Direct.swift` and rewrites `direct-probe.log`, whose first line names the
+toolchain that rendered it (R-233).
 
 The evaluation CLI with no HTTP configuration is a usage error, exit 2:
 

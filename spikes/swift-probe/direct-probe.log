@@ -1,3 +1,4 @@
+// toolchain: Xcode 27.0 Build version 27A266a / swift-driver version: 1.168.6 Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
 spikes/swift-probe/swift/Direct.swift:86:13: error: type 'SwiftTool' does not conform to protocol 'Tool'
  84 | //    `context(raise: Raise<ToolFailure>) suspend fun execute(input: I, context: ToolContext): O`,
  85 | //    and the interface is generic in its input and output types.
@@ -17,17 +18,17 @@ spikes/swift-probe/swift/Direct.swift:86:13: error: type 'SwiftTool' does not co
  98 | 
  99 |     func execute(input: EchoInput, context: ToolContext, raise: any Arrow_coreRaise) async throws
 
-PizcoProbe.Tool.validate:2:6: note: protocol requires function 'validate(input:)' with type '(Any?) -> any ValidationResult'
-1 | protocol Tool {
-2 | func validate(input: Any?) -> any ValidationResult}
-  |      `- note: protocol requires function 'validate(input:)' with type '(Any?) -> any ValidationResult'
-3 | 
-
-PizcoProbe.Tool.operationKey:2:6: note: protocol requires function 'operationKey(input:)' with type '(Any?) -> String?'
-1 | protocol Tool {
-2 | func operationKey(input: Any?) -> String?}
-  |      `- note: protocol requires function 'operationKey(input:)' with type '(Any?) -> String?'
-3 | 
+spikes/swift-probe/kotlin/build/bin/macosArm64/PizcoProbeReleaseFramework/PizcoProbe.framework/Headers/PizcoProbe.h:2650:1: note: protocol requires function 'validate(input:)' with type '(Any?) -> any ValidationResult'
+ 2645 |  * `null` (the default) falls back to the canonical arguments JSON as the key.
+ 2646 |  */
+ 2647 | - (NSString * _Nullable)operationKeyInput:(id _Nullable)input __attribute__((swift_name("operationKey(input:)")));
+      | `- note: protocol requires function 'operationKey(input:)' with type '(Any?) -> String?'
+ 2648 | 
+ 2649 | /** Typed business validation after decoding. Default Valid. */
+ 2650 | - (id<PizcoProbeValidationResult>)validateInput:(id _Nullable)input __attribute__((swift_name("validate(input:)")));
+      | `- note: protocol requires function 'validate(input:)' with type '(Any?) -> any ValidationResult'
+ 2651 | @property (readonly) NSString *description_ __attribute__((swift_name("description_")));
+ 2652 | @property (readonly) PizcoProbeSchemaObj *inputSchema __attribute__((swift_name("inputSchema")));
 
 spikes/swift-probe/swift/Direct.swift:20:21: error: cannot find 'SessionId' in scope
  18 | // 1. The value class `@JvmInline value class SessionId(val value: String)`.
@@ -61,11 +62,13 @@ spikes/swift-probe/swift/Direct.swift:30:42: error: missing arguments for parame
  31 | }
  32 | 
 
-PizcoProbe.FakeToolsKt.echoTool:2:17: note: 'echoTool(kind:behaviour:)' declared here
-1 | class FakeToolsKt {
-2 | open class func echoTool(kind: ToolKind, behaviour: any KotlinSuspendFunction3) -> RecordingTool<EchoInput, EchoOutput>}
-  |                 `- note: 'echoTool(kind:behaviour:)' declared here
-3 | 
+spikes/swift-probe/kotlin/build/bin/macosArm64/PizcoProbeReleaseFramework/PizcoProbe.framework/Headers/PizcoProbe.h:13552:1: note: 'echoTool(kind:behaviour:)' declared here
+13550 | + (PizcoProbeRecordingTool<PizcoProbeAttemptInput *, PizcoProbeEchoOutput *> *)attemptToolOperationKeyFn:(NSString * _Nullable (^)(PizcoProbeAttemptInput *))operationKeyFn behaviour:(id<PizcoProbeKotlinSuspendFunction3>)behaviour __attribute__((swift_name("attemptTool(operationKeyFn:behaviour:)")));
+13551 | + (NSDictionary<NSString *, PizcoProbeKotlinx_serialization_jsonJsonElement *> *)echoArgsText:(NSString *)text __attribute__((swift_name("echoArgs(text:)")));
+13552 | + (PizcoProbeRecordingTool<PizcoProbeEchoInput *, PizcoProbeEchoOutput *> *)echoToolKind:(PizcoProbeToolKind *)kind behaviour:(id<PizcoProbeKotlinSuspendFunction3>)behaviour __attribute__((swift_name("echoTool(kind:behaviour:)")));
+      | `- note: 'echoTool(kind:behaviour:)' declared here
+13553 | @property (class, readonly) PizcoProbeSchemaObj *ATTEMPT_SCHEMA __attribute__((swift_name("ATTEMPT_SCHEMA")));
+13554 | @property (class, readonly) PizcoProbeSchemaObj *ECHO_SCHEMA __attribute__((swift_name("ECHO_SCHEMA")));
 
 spikes/swift-probe/swift/Direct.swift:36:25: error: argument passed to call that takes no arguments
  34 | func probeSessionConfig(adapter: ModelAdapter, tool: Tool) -> SessionConfig {
@@ -83,11 +86,13 @@ spikes/swift-probe/swift/Direct.swift:50:38: error: missing argument for paramet
  51 | }
  52 | 
 
-PizcoProbe.Session.send:2:11: note: 'send(text:events:)' declared here
-1 | class Session {
-2 | open func send(text: String, events: (any EventSink)?) async throws -> any RunResult}
-  |           `- note: 'send(text:events:)' declared here
-3 | 
+spikes/swift-probe/kotlin/build/bin/macosArm64/PizcoProbeReleaseFramework/PizcoProbe.framework/Headers/PizcoProbe.h:1452:1: note: 'send(text:events:)' declared here
+ 1450 |  * Other uncaught Kotlin exceptions are fatal.
+ 1451 | */
+ 1452 | - (void)sendText:(NSString *)text events:(id<PizcoProbeEventSink> _Nullable)events completionHandler:(void (^)(id<PizcoProbeRunResult> _Nullable, NSError * _Nullable))completionHandler __attribute__((swift_name("send(text:events:completionHandler:)")));
+      | `- note: 'send(text:events:)' declared here
+ 1453 | @property (readonly) id id __attribute__((swift_name("id")));
+ 1454 | 
 
 spikes/swift-probe/swift/Direct.swift:56:5: error: switch must be exhaustive
  54 | //    `default`.
