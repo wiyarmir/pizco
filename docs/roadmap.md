@@ -164,8 +164,8 @@ atomic within a running system and makes no power-loss claim (none is made). The
 Update 2026-09-30: the [physical iPhone record](evidence/2026-09-30-iphone-13-mini-llama.md)
 confirms Q4/Q6 spike feasibility and R-150's unchanged Q4 pin (R-228). Consumer packaging defects
 are fixed (R-227/R-229), but the full app and an isolated ambiguity diagnostic were killed for
-`vm-pageshortage`; UI death tests could not enable automation. iOS consumer acceptance remains
-open (R-230). Pixel run4 is recorded separately. The held-out corpus remains untouched.
+`vm-pageshortage`. After the maintainer enabled UI Automation, both physical iPhone death tests
+passed. iOS embedded acceptance remains open (R-230). Pixel run4 is recorded separately. The held-out corpus remains untouched.
 
 Update 2026-09-22: R-226 implements both proposed prompt descriptions and aligns the llama ask_user guard with HTTP. The [fresh 84-attempt development run](evidence/2026-09-22-desktop-llama-prompt-tuning.md) still records 0 passed, 54 failed and 30 human review. No held-out freeze was selected. Pixel run4 and both iPhone runs remain blocked on device availability; neither phone was accessible this session.
 
@@ -203,7 +203,8 @@ Update 2026-09-17 (agent session, third attempt): the iOS device subset was brou
   cancellation gate as current acceptance.
 - **Run the iOS device subset.** `DEVELOPMENT_TEAM=<team> examples/ios/device.sh <udid>` against the
   iPhone 13 mini, committed as `docs/evidence/<date>-iphone-13-mini-llama.md`. The 2026-09-30 invocation reached hardware and exposed packaging defects (R-227/R-229),
-  UI-automation initialization failure and consumer memory pressure. Acceptance remains open.
+  UI-automation initialization failure and consumer memory pressure. UI automation is now enabled
+  and both death tests passed; the embedded matrix remains open.
 - **Run the desktop corpus.** `PIZCO_COMMIT=<commit> evaluation/desktop-llama.sh` for the 14
   development tasks × 2 modes × 3 repeats — **done on 2026-09-18**, committed at
   `evaluation/reports/2026-09-18-desktop-llama/development/` — and then the six held-out tasks,

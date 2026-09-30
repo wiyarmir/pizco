@@ -193,6 +193,9 @@ Established:
 - Both death-test cases pass **on the API 34 emulator and on the iPhone 16 / iOS 18.4 Simulator**,
   with a negative check on each platform proving the assertion bites (a foreground `am kill` that
   never lands; a wrong namespace that leaves the phase `Idle`).
+- Both physical iPhone death cases passed on 2026-09-30 after UI Automation was enabled;
+  see the [device record](../evidence/2026-09-30-iphone-13-mini-llama.md). The embedded matrix
+  remains blocked by memory pressure, separately from process-death recovery.
 - The macOS spike establishes the template, the tool role, the thinking prefix, grammar acceptance
   and cancellation behaviour for all three candidates.
 

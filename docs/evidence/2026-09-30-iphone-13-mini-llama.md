@@ -71,13 +71,23 @@ The two interrupted invocations remain separate evidence (R-230).
 
 ## Process-death tests
 
-Both before and after the linkage fix, the physical UI-test runner timed out while enabling
-automation, before either death case ran. The phone was paired, Developer Mode was enabled, and
-it had been unlocked. The requested check of the phone's Developer / Enable UI Automation setting
-was not confirmed during this run. [Corrected-build result](2026-09-30-iphone-13-mini/death-summary.json).
+Initially, both before and after the linkage fix, the physical UI-test runner timed out while
+enabling automation, before either death case ran. The phone was paired and unlocked with
+Developer Mode enabled. The [initial result](2026-09-30-iphone-13-mini/death-summary.json) is retained.
 
-No iPhone process-death acceptance is claimed. Simulator evidence remains separately labelled.
-The retained JSON summaries omit unrelated applications from the device's diagnostic logs.
+After the maintainer enabled **Settings → Developer → Enable UI Automation**, the same corrected
+build ran both cases successfully: **2 tests, 0 failures**, in 136.7 seconds. No app-code change
+or inference rerun accompanied this retry. [Passing summary](2026-09-30-iphone-13-mini/death-enabled-summary.json).
+
+- Gate A: termination before the domain effect; recovery resolves `DidNotHappen`, then retry
+  executes once and leaves one item and one ledger entry.
+- Gate B: termination after the durable commit; recovery resolves `Succeeded`, then retry
+  deduplicates and leaves the same single item and ledger entry.
+
+Label: **XCUITest termination and relaunch on iPhone 13 mini**. This is physical-device evidence,
+not simulator evidence, jetsam recovery or power-loss coverage. The separate inference jetsam
+failures above do not establish recovery under jetsam. Filtered diagnostic records omit unrelated
+applications.
 
 ## Checks for the packaging fixes
 
