@@ -233,8 +233,8 @@ because the protocol is portable and the engine is not:
 
 Android application integration is covered separately by the packaged-artifact consumer below.
 Browser execution is a future milestone. Process-death recovery is covered by the two example
-applications below, on an emulator and a simulator; no physical-device evidence exists yet. Wasm is
-deferred.
+applications below, on emulators, simulators and physical phones. Their dated records distinguish
+recovery checks from embedded inference acceptance. Wasm is deferred.
 
 ## Swift consumption
 
@@ -418,15 +418,14 @@ model response on three independent facts: envelope validity, argument validity 
 schema, and the domain effect. Constrained and unconstrained generation are the same prepared
 request with and without the grammar, so they are comparable:
 
-```bash
-PIZCO_COMMIT=$(git rev-parse HEAD) evaluation/desktop-llama.sh    # NOT YET RUN
-```
+The [development run record](docs/evidence/2026-09-22-desktop-llama-prompt-tuning.md) contains the
+executed command and all 84 attempts.
 
 The script runs one invocation per mode and repeat, alternates the mode order, compares per repeat
 with `compare --dimension mode`, and runs the six held-out tasks only when `PIZCO_FROZEN_COMMIT` is
 set and equals `HEAD`. Every run set it writes is labelled *desktop llama.cpp on macOS,
-model-quality evidence, not embedded*. **The 120-attempt corpus has not been run yet**: only smokes
-of the harness exist, and no run set is committed.
+model-quality evidence, not embedded*. The latest development run recorded 0 passed, 54 failed
+and 30 human review. The 36 held-out attempts remain unrun pending a frozen commit.
 
 ### The iOS example
 
@@ -458,25 +457,22 @@ still standing, the resolution the ledger produced — `DidNotHappen` before the
 `Succeeded(original output)` after it — and finally that a repeat of the same call executes once in
 the first case and reports `ActionDeduplicated` in the second.
 
-This is the only place in the repository that claims process-death recovery, and it claims it for
-**an external kill and a relaunch on an emulator and a simulator**. It says nothing about jetsam,
-power loss or an arbitrary crash.
+These examples establish **external termination and relaunch** on the labelled emulator,
+simulator and physical-phone runs. They do not establish recovery from jetsam, power loss or an
+arbitrary crash.
 
 ### Physical devices
 
-Two scripts exist for the physical-device runs — they push the GGUF, verify its checksum on the
-device, run the death cases and the embedded live subset, and pull the per-attempt records:
+The device scripts push the GGUF, verify its checksum on the phone, run the death cases and
+embedded subset, and pull per-attempt records. Executed commands and results are in the
+[Pixel run4](docs/evidence/2026-09-30-pixel-11-pro-llama-run4.md) and
+[iPhone record](docs/evidence/2026-09-30-iphone-13-mini-llama.md).
 
-```bash
-examples/android/device.sh <serial>                                # NOT YET RUN
-DEVELOPMENT_TEAM=<team> examples/ios/device.sh <udid>              # NOT YET RUN
-```
-
-**Neither has ever been executed**, so there is no physical-device evidence anywhere in this
-repository: no device measurement, no embedded-subset record, and no confirmation that the pinned
-model fits a 4 GB phone. The pending runs are listed in [the roadmap](docs/roadmap.md); the
-vocabulary their records will use is defined in
-[docs/evidence/README.md](docs/evidence/README.md).
+Pixel run4 passes the harness, including all six cancellation/reuse checks; 6 of 18 model-quality
+tasks pass. The iPhone spike confirms the 1.7B Q4 pin for its tested workload, and both physical iPhone death
+cases pass. The full iOS embedded matrix remains blocked by memory pressure; spike success is
+not consumer acceptance. Current outstanding work is in [the roadmap](docs/roadmap.md), and
+measurement definitions are in [the evidence guide](docs/evidence/README.md).
 
 ## Documentation
 

@@ -95,7 +95,7 @@ applications.
 - `examples/ios/build.sh`: passed on iPhone 16 / iOS 18.4 Simulator; 43 unit cases (one embedded-subset skip), both death cases, single-runtime binary check, and release-build gate exclusion.
 - `swift/PizcoSwift/build.sh`: both macOS and iOS Simulator destinations passed, including artifact checks. HTTP and model-dependent cases were visibly skipped (14 skips on macOS, four on the simulator); these do not add device inference evidence.
 - `examples/ios/tests/device-ordering-test.sh` and shell syntax checks: passed.
-- The linkage check rejected the original crashing app and accepted the fixed device and simulator apps.
+- The linkage check rejected the original crashing app and accepted the fixed device and simulator apps. An incremental rebuild in the original build directory also passed with Swift warnings treated as errors; Xcode removed the stale dynamic frameworks.
 
 Xcode 27 changed the destination-list headings. R-231 updates both build scripts to select
 compatible simulator rows without depending on those headings.

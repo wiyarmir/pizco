@@ -26,6 +26,7 @@ echo "== death gate self-test"
 # every suite. See tests/device-ordering-test.sh for what this does and does not prove.
 echo "== device.sh ordering self-test"
 "$here/tests/device-ordering-test.sh"
+"$here/tests/pull-attempts-test.sh"
 
 # ---------------------------------------------------------------------------------------------
 # Live subset (spec §4 item 14, §5 step 3).

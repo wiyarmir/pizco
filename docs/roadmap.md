@@ -159,13 +159,26 @@ and give the managed device a run-scoped AVD, so neither run can evict the other
 atomic within a running system and makes no power-loss claim (none is made). The SwiftPM package's
 "artifacts must exist" note should say what to run when they do not.
 
+Physical-device findings from 2026-09-30:
+
+- Diagnose the iOS consumer's reproducible `vm-pageshortage` on the ambiguity workload before
+  accepting the embedded matrix. Keep the successful spike separate; changing the model or
+  engine configuration requires a new pin and explicitly labelled evidence.
+- Give device attempt files a run-specific directory on both platforms. The corrected Android
+  pull no longer loses filenames (R-232), but an interrupted or filtered run can still leave
+  older files on the device. Run4's complete fresh matrix is independently verified.
+
 ## Milestone 3.3 maintainer todos (recorded 2026-09-15)
 
 Update 2026-09-30: the [physical iPhone record](evidence/2026-09-30-iphone-13-mini-llama.md)
 confirms Q4/Q6 spike feasibility and R-150's unchanged Q4 pin (R-228). Consumer packaging defects
 are fixed (R-227/R-229), but the full app and an isolated ambiguity diagnostic were killed for
 `vm-pageshortage`. After the maintainer enabled UI Automation, both physical iPhone death tests
-passed. iOS embedded acceptance remains open (R-230). Pixel run4 is recorded separately. The held-out corpus remains untouched.
+passed. iOS embedded acceptance remains open (R-230). [Pixel run4](evidence/2026-09-30-pixel-11-pro-llama-run4.md) completes all 24 attempts:
+all six cancellation/reuse checks pass, both death cases pass, and no harness failures remain.
+Model quality is 6 passed / 12 failed across the 18 non-cancellation tasks. R-232 repairs the
+one-file adb pull, recovering and verifying all records without rerunning inference. Android
+acceptance is closed; the held-out corpus remains untouched.
 
 Update 2026-09-22: R-226 implements both proposed prompt descriptions and aligns the llama ask_user guard with HTTP. The [fresh 84-attempt development run](evidence/2026-09-22-desktop-llama-prompt-tuning.md) still records 0 passed, 54 failed and 30 human review. No held-out freeze was selected. Pixel run4 and both iPhone runs remain blocked on device availability; neither phone was accessible this session.
 
@@ -196,11 +209,10 @@ Update 2026-09-17 (agent session, third attempt): the iOS device subset was brou
   app without embedded inference. Physical-device runs and the macOS spike are the evidence that
   llama works. Building a simulator slice from source with `cmake` would lift the restriction and
   is not planned.
-- **Run the Android device subset.** `examples/android/device.sh <serial>` against the Pixel 11 Pro:
-  it pushes the GGUF, verifies its checksum on device, runs the two death cases and the embedded
-  live subset, pulls the `DeviceAttempt` records, and the record is committed as
-  `docs/evidence/<date>-pixel-11-pro-llama.md`. Earlier partial runs and the required run4 are recorded above; do not treat an older failed
-  cancellation gate as current acceptance.
+- **Android device subset completed, 2026-09-30.** Pixel run4 passed both death cases and
+  all six cancellation/reuse checks. All 24 fresh records were recovered after repairing the
+  collection bug (R-232). See the [run4 record](evidence/2026-09-30-pixel-11-pro-llama-run4.md)
+  for the retained model-quality failures and passing harness verdict.
 - **Run the iOS device subset.** `DEVELOPMENT_TEAM=<team> examples/ios/device.sh <udid>` against the
   iPhone 13 mini, committed as `docs/evidence/<date>-iphone-13-mini-llama.md`. The 2026-09-30 invocation reached hardware and exposed packaging defects (R-227/R-229),
   UI-automation initialization failure and consumer memory pressure. UI automation is now enabled

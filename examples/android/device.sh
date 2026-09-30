@@ -232,12 +232,7 @@ death_results="$here/deathtest/build/outputs/androidTest-results/connected"
 # ---------------------------------------------------------------------------------------------
 echo "== pulling DeviceAttempt records into ${evidence#"$root"/}"
 if ! dry_run; then
-  mkdir -p "$evidence"
-  "$adb" -s "$serial" shell "run-as $app ls files/attempts" | tr -d '\r' | while read -r name; do
-    [[ -n "$name" ]] || continue
-    "$adb" -s "$serial" shell "run-as $app cat files/attempts/$name" >"$evidence/$name"
-  done
-  pulled="$(find "$evidence" -name '*.json' | wc -l | tr -d ' ')"
+  pulled="$("$here/pull-attempts.sh" "$adb" "$serial" "$evidence")"
 else
   trace "$adb" -s "$serial" shell "run-as $app ls files/attempts"
   trace "$adb" -s "$serial" shell "run-as $app cat files/attempts/<each>"

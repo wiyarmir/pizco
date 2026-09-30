@@ -12,7 +12,7 @@ measurement of its own. Nothing here is a placeholder for a run that is planned.
 
 Milestone 3.3 also has an [agent-run embedded diagnostic](2026-09-17-pixel-11-pro-llama-diagnostic.md) whose 24 `DeviceAttempt` records are committed beside it and are what R-214's measured deadline is derived from (R-222); like every agent record it stands only if the maintainer accepts it (R-213).
 
-Milestone 3.3's dated records include the [Pixel run3](2026-09-18-pixel-11-pro-llama-run3.md),
+Milestone 3.3's dated records include the [passing Pixel run4 harness](2026-09-30-pixel-11-pro-llama-run4.md),
 the [latest desktop development corpus](2026-09-22-desktop-llama-prompt-tuning.md), and the
 [physical iPhone spike and blocked consumer acceptance](2026-09-30-iphone-13-mini-llama.md).
 Older records retain the failures and limits observed at their respective revisions. Current
