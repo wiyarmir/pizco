@@ -35,7 +35,9 @@ not have been the shared one; platform-native engines remain a later, additional
 The model ruling is **confirmed** on the physical iPhone 13 mini with iOS 26.7 (R-228).
 Both 1.7B candidates completed the template, constrained-output, cancellation and repeated
 load-close spike. Q4_K_M remains the smaller pinned model. The 4B candidate was killed during
-its test and produced no completed measurement log; the record does not diagnose jetsam.
+its test and produced no completed measurement log; a contemporaneous filtered jetsam entry
+(`spike-jetsam-summary.json` in the device record) names a `LlamaSpike` process, PID 1272, killed
+for `vm-pageshortage`, matched to the 4B test by process name and timestamp.
 `pizco-model-llama/pinned.properties` now carries `provisional=false`. Sampled process footprint
 excludes clean mapped pages and does not establish a total memory margin or pressure tolerance.
 
@@ -197,7 +199,8 @@ Established:
   see the [device record](../evidence/2026-09-30-iphone-13-mini-llama.md). The embedded matrix
   remains blocked by memory pressure, separately from process-death recovery.
 - The macOS spike establishes the template, the tool role, the thinking prefix, grammar acceptance
-  and cancellation behaviour for all three candidates.
+  and cancellation behaviour for all three candidates; its log is `spikes/llama-ios/spike.log` at
+  revision 39dd015 (the file now holds the iPhone run, R-228).
 
 Not established:
 

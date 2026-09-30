@@ -75,11 +75,11 @@ require_before 'sha256sum' 'pizcoEmbeddedModel'
 # The suites run in the order the script documents, and every device command names this serial.
 require_before ':app:testDebugUnitTest' ':deathtest:connectedDebugAndroidTest'
 require_before ':deathtest:connectedDebugAndroidTest' 'pizcoEmbeddedModel'
-require_before 'pizcoEmbeddedModel' 'files/attempts'
+require_before 'pizcoEmbeddedModel' 'pull-attempts.sh'
 
 # The records are pulled **before** the suite's verdict is turned into one: a failing run is
 # exactly the run whose records need reading (R-204).
-require_before 'files/attempts' 'embedded gate'
+require_before 'pull-attempts.sh' 'embedded gate'
 
 # The model survives both connected suites (R-210). AGP uninstalls every APK a connected invocation
 # installed once it ends, and uninstalling the app deletes the pushed GGUF with its private
@@ -96,7 +96,7 @@ done
 
 # Nothing uninstalls anything before the records are on disk: an uninstall is what made the earlier
 # script's pull answer `run-as: unknown package`.
-pull_line="$(first_line 'files/attempts')"
+pull_line="$(first_line 'pull-attempts.sh')"
 while IFS=: read -r line _; do
   if (( line < pull_line )); then
     fail "an uninstall precedes the pull, at line $line"
@@ -116,6 +116,8 @@ fi
 while IFS= read -r line; do
   case "$line" in
     *" devices"*) ;;
+    # The pull helper takes the serial positionally and passes `-s` to every adb call itself.
+    *"/pull-attempts.sh "*" TESTSERIAL "*) ;;
     *) fail "a device command does not name the serial: $line" ;;
   esac
 done < <(grep -E '^\+ .*adb' "$trace" | grep -v -- '-s TESTSERIAL' || true)

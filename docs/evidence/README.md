@@ -148,3 +148,7 @@ A label names the machine the evidence came from, and a record never claims a st
 [Mac Studio development corpus (2026-09-18)](2026-09-18-desktop-llama.md): 84 attempts and three mode comparisons; 0 passed, 54 failed, 30 human review. Held-out tasks remain untouched.
 
 [Development prompt tuning (2026-09-22)](2026-09-22-desktop-llama-prompt-tuning.md): both R-226 changes checked across required targets; 84 fresh development attempts show no task-success gain. Held-out tasks remain untouched.
+
+[Pixel run4 (2026-09-30)](2026-09-30-pixel-11-pro-llama-run4.md): all 24 attempts, all six cancellation/reuse checks and both death cases pass with no harness failures; model quality is 6 passed / 12 failed. Records recovered by the repaired pull (R-232). Android acceptance is closed.
+
+[iPhone 13 mini (2026-09-30)](2026-09-30-iphone-13-mini-llama.md): the feasibility spike completes for both 1.7B candidates and confirms the Q4 pin (R-228); both process-death cases pass. The embedded matrix was killed for `vm-pageshortage` and iOS acceptance remains open (R-230).

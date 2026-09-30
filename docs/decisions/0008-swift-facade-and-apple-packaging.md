@@ -308,6 +308,17 @@ llama.cpp's, and must **not** exist on the simulator. Env-gated suites are switc
 `swift package compute-checksum`, and writes a `Package.swift` template with the URL and checksum
 filled in; publishing is a maintainer action.
 
+**Linkage (R-229).** Every SwiftPM product — `PizcoSwift`, `PizcoScripted` and `PizcoLlama` in the
+in-repo manifest, and `PizcoSwift` in the template `release.sh` writes — declares `type: .static`
+rather than leaving linkage to Xcode, and a hosted test target depends on its host app instead of
+relinking the package products. Automatic linkage placed the static Kotlin runtime in several
+package frameworks at once, and the physical iPhone crashed at startup in
+`KotlinBase.createRetainedWrapper`; `examples/ios/build.sh` and `examples/ios/device.sh` now check
+(`tests/kotlin-linkage-check.py`) that exactly one binary in the app bundle defines
+`PizcoSessionHandle`. For consumers, static linkage means one Kotlin runtime
+per binary that links the product: an app and an app extension that each link it each carry their
+own copy of the runtime and the framework's code.
+
 ## Contract equivalence
 
 Every core construct, the facade construct that carries it, and the consumer test item that

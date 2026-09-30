@@ -125,7 +125,8 @@ export ANDROID_SERIAL="$serial"
 slug="$(echo "$device_model" | tr '[:upper:] ' '[:lower:]-')"
 label="${PIZCO_RUN_LABEL:-run1}"
 evidence="$root/docs/evidence/$(date +%Y-%m-%d)-$slug-$label"
-if [[ -d "$evidence" ]] && [[ -n "$(ls -A "$evidence" 2>/dev/null)" ]]; then
+# The same predicate pull-attempts.sh applies when it runs standalone (R-232).
+if [[ -d "$evidence" ]] && [[ -n "$(find "$evidence" -mindepth 1 -print -quit)" ]]; then
   echo "${evidence#"$root"/} already holds files: it is another run's evidence, and pulling into" \
     "it would overwrite records by name. Set PIZCO_RUN_LABEL to name this run." >&2
   exit 1
@@ -234,8 +235,7 @@ echo "== pulling DeviceAttempt records into ${evidence#"$root"/}"
 if ! dry_run; then
   pulled="$("$here/pull-attempts.sh" "$adb" "$serial" "$evidence")"
 else
-  trace "$adb" -s "$serial" shell "run-as $app ls files/attempts"
-  trace "$adb" -s "$serial" shell "run-as $app cat files/attempts/<each>"
+  trace "$here/pull-attempts.sh" "$adb" "$serial" "$evidence"
   pulled=0
 fi
 
