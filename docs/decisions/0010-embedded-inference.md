@@ -213,8 +213,11 @@ Not established:
 
 - General device reliability, memory headroom under arbitrary system pressure, and jetsam or
   power-loss recovery are not established by these finite debug runs.
-- Successful planning by the pinned small model is not established. Neither the development
-  nor the held-out partition recorded a passed task; valid action envelopes did not imply success.
+- Successful planning by the pinned small model is not established. Neither desktop partition (development
+  or held-out) recorded a passed task; valid action envelopes did not imply success. The device passes
+  over three repeats establish no planning reliability.
+- Release-configuration device performance is not claimed; both device matrices are debug correctness
+  runs (R-238).
 - Process death here is an external kill and a relaunch. It says nothing about jetsam, power loss or
   an arbitrary crash, and three repeats support no statistical reliability claim.
 

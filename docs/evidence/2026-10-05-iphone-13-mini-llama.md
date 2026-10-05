@@ -127,3 +127,24 @@ microbatch, prompts or acceptance rules. The September 30 physical process-death
 separate; they were not rerun and do not establish jetsam or power-loss recovery. Together with
 Pixel run4, the confirmed iPhone spike and the frozen desktop corpus, M3.3's maintainer evidence
 requirements are complete. Final PR review and CI are separate from this hardware verdict.
+
+## Note 2026-10-05: qualifications added after verification
+
+These notes are appended; nothing above is edited.
+
+- **Platform gap not attributed.** Pixel run4 passed 6 of 18 model-quality tasks and this matrix
+  passed 12 of 18. Scenarios, prompts, protocol and engine are identical between the runs, but the
+  difference is observed, not explained or attributed: the backends differ (CPU on the Pixel, Metal
+  here), the partial iPhone matrix already shows run-to-run variance, and there are three repeats.
+  Outcomes and metrics are not compared across platforms (`README.md` in this directory).
+- **Release performance not claimed.** This is a debug correctness run. Release-configuration device
+  performance is not claimed (R-238), so "M3.3's maintainer evidence requirements are complete"
+  above refers to the correctness acceptance items only.
+- **Bounds in force.** The harness ran under the five-minute wall deadline and the 512-token output
+  cap from `DeviceRunBudgets.swift`, unchanged (R-214, R-218, R-225).
+- **Operator.** Operator not stated in the record (R-213 asks for it).
+- **`llama_decode: failed to decode, ret = 2` in `matrix-test.log`.** The five lines are
+  abort-callback cancellations during prompt processing at position 488, one per cancellation that
+  decoded a token. They are the expected cancellation path, not failures.
+- **Decode-rate maximum.** The 475.76 tok/s maximum in `matrix-aggregate.json` comes from cancelled
+  one-token generations; the aggregate is not a throughput figure.

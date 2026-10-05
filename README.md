@@ -472,7 +472,7 @@ embedded subset, and pull per-attempt records. Executed commands and results are
 
 Pixel run4 passes the harness, including all six cancellation/reuse checks; 6 of 18 model-quality
 tasks pass. The iPhone matrix completes all 24 attempts with zero harness failures and all six
-cancellation/reuse checks passing; 12 of 18 model-quality tasks pass. The iPhone spike confirms
+cancellation/reuse checks passing; 12 of 18 model-quality tasks pass. The difference from Pixel run4 is observed, not explained or attributed (the backends differ, CPU against Metal, and run-to-run variance is already visible on the iPhone's partial matrix over three repeats); outcomes and metrics are not compared across platforms. The iPhone spike confirms
 the unchanged 1.7B Q4 pin, and both physical iPhone death cases passed separately. Current outstanding work is in [the roadmap](docs/roadmap.md), and
 measurement definitions are in [the evidence guide](docs/evidence/README.md).
 

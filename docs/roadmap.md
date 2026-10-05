@@ -167,10 +167,14 @@ Physical-device findings from 2026-09-30:
 - Give device attempt files a run-specific directory on both platforms. The corrected Android
   pull no longer loses filenames (R-232), but an interrupted or filtered run can still leave
   older files on the device. Run4's complete fresh matrix is independently verified.
+- **Release-configuration device performance (R-238).** Spec §6.4 and the evidence guide require device
+  performance figures from release-configuration runs. Both device matrices are debug correctness
+  runs, so this is deferred, not waived: run the embedded subset in a release configuration on each
+  device and report per platform, under the evidence guide's terms, never combined.
 
 ## Milestone 3.3 maintainer todos (recorded 2026-09-15)
 
-**Current status, 2026-10-05: all maintainer evidence is complete (R-237).** The
+**Current status, 2026-10-05: all maintainer correctness evidence is complete (R-237); release-configuration device performance is not claimed (R-238).** The
 [iPhone matrix](evidence/2026-10-05-iphone-13-mini-llama.md) has 24 fresh records, zero harness
 failures and six passing cancellation/reuse contracts. Hashing and observation fixes retain the
 original pin and gates. Pixel run4, the iPhone spike, both physical death-test suites and the

@@ -39,7 +39,7 @@ configuration: release on device, debug on a simulator or emulator, and which it
 | First visible output | Generate start to the first `TextDelta` delivered to the host. Only meaningful with streaming on, and it is not the same number as native first token |
 | End to end | Generate start to the terminal event |
 | Decode rate | Generated tokens divided by decode wall time, **excluding** prompt processing |
-| Cancellation latency | The cancel call to the native loop's exit |
+| Cancellation latency | The cancel call to the native loop's exit. On iOS the figure is an upper bound that includes the adapter's return and the 25 ms polling interval (R-236), so values of 26–27 ms show the observation resolution, not the native exit time |
 
 ### Memory — Android
 
