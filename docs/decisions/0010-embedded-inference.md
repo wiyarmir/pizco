@@ -199,9 +199,13 @@ Established:
   ([macOS host record](../evidence/2026-10-05-macos-llama-jvm.md), agent run pending acceptance),
   together with the five real-shim `LlamaSmokeTest` cases. The JVM adapter-contract classes run
   over a fake native layer, as that record states.
-- The JVM adapter contract holds against the real shim and the pinned model: busy admission, close
-  refused while generating, cancellation during prompt processing and during decoding with the
-  native exit observed, context overflow, deadline. The Swift engine holds the same six.
+- Against the real shim and the pinned model, the JVM `LlamaSmokeTest` holds four elements: a
+  constrained round trip, cancellation mid-decode with the native exit observed and the slot
+  released, a wall-deadline stop that leaves the engine reusable, and close releasing what the
+  generation held. Busy admission, close refused while generating, prompt-time cancellation and
+  context overflow are proved on the JVM only over the fake native layer
+  (`LlamaAdapterContractTest`, `LlamaEngineLifecycleTest`). The Swift `EngineContractTests` hold
+  all six against the real shim on macOS ([2026-10-05 summary](../evidence/2026-10-05-iphone-13-mini/macos-tests-summary.json)).
 - Both death-test cases pass **on the API 34 emulator and on the iPhone 16 / iOS 18.4 Simulator**,
   with a negative check on each platform proving the assertion bites (a foreground `am kill` that
   never lands; a wrong namespace that leaves the phase `Idle`).
