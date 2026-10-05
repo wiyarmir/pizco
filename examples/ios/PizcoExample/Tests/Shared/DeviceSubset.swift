@@ -84,6 +84,10 @@ protocol DeviceEngineBinding {
   /// nil when it recorded no generation at all.
   func lastGenerationCancelled() async -> Bool?
 
+  /// The host adapter returned after its native loop exited and released the engine. Core's
+  /// terminal only acknowledges its advisory host cancellation and cannot establish this.
+  func generationHasExited() async -> Bool
+
   /// How many generations this attempt's engine has run so far, or a negative number where the
   /// binding runs no engine and therefore counts nothing. The cancellation contract's reusability
   /// element compares it across the probe: a count that rose, over a generation that decoded
@@ -480,7 +484,7 @@ final class DeviceSubset {
     // must not hang the suite, and the attempt still writes its record with the contract element
     // it failed stated plainly.
     model.requestCancel()
-    let exited = await awaitIdle(model)
+    let exited = await awaitGenerationExit(model)
     let latency = Int64((DispatchTime.now().uptimeNanoseconds - requestedAt) / 1_000_000)
     let cancelledNatively = await binding.lastGenerationCancelled()
     let withinBound = exited && latency <= trigger.boundMillis && cancelledNatively == true
@@ -525,7 +529,7 @@ final class DeviceSubset {
     let generationsBefore = await binding.generationCount()
     let probeStart = model.send(Self.probePrompt)
     var probeIdle = probeStart == .started
-    if probeIdle { probeIdle = await awaitIdle(model) }
+    if probeIdle { probeIdle = await awaitGenerationExit(model) }
     let probeResult = model.lastResult
     let generationsAfter = await binding.generationCount()
     let probe = await binding.lastGenerationSummary()
@@ -616,7 +620,8 @@ final class DeviceSubset {
       }
       let name = "present \(expected.quantity) × \(expected.name)"
       verdicts.append(
-        PredicateVerdict(name: name, passed: held, detail: "the repository holds \(items.count) item(s)"))
+        PredicateVerdict(
+          name: name, passed: held, detail: "the repository holds \(items.count) item(s)"))
       if !held {
         failures.quality.append(
           "\(name): the repository does not hold \(expected.quantity) × \(expected.name)")
@@ -629,7 +634,8 @@ final class DeviceSubset {
         PredicateVerdict(
           name: name, passed: !held, detail: "the repository holds \(items.count) item(s)"))
       if held {
-        failures.quality.append("\(name): the repository holds \(absent), which this scenario forbids")
+        failures.quality.append(
+          "\(name): the repository holds \(absent), which this scenario forbids")
       }
     }
     let ledger = model.ledgerCount
@@ -673,6 +679,15 @@ final class DeviceSubset {
   }
 
   // MARK: - Bounded waits
+
+  private func awaitGenerationExit(_ model: SessionModel) async -> Bool {
+    let deadline = ContinuousClock.now + .seconds(Self.attemptSeconds)
+    while ContinuousClock.now < deadline {
+      if model.isIdle, await binding.generationHasExited() { return true }
+      try? await Task.sleep(for: .milliseconds(25))
+    }
+    return false
+  }
 
   private func awaitIdle(_ model: SessionModel) async -> Bool {
     await eventually(timeout: Self.attemptSeconds) { model.isIdle }

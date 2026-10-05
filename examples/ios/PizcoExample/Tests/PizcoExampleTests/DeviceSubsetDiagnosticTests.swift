@@ -43,10 +43,11 @@ final class DeviceSubsetDiagnosticTests: XCTestCase {
       at: attemptsDirectory, withIntermediateDirectories: true)
     defer { try? FileManager.default.removeItem(at: attemptsDirectory) }
 
+    let binding = ScriptedBinding()
     let subset = DeviceSubset(
       attemptsDirectory: attemptsDirectory,
       schema: schema,
-      binding: ScriptedBinding(),
+      binding: binding,
       scenarios: scenarios,
       modes: [.constrained],
       // The cancellation gate requires two conclusive repeats per mode, so two are run: a single
@@ -56,7 +57,8 @@ final class DeviceSubsetDiagnosticTests: XCTestCase {
     let report = await subset.run()
     print(report.summary(attemptsDirectory))
     for record in report.records where !record.failures.isEmpty {
-      print("  \(record.scenario)/\(record.mode.rawValue)/\(record.repeatIndex): \(record.failures)")
+      print(
+        "  \(record.scenario)/\(record.mode.rawValue)/\(record.repeatIndex): \(record.failures)")
     }
 
     XCTAssertEqual(
@@ -131,6 +133,9 @@ final class DeviceSubsetDiagnosticTests: XCTestCase {
       "the probe's run really did not complete, which is what makes this the regression")
     XCTAssertEqual(cancelled.harnessFailures, [], "\(cancelled.failures)")
     XCTAssertEqual(cancelled.outcome, .cancelled, "\(cancelled.failures)")
+    XCTAssertEqual(
+      binding.observedPendingExits, 2,
+      "both cancelled adapters remained active after core ended; the harness awaited their exit")
   }
 }
 
@@ -146,6 +151,7 @@ private final class ScriptedBinding: DeviceEngineBinding {
   let backend = "scripted"
 
   private var adapter: DiagnosticAdapter?
+  private(set) var observedPendingExits = 0
 
   func configuration(for mode: AttemptMode) -> AdapterConfiguration { .none }
 
@@ -176,6 +182,15 @@ private final class ScriptedBinding: DeviceEngineBinding {
   }
 
   func decodeReasons() async -> [String] { [] }
+
+  func generationHasExited() async -> Bool {
+    guard let adapter else { return false }
+    if await adapter.exitGate.releaseIfWaiting() {
+      observedPendingExits += 1
+      return false
+    }
+    return adapter.hasExited
+  }
 
   func lastGenerationCancelled() async -> Bool? { adapter?.lastCancelled }
 
@@ -220,6 +235,9 @@ private final class DiagnosticAdapter: PizcoModelAdapter, @unchecked Sendable {
   private var cancelled: Bool?
   private var stop: String?
   private var decoded = 0
+  private var active = 0
+  let exitGate = CancellationExitGate()
+  var hasExited: Bool { lock.withLock { active == 0 && started > 0 } }
 
   /// The engine's own vocabulary, as `LlamaDiagnostics.StopCause` spells it.
   private static let eosStop = "EOS"
@@ -242,7 +260,9 @@ private final class DiagnosticAdapter: PizcoModelAdapter, @unchecked Sendable {
   var lastTokens: Int { lock.withLock { decoded } }
 
   func generate(_ request: HostModelRequest, emitter: any Emitter) async {
+    defer { lock.withLock { active -= 1 } }
     lock.withLock {
+      active += 1
       started += 1
       cancelled = nil
       stop = nil
@@ -267,6 +287,7 @@ private final class DiagnosticAdapter: PizcoModelAdapter, @unchecked Sendable {
       // Never terminates on its own: this generation ends when the harness cancels it, which is
       // what the scenario is evidence of.
       while !Task.isCancelled { try? await Task.sleep(for: .milliseconds(20)) }
+      await exitGate.wait()
       lock.withLock {
         cancelled = true
         stop = Self.cancelledStop
@@ -326,5 +347,22 @@ private final class DiagnosticAdapter: PizcoModelAdapter, @unchecked Sendable {
           ]))
       ],
       finishReason: .toolCalls)
+  }
+}
+
+/// Holds native cleanup after cancellation until the harness observes the still-active adapter.
+/// No sleep chooses the ordering: core can end, but the adapter cannot finish before that read.
+private actor CancellationExitGate {
+  private var continuation: CheckedContinuation<Void, Never>?
+
+  func wait() async {
+    await withCheckedContinuation { continuation = $0 }
+  }
+
+  func releaseIfWaiting() -> Bool {
+    guard let waiting = continuation else { return false }
+    continuation = nil
+    waiting.resume()
+    return true
   }
 }

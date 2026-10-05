@@ -210,7 +210,7 @@ public actor LlamaEngine {
     return engine
   }
 
-  private static func digestOf(_ path: String) throws -> String {
+  static func digestOf(_ path: String) throws -> String {
     let handle: FileHandle
     do {
       handle = try FileHandle(forReadingFrom: URL(filePath: path))
@@ -220,14 +220,19 @@ public actor LlamaEngine {
     defer { try? handle.close() }
     var sha = SHA256()
     while true {
-      let chunk: Data?
+      // FileHandle's temporary NSData buffers otherwise survive until the task's outer pool
+      // drains, retaining roughly the entire GGUF even though reads are chunked.
+      let count: Int
       do {
-        chunk = try handle.read(upToCount: 1 << 20)
+        count = try autoreleasepool {
+          guard let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty else { return 0 }
+          sha.update(data: chunk)
+          return chunk.count
+        }
       } catch {
         throw LlamaEngineError.couldNotRead(path: path, message: String(describing: error))
       }
-      guard let chunk, !chunk.isEmpty else { break }
-      sha.update(data: chunk)
+      guard count > 0 else { break }
     }
     return sha.finalize().map { String(format: "%02x", $0) }.joined()
   }

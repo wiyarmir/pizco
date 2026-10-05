@@ -234,8 +234,18 @@
       defer { try? handle.close() }
       var hasher = SHA256()
       while true {
-        guard let chunk = try? handle.read(upToCount: 1 << 20), !chunk.isEmpty else { break }
-        hasher.update(data: chunk)
+        do {
+          let read = try autoreleasepool {
+            guard let chunk = try handle.read(upToCount: 1 << 20), !chunk.isEmpty else {
+              return false
+            }
+            hasher.update(data: chunk)
+            return true
+          }
+          if !read { break }
+        } catch {
+          return nil
+        }
       }
       return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }

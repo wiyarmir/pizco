@@ -1,0 +1,119 @@
+--- a/swift/PizcoSwift/Sources/PizcoLlama/LlamaEngine.swift
++++ b/swift/PizcoSwift/Sources/PizcoLlama/LlamaEngine.swift
+@@ -114,15 +114,26 @@
+     self.modelDigest = modelDigest
+   }
+ 
++  private static func memoryPhase(_ phase: String) {
++    guard ProcessInfo.processInfo.environment["PIZCO_MEMORY_DIAGNOSTICS"] == "1" else { return }
++    var current: Int64 = -1
++    var peak: Int64 = -1
++    _ = pl_footprint(&current, &peak)
++    FileHandle.standardError.write(Data("PIZCO_MEMORY \(phase) current=\(current) peak=\(peak)\n".utf8))
++  }
++
+   /// Loads `config`'s model, digesting the file on the way so the adapter's identity names exactly
+   /// the weights that answered. Both steps are blocking and run off the caller's executor.
+   public static func load(_ config: LlamaConfig) async throws -> LlamaEngine {
++    memoryPhase("before-hash")
+     let digest = try await Task.detached(priority: .userInitiated) {
+       try LlamaEngine.digestOf(config.modelPath)
+     }.value
++    memoryPhase("after-hash")
+     let engine = try await Task.detached(priority: .userInitiated) {
+       NativeHandle(try LlamaEngine.openNative(config))
+     }.value
++    memoryPhase("after-native-open")
+     return LlamaEngine(engine: engine.pointer, config: config, modelDigest: digest)
+   }
+ 
+@@ -219,6 +230,7 @@
+     }
+     defer { try? handle.close() }
+     var sha = SHA256()
++    var bytes = 0
+     while true {
+       let chunk: Data?
+       do {
+@@ -228,6 +240,8 @@
+       }
+       guard let chunk, !chunk.isEmpty else { break }
+       sha.update(data: chunk)
++      bytes += chunk.count
++      if bytes % (128 << 20) == 0 { memoryPhase("hash-bytes=\(bytes)") }
+     }
+     return sha.finalize().map { String(format: "%02x", $0) }.joined()
+   }
+diff --git a/pizco-model-llama/native/pizco_llama.c b/pizco-model-llama/native/pizco_llama.c
+index c1f058a..2e0f8b1 100644
+--- a/pizco-model-llama/native/pizco_llama.c
++++ b/pizco-model-llama/native/pizco_llama.c
+@@ -86,6 +86,16 @@ static bool pl_abort_callback(void *data) {
+   return atomic_load(&gen->cancel) != 0 || pl_past_deadline(gen);
+ }
+ 
++static void pl_memory_phase(const char *phase) {
++  const char *enabled = getenv("PIZCO_MEMORY_DIAGNOSTICS");
++  if (enabled == NULL || strcmp(enabled, "1") != 0) return;
++  int64_t current = -1, peak = -1;
++  pl_footprint(&current, &peak);
++  fprintf(stderr, "PIZCO_MEMORY %s current=%lld peak=%lld\n", phase,
++          (long long)current, (long long)peak);
++  fflush(stderr);
++}
++
+ // ---------------------------------------------------------------------------- engine
+ 
+ int pl_engine_open(const char *model_path, pl_engine_params params, pl_engine **out) {
+@@ -97,8 +107,10 @@ int pl_engine_open(const char *model_path, pl_engine_params params, pl_engine **
+   model_params.vocab_only = params.vocab_only != 0;
+   if (!model_params.vocab_only) model_params.n_gpu_layers = params.n_gpu_layers;
+ 
++  pl_memory_phase("before-model-load");
+   struct llama_model *model = llama_model_load_from_file(model_path, model_params);
+   if (model == NULL) return PL_E_NATIVE;
++  pl_memory_phase("after-model-load");
+ 
+   pl_engine *engine = (pl_engine *)calloc(1, sizeof(pl_engine));
+   if (engine == NULL) {
+@@ -120,12 +132,14 @@ int pl_engine_open(const char *model_path, pl_engine_params params, pl_engine **
+       ctx_params.n_threads = params.n_threads;
+       ctx_params.n_threads_batch = params.n_threads;
+     }
++    pl_memory_phase("before-context");
+     engine->ctx = llama_init_from_model(model, ctx_params);
+     if (engine->ctx == NULL) {
+       llama_model_free(model);
+       free(engine);
+       return PL_E_NATIVE;
+     }
++    pl_memory_phase("after-context");
+     engine->n_ctx = (int32_t)llama_n_ctx(engine->ctx);
+   }
+ 
+@@ -138,6 +152,7 @@ void pl_engine_close(pl_engine *engine) {
+   if (engine->ctx != NULL) llama_free(engine->ctx);
+   llama_model_free(engine->model);
+   free(engine);
++  pl_memory_phase("after-close");
+ }
+ 
+ // ---------------------------------------------------------------------------- template
+@@ -286,7 +301,9 @@ static int pl_process_prompt(pl_gen *gen) {
+     int32_t n = gen->n_prompt - gen->prompt_pos;
+     if (n > engine->n_batch) n = engine->n_batch;
+     struct llama_batch batch = llama_batch_get_one(gen->prompt_tokens + gen->prompt_pos, n);
++    pl_memory_phase("before-prompt-batch");
+     const int status = llama_decode(engine->ctx, batch);
++    pl_memory_phase("after-prompt-batch");
+     if (status != 0) {
+       // 2 is "aborted by the abort callback": the flag it read says which of the two it was,
+       // and where both hold the deadline is the one that decides (R-225).
+@@ -304,6 +321,7 @@ int pl_gen_step(pl_gen *gen, char *piece, int *piece_len) {
+   const int capacity = *piece_len;
+   *piece_len = 0;
+   if (gen->finished) return 0;
++  if (gen->generated == 1) pl_memory_phase("after-first-token");
+ 
+   // The deadline is tested first, and this order is the contract (R-225). The host raises the
+   // cancel flag for a cancellation it was asked for *and* for one its own wall-deadline timer

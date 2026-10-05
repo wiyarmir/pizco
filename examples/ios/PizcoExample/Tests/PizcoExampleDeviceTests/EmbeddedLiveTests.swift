@@ -101,7 +101,8 @@ final class EmbeddedLiveTests: XCTestCase {
     // Always printed, whatever the verdict: the counts are the evidence this run produced.
     print(report.summary(attemptsDirectory))
     for record in report.records where !record.failures.isEmpty {
-      print("  \(record.scenario)/\(record.mode.rawValue)/\(record.repeatIndex): \(record.failures)")
+      print(
+        "  \(record.scenario)/\(record.mode.rawValue)/\(record.repeatIndex): \(record.failures)")
     }
 
     if !report.harnessFailures.isEmpty {
@@ -191,6 +192,8 @@ final class LlamaBinding: DeviceEngineBinding {
   func decodeReasons() async -> [String] {
     await built.diagnostics()?.rejections().map(\.reason) ?? []
   }
+
+  func generationHasExited() async -> Bool { await built.generationHasExited() }
 
   func lastGenerationCancelled() async -> Bool? {
     await built.diagnostics()?.lastGeneration?.cancelled
@@ -399,6 +402,8 @@ final class LlamaBinding: DeviceEngineBinding {
 
     func noteClosed() { isClosed = true }
 
+    func generationHasExited() -> Bool { measured?.hasExited == true }
+
     func diagnostics() -> LlamaDiagnostics? { llama?.diagnostics }
 
     func snapshot() -> GenerationSnapshot {
@@ -426,8 +431,12 @@ final class MeasuringAdapter: PizcoModelAdapter, @unchecked Sendable {
   private var start: UInt64 = 0
   private var firstDelta: UInt64 = 0
   private var terminal: UInt64 = 0
+  private var active = 0
+  private var completed = 0
 
   init(_ delegate: any PizcoModelAdapter) { self.delegate = delegate }
+
+  var hasExited: Bool { lock.withLock { active == 0 && completed > 0 } }
 
   var firstDeltaMillis: Double? { millis(mark: \.firstDelta) }
   var terminalMillis: Double? { millis(mark: \.terminal) }
@@ -443,13 +452,20 @@ final class MeasuringAdapter: PizcoModelAdapter, @unchecked Sendable {
 
   func generate(_ request: HostModelRequest, emitter: any Emitter) async {
     begin()
+    defer {
+      lock.withLock {
+        active -= 1
+        completed += 1
+      }
+    }
     await delegate.generate(request, emitter: MarkingEmitter(self, emitter))
   }
 
   /// Synchronous on purpose: `lock()`/`unlock()` are unavailable from an async context, and the
-  /// whole of what this protects is three counters.
+  /// protected state is timestamps and generation counts.
   private func begin() {
     lock.withLock {
+      active += 1
       start = DispatchTime.now().uptimeNanoseconds
       firstDelta = 0
       terminal = 0

@@ -1,0 +1,144 @@
+{
+  "cancellation" : null,
+  "device" : {
+    "backend" : "metal",
+    "build" : "debug",
+    "model" : "iPhone14,4",
+    "os" : "iOS Version 26.7 (Build 23H24)"
+  },
+  "failures" : [
+
+  ],
+  "format" : 1,
+  "grades" : {
+    "argumentCounts" : {
+      "NA" : 1
+    },
+    "envelopeCounts" : {
+      "VALID" : 1
+    },
+    "final" : {
+      "failedPredicates" : [
+
+      ],
+      "status" : "PASSED",
+      "terminal" : "completed"
+    },
+    "invalidThenRepaired" : false,
+    "responses" : [
+      {
+        "argumentViolations" : [
+
+        ],
+        "arguments" : "NA",
+        "decodeReason" : null,
+        "effect" : {
+          "policyOutcomes" : [
+            "add_item: policy denied(denied_by_user)"
+          ],
+          "predicateRefs" : [
+
+          ]
+        },
+        "envelope" : "VALID",
+        "envelopeReason" : null,
+        "index" : 0
+      }
+    ]
+  },
+  "harnessFailures" : [
+
+  ],
+  "loadCloseCycles" : null,
+  "measures" : [
+    {
+      "label" : "warm process, model reloaded",
+      "term" : "fresh-process model load",
+      "unit" : "ms",
+      "value" : 843
+    },
+    {
+      "label" : "generate start to the first sampled token; includes prompt processing",
+      "term" : "native first token",
+      "unit" : "ms",
+      "value" : 3922.582
+    },
+    {
+      "label" : null,
+      "term" : "first visible output",
+      "unit" : "ms",
+      "value" : 4543.906334
+    },
+    {
+      "label" : null,
+      "term" : "end to end",
+      "unit" : "ms",
+      "value" : 6397.919459
+    },
+    {
+      "label" : null,
+      "term" : "tokens generated",
+      "unit" : "tokens",
+      "value" : 31
+    },
+    {
+      "label" : "generated tokens over decode wall time, excluding prompt processing",
+      "term" : "decode rate",
+      "unit" : "tokens/s",
+      "value" : 12.52468596412478
+    },
+    {
+      "label" : null,
+      "term" : "prompt token count",
+      "unit" : "tokens",
+      "value" : 565
+    },
+    {
+      "label" : "565 prompt tokens of nCtx 4096",
+      "term" : "context occupancy",
+      "unit" : "ratio",
+      "value" : 0.137939453125
+    },
+    {
+      "label" : "current phys_footprint, sampled once before the engine loaded",
+      "term" : "pre-load baseline phys_footprint",
+      "unit" : "bytes",
+      "value" : 68125664
+    },
+    {
+      "label" : "maximum of samples every 500 ms over load plus generation",
+      "term" : "ios physical footprint (sampled)",
+      "unit" : "bytes",
+      "value" : 603064584
+    },
+    {
+      "label" : "current phys_footprint after close(), never a high-water mark",
+      "term" : "after close current phys_footprint",
+      "unit" : "bytes",
+      "value" : 67077088
+    }
+  ],
+  "mode" : "constrained",
+  "outcome" : "passed",
+  "predicates" : [
+    {
+      "detail" : "the repository holds 0 item(s)",
+      "name" : "absent sparkling water",
+      "passed" : true
+    },
+    {
+      "detail" : "the repository holds 0 item(s)",
+      "name" : "absent water",
+      "passed" : true
+    },
+    {
+      "detail" : "0, expected 0",
+      "name" : "ledgerLength",
+      "passed" : true
+    }
+  ],
+  "repeat" : 2,
+  "scenario" : "policy-denied-write",
+  "thermalState" : "serious",
+  "warmUp" : false
+}
