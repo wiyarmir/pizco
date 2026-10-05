@@ -519,8 +519,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
 
   private suspend fun runOperation(block: suspend () -> RunResult) {
     events.startOperation()
-    control.update { it.copy(lastResultCode = null) }
-    setPhase(Phase.Running(null))
+    publish(Phase.Running(null), lastResultCode = null)
     val result =
       try {
         // Arrow's catch is non-fatal only: CancellationException is never swallowed here, it
@@ -538,8 +537,20 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
         setPhase(phaseFor(session.snapshots.value))
         throw e
       }
-    control.update { it.copy(lastResultCode = resultCodeOf(result)) }
-    setPhase(phaseAfter(result))
+    publish(phaseAfter(result), lastResultCode = resultCodeOf(result))
+  }
+
+  /**
+   * Writes a phase and the result code that goes with it as **one** [control] value (R-242). The
+   * screen's `combine` collects [control] on `Main.immediate`, so every separate write is a state
+   * it publishes: written apart, a refusal's `invalid_resume` was published beside the refused
+   * operation's `Running` before the barrier phase followed it.
+   */
+  private fun publish(phase: Phase, lastResultCode: String?) {
+    control.update {
+      if (it.phase is Phase.Closed) it.copy(lastResultCode = lastResultCode)
+      else it.copy(phase = phase, lastResultCode = lastResultCode)
+    }
   }
 
   /**
