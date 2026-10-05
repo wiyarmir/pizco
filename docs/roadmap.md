@@ -207,6 +207,12 @@ Physical-device findings from 2026-09-30:
 - Give device attempt files a run-specific directory on both platforms. The corrected Android
   pull no longer loses filenames (R-232), but an interrupted or filtered run can still leave
   older files on the device. Run4's complete fresh matrix is independently verified.
+- **Small test and doc residues (from the per-task reviews).** The §2.5 ask_user→answer→call
+  fixture ends in a respond rather than a call; all-optional object grammars yield a doubly-nullable
+  alternation (correct, ambiguous); the scenario README does not state that the cancellation
+  contract's `started` is the adapter's first `ModelEvent`; the Swift adapter checks
+  `Task.isCancelled` after `await emit` (parity with Kotlin, one queued event may pass); several
+  README and roadmap table cells exceed the files' prose wrap.
 - **Release-configuration device performance (R-238).** Spec §6.4 and the evidence guide require device
   performance figures from release-configuration runs. Both device matrices are debug correctness
   runs, so this is deferred, not waived: run the embedded subset in a release configuration on each

@@ -275,7 +275,7 @@ The package has a fourth target and a fourth product, `PizcoLlama`: an `actor Ll
 llama.cpp inference reaches a `Session` through the same `Adapters.host` seam a Swift-authored
 adapter does. It owns no protocol: the prompt, the grammar, the envelope decoder and the
 incremental extractor are the Kotlin `LlamaProtocol`, exported from this framework as
-`LlamaBridge`/`LlamaExtractor` — two deliberate `exported-symbols.txt` additions rather than a
+`LlamaBridge`/`LlamaExtractor`, later joined by `LlamaGradingBridge` (R-202) — three deliberate `exported-symbols.txt` additions rather than a
 second Kotlin framework, which would duplicate core and the Kotlin runtime (M3.3 design §3.3,
 R-187). Only JSON and primitives cross, and nothing throws: a Kotlin exception from a function that
 is not `@Throws` terminates the Swift process, so every failure is `{"invalid": <reason>}`.

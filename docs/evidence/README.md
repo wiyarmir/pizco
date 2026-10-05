@@ -35,7 +35,7 @@ platforms**: an Android number and an iOS number measuring "memory" measure diff
 reported separately, under their own names, always.
 
 Performance runs are separate from death-test and diagnostic runs. Every figure states its build
-configuration: release on device, debug on a simulator or emulator, and which it was.
+configuration: release on device for any performance figure (none is claimed in M3.3, R-238), debug for correctness runs on a device, simulator or emulator, and which it was.
 
 ### Timing
 
@@ -152,6 +152,8 @@ A label names the machine the evidence came from, and a record never claims a st
   figure (R-238).
 - **Desktop llama.cpp on macOS, model-quality evidence, not embedded** — what the model can do on a
   Mac, and nothing about what a phone can do.
+- **macOS host, debug, not device** — the JVM binding and the native shim exercised on the Mac against
+  the pinned model (the model-gated JVM suites); engine correctness, never a device figure.
 - Three repeats show counts and spread. They support no statistical reliability claim.
 
 [Pixel run3 (2026-09-18)](2026-09-18-pixel-11-pro-llama-run3.md) recovers the full 24-attempt matrix after a USB interruption. Native cancellation was prompt, but four reuse probes failed; run4 below closes Android acceptance.
