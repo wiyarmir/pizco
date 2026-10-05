@@ -171,3 +171,16 @@ int  pl_footprint(int64_t* rss_current, int64_t* rss_hwm);      // /proc/self/st
 | 10 | 9 | The brief's ruling topics "R-150…R-158" were already covered by the rows the tasks wrote as they went (R-150…R-193), except three: the one-framework decision, the held-out procedure, and the measurement vocabulary | Recorded as R-194, R-195 and R-196 with the next free numbers, citing the spec sections they come from. Nothing was renumbered and no existing row was rewritten |
 | 11 | 3 | Android 17 tags the top byte of every heap pointer, so `pl_engine_open`'s pointer arrives in Kotlin as a negative `jlong` (`0xb400007366cab0d0` = `-5476376651236724528`). Task 3's single-`jlong` encoding — pointer on success, negative `PL_E_*` on failure — is therefore not decodable, and `LlamaEngine.open`'s `handle > 0` rejected a live engine on the Pixel 11 Pro | The JNI now returns the pointer verbatim and reports status through an `int[1]` out-parameter (R-209); `FakeNative` hands out tagged negative handles so the JVM contract suites prove sign-agnosticism |
 | 12 | review 5 (wave J) | The run's terminal outcome does not order a cancelled host call's completion — the facade cancels the token and resumes, the completion arriving afterwards is counted, not delivered. Swift consumer items 5 and 6 read the tool's `observedCancellation` flag straight after `await stream.outcome`, so under load the flag had not landed yet: reproduced 1/500 iterations on macOS with `xcodebuild -test-iterations`, and an instrumented 2000-iteration run showed 1 late and 0 absent | Both items now wait for the flag with `eventually`, as item 14 already did for the same reason; recorded as R-223. Nothing in the facade or core changed |
+
+## Maintainer-run findings — 2026-10-05
+
+- Chunked Swift `FileHandle` reads retained autoreleased buffers until the hashing task ended,
+  reaching about 1.14 GB before native loading on the iPhone. Per-read pools bound that allocation
+  without changing the model or context (R-235).
+- Core's advisory host cancellation can finish before the Swift adapter returns. The iOS device
+  harness must observe adapter completion before grading native exit and reusability (R-236).
+  A continuation-gated regression fails the previous idle-only observation.
+- The corrected physical iPhone matrix completed all 24 attempts, zero harness failures and all
+  six cancellation/reuse checks in 26–80 ms. Model quality remains separately recorded: 12 passed,
+  6 failed, plus 6 cancellations. This closes the final maintainer acceptance item (R-237);
+  [evidence](../../evidence/2026-10-05-iphone-13-mini-llama.md) preserves the failed diagnostics too.

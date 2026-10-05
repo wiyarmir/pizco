@@ -468,12 +468,12 @@ arbitrary crash.
 The device scripts push the GGUF, verify its checksum on the phone, run the death cases and
 embedded subset, and pull per-attempt records. Executed commands and results are in the
 [Pixel run4](docs/evidence/2026-09-30-pixel-11-pro-llama-run4.md) and
-[iPhone record](docs/evidence/2026-09-30-iphone-13-mini-llama.md).
+[iPhone record](docs/evidence/2026-10-05-iphone-13-mini-llama.md).
 
 Pixel run4 passes the harness, including all six cancellation/reuse checks; 6 of 18 model-quality
-tasks pass. The iPhone spike confirms the 1.7B Q4 pin for its tested workload, and both physical iPhone death
-cases pass. The full iOS embedded matrix remains blocked by memory pressure; spike success is
-not consumer acceptance. Current outstanding work is in [the roadmap](docs/roadmap.md), and
+tasks pass. The iPhone matrix completes all 24 attempts with zero harness failures and all six
+cancellation/reuse checks passing; 12 of 18 model-quality tasks pass. The iPhone spike confirms
+the unchanged 1.7B Q4 pin, and both physical iPhone death cases passed separately. Current outstanding work is in [the roadmap](docs/roadmap.md), and
 measurement definitions are in [the evidence guide](docs/evidence/README.md).
 
 ## Documentation

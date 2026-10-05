@@ -9,7 +9,8 @@ The September 30 records and the frozen desktop corpus are preserved.
 ## Memory diagnosis (R-235)
 
 The [baseline probes](2026-10-05-iphone-13-mini/baseline-memory-probes.patch) add only
-phase measurements to `20a9d6d`. The app-hosted test selected `ambiguous-quantity`,
+phase measurements to `20a9d6d`. The evidence patches use zero context
+(`git apply --unidiff-zero`); both were checked against their corresponding source. The app-hosted test selected `ambiguous-quantity`,
 constrained mode, three repeats. It was killed before completing the test.
 The [matching jetsam entry](2026-10-05-iphone-13-mini/baseline-jetsam.json) names
 `PizcoExampleDevice`, PID 1401, `vm-pageshortage`. Unrelated process entries are excluded.
@@ -53,8 +54,10 @@ unchanged. No core, bridge or native engine semantics changed.
 
 - `ANDROID_HOME=/Users/wiyarmir/Library/Android/sdk ./gradlew :pizco-model-llama:buildNativeApple ktfmtCheck jvmTest`: passed.
 - macOS `PizcoSwift-Package` suite with the pinned model enabled and Swift warnings as errors:
-  passed, including the real engine contract tests and two new digest tests; HTTP cases skipped.
+  55 cases: 51 passed, four HTTP cases skipped, zero failures, including the real engine
+  contract tests and two new digest tests. [Summary](2026-10-05-iphone-13-mini/macos-tests-summary.json).
 - iOS Simulator `PizcoExampleTests`: 43 tests, one embedded-inference skip, zero failures.
+  [Summary](2026-10-05-iphone-13-mini/simulator-tests-summary.json).
 - Digest regression against the original loop: fails with approximately 135 MB retained for
   a 128 MiB file; fixed loop passes, with equal digest including a partial final chunk and
   the standard empty-file digest.
@@ -67,11 +70,60 @@ The first full-matrix invocation was intentionally interrupted after the cancell
 failure was reproduced. Its [19 completed records](2026-10-05-iphone-13-mini/partial-matrix/)
 are retained: 9 passed, 7 failed, 3 cancelled. One cancellation record carries a harness failure
 (`constrained/1`, missing native outcome); other failures are model quality. This partial run
-is **not** acceptance evidence. It did not suffer jetsam. The [manifest](2026-10-05-iphone-13-mini/partial-matrix-manifest.json)
+is **not** acceptance evidence. `xcodebuild` exited 75 after SIGINT; the
+[interrupted test summary](2026-10-05-iphone-13-mini/partial-matrix-summary.json) is retained.
+It did not suffer jetsam. The [manifest](2026-10-05-iphone-13-mini/partial-matrix-manifest.json)
 records device modification times and file hashes, excluding any record older than this invocation.
 The stopped, unfinished attempt has no fabricated row.
 
 The on-device [SHA-256 check](2026-10-05-iphone-13-mini/model-checksum.log) matches
 `b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897`.
-A fresh full matrix with both fixes is a separate invocation; its result is not inferred from
-these diagnostics.
+## Full matrix with both fixes (R-237)
+
+The fresh invocation ran the production build (no memory probes) corresponding to `2ff43f8`,
+using `PizcoExampleDevice`, `test-without-building`, only `PizcoExampleDeviceTests`, and
+`TEST_RUNNER_PIZCO_EMBEDDED_MODEL=Qwen3-1.7B-Q4_K_M.gguf`. No scenario or mode filter was set.
+It completed in 704.525 seconds: **one XCTest passed, zero failures, zero skips; xcodebuild exit 0**.
+[Result summary](2026-10-05-iphone-13-mini/matrix-summary.json).
+
+All [24 raw records](2026-10-05-iphone-13-mini/matrix/) were copied off the device before grading
+this evidence. The [manifest](2026-10-05-iphone-13-mini/matrix-manifest.json) names the source
+commit, run interval, on-device modification time and SHA-256 of every file. Every file was
+written during this invocation. The exact four-scenario × two-mode × three-repeat grid is
+present, with no duplicate or stale rows and no harness failures. Each row was checked against
+the shared JSON schema by the device test before it passed.
+
+| Scenario | Passed | Failed (model quality) | Cancelled |
+| --- | ---: | ---: | ---: |
+| Straightforward add | 6 | 0 | 0 |
+| Ambiguous quantity | 0 | 6 | 0 |
+| Policy-denied write | 6 | 0 | 0 |
+| Cancellation during generation | 0 | 0 | 6 |
+
+Each mode has six passes, three quality failures and three cancellations. The ambiguity attempts
+added an item instead of asking for quantity. All 30 evaluated envelopes were valid; six
+cancelled responses were `NOT_EVALUATED`. These are model-quality results, not a claim that the
+small model can plan reliably or that constraints improve success. The frozen desktop corpus
+and its unsuccessful planning results are unchanged.
+
+All **six cancellation/reuse contracts passed**, exceeding the unchanged 2-of-3 gate in each
+mode. Observed exit latencies: constrained **80 / 26 / 26 ms**, unconstrained **27 / 27 / 27 ms**,
+against the 2,000 ms bound. Every probe decoded tokens over the same engine and stopped at EOS;
+no post-exit event or domain effect was observed. The observer includes native completion,
+Swift adapter return and polling delay (R-236).
+
+[Aggregate measurements](2026-10-05-iphone-13-mini/matrix-aggregate.json), derived from the rows:
+
+- First load in the fresh test process: **4,426 ms**; filesystem cache state unknown.
+- Sampled process footprint over each attempt: **555,452,656–635,947,296 bytes**.
+- Current footprint after close: **65,750,032–67,929,104 bytes** across all 24 attempts.
+- Three load/close cycles: **66,503,696 / 66,552,848 / 66,634,768 bytes** after close.
+- Recorded native first-token times: **1,925.7–4,820.1 ms**.
+- Thermal state: **serious on all 24 records**. This is a debug correctness run, not a release
+  performance benchmark. Sampled `phys_footprint` is not a bound on all resident or mapped memory.
+
+This closes the iOS embedded acceptance item from R-230 without changing the model, context,
+microbatch, prompts or acceptance rules. The September 30 physical process-death results remain
+separate; they were not rerun and do not establish jetsam or power-loss recovery. Together with
+Pixel run4, the confirmed iPhone spike and the frozen desktop corpus, M3.3's maintainer evidence
+requirements are complete. Final PR review and CI are separate from this hardware verdict.

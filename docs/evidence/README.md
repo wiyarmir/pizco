@@ -144,7 +144,7 @@ A label names the machine the evidence came from, and a record never claims a st
   Mac, and nothing about what a phone can do.
 - Three repeats show counts and spread. They support no statistical reliability claim.
 
-[Pixel run3 (2026-09-18)](2026-09-18-pixel-11-pro-llama-run3.md) recovers the full 24-attempt matrix after a USB interruption. Native cancellation was prompt, but four reuse probes failed and Android acceptance remains open.
+[Pixel run3 (2026-09-18)](2026-09-18-pixel-11-pro-llama-run3.md) recovers the full 24-attempt matrix after a USB interruption. Native cancellation was prompt, but four reuse probes failed; run4 below closes Android acceptance.
 
 [Mac Studio development corpus (2026-09-18)](2026-09-18-desktop-llama.md): 84 attempts and three mode comparisons; 0 passed, 54 failed, 30 human review. Held-out tasks were untouched at this record's date; they were run once on 2026-09-30 at the frozen commit `71c2f69` (R-234).
 
@@ -152,4 +152,6 @@ A label names the machine the evidence came from, and a record never claims a st
 
 [Pixel run4 (2026-09-30)](2026-09-30-pixel-11-pro-llama-run4.md): all 24 attempts, all six cancellation/reuse checks and both death cases pass with no harness failures; model quality is 6 passed / 12 failed. Records recovered by the repaired pull (R-232). Android acceptance is closed.
 
-[iPhone 13 mini (2026-09-30)](2026-09-30-iphone-13-mini-llama.md): the feasibility spike completes for both 1.7B candidates and confirms the Q4 pin (R-228); both process-death cases pass. The embedded matrix was killed for `vm-pageshortage` and iOS acceptance remains open (R-230).
+[iPhone 13 mini (2026-09-30)](2026-09-30-iphone-13-mini-llama.md): the feasibility spike completes for both 1.7B candidates and confirms the Q4 pin (R-228); both process-death cases pass. The embedded matrix was killed for `vm-pageshortage` leaving acceptance open at that date (R-230); the October 5 run below closes it.
+
+[iPhone 13 mini (2026-10-05)](2026-10-05-iphone-13-mini-llama.md): hashing-buffer retention and a cancellation-observation race are fixed (R-235, R-236). The fresh matrix completes all 24 attempts with zero harness failures and all six cancellation/reuse contracts holding in 26–80 ms. Model quality is 12 passed / 6 failed; six cancellation cases are separate. iOS embedded acceptance is closed (R-237).

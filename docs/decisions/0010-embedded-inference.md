@@ -197,7 +197,9 @@ Established:
   never lands; a wrong namespace that leaves the phase `Idle`).
 - Both physical iPhone death cases passed on 2026-09-30 after UI Automation was enabled;
   see the [device record](../evidence/2026-09-30-iphone-13-mini-llama.md). The embedded matrix
-  remains blocked by memory pressure, separately from process-death recovery.
+  completed on October 5 after fixing hashing buffer retention and cancellation observation
+  (R-235…R-237): [24-attempt record](../evidence/2026-10-05-iphone-13-mini-llama.md), zero harness
+  failures, all six cancellation/reuse checks passing.
 - The macOS spike establishes the template, the tool role, the thinking prefix, grammar acceptance
   and cancellation behaviour for all three candidates; its log is `spikes/llama-ios/spike.log` at
   revision 39dd015 (the file now holds the iPhone run, R-228).
@@ -209,8 +211,8 @@ Established:
 
 Not established:
 
-- The full device-consumer acceptance status is in the dated evidence records and roadmap;
-  the feasibility spike alone does not establish it.
+- General device reliability, memory headroom under arbitrary system pressure, and jetsam or
+  power-loss recovery are not established by these finite debug runs.
 - Successful planning by the pinned small model is not established. Neither the development
   nor the held-out partition recorded a passed task; valid action envelopes did not imply success.
 - Process death here is an external kill and a relaunch. It says nothing about jetsam, power loss or
@@ -242,9 +244,10 @@ Not established:
   fixtures on four targets, runs the model-gated JVM suites as visible skips, and runs both example
   applications including the two death cases on the emulator and the simulator. Physical devices
   never run in CI.
-- The remaining milestone acceptance item is the full iOS embedded matrix, currently blocked
-  by memory pressure (R-230). Android acceptance, the iPhone spike and physical death cases,
-  and the 120-attempt desktop corpus are recorded; desktop results do not replace device evidence.
+- Milestone maintainer evidence is complete (R-237): both device matrices, the iPhone spike,
+  physical death cases and the 120-attempt desktop corpus are recorded separately. The Swift
+  loader bounds temporary hashing buffers per chunk; the iOS harness observes native completion
+  through adapter return, independently of core's advisory host cancellation (R-235, R-236).
 
 ## Commands
 
