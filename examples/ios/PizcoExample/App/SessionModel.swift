@@ -429,9 +429,13 @@ final class SessionModel: ObservableObject {
       lastRefusal = "event stream ended: \(error)"
     }
     let outcome = await stream.outcome
+    let snapshot = await session?.currentSnapshot
+    // From here to the end is one synchronous block: the code, the result and the phase they go
+    // with are one state. Written on either side of the snapshot read, the `await` handed the main
+    // actor to the screen in between, which drew `invalid_resume` beside the admission's
+    // `Running` (R-242).
     lastResultCode = Self.code(for: outcome.result)
     lastResult = outcome.result
-    let snapshot = await session?.currentSnapshot
     revision = snapshot?.revision
     switch outcome.result {
     // Neither of these describes a run core carried out, so the phase comes from the only

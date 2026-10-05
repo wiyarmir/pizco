@@ -1,3 +1,4 @@
+import Combine
 import PizcoSwift
 import XCTest
 
@@ -89,6 +90,45 @@ final class RecoverFromLedgerTests: XCTestCase {
     XCTAssertNil(model.lastResolutionKind, "a refused call applies no resolution")
     XCTAssertEqual(
       model.phase.kind, "RecoveryRequired", "a refused call leaves the barrier where it was")
+  }
+
+  /// A `send` refused with `invalid_resume` at the barrier publishes its code and the barrier it
+  /// leaves in place as **one** state (R-242). The reader here is the screen's: it is told by
+  /// `objectWillChange` and reads the model on a later main-queue turn, which is when SwiftUI
+  /// renders. A code written before the snapshot read and the phase written after it were two
+  /// states, because the `await` on the session actor gave that turn to the reader, and a reader
+  /// woken by the code — the death test's step 5 — saw `invalid_resume` beside `Running`.
+  func testARefusedSendPublishesItsCodeTogetherWithTheBarrierItLeavesInPlace() async throws {
+    let model = try await modelStoppedAtBarrier(gate: .beforeCommit)
+    guard case .recoveryRequired(let barrier, _, _) = model.phase else {
+      return XCTFail("expected a barrier, got \(model.phase)")
+    }
+    let ledgerBefore = model.ledgerCount
+
+    let probe = PublishedStateProbe()
+    let refusal = expectation(description: "the refused send's code reaches a reader")
+    let subscription = model.objectWillChange
+      .receive(on: DispatchQueue.main)
+      .sink { [weak model] _ in
+        MainActor.assumeIsolated {
+          guard let model, model.lastResultCode == "invalid_resume" else { return }
+          probe.seen.append(model.phase)
+          if probe.seen.count == 1 { refusal.fulfill() }
+        }
+      }
+    defer { subscription.cancel() }
+
+    XCTAssertEqual(model.send("try again"), .started)
+    await fulfillment(of: [refusal], timeout: 10)
+
+    XCTAssertEqual(
+      probe.seen.map(\.kind).filter { $0 != "RecoveryRequired" }, [],
+      "a reader saw invalid_resume beside a phase other than the barrier: \(probe.seen)")
+    guard case .recoveryRequired(let still, _, _) = probe.seen.first else {
+      return XCTFail("the first state carrying invalid_resume was \(probe.seen)")
+    }
+    XCTAssertEqual(still, barrier, "the refusal changed nothing in core")
+    XCTAssertEqual(model.ledgerCount, ledgerBefore, "the refused send must not write anything")
   }
 
   // MARK: - Getting to a barrier
@@ -212,4 +252,10 @@ private struct UncertainAt: ToolHooks {
       throw ToolError.uncertain(message: "the write committed but was never acknowledged")
     }
   }
+}
+
+/// Every phase a main-queue reader saw beside `invalid_resume`, in the order it saw them.
+@MainActor
+private final class PublishedStateProbe {
+  var seen: [Phase] = []
 }
