@@ -195,7 +195,10 @@ Established:
 - The shared protocol is graded by the same 26 committed fixtures on `jvm`, `iosSimulatorArm64`,
   `macosArm64` and Node, and through `LlamaBridge` from Swift on macOS and the iOS Simulator.
 - Every grammar fixture parses in llama.cpp's own GBNF parser and passes its accept and reject sets
-  (R-167).
+  (R-167); re-run at head with the pinned model on 2026-10-05
+  ([macOS host record](../evidence/2026-10-05-macos-llama-jvm.md), agent run pending acceptance),
+  together with the five real-shim `LlamaSmokeTest` cases. The JVM adapter-contract classes run
+  over a fake native layer, as that record states.
 - The JVM adapter contract holds against the real shim and the pinned model: busy admission, close
   refused while generating, cancellation during prompt processing and during decoding with the
   native exit observed, context overflow, deadline. The Swift engine holds the same six.
