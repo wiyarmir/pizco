@@ -89,3 +89,5 @@ Not a `device.sh` run: no death cases, no script-driven install/push/pull path, 
 produced by the script. One invocation, not repeated. The §6.4 memory figures in the records are
 real but come from a single process on one device on one day. Nothing here is accepted milestone
 evidence until the maintainer says so.
+
+Note 2026-10-05: "the iPhone has never run the subset" above describes this record's date. The iPhone 13 mini has since run the full embedded subset under the same five-minute deadline ([2026-10-05 record](2026-10-05-iphone-13-mini-llama.md), R-237); the deadline figure itself is still this Android measurement.

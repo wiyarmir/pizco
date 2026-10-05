@@ -354,7 +354,7 @@ file in the evidence repository. CI runs this step.
 
 **What the consumer proves.** Twenty-three instrumented cases on a headless Pixel 6 / API 34 AOSP
 arm64-v8a Gradle Managed Device, two process-death cases from the separate `deathtest` module (see
-"Embedded inference" below), plus 82 JVM unit tests for the domain, the durable store and ledger,
+"Embedded inference" below), plus 94 JVM unit tests for the domain, the durable store and ledger,
 the admission slot, the adapter factory and the device scenarios: a host-authored tool round trip carrying core's idempotency key,
 business validation and repair, operation-key deduplication against an intentional repeat, streamed
 deltas in core order, cancellation of a WRITE both after and before its commit with the unresolved-
@@ -466,7 +466,8 @@ arbitrary crash.
 ### Physical devices
 
 The device scripts push the GGUF, verify its checksum on the phone, run the death cases and
-embedded subset, and pull per-attempt records. Executed commands and results are in the
+embedded subset on a debug build, and pull per-attempt records. Both device matrices are debug
+correctness runs; release-configuration device performance is not claimed (R-238). Executed commands and results are in the
 [Pixel run4](docs/evidence/2026-09-30-pixel-11-pro-llama-run4.md) and
 [iPhone record](docs/evidence/2026-10-05-iphone-13-mini-llama.md).
 

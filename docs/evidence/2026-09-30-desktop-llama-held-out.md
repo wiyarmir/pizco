@@ -73,3 +73,5 @@ once, but 33 searches were dispatched. The three unconstrained `beef-wellington-
 (`ActionRejected`), so those searches never ran. Per-response argument grades were 33 valid and 3
 `schema_invalid`, so "valid structured actions" holds for the 72 envelopes, not for every tool
 argument set.
+
+Note 2026-10-05: Operator: run by the maintainer (commit author of `afffe4e`). Appended under the R-213 operator rule; nothing above is edited.

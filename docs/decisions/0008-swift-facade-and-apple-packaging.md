@@ -265,6 +265,8 @@ owner (R-108).
 - Outcomes are Swift **structs** carrying an enum with associated values beside the fields their
   Kotlin counterparts fill for every kind, rather than one enum repeating those fields nine times
   (R-97).
+- M3.3 changed the surface twice: `EventKind.assistantMessage` carries `actions: Int` (source-breaking
+  for a consumer matching the one-value case), and `Grading` is a new public enum (R-202, R-207).
 
 ### Embedded inference: `PizcoLlama`
 

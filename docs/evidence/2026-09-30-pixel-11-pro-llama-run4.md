@@ -90,3 +90,7 @@ blocked by memory pressure. The 36 held-out desktop attempts remain unrun pendin
 PR #10 remains a draft.
 
 Note (review, 2026-09-30): the 36 held-out desktop attempts were subsequently run at the frozen commit `71c2f69` (R-234; `2026-09-30-desktop-llama-held-out.md`).
+
+Note 2026-10-05: Operator: run by the maintainer (commit author of `7421034`). Appended under the R-213 operator rule; nothing above is edited.
+
+Note 2026-10-05: the "Remaining acceptance" section above describes this record's date. The iPhone embedded matrix was later completed on the [2026-10-05 iPhone 13 mini run](2026-10-05-iphone-13-mini-llama.md), which closes iOS embedded acceptance (R-237).

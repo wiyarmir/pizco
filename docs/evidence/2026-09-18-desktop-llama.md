@@ -30,3 +30,5 @@ The generated reports leave quantization and parameter size as `unavailable`, ev
 ## Remaining work
 
 Inspect the search/tool-description interaction and the resulting clarification behavior before freezing prompts and implementation. No held-out result is claimed. The remaining 36 held-out attempts require a named frozen commit under the evaluation procedure, and the iPhone spike may still change the provisional model pin. This development run does not complete milestone 3.3.
+
+Note 2026-10-05: Operator: run by the maintainer (commit author of `0864796`). Appended under the R-213 operator rule; nothing above is edited.

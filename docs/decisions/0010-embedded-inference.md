@@ -17,11 +17,13 @@ Milestone 3.3 is those two claims. It adds no mobile concept to core and no new 
 engine lives in an optional module and in the host applications, and everything it needs from core
 is what an HTTP adapter already needs. The binding design is
 `docs/superpowers/specs/2026-09-15-m3-3-embedded-inference-design.md`; the rulings taken while
-building it are R-150…R-196 in [rulings.md](rulings.md).
+building it are R-150…R-238 in [rulings.md](rulings.md).
 
-The milestone has simulator, emulator, desktop-development and physical-device records. The
-2026-09-30 iPhone feasibility spike confirms the unchanged model pin (R-228). Acceptance of the
-full consumer subsets and the held-out corpus is tracked separately in [the roadmap](../roadmap.md).
+The milestone has simulator, emulator, desktop development and held-out, and physical-device
+records in [docs/evidence](../evidence/README.md). The 2026-09-30 iPhone feasibility spike confirms
+the unchanged model pin (R-228); both physical device matrices, both platforms' physical death cases
+and the frozen held-out corpus are recorded (R-237); release-configuration device performance is
+deferred, not claimed (R-238).
 
 ## Decision
 
@@ -60,9 +62,9 @@ SwiftPM already links, so one process never holds two differently configured eng
 
 The Apple protocol reaches Swift through `LlamaBridge` inside the existing `Pizco.xcframework`, as
 a narrow string bridge that answers in envelopes and mints its own action ids (R-187).
-`exported-symbols.txt` grew by exactly `PizcoLlamaBridge` and `PizcoLlamaExtractor`, and
-`:pizco-interop-apple:headerCheck` holds that boundary (spec §3.3). A **second Kotlin framework**
-for the llama protocol was rejected: it would duplicate core and the Kotlin runtime in one
+`exported-symbols.txt` grew by exactly three symbols — `PizcoLlamaBridge`, `PizcoLlamaExtractor`
+and `PizcoLlamaGradingBridge` (R-187, R-202) — and `:pizco-interop-apple:headerCheck` holds that
+boundary (spec §3.3). A **second Kotlin framework** for the llama protocol was rejected: it would duplicate core and the Kotlin runtime in one
 application binary. The engine itself is a separate SwiftPM product, `PizcoLlama`, so `PizcoSwift`
 and `PizcoScripted` still link no engine.
 
@@ -159,11 +161,16 @@ token`, `tokens generated` and `decode rate` are measured instead of labelled un
 
 Labels this milestone is entitled to:
 
+- **Physical device, debug build** — on the Pixel 11 Pro (Android 17) for both death cases and the
+  embedded matrix ([run4](../evidence/2026-09-30-pixel-11-pro-llama-run4.md)), and on the iPhone 13
+  mini (iOS 26.7) for both death cases ([2026-09-30](../evidence/2026-09-30-iphone-13-mini-llama.md))
+  and the embedded matrix ([2026-10-05](../evidence/2026-10-05-iphone-13-mini-llama.md)). These are
+  correctness runs; no release-configuration performance figure is claimed (R-238).
+- **Physical-device feasibility** for the iPhone spike, which confirms R-150 (R-228). The earlier
+  macOS run of the same spike is **macOS feasibility, not a phone** (`spike.log` at 39dd015).
 - **iOS Simulator and Android emulator evidence** for the death tests and both example apps.
 - **Desktop llama.cpp on macOS, model-quality evidence, not embedded** for anything
   `evaluation/desktop-llama.sh` produces; the label is written into every llama run set.
-- **macOS feasibility, not a phone** for the spike and therefore for R-150's sizing.
-- No device label is earned by anything in this milestone.
 
 ## Diagnosis record
 
@@ -195,6 +202,9 @@ Established:
 - Both death-test cases pass **on the API 34 emulator and on the iPhone 16 / iOS 18.4 Simulator**,
   with a negative check on each platform proving the assertion bites (a foreground `am kill` that
   never lands; a wrong namespace that leaves the phase `Idle`).
+- On the physical Pixel 11 Pro, [run4](../evidence/2026-09-30-pixel-11-pro-llama-run4.md) completed
+  all 24 attempts with zero harness failures, all six cancellation/reuse checks and both death cases
+  passing (R-225, R-232).
 - Both physical iPhone death cases passed on 2026-09-30 after UI Automation was enabled;
   see the [device record](../evidence/2026-09-30-iphone-13-mini-llama.md). The embedded matrix
   completed on October 5 after fixing hashing buffer retention and cancellation observation
@@ -270,11 +280,16 @@ The model-gated suites (`:pizco-model-llama:jvmTest`'s `LlamaSmokeTest` and `Nat
 `PizcoLlamaTests`' engine contract) report themselves as skipped without `PIZCO_LLAMA_MODEL`. With
 it set to the pinned GGUF they were run during the build and passed; CI never sets it.
 
-Not run in this milestone, and therefore claimed nowhere:
+The four maintainer commands — `spikes/llama-ios/run.sh`, both `device.sh` scripts and
+`evaluation/desktop-llama.sh` — ran, and each dated record under
+[docs/evidence](../evidence/README.md) carries its invocation. The 2026-10-05 iPhone matrix itself
+ran the device scheme's `xcodebuild test-without-building` directly rather than through
+`examples/ios/device.sh`, as its record states. Not claimed by any of them: release-configuration device performance
+(R-238); reliability, which three repeats cannot establish; recovery from jetsam or power loss; and
+any model-quality target.
 
-```
-DEVELOPMENT_TEAM=<team> spikes/llama-ios/run.sh <udid>
-examples/android/device.sh <serial>
-examples/ios/device.sh <udid>
-PIZCO_COMMIT=<commit> PIZCO_FROZEN_COMMIT=<commit> evaluation/desktop-llama.sh
-```
+Operator statements (R-213): the maintainer's own records for Pixel run4, the 2026-09-30 iPhone
+run, the 2026-09-18 and 2026-09-22 development corpora and the held-out corpus carry an appended
+operator line naming the maintainer as the author of the commit that added them. The
+[2026-10-05 iPhone record](../evidence/2026-10-05-iphone-13-mini-llama.md) carries no operator
+statement; it says so itself, and none is inferred for it.

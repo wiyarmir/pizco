@@ -22,10 +22,20 @@ fail() {
 }
 
 trace="$(mktemp)"
-trap 'rm -f "$trace"' EXIT
+refusal="$(mktemp)"
+
+# A label of this run's own, so the check never depends on which evidence directories exist.
+label="ordering-dry-run"
+
+# The negative case below has to create a real directory under docs/evidence/, because refusing an
+# occupied one is exactly what is being checked. It is registered for cleanup here, with the
+# temporary files, so an interrupted run leaves nothing behind to commit. The device name is the dry
+# run's fixture answer from `devicectl device info details`.
+occupied="$(cd "$here/../../.." && pwd)/docs/evidence/$(date +%Y-%m-%d)-iphone-13-mini-$label-occupied"
+trap 'rm -f "$trace" "$refusal"; rm -rf "$occupied"' EXIT
 
 # stderr carries the trace, stdout the script's own narration; both are kept, in order.
-if ! PIZCO_DRY_RUN=1 "$script" TESTUDID >"$trace" 2>&1; then
+if ! PIZCO_DRY_RUN=1 PIZCO_RUN_LABEL="$label" "$script" TESTUDID >"$trace" 2>&1; then
   echo "FAIL: device.sh exited non-zero under PIZCO_DRY_RUN; output was:" >&2
   cat "$trace" >&2
   exit 1
@@ -50,6 +60,11 @@ require_before() {
     fail "'$earlier' (line $a) must come before '$later' (line $b)"
   fi
 }
+
+# The device names itself before anything is built: the evidence directory and the death-test label
+# come from its answer, not from a name written into the script.
+require_before 'devicectl device info details' 'build-for-testing'
+require_before 'this run.s records will go to' 'xcodegen'
 
 # The build and the install, and the check that it worked, precede the first container operation.
 require_before 'build-for-testing' 'domain-type appDataContainer'
@@ -112,9 +127,35 @@ if ! grep -q 'DRY RUN: nothing above was executed' "$trace"; then
   fail "the dry run's record must say that nothing was executed"
 fi
 
+# The run's label and the device's own name are part of the directory the records are copied into,
+# so two runs on one device on one day cannot land on each other (R-213, R-217, R-239).
+if ! grep -q "docs/evidence/[0-9-]*-iphone-13-mini-$label" "$trace"; then
+  fail "the copy path must carry the device name and the run label; the trace says: $(grep -m1 'copying DeviceAttempt' "$trace")"
+fi
+if ! grep -q "relaunch on iPhone 13 mini'" "$trace"; then
+  fail "the death-test label must name the device devicectl reported"
+fi
+
+# And a directory that already holds a run's records is refused, not merged into — before anything
+# is built, installed or run, so a mislabelled run costs seconds rather than the whole matrix.
+mkdir -p "$occupied"
+echo '{}' >"$occupied/already-here.json"
+if PIZCO_DRY_RUN=1 PIZCO_RUN_LABEL="$label-occupied" "$script" TESTUDID >"$refusal" 2>&1; then
+  fail "device.sh copied into a directory that already holds records instead of refusing"
+else
+  if ! grep -q 'already holds files' "$refusal"; then
+    fail "the refusal must name what it refused; it said: $(tail -2 "$refusal")"
+  fi
+  if grep -q -e 'xcodegen' -e 'build-for-testing' -e 'devicectl device install' "$refusal"; then
+    fail "the refusal must come before the build and the install, not after"
+  fi
+fi
+rm -rf "$occupied"
+
 if ((failures > 0)); then
   echo "device.sh ordering: $failures check(s) failed" >&2
   exit 1
 fi
 echo "== device.sh ordering: build and install precede the container; the on-device checksum" \
-  "precedes every suite; no team identifier is committed"
+  "precedes every suite; an occupied evidence directory is refused first; no team identifier is" \
+  "committed"

@@ -9,15 +9,21 @@ measurement of its own. Nothing here is a placeholder for a run that is planned.
 |---|---|
 | [2026-09-14-apple-live.md](2026-09-14-apple-live.md) | Milestone 3.1's maintainer run of the Swift consumer on macOS and the iOS Simulator |
 | [2026-09-15-android-live.md](2026-09-15-android-live.md) | Milestone 3.2's maintainer run of the Android consumer on the API 34 emulator |
+| [2026-09-17-pixel-11-pro-llama.md](2026-09-17-pixel-11-pro-llama.md) | Milestone 3.3's first physical Pixel run: death cases passed; embedded generation blocked by the defects R-209…R-212 fix |
+| [2026-09-17-pixel-11-pro-llama-run2.md](2026-09-17-pixel-11-pro-llama-run2.md) | **BLOCKED** agent rerun: the Pixel was locked and dozing; no inference ran (R-213) |
+| [2026-09-17-pixel-11-pro-llama-diagnostic.md](2026-09-17-pixel-11-pro-llama-diagnostic.md) | Agent diagnostic via direct `am instrument`, not milestone evidence; the source of R-214's measured deadline (R-222) |
+| [2026-09-18-pixel-11-pro-llama-run3.md](2026-09-18-pixel-11-pro-llama-run3.md) | Pixel run3: full 24-attempt matrix recovered after a USB interruption; four reuse probes failed (fixed by R-225) |
+| [2026-09-18-desktop-llama.md](2026-09-18-desktop-llama.md) | Desktop development corpus, 84 attempts, at `6266173` |
+| [2026-09-22-desktop-llama-prompt-tuning.md](2026-09-22-desktop-llama-prompt-tuning.md) | Desktop development corpus after the R-226 prompt changes, 84 attempts |
+| [2026-09-30-desktop-llama-held-out.md](2026-09-30-desktop-llama-held-out.md) | Held-out corpus, 36 attempts, at frozen commit `71c2f69` (R-234) |
+| [2026-09-30-pixel-11-pro-llama-run4.md](2026-09-30-pixel-11-pro-llama-run4.md) | Pixel run4: harness acceptance passed; closes Android acceptance |
+| [2026-09-30-iphone-13-mini-llama.md](2026-09-30-iphone-13-mini-llama.md) | iPhone spike (R-228), packaging fixes and both physical death cases; the embedded matrix was killed by jetsam that day (R-230) |
+| [2026-10-05-iphone-13-mini-llama.md](2026-10-05-iphone-13-mini-llama.md) | iPhone embedded matrix after R-235/R-236: 24 attempts, zero harness failures; closes iOS acceptance (R-237) |
 
-Milestone 3.3 also has an [agent-run embedded diagnostic](2026-09-17-pixel-11-pro-llama-diagnostic.md) whose 24 `DeviceAttempt` records are committed beside it and are what R-214's measured deadline is derived from (R-222); like every agent record it stands only if the maintainer accepts it (R-213).
-
-Milestone 3.3's dated records include the [passing Pixel run4 harness](2026-09-30-pixel-11-pro-llama-run4.md),
-the [latest desktop development corpus](2026-09-22-desktop-llama-prompt-tuning.md),
-the [frozen held-out corpus](2026-09-30-desktop-llama-held-out.md), and the
-[physical iPhone spike and blocked consumer acceptance](2026-09-30-iphone-13-mini-llama.md).
-Older records retain the failures and limits observed at their respective revisions. Current
-acceptance and outstanding runs are tracked in [the roadmap](../roadmap.md).
+Milestone 3.3's acceptance rests on Pixel run4, the 2026-09-30 iPhone spike and death cases, the
+2026-10-05 iPhone matrix and the two desktop partitions (R-237); release-configuration device
+performance is not claimed (R-238). Agent-run records stand only if the maintainer accepts them
+(R-213). Older records retain the failures and limits observed at their respective revisions.
 This page defines measurement vocabulary; each dated record states its own results.
 
 ## Measurement terms
@@ -140,6 +146,9 @@ A label names the machine the evidence came from, and a record never claims a st
   store (milestones 3.1 and 3.2).
 - **Process-death recovery** — an external kill of the process and a relaunch (milestone 3.3). It
   establishes nothing about jetsam, power loss or an arbitrary crash.
+- **Physical device, debug build** — a named phone running a debug build: correctness evidence for
+  the harness, the death cases and the embedded subset, never a release-configuration performance
+  figure (R-238).
 - **Desktop llama.cpp on macOS, model-quality evidence, not embedded** — what the model can do on a
   Mac, and nothing about what a phone can do.
 - Three repeats show counts and spread. They support no statistical reliability claim.

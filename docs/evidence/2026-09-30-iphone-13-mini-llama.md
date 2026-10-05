@@ -99,3 +99,5 @@ applications.
 
 Xcode 27 changed the destination-list headings. R-231 updates both build scripts to select
 compatible simulator rows without depending on those headings.
+
+Note 2026-10-05: Operator: run by the maintainer (commit author of `3036b27`). Appended under the R-213 operator rule; nothing above is edited.

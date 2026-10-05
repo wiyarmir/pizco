@@ -32,3 +32,5 @@ The two prompt changes were applied together, so this run does not isolate their
 ## Hardware availability
 
 During this session adb listed no Pixel and devicectl listed the iPhone 13 mini as unavailable. Pixel run4, iPhone model confirmation, and the iOS device suite were not run. The passing JVM/native-host checks are not substitutes for that device evidence.
+
+Note 2026-10-05: Operator: run by the maintainer (commit author of `038df31`). Appended under the R-213 operator rule; nothing above is edited.

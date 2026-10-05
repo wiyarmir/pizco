@@ -117,6 +117,24 @@ if ! grep -q "DeviceSubsetDiagnosticTests.*passed" "$log"; then
 fi
 echo "the device-subset diagnostic self-test ran: a wrong answer is recorded, not thrown"
 
+# Design §5 is two death cases, both green, and xcodebuild's exit status alone cannot say that: a
+# scheme that silently stopped running one, or a case that was skipped, still exits 0. Each case
+# must appear by name with "passed", exactly once each, or the script fails here rather than
+# printing a record over it — as examples/android/death-gate.sh's require_death_executed does
+# (R-240).
+death_passed=0
+for death_case in testGateA_ testGateB_; do
+  count="$(grep -cE "ProcessDeathUITests ${death_case}[A-Za-z0-9_]*\]' passed" "$log" || true)"
+  if [ "$count" -ne 1 ]; then
+    echo "the death case ProcessDeathUITests.${death_case}* passed $count times in $log;" \
+      "design §5 is two cases, both green" >&2
+    grep -n "ProcessDeathUITests ${death_case}" "$log" >&2 || echo "  (it appears nowhere in $log)" >&2
+    exit 1
+  fi
+  death_passed=$((death_passed + 1))
+done
+echo "== death test: $death_passed cases executed and passed on the simulator"
+
 # R-152/R-191: the simulator app must carry no engine. A static archive has no LC_LOAD_DYLIB, so
 # the symbols are the only evidence either way.
 app="$derived/Build/Products/Debug-iphonesimulator/PizcoExample.app/PizcoExample"

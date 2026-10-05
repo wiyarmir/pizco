@@ -8,7 +8,8 @@
 # simulator evidence under a physical-device label.
 #
 # What it does, in order:
-#   1. checks the UDID is a real, paired device and records what it is;
+#   1. checks the UDID is a real, paired device, records what it is, and refuses an evidence
+#      directory that already holds files — before anything is built or installed;
 #   2. builds the **device** scheme for testing — `PizcoExampleDevice`, the app target that links
 #      `PizcoLlama` — and installs it; nothing below may run before this, because every file
 #      operation on the app's container goes through `devicectl --domain-type appDataContainer`,
@@ -20,17 +21,24 @@
 #   5. runs the embedded subset with `TEST_RUNNER_PIZCO_EMBEDDED_MODEL` set, so it actually runs —
 #      **without `set -e` killing the script on a failing suite**, because the records are the
 #      evidence and they must be copied out whatever the suite's verdict was (R-204);
-#   6. copies the DeviceAttempt records out into docs/evidence/<date>-iphone-13-mini/;
+#   6. copies the DeviceAttempt records out into docs/evidence/<date>-<device>-<label>/;
 #   7. only then applies the gate: a requested embedded run whose suite skipped is a run that did
 #      not happen (R-136), and a harness failure fails this script — a model-quality miss does not,
 #      it is counted in the summary below.
 #
-# Label for the death-test evidence this produces:
-# "XCUITest termination and relaunch on iPhone 13 mini".
+# Label for the death-test evidence this produces: "XCUITest termination and relaunch on <device>",
+# where <device> is the marketing name `devicectl device info details` reports for the UDID (for
+# example "iPhone 13 mini"), never a name written into this script.
 #
 # Environment:
 #   DEVELOPMENT_TEAM      the signing team; required, and never committed to this repository
 #   PIZCO_MODEL_DIR       where the GGUF lives (default ~/models)
+#   PIZCO_RUN_LABEL       names this run inside the evidence directory (default run1). Every run of
+#                         this script on one device on one day would otherwise copy into the same
+#                         docs/evidence/<date>-<device>/ and overwrite the records already there,
+#                         including a maintainer's own (R-213, R-217): the label keeps each run's
+#                         records apart, and a directory that already holds files is refused rather
+#                         than merged into.
 #   PIZCO_EMBEDDED_MODE   narrows the embedded matrix to one mode
 #   PIZCO_SCENARIOS       narrows the embedded matrix to named scenarios
 #   PIZCO_DRY_RUN         trace every device and build command instead of running it, and answer
@@ -90,7 +98,35 @@ if ! grep -q "$udid" <<<"$devices"; then
   exit 1
 fi
 device_line="$(grep -m1 "$udid" <<<"$devices")"
-echo "== device: $udid — $device_line"
+# The device's own answer names it: the marketing name for the label and the evidence directory, the
+# model identifier beside it in the record.
+details="$(read_back '{"result":{"hardwareProperties":{"marketingName":"iPhone 13 mini","productType":"iPhone14,4"}}}' \
+  xcrun devicectl device info details --device "$udid" --quiet --json-output /dev/stdout)"
+IFS=$'\t' read -r device_name device_model_id <<<"$(python3 -c '
+import json, sys
+hardware = json.load(sys.stdin)["result"]["hardwareProperties"]
+print(hardware["marketingName"] + "\t" + hardware["productType"])' <<<"$details")"
+if [[ -z "$device_name" || -z "$device_model_id" ]]; then
+  echo "devicectl reported no marketing name or model identifier for $udid" >&2
+  exit 1
+fi
+echo "== device: $udid — $device_name ($device_model_id) — $device_line"
+
+# One run's records never land on another's. A directory that already holds files belongs to a run
+# that already happened — possibly the maintainer's own, which no agent run may touch (R-213) — so
+# this refuses rather than merges, and the operator names the run with PIZCO_RUN_LABEL. It is
+# checked here, before the build, the install and the suites, so a mislabelled run costs seconds
+# rather than the whole matrix (R-217, R-239).
+slug="$(echo "$device_name" | tr '[:upper:] ' '[:lower:]-')"
+label="${PIZCO_RUN_LABEL:-run1}"
+evidence="$root/docs/evidence/$(date +%Y-%m-%d)-$slug-$label"
+# The same predicate examples/android/device.sh and pull-attempts.sh apply (R-232).
+if [[ -d "$evidence" ]] && [[ -n "$(find "$evidence" -mindepth 1 -print -quit)" ]]; then
+  echo "${evidence#"$root"/} already holds files: it is another run's evidence, and copying into" \
+    "it would overwrite records by name. Set PIZCO_RUN_LABEL to name this run." >&2
+  exit 1
+fi
+echo "== this run's records will go to ${evidence#"$root"/}"
 
 # ---------------------------------------------------------------------------------------------
 # 2. The app, before anything that needs the container
@@ -159,7 +195,7 @@ echo "   $device_sha matches pinned.properties"
 results="$derived/results"
 rm -rf "$results" 2>/dev/null || true
 
-echo "== process-death test on $udid"
+echo "== process-death test on $device_name ($udid)"
 act xcodebuild test-without-building \
   -project "$project/PizcoExample.xcodeproj" \
   -scheme "$scheme" \
@@ -195,7 +231,6 @@ set -e
 # ---------------------------------------------------------------------------------------------
 # 6. The records
 # ---------------------------------------------------------------------------------------------
-evidence="$root/docs/evidence/$(date +%Y-%m-%d)-iphone-13-mini"
 echo "== copying DeviceAttempt records into ${evidence#"$root"/}"
 if ! dry_run; then
   mkdir -p "$evidence"
@@ -271,11 +306,11 @@ echo
 echo "=========================== device evidence record ============================"
 echo "revision:            $(cd "$root" && git rev-parse HEAD)"
 echo "working tree:        $(cd "$root" && { git diff --quiet && git diff --cached --quiet && echo clean || echo dirty; })"
-echo "device:              $udid — $device_line"
+echo "device:              $udid — $device_name ($device_model_id) — $device_line"
 echo "installed bundle:    $app_id (PizcoExampleDevice, links PizcoLlama)"
 echo "model:               $model_file, sha256 $device_sha (verified on device), at Documents/$model_file"
 echo "xcode:               $(xcodebuild -version | head -1)"
-echo "death test:          'XCUITest termination and relaunch on iPhone 13 mini'"
+echo "death test:          'XCUITest termination and relaunch on $device_name'"
 if dry_run; then
   echo "DRY RUN: nothing above was executed and no evidence was produced"
 else
