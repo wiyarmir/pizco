@@ -1,0 +1,16 @@
+{
+  "name": "surrogate-pair-split",
+  "description": "A surrogate pair split across chunks is never emitted half-decoded.",
+  "input": {
+    "chunks": [
+      "{\"action\":\"respond\",\"text\":\"a\\ud8",
+      "3d\\ude15b\"}"
+    ]
+  },
+  "expected": {
+    "emissions": [
+      "a",
+      "😕b"
+    ]
+  }
+}

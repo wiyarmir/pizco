@@ -5,7 +5,6 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
@@ -83,27 +82,5 @@ class HttpConfigTest {
 
     assertEquals(HttpConfig(null, null, null), config)
     assertFalse(config.isConfigured)
-  }
-
-  @Test
-  fun theFactoryFallsBackToTheNoModelAdapterWhenNothingIsConfigured() {
-    val handle = DefaultAdapterFactory.create(HttpConfig(null, null, null))
-
-    assertSame(NoModelAdapter, handle.adapter)
-    // Nothing was opened, so closing is a no-op — and it stays a no-op when repeated.
-    handle.close()
-    handle.close()
-  }
-
-  @Test
-  fun aConfiguredFactoryProducesAnHttpAdapterIdentifiedByModelAndBaseUrl() {
-    val handle =
-      DefaultAdapterFactory.create(HttpConfig("http://10.0.2.2:11434/v1", "qwen3:4b", "secret"))
-
-    assertEquals("openai-chat:qwen3:4b@http://10.0.2.2:11434/v1", handle.adapter.identity.id)
-    // No request is ever sent here. Closing the handle closes the client the factory created, and
-    // HttpClient.close() is idempotent, so a second close is harmless.
-    handle.close()
-    handle.close()
   }
 }

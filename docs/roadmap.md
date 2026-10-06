@@ -11,7 +11,7 @@ Status: living document · started 2026-09-06. Binds the [testing strategy](test
 | **2.2** — harness and initial reports in PR #7; controlled comparisons committed; clarification limitations documented | 4 — initial live task set | Twenty reviewed tasks in `evaluation/tasks/` (6 straightforward, 4 ambiguous, 3 missing-recipe, 3 changed-preference, 2 denied-write, 2 lost-acknowledgement), six held out and frozen by the commit that added `evaluation/tasks/HELD_OUT.md`; three evidence predicates over the run trace with four wrong drivers proving they bite; `ClarificationDriver` (`shapes-v2`, clause-by-clause) with `HUMAN_REVIEW` as a third status; the three variants `all` / `state-dependent` (domain gate on `save_plan`) / `baseline` (deterministic planner, eight tasks); sequential `LiveRunner` with complete attempt records and dispositions; `ReportWriter` run sets and manifest-checked comparisons; the `live` and `compare` CLI modes ([ADR 0007](decisions/0007-initial-live-task-set.md), R-64…R-79) | **Landed in PR #7:** `./gradlew ktfmtCheck :evaluation:test`, `./gradlew jvmTest :evaluation:test`, `./gradlew :evaluation:run --args="--scenarios evaluation/scenarios"` (eleven scripted scenarios pass), `./gradlew :evaluation:run --args="live --tasks evaluation/tasks --variant baseline --repeats 1 --out <dir>"` (twenty attempts, eight model outcomes, all eight passed, twelve not applicable), `./gradlew :evaluation:run --args="compare --dimension variant --sets <a> <b> --out <file>"` (exit 0), and `./gradlew :evaluation:run --args="live --tasks evaluation/tasks --model x --variant all --out <dir>"` (exit 2, unconfigured). **Executed evidence:** both locally served models under both tool variants at three repeats, plus the baseline (300 attempt records), are committed under [evaluation/reports](../evaluation/reports/README.md). Model and baseline comparisons pass the manifest gate; the committed variant comparisons are the explicitly incompatible documents produced while resident-memory observations were still treated as stable configuration, retained as generated. The comparator was corrected in this PR and the same run sets now compare under the variant dimension; the controlled comparisons are committed in the September 11 report directories, preserving the original incompatible documents. Clarification-driver limitations remain documented. These reports retain their clarification limitations and do not establish embedded inference reliability. |
 | **3.1** — done (PR #8, cec25df) | 5 — Swift consumption | `pizco-interop-apple`: a Kotlin facade of export-safe shapes over `pizco-core`, packaged as a release static XCFramework (`iosArm64`, `iosSimulatorArm64`, `macosArm64`; iOS 17.0 / macOS 14.0), with a reviewed export boundary enforced by `:pizco-interop-apple:headerCheck` and `tools/apple-header-check`; `swift/PizcoSwift`, a SwiftPM package with an `actor Session`, a pull event stream, and Swift-authored tool, store, policy and model adapter over a start/completion/cancel-token handshake ([ADR 0008](decisions/0008-swift-facade-and-apple-packaging.md), R-80…R-114) | **Landed in PR #8:** `./gradlew ktfmtCheck jvmTest :evaluation:test testAndroidHostTest iosSimulatorArm64Test macosArm64Test jsNodeTest :pizco-interop-apple:headerCheck :tools:apple-header-check:test` (exit 0); `swift/PizcoSwift/build.sh` (exit 0) — 34 Swift tests in 5 suites on `platform=macOS` and on an iPhone 16 / iOS 18.4 Simulator, against the packaged XCFramework through SwiftPM under strict concurrency with warnings as errors, with the linkage to the freshly built artifact proved from the build products (R-101); `swift/PizcoSwift/release.sh` (exit 0, zip + checksum, nothing uploaded); `spikes/swift-probe/run.sh` with its committed log unchanged. Twelve Kotlin test classes run on `macosArm64` and `iosSimulatorArm64`. **Labels:** session recreation, not process death; iOS Simulator and macOS, never device. **Maintainer evidence (2026-09-14):** all 36 Swift tests passed on each destination, including all four live checks against local Ollama `qwen3.8:27b-mlx` with zero skips. Cancellation waits for model output (R-114). Updated native tests and header checks passed; self-hosted CI at `3010a72` passed. See [the evidence report](evidence/2026-09-14-apple-live.md) and ADR 0008. Exit criteria are met; merge remains separate. |
 | **3.2** — harness, app and consumer subset landed in PR #9; live evidence recorded; review corrections pending | 5 — Android consumption | `maven-publish` on `pizco-core` and `pizco-model-http` (root metadata plus one publication per target); `examples/android`, a standalone Gradle build holding a Compose app that consumes core directly — host-authored tool with a model-minted operation key, confirmation policy, app-owned `FileSessionStore`, ViewModel-owned session with a single admission slot, cancellation, recovery and session recreation — plus `:app:verifyPizcoResolution`, which proves every Pizco artifact on five classpaths came from a fresh build-local Maven repository by SHA-256 ([ADR 0009](decisions/0009-android-consumer-and-maven-packaging.md), R-115…R-138) | **Landed in PR #9:** `./gradlew ktfmtCheck jvmTest :evaluation:test testAndroidHostTest iosSimulatorArm64Test macosArm64Test jsNodeTest :pizco-interop-apple:headerCheck :tools:apple-header-check:test` (exit 0); `examples/android/build.sh` (exit 0) — both coordinates resolved from a `mktemp -d` evidence repository and checksum-matched on `debugCompileClasspath`, `debugRuntimeClasspath`, `debugUnitTestRuntimeClasspath` and `debugAndroidTestCompileClasspath`, then 38 JVM unit tests and 20 consumer cases (`ConsumerSubsetTest` 18, `ActivityConsumerTest` 2) on the headless Pixel 6 / API 34 AOSP arm64-v8a managed device `dev34_default_arm64-v8a_Pixel_6` — 0 failures, 0 skipped — plus the 4 `LiveSubsetTest` cases skipped by design; `cd examples/android && ./gradlew :app:testDebugUnitTest` (exit 0, the included-build iteration mode); `swift/PizcoSwift/build.sh`, `spikes/swift-probe/run.sh` and its committed log unchanged (all exit 0). CI runs `examples/android/build.sh` as its `Android consumer` step. **Labels:** emulator evidence, never device; session recreation, not process death. **Maintainer run (2026-09-15):** 48 JVM unit tests and all 27 instrumented cases passed in the final full run, including all four live cases against local Ollama `qwen3.8:27b-mlx`, with zero skips. The action-key and UI-settling test assertions were corrected (R-146, R-147) before the final invocations; production code was unchanged. Direct Gradle tasks bypassed the evidence script's unsafe cleanup. [Evidence](evidence/2026-09-15-android-live.md) records the executed runs and the rejected zero-test invocation, coordinates, hashes, model and emulator identity. The maintainer live step is complete; the separate review findings remain open, and earlier unexplained runner interruptions are documented. |
-| **3.3** | 5 — on-device inference | Embedded inference on named devices through `Adapters.host`; process-death recovery evidence; physical-device runs | Device measurements recorded; process-death recovery claimed only here |
+| **3.3** — code, simulator and emulator evidence landed on the branch; **Android device acceptance closed (Pixel run4); iPhone spike and death cases passed, R-150 confirmed; held-out corpus complete at 71c2f69; iOS embedded acceptance closed October 5 (R-237); ready for final review** | 5 — on-device inference | `pizco-model-llama`: one shared Kotlin action protocol (envelope, history, schema-to-GBNF, incremental extraction) on `jvm`, `android`, Apple and `js`, with the whole generation implemented once as a C ABI over llama.cpp b10978 and thin JNI and Swift bindings; `LlamaEngine`/`LlamaAdapter` with non-queuing admission, close refused while generating and cancellation that awaits the native loop's exit; `LlamaBridge` in the existing `Pizco.xcframework` (no second framework) and the `PizcoLlama` SwiftPM product; durable file-backed domain and ledger in both example apps; process-death tests at two gates driven from a separate process (`examples/android/deathtest` with UI Automator, XCUITest on iOS); `evaluation --adapter llama` with per-response envelope/argument/effect grading, `compare --dimension mode` and `evaluation/desktop-llama.sh`; four shared device scenarios and one `DeviceAttempt` schema; the device scripts ([ADR 0010](decisions/0010-embedded-inference.md), R-150…R-238) | **Landed on the branch:** `./gradlew ktfmtCheck jvmTest :evaluation:test testAndroidHostTest iosSimulatorArm64Test macosArm64Test jsNodeTest :pizco-interop-apple:headerCheck :tools:apple-header-check:test` (exit 0); `examples/android/build.sh` (exit 0) — `pizco-core-android`, `pizco-model-http-android` and `pizco-model-llama-android` at 0.1.0 resolved from a `mktemp -d` evidence repository and checksum-matched on all five classpaths, then **94 JVM unit tests** (0 skipped) and, on the headless Pixel 6 / API 34 AOSP arm64-v8a managed device `dev34_default_arm64-v8a_Pixel_6`, **23 instrumented cases** (`ConsumerSubsetTest` 18, `ActivityConsumerTest` 5) and the **two process-death cases** of `deathtest`'s `ProcessDeathTest`, 0 failures — with `EmbeddedLiveTest` (1) and `LiveSubsetTest` (4) reported as skipped, never passed; `examples/ios/build.sh` (exit 0) — **43 unit tests** (1 skipped: the embedded subset, which cannot build for the simulator) and the **two XCUITest death cases** on an iPhone 16 / iOS 18.4 Simulator, plus the assertions that the simulator app links no llama.cpp symbols and the release binary carries no gate or launch argument; `swift/PizcoSwift/build.sh` (exit 0) — against the packaged XCFramework, `PizcoLlama` linked on macOS and correctly absent on the simulator; the macOS package suite holds 55 cases, and with the pinned model enabled 51 passed and the four HTTP live cases skipped ([2026-10-05 summary](evidence/2026-10-05-iphone-13-mini/macos-tests-summary.json)); `./gradlew :pizco-model-llama:jvmTest --rerun-tasks` without `PIZCO_LLAMA_MODEL` (exit 0) — the 9 model-gated cases (`NativeGrammarTest` 4, `LlamaSmokeTest` 5) print their skip reason, which the CI step greps for; `spikes/swift-probe/run.sh` and its committed log unchanged (exit 0). **Current evidence:** simulator/emulator checks above retain their labels. Physical Pixel runs through [run4](evidence/2026-09-30-pixel-11-pro-llama-run4.md) and the 84-attempt desktop development reports are committed; their results are summarized below. Pixel run4 (2026-09-30) completed all 24 attempts, all six cancellation/reuse checks and both death cases with no harness failures, after R-232 repaired the record pull, so **Android device acceptance is closed**; model quality is 6 passed / 12 failed on the 18 non-cancellation tasks. On the [physical iPhone 13 mini](evidence/2026-09-30-iphone-13-mini-llama.md) the feasibility spike completed for both 1.7B candidates, confirming the unchanged Q4 pin (R-228), and both process-death cases passed. **Desktop corpus complete:** the [36 held-out attempts](evidence/2026-09-30-desktop-llama-held-out.md) ran at frozen commit `71c2f69` (R-234), with 0 passed, 24 failed and 12 human review. **iOS embedded acceptance closed:** the [October 5 matrix](evidence/2026-10-05-iphone-13-mini-llama.md) completes all 24 attempts with zero harness failures and six passing cancellation/reuse checks after R-235/R-236. Model quality: 12 passed / 6 failed; six cancellation cases separate. All maintainer evidence is recorded (R-237). |
 | **4** | 6 — broaden evidence | Generated operation sequences with an independent reference model; browser runner and consumer; held-out 100-task corpus | Brief's release gates have evidence |
 
 ## Milestone 2 follow-ups (recorded 2026-09-09, from the PR #2 final review)
@@ -100,6 +100,194 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   GPU-option message (R-135).
 - **The example store is single-owner per process** by design and nothing enforces it. On Android a
   second process is a real possibility; a host that needs one has no guidance from core (R-132).
+
+## Milestone 3.3 follow-ups (recorded 2026-09-15, from the M3.3 build)
+
+Not merge-blocking; each is a small PR or folds into the next touch of the file. Grouped by area.
+
+**The spike and the model ruling.** The spike's tokens-per-second label is off by one token, and the
+Q6_K candidate's output is truncated in the log without a label saying so. `backendAndroid=cpu` is
+pinned in `pinned.properties` and has never been measured against anything.
+
+**The protocol module.** `Str` enum values are emitted into GBNF without JSON escaping, so an enum
+value containing a quote would produce an invalid grammar; `resolveEscape` treats its hex digits as
+signed; `Extractor.finish`'s KDoc does not say what it returns for an unterminated string; and
+`JsonSchemaCheck`/`SchemaCheck` KDoc claims more about unknown keywords than the code checks.
+
+**The native build.** `CMakeLists.txt` repeats the llama.cpp source SHA literal that also lives in
+`pinned.properties`. Two admission mechanisms guard one generation — the Kotlin/Swift slot and the shim's own
+busy flag — with no ruling on which is authoritative. `pl_grammar_accepts` answers only "no token is
+rejected", not "the grammar reached an accepting state".
+
+**Evaluation.** `EffectGrade.predicateRefs` lists the attempt's predicate names on every response
+that dispatched an effect, failed dispatches included. `compare --dimension mode` is not
+self-enforcing beyond the manifest gate's field list. `desktop-llama.sh` passes `"$*"` unquoted into
+the Gradle argument string. ADR 0007's addition
+calls this an "embedded llama harness"; it is a desktop harness, and the phrase should go.
+
+**Measurement honesty.** The PSS and cancellation sampling windows include `close()`; the decode
+rate is off by one token; `CYCLE_LABEL` does not record that cycle 1 also generated.
+
+**The device and death-test scripts.** `examples/android/device.sh` does not fail unless both cases actually
+executed; a resolution is asserted by substring; and the `resolve-succeeded` tag names a button that
+resolves either way. The iOS device-ordering check exempts the `env … xcodebuild` line from its udid
+assertion, and its dry-run checksum fixture is trivially equal to the expected value. The iOS
+measurement code still uses `NSLock` helpers where the rest of the target is actor-isolated.
+
+**The iOS device subset, after R-214/R-216.** Closed by R-218: the Swift suite now takes the same
+measured five-minute deadline through `DeviceRunBudgets` and `SessionDeps.budgets`, and grades
+`engineReusable` on the probe's own generation — that it exists and decoded tokens — predicate for
+predicate with the Android suite. (R-218 originally copied R-216's predicate, which also required
+the engine's last generation not to be `cancelled`; that term is set by the run's own wall deadline
+and was removed from both suites by R-225.) Both suites grade identically, so one `DeviceAttempt` field means one thing. Bringing the
+cancellation scenario under the simulator self-test also found that `SessionModel.cancel` never
+cancelled the run at all — it cancelled only the consuming task, and core generated on until its
+wall deadline — which is fixed as R-219. The iPhone has since run the subset under that deadline
+(R-237); the figure itself remains the Pixel's measurement.
+
+**One simulator and one AVD, shared by CI and the developer.** The self-hosted runner is the
+maintainer's Mac, so a CI job and a local `examples/ios/build.sh` or `examples/android/build.sh`
+compete for the same iOS Simulator device and the same managed AVD; a concurrent local run makes
+CI's XCUITest death cases fail as "crash with signal kill", which reads as a product defect and is
+not one. Follow-up: clone a simulator per run (`xcrun simctl clone`/`create` with a run-scoped name)
+and give the managed device a run-scoped AVD, so neither run can evict the other. Until then, check
+`gh run list --branch <branch>` and wait for the runs to complete before starting a local suite.
+
+**Durability.** Neither example fsyncs the containing directory after the rename, so the commit is
+atomic within a running system and makes no power-loss claim (none is made). The SwiftPM package's
+"artifacts must exist" note should say what to run when they do not.
+
+**From the final whole-branch review (2026-10-05).** Minors deferred during the build and not
+listed above:
+
+- *Test robustness.* `GrammarTest`'s shared-terminal-rules check cannot fail (its input is a map's
+  keys); the JVM prompt-vs-decode cancellation tests differ only by step index; `FakeNative`'s plain
+  lists are written from IO threads, and Swift has no `FakeNative` twin; the Swift deadline test
+  sleeps past the deadline before cancelling instead of racing cancel and expiry as the Kotlin twin
+  does; `EngineContractTests.swift` has an unbounded await; the failing-rename store test starts with
+  no document, so "old file intact" is not asserted; the stored ledger output is not asserted equal
+  to the tool's output; the `resolve-did-not-happen` button is unexercised; the Android step-5
+  item/ledger counts come only from UI nodes; R-211's fail-if-model-missing has no host-side test;
+  the unknown `PIZCO_PARTITION` branch of `desktop-llama.sh` is untested; the ConsumerSubsetTest
+  item5b flake (seen once on a loaded emulator) is unexplained, unlike its Swift twin (R-223).
+- *Grading fidelity.* `GradingRecorder` copies its list per event (quadratic); the iOS rejection
+  code is parsed back out of `"<code>: <message>"`; the adapter-failure marker and core's
+  `envelopeReason` differ (adapter code against `model_error`) with one fixture only; the iOS
+  256-event window could shift decode-reason joins on a long run; the device schema's `grades` has
+  `required: []` and the device report prints no grade counts; `--only` for a task in the other
+  partition says "no such task"; the "deferred in this implementation" literal is duplicated between
+  `Records.kt` and `LiveRunner`; the reports README calls the held-out comparison a section though
+  it is a separate file; the runner's `--out` has no non-empty guard of its own.
+- *Native and lifecycle.* `PL_E_BUFFER_TOO_SMALL` has no caller that can reach it; unwritten JNI
+  status arrays should default to `E_NATIVE` so a missing write fails loudly; the nested
+  `NonCancellable`/IO `withContext` frames could be one; `open()`'s caller-owns-what-it-receives
+  residual deserves one KDoc sentence; a residual window remains between core's wall timer and the
+  shim deadline (harmless since R-225 grades on tokens); `thermalState`'s vocabulary differs from
+  the schema description and fixture, and its `NewApi` guard sits inside `runCatching`; the first
+  attempt's after-close RSS/PSS is sampled after cycle 3 rather than its own close; the
+  `firstTokenNanos` origin wording; a kindless installation is treated as HTTP; the spike's
+  `add_special` adds a BOS to an already templated prompt.
+- *Scripts and docs.* The spike's "40 bytes" are characters, `run.sh`'s checksum loop status is
+  lost in the `tee` pipeline, and the pinned keys' naming is inconsistent; the `CMakeLists.txt`
+  header still says AGP builds the Android library through `externalNativeBuild`; CI repeats the
+  NDK and CMake literals from `libs.versions.toml`; `DeviceGrading.swift` cites
+  `ActionRejectedFormatTest` (the file is `EventFieldFormatTest.kt`); the Swift refusal text says
+  "by the model" where Android says "by the owner"; the diagnostic fixture's item name is prose;
+  the release-dex claim is proven on an intermediate, not the APK; `swift/PizcoSwift/build.sh`'s `verify_llama` comment documents `$1` only; R-188's
+  wording is broader than its 2026-09-14 evidence; long lines in ADR 0006 and ADR 0010.
+- *Packaging drift check.* `swift/PizcoSwift/release.sh` writes its `Package.swift.template` from a
+  heredoc; a check that it stays in step with the committed `Package.swift` (products, targets,
+  linkage type) would have caught the template lagging R-229's static linkage.
+
+Physical-device findings from 2026-09-30:
+
+- The iOS hashing-memory defect and cancellation observation are resolved by R-235/R-236;
+  the [October 5 matrix](evidence/2026-10-05-iphone-13-mini-llama.md) closes acceptance without
+  changing the model or engine configuration (R-237).
+- Give device attempt files a run-specific directory on both platforms. The corrected Android
+  pull no longer loses filenames (R-232), but an interrupted or filtered run can still leave
+  older files on the device. Run4's complete fresh matrix is independently verified.
+- **Small test and doc residues (from the per-task reviews).** The §2.5 ask_user→answer→call
+  fixture ends in a respond rather than a call; all-optional object grammars yield a doubly-nullable
+  alternation (correct, ambiguous); the scenario README does not state that the cancellation
+  contract's `started` is the adapter's first `ModelEvent`; the Swift adapter checks
+  `Task.isCancelled` after `await emit` (parity with Kotlin, one queued event may pass); several
+  README and roadmap table cells exceed the files' prose wrap.
+- **Release-configuration device performance (R-238).** Spec §6.4 and the evidence guide require device
+  performance figures from release-configuration runs. Both device matrices are debug correctness
+  runs, so this is deferred, not waived: run the embedded subset in a release configuration on each
+  device and report per platform, under the evidence guide's terms, never combined.
+
+## Milestone 3.3 maintainer todos (recorded 2026-09-15)
+
+**Current status, 2026-10-05: all maintainer correctness evidence is complete (R-237); release-configuration device performance is not claimed (R-238).** The
+[iPhone matrix](evidence/2026-10-05-iphone-13-mini-llama.md) has 24 fresh records, zero harness
+failures and six passing cancellation/reuse contracts. Hashing and observation fixes retain the
+original pin and gates. Pixel run4, the iPhone spike, both physical death-test suites and the
+84 development / 36 frozen held-out desktop attempts remain the separate evidence for their
+claims. PR #10 awaits final review and CI. The dated updates below retain the earlier outcomes.
+
+
+Update 2026-09-30 (held-out): the [36-attempt frozen desktop run](evidence/2026-09-30-desktop-llama-held-out.md)
+at `71c2f69` completed, with all three mode comparisons compatible. Results: 0 passed, 24 failed,
+12 human review, with identical counts in both modes. The desktop corpus evidence requirement
+is closed; the iOS embedded matrix remains the open acceptance item. R-234 records the freeze
+and the rule for any later tuning based on these now-observed results.
+
+Update 2026-09-30: the [physical iPhone record](evidence/2026-09-30-iphone-13-mini-llama.md)
+confirms Q4/Q6 spike feasibility and R-150's unchanged Q4 pin (R-228). Consumer packaging defects
+are fixed (R-227/R-229), but the full app and an isolated ambiguity diagnostic were killed for
+`vm-pageshortage`. After the maintainer enabled UI Automation, both physical iPhone death tests
+passed. iOS embedded acceptance remains open (R-230). [Pixel run4](evidence/2026-09-30-pixel-11-pro-llama-run4.md) completes all 24 attempts:
+all six cancellation/reuse checks pass, both death cases pass, and no harness failures remain.
+Model quality is 6 passed / 12 failed across the 18 non-cancellation tasks. R-232 repairs the
+one-file adb pull, recovering and verifying all records without rerunning inference. Android
+acceptance is closed. The held-out corpus was later run once at the frozen commit `71c2f69` (R-234, update above).
+
+Update 2026-09-22: R-226 implements both proposed prompt descriptions and aligns the llama ask_user guard with HTTP. The [fresh 84-attempt development run](evidence/2026-09-22-desktop-llama-prompt-tuning.md) still records 0 passed, 54 failed and 30 human review. No held-out freeze was selected. Pixel run4 and both iPhone runs remain blocked on device availability; neither phone was accessible this session.
+
+Update 2026-09-18 (latest): run3's four `engineReusable` failures are explained and fixed by R-225 — they were the run's own wall deadline being recorded as a cancellation, plus an unbounded probe generation — so the constrained 2-of-3 cancellation gate's 0/3 is a harness verdict and not an engine one. **A run4 on the Pixel is needed** to re-establish Android acceptance at this head; the run3 record itself is the maintainer's and is untouched.
+
+Update 2026-09-18 (later): `evaluation/desktop-llama.sh` gained the partition selector, the occupied-directory refusal and a freeze gate that is evaluated before the development half (R-224); the held-out todo below carries the new invocation. The development records committed that day are untouched.
+
+Update 2026-09-18: the [Mac Studio development corpus](evidence/2026-09-18-desktop-llama.md) completed all 84 attempts and three controlled mode comparisons at 6266173. Results: 0 passed, 54 failed, 30 human review; all 168 response envelopes valid. The 36 held-out attempts were skipped and await a frozen commit. This supersedes earlier statements that no desktop corpus has run, while model confirmation and held-out evidence remain open.
+
+Update 2026-09-18: [Pixel run3](evidence/2026-09-18-pixel-11-pro-llama-run3.md) produced all 24 records, recovered from the continuing on-device process after USB disconnected. All 93 JVM tests and both death cases passed. Four cancellation reuse probes exhausted the five-minute deadline; the constrained 2-of-3 gate fails (0/3), so Android acceptance remains open. Native cancellation itself exited in 10–36 ms on all six repeats. The host Gradle invocation failed on disconnection and is not claimed green. iPhone and corpus work remain pending.
+
+Update 2026-09-17: the [physical Pixel run](evidence/2026-09-17-pixel-11-pro-llama.md) verified model transfer/checksum and both death cases. Embedded generation remains blocked by signed tagged-pointer handling; the device script loses app/model state across Gradle test invocations, and Compose UI tests fail on Android 17. Earlier never-executed/no-device-evidence statements below describe the initial milestone snapshot and are superseded for this partial Android run. Android acceptance, iPhone evidence and the corpus remain open.
+
+Update 2026-09-17 (agent session, pending maintainer acceptance): the three defects that run named are addressed on the branch — the signed tagged-pointer handling (R-209), the device script's install/push/pull lifecycle (R-210, R-211) and the Android 17 Espresso incompatibility (R-212). The rerun that would confirm them on the phone did **not** happen: the Pixel was locked with a secure keyguard and dozing, and the agent session cannot unlock it. See [the rerun record](evidence/2026-09-17-pixel-11-pro-llama-run2.md) (R-213) for the exact device state and for what the emulator does and does not establish. The Android device run remains the open item; a rerun is expected to pull its records and still fail the embedded cancellation gate, which is a separate, unfixed defect.
+
+Update 2026-09-17 (agent session, second attempt): the cancellation-gate failure the note above called "a separate, unfixed defect" was diagnosed and is fixed — it was **three harness defects, not an engine defect**: the device suite inherited core's 60 s wall deadline (R-214), it read the pending confirmation from the owner's derived UI state instead of core's terminal result (R-215), and it graded `engineReusable` on the probe's *run* completing rather than on the engine running a further generation (R-216). `device.sh` also pulled into the maintainer's own raw evidence directory and now takes a run label and refuses an occupied directory (R-217). **`examples/android/device.sh` still has not been run on the phone**, so there is no run3 record: the Pixel was unlocked at 11:45 UTC, relocked behind its keyguard by 12:00 UTC when the run would have started, and was physically detached from USB by 12:13 UTC. An uncommitted direct `am instrument` diagnostic taken while it was attached produced three records at this head — `policy-denied-write/constrained/1` passed, and `cancel-during-generation/constrained/1` recorded the whole contract holding with `engineReusable: true` — which is one repeat of two scenarios in one mode and is **not** the 2-of-3 gate, not the full matrix and not evidence. The next rerun should pass `PIZCO_RUN_LABEL=run3`.
+
+Update 2026-09-17 (agent session, third attempt): the iOS device subset was brought in line with the two Android fixes — the same measured five-minute deadline carried by `SessionDeps.budgets` and the same engine-graded `engineReusable` (R-218) — and driving all four scenarios through the simulator self-test exposed a third, iOS-only defect: `SessionModel.requestCancel` cancelled the consuming task and not the run, so a cancel took **300 s** (core's newly raised wall deadline) instead of milliseconds and the app's own Cancel button never ended a run either; it now cancels the `RunStream` (R-219). **No iPhone was available**, so `examples/ios/device.sh` was not run, there is no iOS device record, and the deadline figure is still the Pixel's measurement rather than an iOS one. The evidence for these three is `examples/ios/build.sh` on the simulator.
+
+- **iPhone feasibility spike completed, 2026-09-30.** The physical iPhone 13 mini completed
+  both 1.7B candidates; R-228 confirms R-150 and clears the provisional pin. The 4B test was
+  killed. The first full consumer matrix was also killed after one successful attempt (R-230),
+  so the spike does not close iOS acceptance. See `spikes/llama-ios/spike.log` (the iPhone run;
+  the macOS run is that file at revision 39dd015) and the dated device evidence.
+- **The b10978 XCFramework has no iOS simulator slice** (`ios-arm64` and `macos-arm64_x86_64` only).
+  Ruling **R-152**: simulator builds of the iOS example exclude `PizcoLlama`, so the simulator
+  XCUITest and any CI `build-for-testing -destination 'generic/platform=iOS Simulator'` cover the
+  app without embedded inference. Physical-device runs and the macOS spike (`spikes/llama-ios/spike.log`
+  at revision 39dd015) are the evidence that llama works. Building a simulator slice from source with `cmake` would lift the restriction and
+  is not planned.
+- **Android device subset completed, 2026-09-30.** Pixel run4 passed both death cases and
+  all six cancellation/reuse checks. All 24 fresh records were recovered after repairing the
+  collection bug (R-232). See the [run4 record](evidence/2026-09-30-pixel-11-pro-llama-run4.md)
+  for the retained model-quality failures and passing harness verdict.
+- **iOS device subset completed, 2026-10-05 (R-237).** Earlier invocation: `DEVELOPMENT_TEAM=<team> examples/ios/device.sh <udid>` against the
+  iPhone 13 mini, committed as `docs/evidence/<date>-iphone-13-mini-llama.md`. The 2026-09-30 invocation reached hardware and exposed packaging defects (R-227/R-229),
+  UI-automation initialization failure and consumer memory pressure. UI automation is now enabled
+  and both death tests passed; the October 5 matrix closes the remaining embedded item.
+- **Desktop corpus completed.** The latest 84 development attempts (September 22) and
+  [36 held-out attempts](evidence/2026-09-30-desktop-llama-held-out.md) at frozen commit `71c2f69`
+  are committed separately, with three controlled mode comparisons per partition. No tasks
+  passed in either partition. The raw records retain human review separately from failure.
+- **Measurement vocabulary is already written**: [docs/evidence/README.md](evidence/README.md)
+  defines every design §6.4 term, the grading vocabulary and the label set, so the three records
+  above use one vocabulary (R-196); dated records preserve their different acceptance outcomes.
 
 ## Decisions taken for this roadmap
 

@@ -5,6 +5,7 @@ import android.os.Bundle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.example.config.AdapterConfig
 import es.wiyarmir.pizco.example.config.DefaultAdapterFactory
 import es.wiyarmir.pizco.example.config.HttpConfig
 import es.wiyarmir.pizco.example.session.OperationStart
@@ -80,7 +81,8 @@ class LiveSubsetTest {
       SessionOwner(
         SessionOwner.Deps(
           storeDir = dir,
-          httpConfig = HttpConfig(baseUrl, model, arguments.getString(ARG_API_KEY)),
+          adapterConfig =
+            AdapterConfig.Http(HttpConfig(baseUrl, model, arguments.getString(ARG_API_KEY))),
           adapterFactory = DefaultAdapterFactory,
           sessionId = LIVE_SESSION_ID,
         )

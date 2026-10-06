@@ -32,6 +32,14 @@ public typealias KModelAdapterHandler = ModelAdapterHandler
 public typealias KModelEmitter = ModelEmitter
 public typealias KEmitAck = EmitAck
 
+// The shared llama.cpp action protocol (design §3.3), consumed by `PizcoLlama` and replayed
+// against the committed fixtures by the parity suite.
+public typealias KLlamaBridge = LlamaBridge
+public typealias KLlamaExtractor = LlamaExtractor
+
+// The one grading algorithm of design §6.2, as a string bridge (R-202).
+public typealias KLlamaGradingBridge = LlamaGradingBridge
+
 // Tools.
 public typealias KToolRegistryHandle = ToolRegistryHandle
 public typealias KToolBinding = ToolBinding

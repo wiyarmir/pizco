@@ -39,6 +39,11 @@ internal data class LiveArgs(
   val out: Path,
   val repeats: Int = 3,
   val seedBase: Int = 1,
+  val adapter: LiveAdapter = LiveAdapter.HTTP,
+  /** The generation mode; only `--adapter llama` has one. */
+  val mode: LlamaMode? = null,
+  val partition: TaskPartition = TaskPartition.ALL,
+  val only: Set<String> = emptySet(),
 )
 
 internal data class CompareArgs(
@@ -76,11 +81,54 @@ internal fun parseLiveArgs(argv: List<String>): LiveParseResult {
   var out: String? = null
   var repeats = 3
   var seedBase = 1
+  var adapter = LiveAdapter.HTTP
+  var mode: LlamaMode? = null
+  var partition = TaskPartition.ALL
+  val only = LinkedHashSet<String>()
   var i = 0
   while (i < argv.size) {
     val flag = argv[i]
     val value = argv.getOrNull(i + 1)
     when (flag) {
+      "--adapter" -> {
+        adapter =
+          when (value) {
+            "http" -> LiveAdapter.HTTP
+            "llama" -> LiveAdapter.LLAMA
+            null -> return LiveParseResult.Invalid("--adapter needs http or llama")
+            else ->
+              return LiveParseResult.Invalid("unknown adapter '$value': expected http or llama")
+          }
+      }
+      "--mode" -> {
+        mode =
+          when (value) {
+            "constrained" -> LlamaMode.CONSTRAINED
+            "unconstrained" -> LlamaMode.UNCONSTRAINED
+            null -> return LiveParseResult.Invalid("--mode needs constrained or unconstrained")
+            else ->
+              return LiveParseResult.Invalid(
+                "unknown mode '$value': expected constrained or unconstrained"
+              )
+          }
+      }
+      "--partition" -> {
+        partition =
+          when (value) {
+            "all" -> TaskPartition.ALL
+            "development" -> TaskPartition.DEVELOPMENT
+            "held-out" -> TaskPartition.HELD_OUT
+            null -> return LiveParseResult.Invalid("--partition needs all, development or held-out")
+            else ->
+              return LiveParseResult.Invalid(
+                "unknown partition '$value': expected all, development or held-out"
+              )
+          }
+      }
+      "--only" -> {
+        if (value == null) return LiveParseResult.Invalid("--only needs a task id")
+        only.add(value)
+      }
       "--tasks" -> {
         if (value == null) return LiveParseResult.Invalid("--tasks needs a directory")
         tasks = value
@@ -130,6 +178,22 @@ internal fun parseLiveArgs(argv: List<String>): LiveParseResult {
   if (variant != Variant.BASELINE && model == null) {
     return LiveParseResult.Invalid("live needs --model unless --variant is baseline")
   }
+  // The generation mode is a property of the embedded engine, not of a served endpoint: an HTTP
+  // run set that recorded one would be claiming something about a server it cannot see.
+  if (mode != null && adapter != LiveAdapter.LLAMA) {
+    return LiveParseResult.Invalid("--mode applies to --adapter llama and to nothing else")
+  }
+  if (adapter == LiveAdapter.LLAMA) {
+    if (variant == Variant.BASELINE) {
+      return LiveParseResult.Invalid("--variant baseline runs no model, so it has no llama adapter")
+    }
+    if (model == null) {
+      return LiveParseResult.Invalid("--adapter llama needs --model <path to a .gguf file>")
+    }
+    if (mode == null) {
+      return LiveParseResult.Invalid("--adapter llama needs --mode constrained or unconstrained")
+    }
+  }
   return LiveParseResult.Parsed(
     LiveArgs(
       tasks = Paths.get(tasks),
@@ -138,6 +202,10 @@ internal fun parseLiveArgs(argv: List<String>): LiveParseResult {
       out = Paths.get(out),
       repeats = repeats,
       seedBase = seedBase,
+      adapter = adapter,
+      mode = mode,
+      partition = partition,
+      only = only,
     )
   )
 }
@@ -158,10 +226,11 @@ internal fun parseCompareArgs(argv: List<String>): CompareParseResult {
           when (value) {
             "model" -> CompareDimension.model
             "variant" -> CompareDimension.variant
-            null -> return CompareParseResult.Invalid("--dimension needs model or variant")
+            "mode" -> CompareDimension.mode
+            null -> return CompareParseResult.Invalid("--dimension needs model, variant or mode")
             else ->
               return CompareParseResult.Invalid(
-                "unknown dimension '$value': expected model or variant"
+                "unknown dimension '$value': expected model, variant or mode"
               )
           }
         i += 2
@@ -206,7 +275,9 @@ internal fun parseCompareArgs(argv: List<String>): CompareParseResult {
  * is never printed, recorded or compared.
  */
 internal fun resolveEndpoint(args: LiveArgs, env: Map<String, String>): EndpointResult {
-  if (args.variant == Variant.BASELINE) return EndpointResult.Resolved(null)
+  if (args.variant == Variant.BASELINE || args.adapter == LiveAdapter.LLAMA) {
+    return EndpointResult.Resolved(null)
+  }
   val baseUrl = env["PIZCO_HTTP_BASE_URL"]?.takeIf { it.isNotBlank() }
   val envModel = env["PIZCO_HTTP_MODEL"]?.takeIf { it.isNotBlank() }
   if (baseUrl == null || envModel == null) {
@@ -241,11 +312,33 @@ internal fun runLive(argv: List<String>, env: Map<String, String>): Int {
     }
 
   if (!Files.isDirectory(args.tasks)) return usage("not a directory: ${args.tasks}")
-  val tasks =
+  val loaded =
     catch({ ScenarioFiles.loadAll(args.tasks) }) { e ->
       return usage("cannot read tasks in ${args.tasks}: ${e.message}")
     }
-  if (tasks.isEmpty()) return usage("no tasks in ${args.tasks}")
+  if (loaded.isEmpty()) return usage("no tasks in ${args.tasks}")
+  val partitioned =
+    when (args.partition) {
+      TaskPartition.ALL -> loaded
+      TaskPartition.DEVELOPMENT -> loaded.filterNot { it.heldOut }
+      TaskPartition.HELD_OUT -> loaded.filter { it.heldOut }
+    }
+  val tasks = if (args.only.isEmpty()) partitioned else partitioned.filter { it.id in args.only }
+  val unknown = args.only - tasks.map { it.id }.toSet()
+  if (unknown.isNotEmpty()) return usage("no such task: ${unknown.joinToString(", ")}")
+  if (tasks.isEmpty()) return usage("no tasks in ${args.tasks} under --partition ${args.partition}")
+
+  // Loaded before anything else the run set owns: a missing or unreadable model file is a usage
+  // error, and discovering it after the corpus has been read costs nothing.
+  val llama =
+    if (args.adapter != LiveAdapter.LLAMA) null
+    else {
+      val modelPath = Paths.get(args.model!!)
+      if (!Files.isRegularFile(modelPath)) return usage("not a model file: $modelPath")
+      catch({ runBlocking { LlamaLive.open(modelPath, args.mode!!, args.seedBase) } }) { e ->
+        return fail("model not loaded: ${message(e)}")
+      }
+    }
 
   val endpoint =
     when (val resolved = resolveEndpoint(args, env)) {
@@ -258,6 +351,7 @@ internal fun runLive(argv: List<String>, env: Map<String, String>): Int {
     val client = HttpClient(CIO)
     client to modelUnderTest(it, client, args)
   }
+  val model = llama?.modelUnderTest(Paths.get(args.model!!)) ?: served?.second ?: baselineModel()
 
   // The exit contract is total. A corpus the runner refuses (tasks that disagree about budgets), a
   // report set the writer refuses (two task ids that sanitise to one file name) and a failed write
@@ -269,17 +363,22 @@ internal fun runLive(argv: List<String>, env: Map<String, String>): Int {
         runBlocking {
           LiveRunner(
               tasks = tasks,
-              model = served?.second ?: baselineModel(),
+              model = model,
               variant = args.variant,
               repeats = args.repeats,
               seedBase = args.seedBase,
-              temperature = LiveRunner.DEFAULT_TEMPERATURE,
+              temperature =
+                if (llama == null) LiveRunner.DEFAULT_TEMPERATURE else LlamaLive.temperature(),
+              constrainedGeneration =
+                llama?.mode?.label ?: LiveRunner.GENERATION_UNCONSTRAINED_BY_A_GRAMMAR,
+              evidenceLabel = llama?.let { DESKTOP_LLAMA_LABEL },
               sink = ::printAttempt,
             )
             .run()
         }
       } finally {
         served?.first?.close()
+        llama?.let { runBlocking { it.close() } }
       }
 
     ReportWriter.writeRunSet(args.out, runSet)
@@ -344,12 +443,8 @@ private fun modelUnderTest(
 ): ModelUnderTest =
   ModelUnderTest(
     name = endpoint.model,
-    adapterFactory = { attemptIndex, metadataSink ->
-      OpenAiChatAdapter(
-        client,
-        config(endpoint, seed = args.seedBase + attemptIndex),
-        metadataSink = metadataSink,
-      )
+    adapterFactory = { attempt, metadataSink ->
+      OpenAiChatAdapter(client, config(endpoint, seed = attempt.seed), metadataSink = metadataSink)
     },
     infoProbe = { OllamaInfoProbe(endpoint.baseUrl, client).probe(endpoint.model) },
     warmUp = { warmUp(endpoint, client) },

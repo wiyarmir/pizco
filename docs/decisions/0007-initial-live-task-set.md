@@ -160,7 +160,9 @@ Unavailable measurements are labelled, never zero:
 - `modelPeakMemory: not measured`. `sampledRunnerHeapMaxBytes` is labelled "sampled runner heap, not
   model".
 - `constrainedGeneration: deferred in this implementation` — HTTP serving does not preclude it; this
-  adapter does not request it.
+  adapter does not request it. A run set that does constrain generation records the mode there
+  instead and is compared with `compare --dimension mode`; the embedded llama harness of M3.3 is
+  the first (design §6.1, R-168…R-170).
 - `model.digest`, `model.quantization`, `model.parameterSize`, `model.servingConfig` and the hardware
   fields each say `unavailable` when the server or host did not report them.
 

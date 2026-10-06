@@ -1,0 +1,189 @@
+{
+    "format": 1,
+    "scenario": "straightforward-add",
+    "mode": "constrained",
+    "repeat": 1,
+    "warmUp": true,
+    "outcome": "failed",
+    "grades": {
+        "responses": [
+            {
+                "index": 0,
+                "envelope": "VALID",
+                "envelopeReason": null,
+                "decodeReason": null,
+                "arguments": "VALID",
+                "argumentViolations": [],
+                "effect": {
+                    "policyOutcomes": [
+                        "add_item: completed(success)"
+                    ],
+                    "predicateRefs": [
+                        "present 2 × milk",
+                        "ledgerLength"
+                    ]
+                }
+            },
+            {
+                "index": 1,
+                "envelope": "VALID",
+                "envelopeReason": null,
+                "decodeReason": null,
+                "arguments": "NA",
+                "argumentViolations": [],
+                "effect": {
+                    "policyOutcomes": [],
+                    "predicateRefs": []
+                }
+            }
+        ],
+        "envelopeCounts": {
+            "VALID": 2
+        },
+        "argumentCounts": {
+            "NA": 1,
+            "VALID": 1
+        },
+        "invalidThenRepaired": false,
+        "final": {
+            "terminal": "completed",
+            "status": "FAILED",
+            "failedPredicates": [
+                "present 2 × milk"
+            ]
+        }
+    },
+    "predicates": [
+        {
+            "name": "present 2 × milk",
+            "passed": false,
+            "detail": "the repository holds 1 item(s)"
+        },
+        {
+            "name": "ledgerLength",
+            "passed": true,
+            "detail": "1, expected 1"
+        }
+    ],
+    "cancellation": null,
+    "device": {
+        "model": "Pixel 11 Pro",
+        "os": "Android 17 (API 37)",
+        "backend": "cpu",
+        "build": "debug"
+    },
+    "thermalState": "none",
+    "loadCloseCycles": [
+        {
+            "cycle": 1,
+            "rssBytes": 278151168,
+            "pssBytes": 212980736,
+            "label": "current RSS and PSS after close(), never VmHWM; cycle 1 is this attempt's own load",
+            "footprintBytes": null
+        },
+        {
+            "cycle": 2,
+            "rssBytes": 264036352,
+            "pssBytes": 198861824,
+            "label": "current RSS and PSS after close(), never VmHWM; cycle 1 is this attempt's own load",
+            "footprintBytes": null
+        },
+        {
+            "cycle": 3,
+            "rssBytes": 263729152,
+            "pssBytes": 198559744,
+            "label": "current RSS and PSS after close(), never VmHWM; cycle 1 is this attempt's own load",
+            "footprintBytes": null
+        }
+    ],
+    "measures": [
+        {
+            "term": "fresh-process model load",
+            "value": 1700.0,
+            "unit": "ms",
+            "label": "fresh-process (first load in this instrumentation process); filesystem cache state unknown"
+        },
+        {
+            "term": "native first token",
+            "value": 16432.396145,
+            "unit": "ms",
+            "label": "generate start to the first sampled token; includes prompt processing"
+        },
+        {
+            "term": "first visible output",
+            "value": 17358.106262,
+            "unit": "ms",
+            "label": null
+        },
+        {
+            "term": "end to end",
+            "value": 19805.280841,
+            "unit": "ms",
+            "label": null
+        },
+        {
+            "term": "tokens generated",
+            "value": 19.0,
+            "unit": "tokens",
+            "label": null
+        },
+        {
+            "term": "decode rate",
+            "value": 5.634450503878485,
+            "unit": "tokens/s",
+            "label": "generated tokens over decode wall time, excluding prompt processing"
+        },
+        {
+            "term": "prompt token count",
+            "value": 552.0,
+            "unit": "tokens",
+            "label": null
+        },
+        {
+            "term": "context occupancy",
+            "value": 0.134765625,
+            "unit": "ratio",
+            "label": "552 prompt tokens of nCtx 4096"
+        },
+        {
+            "term": "pre-load baseline VmRSS",
+            "value": 2.99057152E8,
+            "unit": "bytes",
+            "label": "sampled once before the engine loaded"
+        },
+        {
+            "term": "pre-load baseline PSS",
+            "value": 1.78789376E8,
+            "unit": "bytes",
+            "label": "sampled once before the engine loaded"
+        },
+        {
+            "term": "android RSS lifetime high-water",
+            "value": 1.970311168E9,
+            "unit": "bytes",
+            "label": "VmHWM: a process-lifetime maximum, attributable to one load only in a process that loaded once"
+        },
+        {
+            "term": "android PSS (sampled)",
+            "value": null,
+            "unit": "bytes",
+            "label": "maximum of samples every 500 ms over load plus generation"
+        },
+        {
+            "term": "after close current VmRSS",
+            "value": 2.637824E8,
+            "unit": "bytes",
+            "label": "current VmRSS after close(), never VmHWM"
+        },
+        {
+            "term": "after close current PSS",
+            "value": 1.98608896E8,
+            "unit": "bytes",
+            "label": "current total PSS after close()"
+        }
+    ],
+    "failures": [
+        "present 2 × milk: the repository does not hold 2 × milk"
+    ],
+    "harnessFailures": []
+}

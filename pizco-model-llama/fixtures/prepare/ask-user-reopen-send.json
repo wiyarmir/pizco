@@ -1,0 +1,79 @@
+{
+  "name": "ask-user-reopen-send",
+  "description": "Recorded from a real core Session: ASK_USER, reopen, send. The persisted question is an actionless assistant message, so it renders as the canonical respond envelope.",
+  "input": {
+    "constrained": true,
+    "request": {
+      "instructions": "You keep the user's shopping list.",
+      "messages": [
+        {
+          "type": "user",
+          "text": "add apples"
+        },
+        {
+          "type": "assistant",
+          "text": "How many do you want?"
+        },
+        {
+          "type": "user",
+          "text": "two"
+        }
+      ],
+      "tools": [
+        {
+          "name": "add_item",
+          "version": 1,
+          "description": "Add one item to the shopping list.",
+          "inputSchema": {
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The item to add.",
+                "maxLength": 60
+              },
+              "quantity": {
+                "type": "integer",
+                "description": "How many.",
+                "minimum": 1
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "expected": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You keep the user's shopping list.\n\nReply with exactly one JSON object and nothing else: no prose, no code fences, no second object.\nChoose one action per turn:\n{\"action\":\"respond\",\"text\":\"<your reply to the user>\"}\n{\"action\":\"call\",\"tool\":\"<tool name>\",\"arguments\":{<arguments for that tool>}}\n{\"action\":\"ask_user\",\"question\":\"<what you need to know>\"}\nUse \"call\" only with a tool listed under Tools, and give its arguments exactly as that tool's schema describes.\nUse \"ask_user\" only when information only the end user can provide is missing.\nA tool result comes back as a JSON object with \"tool\", \"call_id\" and either \"result\" or \"error\"; its \"call_id\" names the call it answers. You never write a \"call_id\" yourself.\nYour earlier questions appear in this conversation as \"respond\" messages: that is how they are recorded, and it does not mean they were answered.\n\nTools:\n{\"name\":\"add_item\",\"description\":\"Add one item to the shopping list.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"description\":\"The item to add.\",\"maxLength\":60},\"quantity\":{\"type\":\"integer\",\"description\":\"How many.\",\"minimum\":1}},\"required\":[\"name\"],\"additionalProperties\":false}}"
+      },
+      {
+        "role": "user",
+        "content": "add apples"
+      },
+      {
+        "role": "assistant",
+        "content": "{\"action\":\"respond\",\"text\":\"How many do you want?\"}"
+      },
+      {
+        "role": "user",
+        "content": "two"
+      }
+    ],
+    "grammar": "root ::= respond | call | ask-user\nrespond ::= \"{\" ws \"\\\"action\\\"\" ws \":\" ws \"\\\"respond\\\"\" ws \",\" ws \"\\\"text\\\"\" ws \":\" ws string ws \"}\"\ncall ::= call-0\nask-user ::= \"{\" ws \"\\\"action\\\"\" ws \":\" ws \"\\\"ask_user\\\"\" ws \",\" ws \"\\\"question\\\"\" ws \":\" ws string ws \"}\"\ncall-0 ::= \"{\" ws \"\\\"action\\\"\" ws \":\" ws \"\\\"call\\\"\" ws \",\" ws \"\\\"tool\\\"\" ws \":\" ws \"\\\"add_item\\\"\" ws \",\" ws \"\\\"arguments\\\"\" ws \":\" ws args-0 ws \"}\"\nargs-0 ::= \"{\" ws \"\\\"name\\\"\" ws \":\" ws string (ws \",\" ws \"\\\"quantity\\\"\" ws \":\" ws integer)? ws \"}\"\nws ::= [ \\t\\n]{0,20}\nstring ::= \"\\\"\" char* \"\\\"\"\nchar ::= [^\"\\\\] | \"\\\\\" (\"\\\"\" | \"\\\\\" | \"/\" | \"b\" | \"f\" | \"n\" | \"r\" | \"t\" | \"u\" hex hex hex hex)\nhex ::= [0-9a-fA-F]\ninteger ::= \"-\"? (\"0\" | [1-9] [0-9]*)\nnumber ::= integer (\".\" [0-9]+)? ([eE] [-+]? [0-9]+)?\nboolean ::= \"true\" | \"false\"\n",
+    "unenforced": [
+      {
+        "path": "add_item.name",
+        "constraint": "MAX_LENGTH"
+      },
+      {
+        "path": "add_item.quantity",
+        "constraint": "MINIMUM"
+      }
+    ]
+  }
+}

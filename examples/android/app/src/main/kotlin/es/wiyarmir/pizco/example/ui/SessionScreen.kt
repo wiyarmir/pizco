@@ -1,6 +1,5 @@
 package es.wiyarmir.pizco.example.ui
 
-import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,8 +10,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,23 +17,19 @@ import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import es.wiyarmir.pizco.example.config.HttpConfig
 import es.wiyarmir.pizco.example.session.Phase
 import es.wiyarmir.pizco.example.session.SessionOwner
 import es.wiyarmir.pizco.example.session.displayAnswer
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.RecoveryResolution
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.JsonPrimitive
 
 /**
  * The whole app. Every control carries a `testTag`, because the instrumented tests drive this
@@ -58,6 +51,16 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
     verticalArrangement = Arrangement.spacedBy(8.dp),
   ) {
     Text(text = phaseLabel(phase), modifier = Modifier.testTag("phase"))
+    // The machine-readable half of the same three facts. The black-box death test drives this
+    // screen through UI Automator and reads node text, so the phase kind, the barrier's tool and
+    // its operation key, and the code of the last result core returned each get a node of their
+    // own with a stable value, instead of being parsed out of a sentence meant for a person.
+    Text(text = phaseKind(phase), modifier = Modifier.testTag("phase.kind"))
+    if (phase is Phase.RecoveryRequired) {
+      Text(text = phase.toolName, modifier = Modifier.testTag("recovery.tool"))
+      Text(text = phase.operationKey ?: "", modifier = Modifier.testTag("recovery.key"))
+    }
+    Text(text = state.lastResultCode ?: "", modifier = Modifier.testTag("result.code"))
     state.lastRefusal?.let { refusal ->
       Text(
         text = "Refused (${state.busyRefusals} while busy): $refusal",
@@ -138,6 +141,8 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
     Text(text = "Model: ${state.adapterIdentity}", modifier = Modifier.testTag("adapter"))
 
     Text("Items (${state.items.size}), ledger ${state.ledgerSize}, revision ${state.revision}")
+    Text(text = "${state.items.size}", modifier = Modifier.testTag("item.count"))
+    Text(text = "${state.ledgerSize}", modifier = Modifier.testTag("ledger.count"))
     LazyColumn(modifier = Modifier.fillMaxWidth().testTag("items")) {
       items(state.items) { item ->
         Text(
@@ -146,27 +151,35 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
         )
       }
     }
+
+    // Null in the app; the debug test configuration draws its readiness and process-instance
+    // nodes here. See TestOverlay.
+    TestOverlay.content?.invoke(owner)
   }
 
   if (resolveOpen && phase is Phase.RecoveryRequired) {
     // The host resolves an uncertain write from its own evidence: "it happened" records the
     // success core never saw, "it did not happen" clears the barrier so the model can retry.
     AlertDialog(
+      // A dialog is composed into a window of its own, so it is not under the screen's root and
+      // does not inherit whatever that root carries. The overlay's modifier is applied here too, or
+      // a black-box driver could see the screen's nodes and none of this dialog's.
+      modifier = TestOverlay.rootModifier,
       onDismissRequest = { resolveOpen = false },
       title = { Text("Did ${phase.toolName} happen?") },
       text = { Text("Check the list below before answering.") },
       confirmButton = {
         TextButton(
           onClick = {
-            owner.recover(
-              phase.actionKey,
-              RecoveryResolution.Succeeded(JsonPrimitive("confirmed by the user")),
-            )
+            // Resolved from the ledger, not from the button: the entry and the item commit in one
+            // document write, so the repository is the evidence and its stored output is the
+            // result core never saw (R-133). An absent entry resolves DidNotHappen.
+            owner.recoverFromLedger(phase.actionKey)
             resolveOpen = false
           },
           modifier = Modifier.testTag("resolve-succeeded"),
         ) {
-          Text("It happened (output)")
+          Text("Ask the ledger")
         }
       },
       dismissButton = {
@@ -191,72 +204,17 @@ fun SessionScreen(owner: SessionOwner, modifier: Modifier = Modifier) {
   }
 }
 
-/**
- * Base URL, model and API key, stored in `SharedPreferences`. The API key is never a `BuildConfig`
- * field and is never logged. Save writes the preferences — so the next owner resolves the same
- * configuration — and then applies them to the owner that exists, through [onApply]: the adapter is
- * replaced and the session rebuilt over it. The call is refused while a run holds the admission
- * slot, and that refusal is drawn by the `refusal` line like any other.
- */
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun SettingsSheet(onApply: (HttpConfig) -> Unit, onDismiss: () -> Unit) {
-  val context = LocalContext.current
-  val prefs =
-    remember(context) {
-      context.getSharedPreferences(SessionOwner.PREFERENCES, Context.MODE_PRIVATE)
-    }
-  var baseUrl by rememberSaveable {
-    mutableStateOf(prefs.getString(HttpConfig.KEY_BASE_URL, "").orEmpty())
+/** The stable, machine-readable name of the phase, for the nodes the black-box tests read. */
+private fun phaseKind(phase: Phase): String =
+  when (phase) {
+    is Phase.Idle -> "Idle"
+    is Phase.Running -> "Running"
+    is Phase.AwaitingConfirmation -> "AwaitingConfirmation"
+    is Phase.AwaitingInput -> "AwaitingInput"
+    is Phase.RecoveryRequired -> "RecoveryRequired"
+    is Phase.Failed -> "Failed"
+    is Phase.Closed -> "Closed"
   }
-  var model by rememberSaveable {
-    mutableStateOf(prefs.getString(HttpConfig.KEY_MODEL, "").orEmpty())
-  }
-  // remember, not rememberSaveable: saved instance state is written out of the process, and the
-  // API key has no business leaving SharedPreferences (R-59).
-  var apiKey by remember { mutableStateOf(prefs.getString(HttpConfig.KEY_API_KEY, "").orEmpty()) }
-
-  ModalBottomSheet(onDismissRequest = onDismiss) {
-    Column(
-      modifier = Modifier.fillMaxWidth().padding(16.dp),
-      verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-      TextField(
-        value = baseUrl,
-        onValueChange = { baseUrl = it },
-        label = { Text("Base URL") },
-        modifier = Modifier.fillMaxWidth().testTag("settings-base-url"),
-      )
-      TextField(
-        value = model,
-        onValueChange = { model = it },
-        label = { Text("Model") },
-        modifier = Modifier.fillMaxWidth().testTag("settings-model"),
-      )
-      TextField(
-        value = apiKey,
-        onValueChange = { apiKey = it },
-        label = { Text("API key") },
-        modifier = Modifier.fillMaxWidth().testTag("settings-api-key"),
-      )
-      Button(
-        onClick = {
-          prefs
-            .edit()
-            .putString(HttpConfig.KEY_BASE_URL, baseUrl)
-            .putString(HttpConfig.KEY_MODEL, model)
-            .putString(HttpConfig.KEY_API_KEY, apiKey)
-            .apply()
-          onApply(HttpConfig(baseUrl = baseUrl, model = model, apiKey = apiKey))
-          onDismiss()
-        },
-        modifier = Modifier.testTag("settings-save"),
-      ) {
-        Text("Save")
-      }
-    }
-  }
-}
 
 private fun phaseLabel(phase: Phase): String =
   when (phase) {

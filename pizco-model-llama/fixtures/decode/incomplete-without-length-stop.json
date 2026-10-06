@@ -1,0 +1,11 @@
+{
+  "name": "incomplete-without-length-stop",
+  "description": "An unfinished object that did not stop on the token limit is a malformed output.",
+  "input": {
+    "output": "{\"action\":\"respond\",\"text\":\"Added two ap"
+  },
+  "expected": {
+    "kind": "invalid",
+    "reason": "malformed json"
+  }
+}

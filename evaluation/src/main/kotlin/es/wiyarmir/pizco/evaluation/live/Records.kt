@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.evaluation.live
 import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.evaluation.PredicateResult
 import es.wiyarmir.pizco.evaluation.TraceEntry
+import es.wiyarmir.pizco.model.llama.AttemptGrades
 import kotlinx.serialization.Serializable
 
 /**
@@ -199,6 +200,11 @@ data class AttemptRecord(
   val terminal: String? = null,
   val predicates: List<PredicateResult> = emptyList(),
   val trace: List<TraceEntry> = emptyList(),
+  /**
+   * The per-response grades of design §6.2, or null when there was no model response to grade: a
+   * baseline attempt runs a scripted planner, and a run set recorded before M3.3 carries none.
+   */
+  val grades: AttemptGrades? = null,
   val redactedTranscript: List<TranscriptEntry> = emptyList(),
   val usage: BudgetUsage = BudgetUsage(),
   val measures: Measures,

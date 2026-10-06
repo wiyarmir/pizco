@@ -1,0 +1,16 @@
+{
+  "name": "call-yields-nothing",
+  "description": "A call envelope streams no visible text at all.",
+  "input": {
+    "chunks": [
+      "{\"action\":\"call\",",
+      "\"tool\":\"add_item\",\"arguments\":{\"name\":\"apples\"}}"
+    ]
+  },
+  "expected": {
+    "emissions": [
+      null,
+      null
+    ]
+  }
+}

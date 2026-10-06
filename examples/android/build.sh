@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Evidence run for the Android consumer (spec §5).
 #
-# Publishes pizco-core and pizco-model-http into a fresh, build-local Maven repository, then builds
-# and tests examples/android against that repository alone — no mavenLocal(), no included build —
-# and prints the evidence record. Run it from anywhere; it locates the repository itself.
+# Publishes pizco-core, pizco-model-http and pizco-model-llama into a fresh, build-local Maven
+# repository, then builds and tests examples/android against that repository alone — no
+# mavenLocal(), no included build — and prints the evidence record. Run it from anywhere; it
+# locates the repository itself.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -11,9 +12,21 @@ root="$(cd "$here/../.." && pwd)"
 
 # shellcheck source=emulator-guard.sh
 source "$here/emulator-guard.sh"
+# shellcheck source=death-gate.sh
+source "$here/death-gate.sh"
 
 echo "== emulator guard self-test"
 "$here/tests/emulator-guard-test.sh"
+
+echo "== death gate self-test"
+"$here/tests/death-gate-test.sh"
+
+# device.sh cannot run here — it needs a phone — but the one ordering its steps depend on can be
+# checked without one, and is: install and `pm path` before the first `run-as`, checksum before
+# every suite. See tests/device-ordering-test.sh for what this does and does not prove.
+echo "== device.sh ordering self-test"
+"$here/tests/device-ordering-test.sh"
+"$here/tests/pull-attempts-test.sh"
 
 # ---------------------------------------------------------------------------------------------
 # Live subset (spec §4 item 14, §5 step 3).
@@ -53,6 +66,51 @@ for path in glob.glob(os.path.join(sys.argv[1], "**", "TEST-*.xml"), recursive=T
             failed += 1
 print(total, skipped, failed)
 PY
+}
+
+# Prints "<cases> <skipped> <failed>" for a named instrumented class in the managed device's
+# JUnit XML under $2. Same reading of AGP's report as live_counts above.
+class_counts() {
+  python3 - "$1" "$2" <<'PYCLASS'
+import glob, os, sys, xml.etree.ElementTree as ET
+
+wanted, directory = sys.argv[1], sys.argv[2]
+total = skipped = failed = 0
+for path in glob.glob(os.path.join(directory, "**", "TEST-*.xml"), recursive=True):
+    for case in ET.parse(path).getroot().iter("testcase"):
+        if wanted not in (case.get("classname") or ""):
+            continue
+        total += 1
+        failure = case.find("failure")
+        if case.find("skipped") is not None:
+            skipped += 1
+        elif failure is None:
+            continue
+        elif "AssumptionViolatedException" in (failure.text or ""):
+            skipped += 1
+        else:
+            failed += 1
+print(total, skipped, failed)
+PYCLASS
+}
+
+# The device-subset diagnostic self-test (R-204): the whole attempt machinery over a scripted
+# adapter that answers one scenario wrongly on purpose. It must run, on this emulator, on every
+# build: it is what proves a wrong model answer still produces a complete, honestly graded record
+# set while the suite passes. Skipping it would leave that claim untested.
+require_diagnostic_executed() {
+  local dir="$1" total skipped failed
+  read -r total skipped failed <<<"$(class_counts DeviceSubsetDiagnosticTest "$dir")"
+  if (( total == 0 )); then
+    echo "the report under $dir holds no DeviceSubsetDiagnosticTest case; the record-honesty" \
+      "regression did not run" >&2
+    return 1
+  fi
+  if (( skipped > 0 || failed > 0 )); then
+    echo "DeviceSubsetDiagnosticTest: $total cases, $skipped skipped, $failed failed" >&2
+    return 1
+  fi
+  echo "== device-subset diagnostic self-test: $total case(s) executed, none skipped"
 }
 
 # Fails unless the live suite ran and every live case passed. Used only when PIZCO_LIVE is set.
@@ -128,7 +186,7 @@ repo="$(mktemp -d)"
 trap 'rm -rf "$repo"' EXIT
 echo "== evidence repository: $repo"
 
-echo "== publishing pizco-core and pizco-model-http"
+echo "== publishing pizco-core, pizco-model-http and pizco-model-llama"
 (cd "$root" && ./gradlew publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo" -q)
 
 # ---------------------------------------------------------------------------------------------
@@ -159,19 +217,27 @@ trap 'rm -rf "$repo" "$log"' EXIT
   ${live_properties[@]+"${live_properties[@]}"} \
   :app:verifyPizcoResolution \
   :app:testDebugUnitTest --rerun \
-  :app:api34DebugAndroidTest --rerun) | tee "$log"
+  :app:api34DebugAndroidTest --rerun \
+  :deathtest:api34DebugAndroidTest --rerun) | tee "$log"
 
-for task in testDebugUnitTest api34DebugAndroidTest; do
-  if grep -qE "^> Task :app:$task (UP-TO-DATE|FROM-CACHE|SKIPPED|NO-SOURCE)" "$log"; then
+# The death test runs on the *same* api34 managed device as the consumer subset (one AVD for the
+# whole build, declared in build.gradle.kts), so Gradle runs the two suites in turn rather than
+# starting a second emulator on the same AVD, which GMD cannot do (R-148).
+for task in :app:testDebugUnitTest :app:api34DebugAndroidTest :deathtest:api34DebugAndroidTest; do
+  if grep -qE "^> Task $task (UP-TO-DATE|FROM-CACHE|SKIPPED|NO-SOURCE)" "$log"; then
     echo "$task did not execute (Gradle reported it up to date, cached or skipped); the record" \
       "would describe an earlier run" >&2
     exit 1
   fi
-  if ! grep -qE "^> Task :app:$task\$" "$log"; then
+  if ! grep -qE "^> Task $task\$" "$log"; then
     echo "$task does not appear in the Gradle output at all" >&2
     exit 1
   fi
 done
+
+# The record-honesty regression is not optional and is not gated on anything: it runs on this
+# emulator on every build.
+require_diagnostic_executed "$live_results_dir"
 
 # A requested live run must actually have run: the report is the only evidence of that.
 if [[ -n "${PIZCO_LIVE:-}" ]]; then
@@ -184,6 +250,7 @@ fi
 resolution="$here/app/build/pizco-resolution.txt"
 results="$here/app/build/outputs/androidTest-results/managedDevice"
 unit_results="$here/app/build/test-results/testDebugUnitTest"
+death_results="$here/deathtest/build/outputs/androidTest-results/managedDevice"
 
 echo
 echo "=============================== evidence record ==============================="
@@ -219,7 +286,7 @@ fi
 echo
 
 echo "test counts per suite:"
-python3 - "$unit_results" "$results" <<'PY'
+python3 - "$unit_results" "$results" "$death_results" <<'PY'
 import sys, glob, os, xml.etree.ElementTree as ET
 
 # Counted per <testcase>, not from the <testsuite> attributes, because AGP's managed-device report
@@ -263,7 +330,13 @@ def report(label, pattern):
 
 report("unit", os.path.join(sys.argv[1], "*.xml"))
 report("instrumented", os.path.join(sys.argv[2], "**", "TEST-*.xml"))
+report("death test", os.path.join(sys.argv[3], "**", "TEST-*.xml"))
 PY
+# Both death-test cases must have executed, with nothing skipped and nothing failed. The gate and
+# its counter live in death-gate.sh so tests/death-gate-test.sh can drive them over the reports a
+# real device never produces.
+require_death_executed "$death_results"
+
 read -r live_total live_skipped live_failed <<<"$(live_counts "$live_results_dir")"
 if [[ -n "${PIZCO_LIVE:-}" ]]; then
   echo "live subset:         $live_model_label; $live_total cases," \

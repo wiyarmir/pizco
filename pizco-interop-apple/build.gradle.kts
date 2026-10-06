@@ -38,6 +38,9 @@ kotlin {
       // `implementation`, never `api`: nothing but this module may reach the generated header.
       implementation(project(":pizco-core"))
       implementation(project(":pizco-model-http"))
+      // The shared llama.cpp action protocol, exported through `LlamaBridge` as two deliberate
+      // header additions (design §3.3). Common code only: no native engine is in this framework.
+      implementation(project(":pizco-model-llama"))
       implementation(libs.ktor.client.darwin)
     }
     appleTest.dependencies {

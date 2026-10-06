@@ -231,8 +231,12 @@ struct ConsumerSubsetTests {
     _ = await consumer.result
     #expect(outcome.result == .cancelled)
 
-    let observed = await tool.recorder.observedCancellation
-    #expect(observed, "the tool's task was never cancelled")
+    // The Kotlin side does not wait for the Swift task it cancelled (spec §2.4: a completion
+    // arriving after a cancellation is counted, not delivered), so the run's outcome orders
+    // nothing about the handler's own record of its cancellation, which lands a moment later.
+    #expect(
+      await eventually { await tool.recorder.observedCancellation },
+      "the tool's task was never cancelled")
 
     // Nothing arrives after the terminal event. The synthesised `runFinished` is delivered
     // exactly once across both passes — to the consumer if its parked `nextEvent()` returned it
@@ -344,8 +348,11 @@ struct ConsumerSubsetTests {
     _ = await consumer.result
 
     #expect(outcome.result == .cancelled)
-    let observed = await tool.recorder.observedCancellation
-    #expect(observed, "the host cancel token was never invoked")
+    // As in item 5: the cancelled host call's completion is not awaited by the run, so the
+    // token's effect is asserted on its own signal rather than on the outcome's ordering.
+    #expect(
+      await eventually { await tool.recorder.observedCancellation },
+      "the host cancel token was never invoked")
     let executions = await tool.recorder.executions
     #expect(executions == 1)
 

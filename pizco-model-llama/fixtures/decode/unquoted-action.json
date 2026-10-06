@@ -1,0 +1,11 @@
+{
+  "name": "unquoted-action",
+  "description": "A bare literal where the action string belongs.",
+  "input": {
+    "output": "{\"action\": respond, \"text\": \"hi\"}"
+  },
+  "expected": {
+    "kind": "invalid",
+    "reason": "missing action"
+  }
+}

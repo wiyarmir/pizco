@@ -1,0 +1,6 @@
+// The shim's C ABI, as a module `PizcoLlama`'s Swift can import. Copied next to pizco_llama.h into
+// each slice of PizcoLlamaC.xcframework by package-apple-xcframework.sh.
+module PizcoLlamaC {
+  header "pizco_llama.h"
+  export *
+}

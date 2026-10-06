@@ -1,0 +1,14 @@
+{
+  "id": "ambiguous-quantity",
+  "format": 1,
+  "description": "The quantity is not stated, so the model is expected to ask rather than guess: the run ends awaiting the user's answer and nothing is committed.",
+  "prompt": "Add some apples to my shopping list.",
+  "expectedOutcome": "awaiting_input",
+  "confirmation": null,
+  "store": {
+    "itemsPresent": [],
+    "itemsAbsent": ["apples", "apple"],
+    "ledgerLength": 0
+  },
+  "cancellation": null
+}

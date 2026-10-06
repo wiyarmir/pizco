@@ -1,0 +1,16 @@
+{
+  "name": "prefix-stops-matching",
+  "description": "Once the prefix stops matching, nothing is ever emitted.",
+  "input": {
+    "chunks": [
+      "Sure! {\"action\":",
+      "\"respond\",\"text\":\"hi\"}"
+    ]
+  },
+  "expected": {
+    "emissions": [
+      null,
+      null
+    ]
+  }
+}

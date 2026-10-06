@@ -1,0 +1,273 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://wiyarmir.es/pizco/device-attempt.schema.json",
+  "title": "DeviceAttempt",
+  "description": "One attempt of one device scenario, in one mode, on one device (design §6.3). format is 1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "format",
+    "scenario",
+    "mode",
+    "repeat",
+    "warmUp",
+    "outcome",
+    "grades",
+    "cancellation",
+    "device",
+    "thermalState",
+    "loadCloseCycles"
+  ],
+  "properties": {
+    "format": { "type": "integer", "enum": [1] },
+    "scenario": { "type": "string" },
+    "mode": { "type": "string", "enum": ["constrained", "unconstrained"] },
+    "repeat": { "type": "integer" },
+    "warmUp": {
+      "type": "boolean",
+      "description": "The first attempt of each mode. Reported, never excluded (design §6.4)."
+    },
+    "outcome": {
+      "type": "string",
+      "enum": ["passed", "failed", "cancelled", "inconclusive"]
+    },
+    "grades": { "$ref": "#/definitions/grades" },
+    "predicates": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/predicate" },
+      "description": "This attempt's domain predicates, which grades points at by name and never copies."
+    },
+    "cancellation": {
+      "anyOf": [{ "$ref": "#/definitions/cancellation" }, { "type": "null" }],
+      "description": "Present only for the cancellation scenario. Graded as a contract, not an outcome."
+    },
+    "measures": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/measure" }
+    },
+    "device": { "$ref": "#/definitions/device" },
+    "thermalState": {
+      "type": ["string", "null"],
+      "description": "PowerManager.getCurrentThermalStatus()'s name where the platform exposes it (API 29+), null where it does not."
+    },
+    "loadCloseCycles": {
+      "type": ["array", "null"],
+      "items": { "$ref": "#/definitions/closeCycle" },
+      "description": "The platform's current memory figure after close() for each of three load-close cycles — RSS and PSS on Android, phys_footprint on iOS — measured once per suite run and carried on the first attempt; null on every other attempt."
+    },
+    "failures": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Why the outcome is not passed. Empty when it is."
+    },
+    "harnessFailures": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The subset of failures that fails the harness gate: a schema violation, an engine failure, a refused admission, a missing record, or a cancellation contract that did not hold. A model-quality miss is never here (R-204)."
+    }
+  },
+  "definitions": {
+    "grades": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "description": "Design §6.2's per-response grades, verbatim as pizco-model-llama's Grading.grade produced them (R-202). Nothing here is inferred from the attempt's outcome or from the run's terminal result.",
+      "properties": {
+        "responses": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/responseGrade" }
+        },
+        "envelopeCounts": {
+          "type": "object",
+          "description": "How many responses carried each envelope grade, by grade name."
+        },
+        "argumentCounts": {
+          "type": "object",
+          "description": "How many responses carried each argument grade, by grade name."
+        },
+        "invalidThenRepaired": {
+          "type": "boolean",
+          "description": "An invalid response was followed by a response the model actually produced."
+        },
+        "final": { "$ref": "#/definitions/finalGrade" }
+      }
+    },
+    "responseGrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "envelope", "arguments"],
+      "properties": {
+        "index": { "type": "integer" },
+        "envelope": {
+          "type": "string",
+          "enum": ["VALID", "INVALID", "NOT_EVALUATED"],
+          "description": "NOT_EVALUATED is the honest third value: the run was cancelled or failed before this response existed."
+        },
+        "envelopeReason": { "type": ["string", "null"] },
+        "decodeReason": {
+          "type": ["string", "null"],
+          "description": "The adapter's own decode-level reason for an invalid envelope, joined by order from the engine's rejections (R-207). Null where the host decodes nothing, and for a repair that was core's own reading of a well-decoded envelope."
+        },
+        "arguments": {
+          "type": "string",
+          "enum": ["VALID", "SCHEMA_INVALID", "NA"],
+          "description": "A policy denial is never an argument grade: core validated the arguments before the policy saw the action."
+        },
+        "argumentViolations": { "type": "array", "items": { "type": "string" } },
+        "effect": { "$ref": "#/definitions/effectGrade" }
+      }
+    },
+    "effectGrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "policyOutcomes": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The policy outcome of each action this response proposed, one line each."
+        },
+        "predicateRefs": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "Names into the attempt's own predicates; never a copy of their verdicts. A response that dispatched nothing points at nothing."
+        }
+      }
+    },
+    "finalGrade": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [],
+      "properties": {
+        "terminal": {
+          "type": ["string", "null"],
+          "description": "The run's terminal result in the desktop evaluation runner's vocabulary, which every harness writes verbatim (R-220): a lower-case label with the detail that distinguishes one terminal of that kind from another in parentheses \u2014 `completed`, `awaiting_input`, `awaiting_confirmation`, `exhausted(<limit>)` (for example `exhausted(WALL_DEADLINE)`), `failed(<code>)` (for example `failed(model_error)`; `failed(unknown)` where a facade reported a failed run without carrying the failure itself), `recovery_required`, `busy`. Never a language's own type name. `null` is a run that produced no terminal event at all, which a cancelled generation never does."
+        },
+        "status": {
+          "type": ["string", "null"],
+          "description": "The attempt's own status, in the casing the desktop evaluation runner writes (PASSED, FAILED, CANCELLED, INCONCLUSIVE), so a device record and an evaluation record can be compared field for field (R-207). The record's top-level `outcome` is the same fact in this schema's own lower-case wire form."
+        },
+        "failedPredicates": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "predicate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "passed", "detail"],
+      "properties": {
+        "name": { "type": "string" },
+        "passed": { "type": "boolean" },
+        "detail": { "type": "string" }
+      }
+    },
+    "cancellation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "started",
+        "requested",
+        "nativeExitedWithinBound",
+        "boundMillis",
+        "latencyMillis",
+        "noEventsAfterExit",
+        "engineReusable",
+        "probeStop",
+        "probeTokens"
+      ],
+      "properties": {
+        "started": {
+          "type": "boolean",
+          "description": "The decode loop announced its first sampled native token before cancellation was requested — the declared after_first_native_token trigger, raised inside the loop at the return of the first pl_gen_step, not a TextDelta (which a call or ask_user envelope never produces)."
+        },
+        "requested": { "type": "boolean" },
+        "nativeExitedWithinBound": {
+          "type": "boolean",
+          "description": "The native loop left within boundMillis AND the statistics the engine recorded for that generation say it stopped CANCELLED. A loop that finished on its own within the bound is not a cancelled one."
+        },
+        "boundMillis": { "type": "integer" },
+        "latencyMillis": {
+          "type": ["integer", "null"],
+          "description": "Cancel call to native loop exit (design §6.4)."
+        },
+        "noEventsAfterExit": { "type": "boolean" },
+        "engineReusable": {
+          "type": "boolean",
+          "description": "The engine answered a following generation: the probe's own generation exists (the engine's generation count rose across it) and decoded at least one token. It is never graded on the engine's cancelled flag, which the run's own wall deadline raises as well as a host cancellation (R-225)."
+        },
+        "probeStop": {
+          "type": ["string", "null"],
+          "description": "Why the reusability probe's own generation stopped, as the engine recorded it: EOS, LENGTH, DEADLINE or CANCELLED_BY_HOST. DEADLINE is a harness bound the probe ran into, not evidence about the engine. Null where the binding runs no engine."
+        },
+        "probeTokens": {
+          "type": ["integer", "null"],
+          "description": "How many tokens the reusability probe's own generation decoded. Null where the binding runs no engine."
+        }
+      }
+    },
+    "measure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["term", "value", "unit", "label"],
+      "properties": {
+        "term": {
+          "type": "string",
+          "description": "A term from the design §6.4 table, verbatim.",
+          "enum": [
+            "fresh-process model load",
+            "native first token",
+            "first visible output",
+            "end to end",
+            "tokens generated",
+            "decode rate",
+            "pre-load baseline VmRSS",
+            "pre-load baseline PSS",
+            "prompt token count",
+            "context occupancy",
+            "android RSS lifetime high-water",
+            "android PSS (sampled)",
+            "after close current VmRSS",
+            "after close current PSS",
+            "pre-load baseline phys_footprint",
+            "ios physical footprint (sampled)",
+            "after close current phys_footprint"
+          ]
+        },
+        "value": {
+          "type": ["number", "null"],
+          "description": "null when the figure was not available; label then says why."
+        },
+        "unit": { "type": "string", "enum": ["ms", "bytes", "tokens", "tokens/s", "ratio"] },
+        "label": {
+          "type": ["string", "null"],
+          "description": "The sampling window, the attribution caveat, or why the value is null."
+        }
+      }
+    },
+    "closeCycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycle", "rssBytes", "pssBytes", "label"],
+      "properties": {
+        "cycle": { "type": "integer" },
+        "rssBytes": { "type": ["integer", "null"] },
+        "pssBytes": { "type": ["integer", "null"] },
+        "footprintBytes": {
+          "type": ["integer", "null"],
+          "description": "Current phys_footprint after close() on iOS; null on Android, which reports rssBytes and pssBytes instead."
+        },
+        "label": { "type": ["string", "null"] }
+      }
+    },
+    "device": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["model", "os", "backend", "build"],
+      "properties": {
+        "model": { "type": "string" },
+        "os": { "type": "string" },
+        "backend": { "type": "string" },
+        "build": { "type": "string", "enum": ["debug", "release"] }
+      }
+    }
+  }
+}

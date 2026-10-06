@@ -106,15 +106,28 @@ which fail listing the evidence repository as the only location searched.
 
 ### Direct consumption: no helper library
 
-The app depends on `pizco-core` (and `pizco-model-http` for the live subset) and on nothing else of
+The app depends on `pizco-core`, on `pizco-model-http` for the live subset and on
+`pizco-model-llama` for the embedded device subset (milestone 3.3), and on nothing else of
 Pizco's. There is no `pizco-android` artifact, no lifecycle glue and no Compose bindings. Everything
 the app needs — the tool, the policy, the store, the ViewModel ownership, the UI state — is written
 in the example, and the friction that produced is recorded below as input to any later helper.
 
 ### The domain
 
-`ShoppingList` is an in-memory repository with a committed-operation ledger, so every test asserts a
-domain effect rather than generated text. `add_item` is the WRITE tool; `list_items` the READ.
+`ShoppingList` is a **file-backed** repository with a committed-operation ledger, so every test
+asserts a domain effect rather than generated text. `add_item` is the WRITE tool; `list_items` the
+READ.
+
+One JSON document under `filesDir/shopping/list.json` holds the items and the ledger, and one
+coroutine `Mutex` makes "write the document, then publish the new snapshot" a transaction (design
+§4.1). The write is temp file, `fsync`, rename; in-memory state is published **only after** it
+succeeds, so ledger absence proves `DidNotHappen` and presence proves the effect. Each entry stores
+the operation key, the item, the sequence number and the tool's own success output, which is what
+lets the screen answer an uncertain write with `Succeeded(entry.output)` from the ledger rather than
+a placeholder (R-133). Missing storage starts empty; unreadable storage raises `CorruptRepository`
+and nothing is reset. The repository is constructed in the ViewModel's constructor and *loaded* by
+`initialOpen`, because a constructor cannot suspend and reading the document is I/O (R-171); it
+refuses to commit until that load succeeds.
 
 The `add_item` operation key is `add_item:<request_id>`, a required input field the model mints per
 intended addition and reuses on a retry (R-128): a retry deduplicates through core's
@@ -151,6 +164,15 @@ rebuilds the `Session` over it, so settings saved in the sheet take effect in th
 running rather than in the next one launched (R-143). The adapter handle is therefore an
 `AtomicReference` written only inside the slot; `onCleared()` closes the handle then installed
 exactly once.
+
+`config` is an `AdapterConfig` — `None`, `Http(HttpConfig)` or `Llama(modelPath, constrained)` —
+and `AdapterFactory.create` is `suspend`, because building the embedded adapter loads a GGUF.
+`AdapterHandle.close` is `suspend` for the same reason: `LlamaEngine.close()` refuses while a
+generation is admitted. The first handle is therefore installed by `initialOpen` rather than by the
+constructor, and `onCleared()` — which cannot suspend, and runs after `viewModelScope` is already
+cancelled — cancels the operation in the slot, joins it and closes the handle on a small scope of
+its own (R-171). Joining first is what makes the close safe: `LlamaAdapter` awaits the native loop's
+exit under `NonCancellable`, so by the time the join returns the engine is free.
 
 **The phase after a cancellation and after an open.** Neither has a `RunResult` to map, so both read
 core's authoritative `SessionSnapshot`: `RECOVERY_REQUIRED` becomes `Phase.RecoveryRequired` from
@@ -344,8 +366,10 @@ Recorded as observations for a later helper artifact. None of it blocked the mil
   "Add 20 × milk?" with a typed quantity the app re-reads the raw JSON, though core had decoded and
   validated that same input into an `AddItemInput` moments earlier.
 - **`ModelAdapter` says nothing about ownership of injected resources.** `OpenAiChatAdapter`'s KDoc
-  says its `HttpClient` is caller-owned; the interface offers no general way to learn that, so the
-  app invented an `AdapterHandle(adapter, close)` to carry the obligation.
+  says its `HttpClient` is caller-owned and a `LlamaEngine` owns a loaded model; the interface
+  offers no general way to learn that, so the app invented an `AdapterHandle(adapter, close)` to
+  carry the obligation — and had to make that `close` suspending once one of the resources was a
+  native engine.
 - **Core has no no-input tool shape.** `Tool<I, O>` requires an `inputSerializer`, so `list_items`
   declares a `@Serializable object NoInput` and an empty object schema. Every host writing a READ
   tool will invent that placeholder.

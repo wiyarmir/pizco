@@ -1,0 +1,98 @@
+{
+  "name": "repair-turn",
+  "description": "A repair turn: core's repairHint is appended to the system message for this turn only.",
+  "input": {
+    "constrained": true,
+    "request": {
+      "instructions": "You keep the user's shopping list.",
+      "messages": [
+        {
+          "type": "user",
+          "text": "add apples"
+        },
+        {
+          "type": "assistant",
+          "text": "{\"action\":\"resp"
+        }
+      ],
+      "tools": [
+        {
+          "name": "add_item",
+          "version": 1,
+          "description": "Add one item to the shopping list.",
+          "inputSchema": {
+            "properties": {
+              "name": {
+                "type": "string",
+                "description": "The item to add.",
+                "maxLength": 60
+              },
+              "quantity": {
+                "type": "integer",
+                "description": "How many.",
+                "minimum": 1
+              },
+              "unit": {
+                "type": "string",
+                "enum": [
+                  "each",
+                  "kg",
+                  "l"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ]
+          }
+        },
+        {
+          "name": "remove_item",
+          "version": 1,
+          "description": "Remove one item from the shopping list.",
+          "inputSchema": {
+            "properties": {
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      ],
+      "limits": {
+        "maxOutputTokens": 512,
+        "deadlineMillis": 30000
+      },
+      "repairHint": "Your last reply was not one complete JSON envelope. Reply with exactly one."
+    }
+  },
+  "expected": {
+    "messages": [
+      {
+        "role": "system",
+        "content": "You keep the user's shopping list.\n\nReply with exactly one JSON object and nothing else: no prose, no code fences, no second object.\nChoose one action per turn:\n{\"action\":\"respond\",\"text\":\"<your reply to the user>\"}\n{\"action\":\"call\",\"tool\":\"<tool name>\",\"arguments\":{<arguments for that tool>}}\n{\"action\":\"ask_user\",\"question\":\"<what you need to know>\"}\nUse \"call\" only with a tool listed under Tools, and give its arguments exactly as that tool's schema describes.\nUse \"ask_user\" only when information only the end user can provide is missing.\nA tool result comes back as a JSON object with \"tool\", \"call_id\" and either \"result\" or \"error\"; its \"call_id\" names the call it answers. You never write a \"call_id\" yourself.\nYour earlier questions appear in this conversation as \"respond\" messages: that is how they are recorded, and it does not mean they were answered.\n\nTools:\n{\"name\":\"add_item\",\"description\":\"Add one item to the shopping list.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\",\"description\":\"The item to add.\",\"maxLength\":60},\"quantity\":{\"type\":\"integer\",\"description\":\"How many.\",\"minimum\":1},\"unit\":{\"type\":\"string\",\"enum\":[\"each\",\"kg\",\"l\"]}},\"required\":[\"name\"],\"additionalProperties\":false}}\n{\"name\":\"remove_item\",\"description\":\"Remove one item from the shopping list.\",\"parameters\":{\"type\":\"object\",\"properties\":{\"name\":{\"type\":\"string\"}},\"required\":[\"name\"],\"additionalProperties\":false}}\n\nYour last reply was not one complete JSON envelope. Reply with exactly one."
+      },
+      {
+        "role": "user",
+        "content": "add apples"
+      },
+      {
+        "role": "assistant",
+        "content": "{\"action\":\"respond\",\"text\":\"{\\\"action\\\":\\\"resp\"}"
+      }
+    ],
+    "grammar": "root ::= respond | call | ask-user\nrespond ::= \"{\" ws \"\\\"action\\\"\" ws \":\" ws \"\\\"respond\\\"\" ws \",\" ws \"\\\"text\\\"\" ws \":\" ws string ws \"}\"\ncall ::= call-0 | call-1\nask-user ::= \"{\" ws \"\\\"action\\\"\" ws \":\" ws \"\\\"ask_user\\\"\" ws \",\" ws \"\\\"question\\\"\" ws \":\" ws string ws \"}\"\ncall-0 ::= \"{\" ws \"\\\"action\\\"\" ws \":\" ws \"\\\"call\\\"\" ws \",\" ws \"\\\"tool\\\"\" ws \":\" ws \"\\\"add_item\\\"\" ws \",\" ws \"\\\"arguments\\\"\" ws \":\" ws args-0 ws \"}\"\nargs-0 ::= \"{\" ws \"\\\"name\\\"\" ws \":\" ws string (ws \",\" ws \"\\\"quantity\\\"\" ws \":\" ws integer)? (ws \",\" ws \"\\\"unit\\\"\" ws \":\" ws (\"\\\"each\\\"\" | \"\\\"kg\\\"\" | \"\\\"l\\\"\"))? ws \"}\"\ncall-1 ::= \"{\" ws \"\\\"action\\\"\" ws \":\" ws \"\\\"call\\\"\" ws \",\" ws \"\\\"tool\\\"\" ws \":\" ws \"\\\"remove_item\\\"\" ws \",\" ws \"\\\"arguments\\\"\" ws \":\" ws args-1 ws \"}\"\nargs-1 ::= \"{\" ws \"\\\"name\\\"\" ws \":\" ws string ws \"}\"\nws ::= [ \\t\\n]{0,20}\nstring ::= \"\\\"\" char* \"\\\"\"\nchar ::= [^\"\\\\] | \"\\\\\" (\"\\\"\" | \"\\\\\" | \"/\" | \"b\" | \"f\" | \"n\" | \"r\" | \"t\" | \"u\" hex hex hex hex)\nhex ::= [0-9a-fA-F]\ninteger ::= \"-\"? (\"0\" | [1-9] [0-9]*)\nnumber ::= integer (\".\" [0-9]+)? ([eE] [-+]? [0-9]+)?\nboolean ::= \"true\" | \"false\"\n",
+    "maxOutputTokens": 512,
+    "remainingMillis": 30000,
+    "unenforced": [
+      {
+        "path": "add_item.name",
+        "constraint": "MAX_LENGTH"
+      },
+      {
+        "path": "add_item.quantity",
+        "constraint": "MINIMUM"
+      }
+    ]
+  }
+}

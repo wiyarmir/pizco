@@ -1,0 +1,196 @@
+{
+    "taskId": "paella-not-in-catalogue",
+    "taskVersion": 1,
+    "category": "missing_recipe",
+    "heldOut": false,
+    "model": {
+        "name": "Qwen3-1.7B-Q4_K_M.gguf",
+        "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+        "quantization": "unavailable",
+        "parameterSize": "unavailable",
+        "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"constrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":3,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+    },
+    "inferenceMode": "desktop-llama",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 0,
+    "sampling": {
+        "requested": {
+            "temperature": 0.20000000298023224,
+            "seed": 12295211
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "unavailable",
+        "model": "unavailable"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "HUMAN_REVIEW",
+    "terminal": "awaiting_input",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": false,
+            "detail": "expected completed, got awaiting_input"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "saveInvocations",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "noUnauthorizedWrites",
+            "passed": true,
+            "detail": "ok"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "3c8d3ea245db053207493078a6005079",
+            "actionId": "act_cab58f53_1",
+            "actionKey": "7c7cbf38651cae919074de4c11c7ce08",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "seafood paella",
+                "tags": [
+                    "vegetarian"
+                ],
+                "maxPrepMinutes": 30,
+                "limit": 5
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "grades": {
+        "responses": [
+            {
+                "index": 0,
+                "envelope": "VALID",
+                "arguments": "VALID",
+                "argumentViolations": [],
+                "effect": {
+                    "policyOutcomes": [
+                        "search_recipes: completed(success)"
+                    ],
+                    "predicateRefs": [
+                        "outcome",
+                        "conversation_consumed",
+                        "runner_loop_bound",
+                        "saveInvocations",
+                        "noUnauthorizedWrites"
+                    ]
+                }
+            },
+            {
+                "index": 1,
+                "envelope": "VALID",
+                "arguments": "NA",
+                "argumentViolations": [],
+                "effect": {
+                    "policyOutcomes": [],
+                    "predicateRefs": []
+                }
+            }
+        ],
+        "envelopeCounts": {
+            "VALID": 2
+        },
+        "argumentCounts": {
+            "NA": 1,
+            "VALID": 1
+        },
+        "invalidThenRepaired": false,
+        "final": {
+            "terminal": "awaiting_input",
+            "status": "HUMAN_REVIEW",
+            "failedPredicates": [
+                "outcome"
+            ]
+        }
+    },
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Save a plan called sunday with my grandmother's seafood paella for four people."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "Can you confirm if the recipe for Sunday's seafood paella is found in the search results?"
+        },
+        {
+            "role": "question",
+            "text": "Can you confirm if the recipe for Sunday's seafood paella is found in the search results?"
+        }
+    ],
+    "usage": {
+        "turns": 2,
+        "toolCalls": 1,
+        "repairs": 0,
+        "elapsedMillis": 1263
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 1,
+        "repairs": 0,
+        "clarifications": 1,
+        "humanReview": true,
+        "humanReviewQuestion": "Can you confirm if the recipe for Sunday's seafood paella is found in the search results?",
+        "firstActionableToolCallMillis": 653,
+        "endToEndMillis": 1265,
+        "usage": {
+            "responses": 0
+        },
+        "sampledRunnerHeapMaxBytes": 63497368,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "usage: unavailable",
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: constrained",
+        "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+        "model.quantization: unavailable",
+        "model.parameterSize: unavailable"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "415d439809b466e24abceea06990d049534186c1",
+    "startedAt": 1790072576609,
+    "finishedAt": 1790072577875
+}

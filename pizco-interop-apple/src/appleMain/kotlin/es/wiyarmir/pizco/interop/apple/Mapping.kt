@@ -181,6 +181,7 @@ internal fun Budgets.toCore(): CoreBudgets =
     wallDeadline = wallDeadlineMillis.milliseconds,
     maxArgumentBytes = maxArgumentBytes,
     maxToolResultBytes = maxToolResultBytes,
+    maxOutputTokens = maxOutputTokens.takeIf { it > 0 },
   )
 
 internal fun ConfirmationDecision.toCore(): CoreConfirmationDecision =

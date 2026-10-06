@@ -114,3 +114,62 @@ comparisons only: it does not rerun inference or validate a newer clarification 
 ./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.8-27b-all evaluation/reports/2026-09-10-qwen3.8-27b-state-dependent --out evaluation/reports/2026-09-11-reference-variants/COMPARE.md"
 ./gradlew :evaluation:run --args="compare --dimension variant --sets evaluation/reports/2026-09-10-qwen3.5-9b-all evaluation/reports/2026-09-10-qwen3.5-9b-state-dependent --out evaluation/reports/2026-09-11-candidate-variants/COMPARE.md"
 ```
+
+## Held-out procedure (from M3.3)
+
+The six held-out tasks of [HELD_OUT.md](../tasks/HELD_OUT.md) are evidence only while they are
+untouched, so `evaluation/desktop-llama.sh` runs them under a procedure rather than on request
+(design §6.1):
+
+1. The fourteen development tasks run first, `PIZCO_COMMIT=<commit> evaluation/desktop-llama.sh`,
+   both generation modes at three repeats. Nothing in the held-out partition is executed by that
+   pass.
+2. When the implementation, the prompts and the model settings are frozen, the maintainer names the
+   freezing commit and runs the held-out half alone:
+
+   ```sh
+   PIZCO_COMMIT=<commit> PIZCO_PARTITION=held-out PIZCO_FROZEN_COMMIT=<freezing commit> \
+     evaluation/desktop-llama.sh
+   ```
+
+   The script decides the freeze **before it runs anything**: it refuses — exit 1, nothing run —
+   unless `PIZCO_FROZEN_COMMIT` equals `git rev-parse HEAD`, and `PIZCO_PARTITION=held-out` also
+   refuses when the variable is not set at all, because a held-out run that was asked for and did
+   not happen is a failure. The default `PIZCO_PARTITION=all` runs both halves in one invocation
+   and still skips the held-out one silently (exit 0) when no freeze is named.
+3. The held-out attempts land in their own run set directories, `<date>-desktop-llama/held-out/`,
+   never mixed into the development ones, and every `SUMMARY.md` and `COMPARE.md` reports held-out
+   tasks in their own section. A partition directory that already holds files is another run's
+   evidence: the script names it and exits 1 rather than writing records over it, and
+   `PIZCO_RUN_LABEL=<label>` gives a deliberate second run of the same partition on the same day a
+   directory of its own, `<date>-desktop-llama-<label>/` (R-224).
+4. The commit that publishes held-out results names the freezing commit in this file. If those
+   results drive any change to the implementation, the prompts or the settings, that is recorded
+   here and the partition stops being reported as untouched evidence.
+
+This procedure was corrected after the development run of 2026-09-18: until then the script ran the
+development partition before evaluating the freeze and had no partition selector and no occupied
+directory refusal, so the held-out invocation on the same day would have re-run the 84 development
+attempts over the records committed at `2026-09-18-desktop-llama/development/`. Those records are
+untouched; only the procedure and the script changed.
+
+One invocation runs one mode and one repeat, because the runner takes a single `--mode` and loads
+one engine per run set (R-168), and the mode order alternates per repeat — repeat 1 constrained
+first, repeat 2 unconstrained first (R-169). `--seed-base` carries the repeat, so an attempt's seed
+is `seedBase + stableHash(taskId) + (repeat - 1)` and both modes of a task answer the same seed.
+The comparison is per repeat, `compare --dimension mode`, because the two run sets of one repeat
+are the pair whose manifests agree.
+
+Every run set produced this way is labelled *desktop llama.cpp on macOS, model-quality evidence,
+not embedded*: it says what the pinned model does on a Mac, and nothing about what a phone does.
+
+### Published held-out run — 2026-09-30
+
+Frozen implementation: **`71c2f69767646551a7c28f4bc3e4e94d421da512`**, selected before execution
+(R-234). The [36 raw attempts and three compatible mode comparisons](2026-09-30-desktop-llama-frozen-71c2f69/)
+complete the held-out half after the September 22 development run. Results: **0 passed, 24 failed,
+12 human review**; both modes have identical counts. All 72 response envelopes were valid.
+The [evidence record](../../docs/evidence/2026-09-30-desktop-llama-held-out.md) contains the executed
+command and interpretation limits. No implementation, prompt, model-setting or grading change
+was made from these results. They are now observed: any later tuning based on them must be
+recorded here, and this partition then ceases to be untouched evidence for that tuned version.

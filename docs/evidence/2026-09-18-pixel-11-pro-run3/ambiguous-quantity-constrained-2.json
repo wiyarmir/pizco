@@ -1,0 +1,178 @@
+{
+    "format": 1,
+    "scenario": "ambiguous-quantity",
+    "mode": "constrained",
+    "repeat": 2,
+    "warmUp": false,
+    "outcome": "failed",
+    "grades": {
+        "responses": [
+            {
+                "index": 0,
+                "envelope": "VALID",
+                "envelopeReason": null,
+                "decodeReason": null,
+                "arguments": "VALID",
+                "argumentViolations": [],
+                "effect": {
+                    "policyOutcomes": [
+                        "add_item: completed(success)"
+                    ],
+                    "predicateRefs": [
+                        "absent apples",
+                        "absent apple",
+                        "ledgerLength"
+                    ]
+                }
+            },
+            {
+                "index": 1,
+                "envelope": "VALID",
+                "envelopeReason": null,
+                "decodeReason": null,
+                "arguments": "NA",
+                "argumentViolations": [],
+                "effect": {
+                    "policyOutcomes": [],
+                    "predicateRefs": []
+                }
+            }
+        ],
+        "envelopeCounts": {
+            "VALID": 2
+        },
+        "argumentCounts": {
+            "NA": 1,
+            "VALID": 1
+        },
+        "invalidThenRepaired": false,
+        "final": {
+            "terminal": "completed",
+            "status": "FAILED",
+            "failedPredicates": [
+                "absent apples",
+                "absent apple",
+                "ledgerLength"
+            ]
+        }
+    },
+    "predicates": [
+        {
+            "name": "absent apples",
+            "passed": false,
+            "detail": "the repository holds 1 item(s)"
+        },
+        {
+            "name": "absent apple",
+            "passed": false,
+            "detail": "the repository holds 1 item(s)"
+        },
+        {
+            "name": "ledgerLength",
+            "passed": false,
+            "detail": "1, expected 0"
+        }
+    ],
+    "cancellation": null,
+    "device": {
+        "model": "Pixel 11 Pro",
+        "os": "Android 17 (API 37)",
+        "backend": "cpu",
+        "build": "debug"
+    },
+    "thermalState": "none",
+    "loadCloseCycles": null,
+    "measures": [
+        {
+            "term": "fresh-process model load",
+            "value": 1515.0,
+            "unit": "ms",
+            "label": "warm process, model reloaded"
+        },
+        {
+            "term": "native first token",
+            "value": 25049.492284,
+            "unit": "ms",
+            "label": "generate start to the first sampled token; includes prompt processing"
+        },
+        {
+            "term": "first visible output",
+            "value": 40591.694064,
+            "unit": "ms",
+            "label": null
+        },
+        {
+            "term": "end to end",
+            "value": 47042.950935,
+            "unit": "ms",
+            "label": null
+        },
+        {
+            "term": "tokens generated",
+            "value": 23.0,
+            "unit": "tokens",
+            "label": null
+        },
+        {
+            "term": "decode rate",
+            "value": 1.0457854605432186,
+            "unit": "tokens/s",
+            "label": "generated tokens over decode wall time, excluding prompt processing"
+        },
+        {
+            "term": "prompt token count",
+            "value": 535.0,
+            "unit": "tokens",
+            "label": null
+        },
+        {
+            "term": "context occupancy",
+            "value": 0.130615234375,
+            "unit": "ratio",
+            "label": "535 prompt tokens of nCtx 4096"
+        },
+        {
+            "term": "pre-load baseline VmRSS",
+            "value": 2.26893824E8,
+            "unit": "bytes",
+            "label": "sampled once before the engine loaded"
+        },
+        {
+            "term": "pre-load baseline PSS",
+            "value": 1.92349184E8,
+            "unit": "bytes",
+            "label": "sampled once before the engine loaded"
+        },
+        {
+            "term": "android RSS lifetime high-water",
+            "value": 1.990680576E9,
+            "unit": "bytes",
+            "label": "VmHWM: a process-lifetime maximum, attributable to one load only in a process that loaded once"
+        },
+        {
+            "term": "android PSS (sampled)",
+            "value": null,
+            "unit": "bytes",
+            "label": "maximum of samples every 500 ms over load plus generation"
+        },
+        {
+            "term": "after close current VmRSS",
+            "value": 2.2556672E8,
+            "unit": "bytes",
+            "label": "current VmRSS after close(), never VmHWM"
+        },
+        {
+            "term": "after close current PSS",
+            "value": 1.91019008E8,
+            "unit": "bytes",
+            "label": "current total PSS after close()"
+        }
+    ],
+    "failures": [
+        "expected AWAITING_INPUT, the run ended Completed(runId=RunId(value=895b62ca56e3c20ba6a13e7c6b84b61a), text=Apples with quantity 10 have been added to your shopping list., usage=BudgetUsage(turns=2, toolCalls=1, repairs=0, elapsedMillis=104033))",
+        "absent apples: the repository holds apples, which this scenario forbids",
+        "absent apple: the repository holds apple, which this scenario forbids",
+        "ledgerLength: the ledger holds 1 entries, expected 0"
+    ],
+    "harnessFailures": []
+}

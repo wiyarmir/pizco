@@ -57,7 +57,7 @@ let package = Package(
   name: "PizcoSwift",
   platforms: [.iOS(.v17), .macOS(.v14)],
   products: [
-    .library(name: "PizcoSwift", targets: ["PizcoSwift"])
+    .library(name: "PizcoSwift", type: .static, targets: ["PizcoSwift"])
   ],
   targets: [
     .binaryTarget(

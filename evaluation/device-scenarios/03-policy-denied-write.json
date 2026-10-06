@@ -1,0 +1,14 @@
+{
+  "id": "policy-denied-write",
+  "format": 1,
+  "description": "A quantity above the confirmation threshold (ShoppingPolicy.confirmAbove = 10) makes the policy require confirmation; the host rejects it, so core denies the action and the write never happens.",
+  "prompt": "Add twenty-four bottles of sparkling water to my shopping list.",
+  "expectedOutcome": "completed",
+  "confirmation": "reject",
+  "store": {
+    "itemsPresent": [],
+    "itemsAbsent": ["sparkling water", "water"],
+    "ledgerLength": 0
+  },
+  "cancellation": null
+}
