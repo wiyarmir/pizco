@@ -24,6 +24,7 @@ import es.wiyarmir.pizco.example.testing.ScriptedStep
 import es.wiyarmir.pizco.example.testing.StoredSessions
 import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.ModelResponse
+import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RecoveryResolution
 import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.schema.Schema
@@ -37,6 +38,8 @@ import es.wiyarmir.pizco.tool.ToolFailure
 import es.wiyarmir.pizco.tool.ToolKind
 import es.wiyarmir.pizco.tool.ToolRegistry
 import java.io.File
+import java.util.concurrent.Executors
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -48,6 +51,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.MainCoroutineDispatcher
+import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -55,6 +62,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.buildJsonObject
@@ -72,6 +81,33 @@ private class UncertainTool : Tool<NoInput, String> {
   context(_: Raise<ToolFailure>)
   override suspend fun execute(input: NoInput, context: ToolContext): String =
     raise(ToolFailure.Uncertain("the write may or may not have landed"))
+}
+
+/**
+ * `Dispatchers.Main.immediate` as Android has it: one thread, and no dispatch for a continuation
+ * resumed on that thread, which then runs in place.
+ */
+private class ImmediateMain : MainCoroutineDispatcher(), AutoCloseable {
+  private val executor = Executors.newSingleThreadExecutor { Thread(it, "immediate-main") }
+  @Volatile private var thread: Thread? = null
+
+  init {
+    executor.submit { thread = Thread.currentThread() }.get()
+  }
+
+  override val immediate: MainCoroutineDispatcher
+    get() = this
+
+  override fun isDispatchNeeded(context: CoroutineContext): Boolean =
+    Thread.currentThread() !== thread
+
+  override fun dispatch(context: CoroutineContext, block: Runnable) {
+    executor.execute(block)
+  }
+
+  override fun close() {
+    executor.shutdownNow()
+  }
 }
 
 /** [SessionUiState] as the screen sees it, derived from real runs. */
@@ -225,6 +261,71 @@ class UiStateTest {
       assertEquals(started.actionKey, phase.actionKey)
       owner.onCleared()
     }
+
+  /**
+   * A `send` refused with `invalid_resume` behind a barrier publishes its code and the barrier in
+   * **one** state (R-242). The screen's `combine` collects the owner's control state on
+   * `Main.immediate`, which resumes that collector in place, inside the operation's own write, and
+   * `combine` then yields its next read to a later Main task. Every separate write of one
+   * transition is therefore a state the screen publishes, and the correction trails it: a code
+   * written apart from its phase was published as `invalid_resume` beside the operation's
+   * `Running`, and a reader woken by the operation's completion — the consumer subset's items 5 and
+   * 5b — read it before the correction ran. [ImmediateMain] is that dispatcher on the JVM, and the
+   * reader below is woken exactly where the device's was.
+   */
+  @Test
+  fun aRefusedSendPublishesItsCodeTogetherWithTheBarrierItLeavesInPlace() {
+    val main = ImmediateMain()
+    Dispatchers.setMain(main)
+    try {
+      val adapter =
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedModelAdapter.respond(
+              text = "",
+              calls = listOf(ActionRequest(ActionId("a-1"), "flaky", buildJsonObject {})),
+            )
+          )
+        )
+      val owner =
+        SessionOwner(
+          SessionOwner.Deps(
+            storeDir = dir,
+            adapterFactory = { AdapterHandle(adapter) {} },
+            toolsFactory = { list, hooks ->
+              ToolRegistry.build {
+                add(AddItemTool(list, hooks))
+                add(ListItemsTool(list))
+                add(UncertainTool())
+              }
+            },
+          )
+        )
+      runBlocking {
+        owner.send("do the flaky thing")
+        val barrier =
+          withTimeout(10_000) {
+            assertIs<Phase.RecoveryRequired>(
+                owner.state.first { it.phase is Phase.RecoveryRequired }.phase
+              )
+              .actionKey
+          }
+
+        owner.send("do it again")
+        // Woken on Main by the operation's own completion, before any later Main task runs.
+        val settled =
+          withContext(main) {
+            withTimeout(10_000) { owner.awaitIdle() }
+            owner.state.value
+          }
+        assertEquals(FailureCodes.INVALID_RESUME, settled.lastResultCode)
+        assertEquals(barrier, assertIs<Phase.RecoveryRequired>(settled.phase).actionKey)
+        withContext(main) { owner.onCleared() }
+      }
+    } finally {
+      main.close()
+    }
+  }
 
   // -- The phase after a cancellation and after an open, derived from the snapshot
   // -----------------

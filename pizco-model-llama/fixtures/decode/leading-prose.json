@@ -1,0 +1,11 @@
+{
+  "name": "leading-prose",
+  "description": "Output that does not begin with a JSON object.",
+  "input": {
+    "output": "Sure! {\"action\":\"respond\",\"text\":\"hi\"}"
+  },
+  "expected": {
+    "kind": "invalid",
+    "reason": "no leading object"
+  }
+}

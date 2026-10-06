@@ -1,0 +1,253 @@
+# M3.3 llama.cpp feasibility spike
+
+Run: iPhone 00008110-00190D5E2650401E
+
+Produced by spikes/llama-ios/run.sh. Every number is labelled with what it includes; a
+measurement that could not be taken says so.
+
+## Environment
+
+    run=iPhone 00008110-00190D5E2650401E
+    date=2026-09-30T14:00:28Z
+    macos=27.0 hardware=Apple M3 Ultra
+    xcode=Xcode 27.0 swift=swift-driver version: 1.168.6 Apple Swift version 6.4 (swiftlang-6.4.0.34.1 clang-2100.3.34.1)
+    cmake=cmake version 4.4.3 xcodegen=Version: 2.46.0
+    llama.cpp=b10978 (SwiftPM binaryTarget, see Package.swift for the checksum)
+
+## Candidate checksums (SHA-256)
+
+    b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897  ~/models/Qwen3-1.7B-Q4_K_M.gguf
+    6a9cadec4883df6f3efcf337103479dcc6a3efa9f5f8cc64a904dba57808207a  ~/models/Qwen3-1.7B-Q6_K.gguf
+    f6f851777709861056efcdad3af01da38b31223a3ba26e61a4f8bf3a2195813a  ~/models/Qwen3-4B-Q4_K_M.gguf
+
+## Qwen3-1.7B-Q4_K_M.gguf
+
+    host=iPhone iOS 26.7
+    models-directory=/var/mobile/Containers/Data/Application/87DE628D-F9DF-41D8-9677-4FBDB413372C/Documents
+    candidate=Qwen3-1.7B-Q4_K_M.gguf
+    model-file=/var/mobile/Containers/Data/Application/87DE628D-F9DF-41D8-9677-4FBDB413372C/Documents/Qwen3-1.7B-Q4_K_M.gguf
+    model-bytes=1107409472
+    llama-build=MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | LLAMAFILE = 1 | ACCELERATE = 1 | REPACK = 1 | 
+    baseline-footprint-before-backend-init=35.3 MiB
+    load-ms=1608 (llama_model_load_from_file only, Metal n_gpu_layers=999, no context yet)
+    model-size-in-memory=1050.4 MiB (llama_model_size: the weights as llama.cpp holds them)
+    footprint-after-model-load=68.9 MiB — NOTE: the weights are mmapped from the GGUF, and clean file-backed pages are not counted in phys_footprint, so this figure and the peak below EXCLUDE most of the model-size-in-memory above. Add the two for a host that counts mapped weights.
+    template-bytes=4761
+    template-sha256=8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab
+    template-head: <<<
+    | {%- if tools %}
+    |     {{- '<|im_start|>system\n' }}
+    |     {%- if messages[0].role == 'system' %}
+    |         {{- messages[0].content + '\n\n' }}
+    |     {%- endif %}
+    |     {{- "# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>" }}
+    |     {%- for tool in tools %}
+    |         {{- "\n" }}
+    |         {{- tool | t
+    >>> end template-head (400 bytes)
+    rendered-prompt-add_ass-true: <<<
+    | <|im_start|>system
+    | You are a shopping list assistant. Reply with exactly one JSON object and nothing else.
+    | Allowed forms:
+    | {"action":"respond","text":"…"}
+    | {"action":"call","tool":"<name>","arguments":{…}}
+    | {"action":"ask_user","question":"…"}
+    | Tools:
+    | add_item — add an item to the shopping list. arguments: {"type":"object","properties":{"name":{"type":"string"},"quantity":{"type":"integer"}},"required":["name","quantity"]}
+    | Your own earlier questions appear in the history as respond envelopes.<|im_end|>
+    | <|im_start|>user
+    | Add two litres of milk to my shopping list.<|im_end|>
+    | <|im_start|>assistant
+    | {"action":"call","tool":"add_item","arguments":{"name":"milk","quantity":2}}<|im_end|>
+    | <|im_start|>tool
+    | {"tool":"add_item","call_id":"act_1","result":{"ok":true,"id":"item_7"}}<|im_end|>
+    | <|im_start|>user
+    | Now add three apples.<|im_end|>
+    | <|im_start|>assistant
+    | 
+    >>> end rendered-prompt-add_ass-true (863 bytes)
+    generation-prefix (add_ass=true minus add_ass=false): <<<
+    | <|im_start|>assistant
+    | 
+    >>> end generation-prefix (add_ass=true minus add_ass=false) (22 bytes)
+    tool-message-rendering (40 bytes of context before the tool content): <<<
+    | uantity":2}}<|im_end|>
+    | <|im_start|>tool
+    | {"tool":"add_item","call_id":"act_1","result":{"ok":true,"id":"item_7"}}
+    >>> end tool-message-rendering (40 bytes of context before the tool content) (112 bytes)
+    tool-role-rendered=true (the tool content appears in the prompt; the block above shows under which role marker)
+    context n_ctx=4096 n_batch=512 footprint-after-context=521.5 MiB
+    default-assistant-prefix: prompt-tokens=197
+    default-assistant-prefix: prompt-processing-ms=427 (wall time of the llama_decode calls for 197 tokens in batches of 512; with the Metal backend a decode can complete asynchronously, so the first-token figure below is the trustworthy end-to-end number, and the first phase of a process also pays Metal warm-up here)
+    default-assistant-prefix: native-first-token-ms=1080 (prompt processing included, measured to the first sampled token)
+    default-assistant-prefix: decode-tok-per-s=21.06 (146 tokens after the first, sampling included, budget 160)
+    default-assistant-prefix: think-tag-present=true
+    default-assistant-prefix: generated-text: <<<
+    | <think>
+    | Okay, the user just asked to add three apples to their shopping list. Let me check the tools available. There's the add_item tool which requires name and quantity. The previous interaction added milk with 2 liters, so this time it's apples. The quantity is 3. I need to call the add_item function with name "apples" and quantity 3. Make sure the JSON is correctly formatted with the action as "call" and the tool name as "add_item". The arguments should have the name and quantity as required. Let me double-check the parameters to avoid any errors.
+    | </think>
+    | 
+    | {"action":"call","tool":"add_item","arguments":{"name":"apples","quantity":3}}
+    >>> end default-assistant-prefix: generated-text (646 bytes)
+    closed-think-prefix: prompt-tokens=201
+    closed-think-prefix: prompt-processing-ms=6 (wall time of the llama_decode calls for 201 tokens in batches of 512; with the Metal backend a decode can complete asynchronously, so the first-token figure below is the trustworthy end-to-end number, and the first phase of a process also pays Metal warm-up here)
+    closed-think-prefix: native-first-token-ms=698 (prompt processing included, measured to the first sampled token)
+    closed-think-prefix: decode-tok-per-s=20.40 (21 tokens after the first, sampling included, budget 160)
+    closed-think-prefix: think-tag-present=false
+    closed-think-prefix: generated-text: <<<
+    | {"action":"call","tool":"add_item","arguments":{"name":"apples","quantity":3}}
+    >>> end closed-think-prefix: generated-text (78 bytes)
+    grammar: parsed by llama.cpp (llama_sampler_init_grammar root="root")
+    grammar: constrained-output: <<<
+    | {"action":"call","tool":"add_item","arguments":{"name":"apples","quantity":3}}
+    >>> end grammar: constrained-output (78 bytes)
+    grammar: parsed-as-json=true action=call tool=add_item arguments={"name":"apples","quantity":3}
+    cancel-prompt: tokens=3001, cancelled 60 ms after the first batch starts, batches of 512
+    cancel-prompt: latency-ms=90 (from raising the flag to leaving the prompt loop), batches-run=1, tokens-processed=512, last-llama_decode-status=0 (2 means the abort callback aborted the batch itself)
+    cancel-decode: stop-reason=the loop saw the flag between steps tokens-before-stop=8 latency-ms=4 (from raising the flag on another thread to leaving the token loop; the loop checks the flag once per token, so this is bounded by one decode step)
+    peak-footprint=534.7 MiB (whole process, sampled every 500 ms, so a shorter spike than the interval can be missed)
+    footprint-after-close=41.5 MiB (after llama_free + llama_model_free, same process)
+    footprint-after-cycle-1=41.5 MiB
+    footprint-after-cycle-2=41.5 MiB
+    footprint-after-cycle-3=41.5 MiB
+    footprint-after-three-load-close-cycles=41.5 MiB (each cycle: load, context, one decode, free both)
+    RESULT=completed
+
+## Qwen3-1.7B-Q6_K.gguf
+
+    host=iPhone iOS 26.7
+    models-directory=/var/mobile/Containers/Data/Application/CA4302F6-0CF8-48FF-A13C-08E8BADBF8D2/Documents
+    candidate=Qwen3-1.7B-Q6_K.gguf
+    model-file=/var/mobile/Containers/Data/Application/CA4302F6-0CF8-48FF-A13C-08E8BADBF8D2/Documents/Qwen3-1.7B-Q6_K.gguf
+    model-bytes=1417755200
+    llama-build=MTL : EMBED_LIBRARY = 1 | CPU : NEON = 1 | ARM_FMA = 1 | LLAMAFILE = 1 | ACCELERATE = 1 | REPACK = 1 | 
+    baseline-footprint-before-backend-init=32.8 MiB
+    load-ms=3708 (llama_model_load_from_file only, Metal n_gpu_layers=999, no context yet)
+    model-size-in-memory=1346.4 MiB (llama_model_size: the weights as llama.cpp holds them)
+    footprint-after-model-load=69.1 MiB — NOTE: the weights are mmapped from the GGUF, and clean file-backed pages are not counted in phys_footprint, so this figure and the peak below EXCLUDE most of the model-size-in-memory above. Add the two for a host that counts mapped weights.
+    template-bytes=4761
+    template-sha256=8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab
+    template-head: <<<
+    | {%- if tools %}
+    |     {{- '<|im_start|>system\n' }}
+    |     {%- if messages[0].role == 'system' %}
+    |         {{- messages[0].content + '\n\n' }}
+    |     {%- endif %}
+    |     {{- "# Tools\n\nYou may call one or more functions to assist with the user query.\n\nYou are provided with function signatures within <tools></tools> XML tags:\n<tools>" }}
+    |     {%- for tool in tools %}
+    |         {{- "\n" }}
+    |         {{- tool | t
+    >>> end template-head (400 bytes)
+    rendered-prompt-add_ass-true: <<<
+    | <|im_start|>system
+    | You are a shopping list assistant. Reply with exactly one JSON object and nothing else.
+    | Allowed forms:
+    | {"action":"respond","text":"…"}
+    | {"action":"call","tool":"<name>","arguments":{…}}
+    | {"action":"ask_user","question":"…"}
+    | Tools:
+    | add_item — add an item to the shopping list. arguments: {"type":"object","properties":{"name":{"type":"string"},"quantity":{"type":"integer"}},"required":["name","quantity"]}
+    | Your own earlier questions appear in the history as respond envelopes.<|im_end|>
+    | <|im_start|>user
+    | Add two litres of milk to my shopping list.<|im_end|>
+    | <|im_start|>assistant
+    | {"action":"call","tool":"add_item","arguments":{"name":"milk","quantity":2}}<|im_end|>
+    | <|im_start|>tool
+    | {"tool":"add_item","call_id":"act_1","result":{"ok":true,"id":"item_7"}}<|im_end|>
+    | <|im_start|>user
+    | Now add three apples.<|im_end|>
+    | <|im_start|>assistant
+    | 
+    >>> end rendered-prompt-add_ass-true (863 bytes)
+    generation-prefix (add_ass=true minus add_ass=false): <<<
+    | <|im_start|>assistant
+    | 
+    >>> end generation-prefix (add_ass=true minus add_ass=false) (22 bytes)
+    tool-message-rendering (40 bytes of context before the tool content): <<<
+    | uantity":2}}<|im_end|>
+    | <|im_start|>tool
+    | {"tool":"add_item","call_id":"act_1","result":{"ok":true,"id":"item_7"}}
+    >>> end tool-message-rendering (40 bytes of context before the tool content) (112 bytes)
+    tool-role-rendered=true (the tool content appears in the prompt; the block above shows under which role marker)
+    context n_ctx=4096 n_batch=512 footprint-after-context=521.8 MiB
+    default-assistant-prefix: prompt-tokens=197
+    default-assistant-prefix: prompt-processing-ms=52 (wall time of the llama_decode calls for 197 tokens in batches of 512; with the Metal backend a decode can complete asynchronously, so the first-token figure below is the trustworthy end-to-end number, and the first phase of a process also pays Metal warm-up here)
+    default-assistant-prefix: native-first-token-ms=768 (prompt processing included, measured to the first sampled token)
+    default-assistant-prefix: decode-tok-per-s=16.38 (160 tokens after the first, sampling included, budget 160)
+    default-assistant-prefix: think-tag-present=true
+    default-assistant-prefix: generated-text: <<<
+    | <think>
+    | Okay, the user just asked to add three apples to their shopping list. Let me check the tools available. There's the add_item tool which requires name and quantity. The previous interaction added milk, so now I need to call add_item again with apples and quantity 3. I should make sure the JSON is correctly formatted with the right parameters. Let me verify the required fields: name is a string, quantity is an integer. Yep, apples and 3 are both valid. So the action should be "call" with the tool name "add_item" and the arguments as {"name":"apples","quantity":3}. No other tools are needed here. Just need to output that JSON exactly as specified.
+    | </think>
+    | 
+    | {"action":"call","tool":"add_item","arguments":{"
+    >>> end default-assistant-prefix: generated-text (720 bytes)
+    closed-think-prefix: prompt-tokens=201
+    closed-think-prefix: prompt-processing-ms=34 (wall time of the llama_decode calls for 201 tokens in batches of 512; with the Metal backend a decode can complete asynchronously, so the first-token figure below is the trustworthy end-to-end number, and the first phase of a process also pays Metal warm-up here)
+    closed-think-prefix: native-first-token-ms=891 (prompt processing included, measured to the first sampled token)
+    closed-think-prefix: decode-tok-per-s=15.00 (21 tokens after the first, sampling included, budget 160)
+    closed-think-prefix: think-tag-present=false
+    closed-think-prefix: generated-text: <<<
+    | {"action":"call","tool":"add_item","arguments":{"name":"apples","quantity":3}}
+    >>> end closed-think-prefix: generated-text (78 bytes)
+    grammar: parsed by llama.cpp (llama_sampler_init_grammar root="root")
+    grammar: constrained-output: <<<
+    | {"action":"call","tool":"add_item","arguments":{"name":"apples","quantity":3}}
+    >>> end grammar: constrained-output (78 bytes)
+    grammar: parsed-as-json=true action=call tool=add_item arguments={"name":"apples","quantity":3}
+    cancel-prompt: tokens=3001, cancelled 60 ms after the first batch starts, batches of 512
+    cancel-prompt: latency-ms=1983 (from raising the flag to leaving the prompt loop), batches-run=2, tokens-processed=1024, last-llama_decode-status=0 (2 means the abort callback aborted the batch itself)
+    cancel-decode: stop-reason=the loop saw the flag between steps tokens-before-stop=8 latency-ms=2 (from raising the flag on another thread to leaving the token loop; the loop checks the flag once per token, so this is bounded by one decode step)
+    peak-footprint=545.5 MiB (whole process, sampled every 500 ms, so a shorter spike than the interval can be missed)
+    footprint-after-close=41.4 MiB (after llama_free + llama_model_free, same process)
+    footprint-after-cycle-1=41.4 MiB
+    footprint-after-cycle-2=41.4 MiB
+    footprint-after-cycle-3=41.4 MiB
+    footprint-after-three-load-close-cycles=41.4 MiB (each cycle: load, context, one decode, free both)
+    RESULT=completed
+
+## Qwen3-4B-Q4_K_M.gguf
+
+    No log was written: the test process did not reach the end. Tail of its
+    xcodebuild output:
+
+    computer and help improve Apple products. The files might contain personal
+    information found on your device or associated with your Apple Account(s),
+    including but not limited to your name, serial numbers of your device,
+    your device name, your device's location over the last one to two days,
+    your attached peripheral devices, your user name, your email address and
+    email settings, file paths, file names, Siri suggestions, your computer's
+    IP addresses, and network connection information.
+    
+    This information is used by Apple in accordance with its privacy policy
+    (www.apple.com/privacy) and is not shared with any other company. By using
+    this tool and sending the results to Apple, you consent to Apple using the
+    contents of these files to improve Apple products.
+    
+    An error occurred while running devicectl diagnose. Will archive the diagnostics collected thus far.
+    Wrote file to /tmp/pizco-device-sep30/spikes/llama-ios/build/dd-ios/Logs/Test/Test-LlamaSpike-2026.09.30_16-04-18-+0200.xcresult/Staging/1_Test/Diagnostics/devicectl_diagnostics.zip
+    Partial devicectl diagnose bundle located here: /tmp/pizco-device-sep30/spikes/llama-ios/build/dd-ios/Logs/Test/Test-LlamaSpike-2026.09.30_16-04-18-+0200.xcresult/Staging/1_Test/Diagnostics/devicectl_diagnostics.zip
+    
+    2026-09-30 16:04:35.633 xcodebuild[51400:10474846] [MT] IDETestOperationsObserverDebug: 17.138 elapsed -- Testing started completed.
+    2026-09-30 16:04:35.633 xcodebuild[51400:10474846] [MT] IDETestOperationsObserverDebug: 0.000 sec, +0.000 sec -- start
+    2026-09-30 16:04:35.633 xcodebuild[51400:10474846] [MT] IDETestOperationsObserverDebug: 17.138 sec, +17.138 sec -- end
+    
+    Test session results, code coverage, and logs:
+    	/tmp/pizco-device-sep30/spikes/llama-ios/build/dd-ios/Logs/Test/Test-LlamaSpike-2026.09.30_16-04-18-+0200.xcresult
+    
+    Failing tests:
+    	SpikeTests.testQwen3_4B_Q4_K_M()
+    
+    ** TEST EXECUTE FAILED **
+    
+    Testing started
+
+## Pinned engine provenance
+
+    SHA-256 of the llama.cpp source tarball for the pinned build, as recorded in
+    pizco-model-llama/pinned.properties. GitHub tag archives are not guaranteed to be
+    byte-stable, so a future mismatch means re-pinning against the commit archive, not a
+    defect in the engine or the model.
+
+    $ curl -sL https://github.com/ggml-org/llama.cpp/archive/refs/tags/b10978.tar.gz | shasum -a 256
+    ec6b00291d17b9f2041def9d6234f452ab4e5ce6ddd1bda8cdbbab288dd9f674  -

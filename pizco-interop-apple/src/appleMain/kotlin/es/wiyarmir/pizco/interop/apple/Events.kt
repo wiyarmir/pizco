@@ -40,7 +40,9 @@ public enum class EventKind {
  *
  * [reason] carries the kind's one free-text field: the allowed tool names (comma separated) for
  * [EventKind.TURN_STARTED], the repair reason, the rejection's `code: message`, the confirmation
- * prompt, and which action a duplicate was folded into.
+ * prompt, which action a duplicate was folded into, and — for [EventKind.ASSISTANT_MESSAGE] — how
+ * many tool calls the accepted message carried, as a decimal count. Grading reads that count from
+ * core rather than inferring it from what followed (R-207).
  */
 public class Event(
   public val kind: EventKind,
@@ -115,7 +117,12 @@ internal fun RunEvent.toFacade(): Event? =
       event(EventKind.TURN_STARTED, runId.value, reason = allowedTools.joinToString(","))
     is RunEvent.TextDelta -> event(EventKind.TEXT_DELTA, runId.value, text = text)
     is RunEvent.AssistantMessage ->
-      event(EventKind.ASSISTANT_MESSAGE, runId.value, text = message.text)
+      event(
+        EventKind.ASSISTANT_MESSAGE,
+        runId.value,
+        text = message.text,
+        reason = message.actions.size.toString(),
+      )
     is RunEvent.RepairRequested -> event(EventKind.REPAIR_REQUESTED, runId.value, reason = reason)
     is RunEvent.ActionRejected ->
       event(

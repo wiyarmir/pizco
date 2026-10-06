@@ -19,14 +19,18 @@ import kotlinx.serialization.json.Json
 internal const val USAGE =
   "Usage: evaluation --scenarios <dir> [--only <id>]... [--report <file>] " +
     "[--adapter scripted|http]\n" +
-    "       evaluation live --tasks <dir> [--model <name>] " +
+    "       evaluation live --tasks <dir> [--model <name|gguf path>] " +
     "--variant all|state-dependent|baseline --out <dir> [--repeats <n>] [--seed-base <n>]\n" +
-    "       evaluation compare --dimension model|variant --sets <dir> <dir>... --out <file> " +
-    "[--allow-incompatible]\n" +
+    "         [--adapter http|llama] [--mode constrained|unconstrained] " +
+    "[--partition all|development|held-out] [--only <task id>]...\n" +
+    "       evaluation compare --dimension model|variant|mode --sets <dir> <dir>... " +
+    "--out <file> [--allow-incompatible]\n" +
     "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +
     "PIZCO_HTTP_API_KEY.\n" +
     "  live reads the same variables, and PIZCO_HTTP_MODEL must equal --model; " +
-    "--variant baseline reads none of them."
+    "--variant baseline reads none of them.\n" +
+    "  live --adapter llama loads the GGUF at --model in process and needs --mode; it reads no " +
+    "environment."
 
 /**
  * The report is written with [Json] built from [PizcoJson] but with `encodeDefaults = true`, which

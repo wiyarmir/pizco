@@ -288,6 +288,7 @@ class RunOutcomeMappingTest {
           wallDeadlineMillis = 30_000,
           maxArgumentBytes = 1_024,
           maxToolResultBytes = 2_048,
+          maxOutputTokens = 512,
         )
         .toCore()
 
@@ -297,6 +298,27 @@ class RunOutcomeMappingTest {
     assertEquals(30_000.milliseconds, core.wallDeadline)
     assertEquals(1_024, core.maxArgumentBytes)
     assertEquals(2_048, core.maxToolResultBytes)
+    assertEquals(512, core.maxOutputTokens)
+  }
+
+  /**
+   * `0` is the boundary's spelling of core's own default, which is "no cap": a host that never
+   * names a token bound must reach core with `null` and not with a zero-token generation (R-225).
+   */
+  @Test
+  fun anUnsetOutputTokenBoundReachesCoreAsNoBound() {
+    val core =
+      Budgets(
+          maxTurns = 5,
+          maxToolCalls = 6,
+          maxRepairs = 2,
+          wallDeadlineMillis = 30_000,
+          maxArgumentBytes = 1_024,
+          maxToolResultBytes = 2_048,
+        )
+        .toCore()
+
+    assertNull(core.maxOutputTokens)
   }
 
   @Test

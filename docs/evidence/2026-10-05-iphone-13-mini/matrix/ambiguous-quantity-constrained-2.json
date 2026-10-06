@@ -1,0 +1,170 @@
+{
+  "cancellation" : null,
+  "device" : {
+    "backend" : "metal",
+    "build" : "debug",
+    "model" : "iPhone14,4",
+    "os" : "iOS Version 26.7 (Build 23H24)"
+  },
+  "failures" : [
+    "expected awaiting_input, the run ended completed",
+    "absent apples: the repository holds apples, which this scenario forbids",
+    "absent apple: the repository holds apple, which this scenario forbids",
+    "ledgerLength: the ledger holds 1 entries, expected 0"
+  ],
+  "format" : 1,
+  "grades" : {
+    "argumentCounts" : {
+      "NA" : 1,
+      "VALID" : 1
+    },
+    "envelopeCounts" : {
+      "VALID" : 2
+    },
+    "final" : {
+      "failedPredicates" : [
+        "absent apples",
+        "absent apple",
+        "ledgerLength"
+      ],
+      "status" : "FAILED",
+      "terminal" : "completed"
+    },
+    "invalidThenRepaired" : false,
+    "responses" : [
+      {
+        "argumentViolations" : [
+
+        ],
+        "arguments" : "VALID",
+        "decodeReason" : null,
+        "effect" : {
+          "policyOutcomes" : [
+            "add_item: completed(success)"
+          ],
+          "predicateRefs" : [
+            "absent apples",
+            "absent apple",
+            "ledgerLength"
+          ]
+        },
+        "envelope" : "VALID",
+        "envelopeReason" : null,
+        "index" : 0
+      },
+      {
+        "argumentViolations" : [
+
+        ],
+        "arguments" : "NA",
+        "decodeReason" : null,
+        "effect" : {
+          "policyOutcomes" : [
+
+          ],
+          "predicateRefs" : [
+
+          ]
+        },
+        "envelope" : "VALID",
+        "envelopeReason" : null,
+        "index" : 1
+      }
+    ]
+  },
+  "harnessFailures" : [
+
+  ],
+  "loadCloseCycles" : null,
+  "measures" : [
+    {
+      "label" : "warm process, model reloaded",
+      "term" : "fresh-process model load",
+      "unit" : "ms",
+      "value" : 879
+    },
+    {
+      "label" : "generate start to the first sampled token; includes prompt processing",
+      "term" : "native first token",
+      "unit" : "ms",
+      "value" : 4235.268791
+    },
+    {
+      "label" : null,
+      "term" : "first visible output",
+      "unit" : "ms",
+      "value" : 4886.011208
+    },
+    {
+      "label" : null,
+      "term" : "end to end",
+      "unit" : "ms",
+      "value" : 5802.426792
+    },
+    {
+      "label" : null,
+      "term" : "tokens generated",
+      "unit" : "tokens",
+      "value" : 18
+    },
+    {
+      "label" : "generated tokens over decode wall time, excluding prompt processing",
+      "term" : "decode rate",
+      "unit" : "tokens/s",
+      "value" : 11.487766547527954
+    },
+    {
+      "label" : null,
+      "term" : "prompt token count",
+      "unit" : "tokens",
+      "value" : 552
+    },
+    {
+      "label" : "552 prompt tokens of nCtx 4096",
+      "term" : "context occupancy",
+      "unit" : "ratio",
+      "value" : 0.134765625
+    },
+    {
+      "label" : "current phys_footprint, sampled once before the engine loaded",
+      "term" : "pre-load baseline phys_footprint",
+      "unit" : "bytes",
+      "value" : 66405392
+    },
+    {
+      "label" : "maximum of samples every 500 ms over load plus generation",
+      "term" : "ios physical footprint (sampled)",
+      "unit" : "bytes",
+      "value" : 556157144
+    },
+    {
+      "label" : "current phys_footprint after close(), never a high-water mark",
+      "term" : "after close current phys_footprint",
+      "unit" : "bytes",
+      "value" : 67273744
+    }
+  ],
+  "mode" : "constrained",
+  "outcome" : "failed",
+  "predicates" : [
+    {
+      "detail" : "the repository holds 1 item(s)",
+      "name" : "absent apples",
+      "passed" : false
+    },
+    {
+      "detail" : "the repository holds 1 item(s)",
+      "name" : "absent apple",
+      "passed" : false
+    },
+    {
+      "detail" : "1, expected 0",
+      "name" : "ledgerLength",
+      "passed" : false
+    }
+  ],
+  "repeat" : 2,
+  "scenario" : "ambiguous-quantity",
+  "thermalState" : "serious",
+  "warmUp" : false
+}

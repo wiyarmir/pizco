@@ -11,6 +11,7 @@ import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.Json
 
 /**
  * The business rule [AddItemTool.validate] enforces. The schema only states the lower bound, so an
@@ -114,13 +115,25 @@ class AddItemTool(private val list: ShoppingList, private val hooks: ToolHooks =
 
   override fun operationKey(input: AddItemInput): String = "add_item:${input.requestId}"
 
+  /**
+   * The success output is built *before* the commit and handed to it, so the ledger entry stores
+   * the very result this call returns and a later recovery can answer `Succeeded(entry.output)`
+   * with it (design §4.1, R-133). [AddItemOutput.total] is the list size after the addition; items
+   * and ledger entries are appended together under the repository's lock, and one session
+   * dispatches one action at a time, so `size + 1` is the size this commit produces.
+   */
   context(_: Raise<ToolFailure>)
   override suspend fun execute(input: AddItemInput, context: ToolContext): AddItemOutput {
     hooks.beforeCommit(input, context)
     val item = Item(name = input.name.trim(), quantity = input.quantity)
-    list.commit(item, operationKey(input))
+    val output = AddItemOutput(accepted = item, total = list.snapshot().items.size + 1)
+    list.commit(
+      item,
+      operationKey(input),
+      Json.encodeToJsonElement(AddItemOutput.serializer(), output),
+    )
     hooks.afterCommit(input, context)
-    return AddItemOutput(accepted = item, total = list.snapshot().items.size)
+    return output
   }
 }
 

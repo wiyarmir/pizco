@@ -38,6 +38,19 @@ data class SessionUiState(
   /** The most recent refusal, or null if none. Refusals are reported here, never as a [Phase]. */
   val lastRefusal: String? = null,
   /**
+   * The code of the last [es.wiyarmir.pizco.runtime.RunResult] **core** returned to this owner —
+   * `completed`, `awaiting_input`, `awaiting_confirmation`, `recovery_required`, `exhausted`,
+   * `busy`, or a `Failed` result's own failure code. Null before the first operation and while one
+   * runs.
+   *
+   * It is kept apart from [phase] because the two answer different questions: the phase is the
+   * state the session is *in*, and this is what the last call *returned*. A `send` refused with
+   * `invalid_resume` while a run is paused at a recovery barrier is exactly that case — core
+   * refused before generating and the barrier is untouched, so the phase stays the barrier and the
+   * refusal shows up here (design §5 step 5).
+   */
+  val lastResultCode: String? = null,
+  /**
    * The identity of the adapter the session is running over — `no-model` until a base URL and a
    * model are configured, `openai-chat:<model>@<baseUrl>` afterwards. It changes only through
    * [SessionOwner.applySettings], so it is how the screen shows that saved settings took effect.
@@ -86,7 +99,17 @@ sealed interface Phase {
    */
   data class AwaitingInput(val question: String) : Phase
 
-  data class RecoveryRequired(val actionKey: ActionKey, val toolName: String) : Phase
+  /**
+   * [operationKey] is the host's own key for the barrier's action — `add_item:<request_id>` — or
+   * null when this app cannot key it (R-133 refuses to answer from the ledger in that case). It is
+   * carried here so the screen, and the black-box death test reading the screen, can name the
+   * operation the ledger answers for and not only the tool.
+   */
+  data class RecoveryRequired(
+    val actionKey: ActionKey,
+    val toolName: String,
+    val operationKey: String? = null,
+  ) : Phase
 
   data class Failed(val code: String, val message: String) : Phase
 

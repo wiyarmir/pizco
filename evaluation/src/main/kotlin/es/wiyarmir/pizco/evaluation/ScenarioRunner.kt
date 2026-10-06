@@ -25,6 +25,7 @@ import es.wiyarmir.pizco.examples.dinner.SaveMode
 import es.wiyarmir.pizco.examples.dinner.SaveOperation
 import es.wiyarmir.pizco.examples.dinner.SavedPlan
 import es.wiyarmir.pizco.model.ModelAdapter
+import es.wiyarmir.pizco.model.llama.RunTerminal
 import es.wiyarmir.pizco.policy.ExecutionPolicy
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
 import es.wiyarmir.pizco.runtime.EventSink
@@ -393,16 +394,8 @@ class ScenarioRunner(
       is RunResult.Busy -> null
     }
 
-  private fun terminalLabel(result: RunResult): String =
-    when (result) {
-      is RunResult.Completed -> "completed"
-      is RunResult.AwaitingInput -> "awaiting_input"
-      is RunResult.AwaitingConfirmation -> "awaiting_confirmation"
-      is RunResult.Exhausted -> "exhausted(${result.limit})"
-      is RunResult.Failed -> "failed(${result.failure.code})"
-      is RunResult.RecoveryRequired -> "recovery_required"
-      is RunResult.Busy -> "busy"
-    }
+  /** The shared vocabulary (R-220); this runner's form is where it came from. */
+  private fun terminalLabel(result: RunResult): String = checkNotNull(RunTerminal.label(result))
 
   private class TraceBuilder(
     var runId: String,

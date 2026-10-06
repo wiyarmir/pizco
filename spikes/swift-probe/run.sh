@@ -65,7 +65,12 @@ swiftc -typecheck -swift-version 6 \
 
 # swiftc prints absolute paths for the framework headers; rewrite them relative to the repository
 # root so the committed log is identical wherever it was produced.
-sed "s|$root/||g" "$raw" > "$spike/direct-probe.log"
+# The first line names the toolchain: the diagnostics' context lines and line numbers are rendered by
+# the compiler, so the log is only reproducible under the toolchain that wrote it.
+{
+  echo "// toolchain: $(xcodebuild -version | tr '\n' ' ')/ $(swiftc --version 2>&1 | head -1)"
+  sed "s|$root/||g" "$raw"
+} > "$spike/direct-probe.log"
 
 errors=$(grep -c '^spikes/.*: error: ' "$spike/direct-probe.log" || true)
 echo

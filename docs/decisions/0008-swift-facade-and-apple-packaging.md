@@ -265,19 +265,61 @@ owner (R-108).
 - Outcomes are Swift **structs** carrying an enum with associated values beside the fields their
   Kotlin counterparts fill for every kind, rather than one enum repeating those fields nine times
   (R-97).
+- M3.3 changed the surface twice: `EventKind.assistantMessage` carries `actions: Int` (source-breaking
+  for a consumer matching the one-value case), and `Grading` is a new public enum (R-202, R-207).
+
+### Embedded inference: `PizcoLlama`
+
+The package has a fourth target and a fourth product, `PizcoLlama`: an `actor LlamaEngine` over
+`pizco-model-llama`'s C shim and a `LlamaAdapter` conforming to `PizcoModelAdapter`, so embedded
+llama.cpp inference reaches a `Session` through the same `Adapters.host` seam a Swift-authored
+adapter does. It owns no protocol: the prompt, the grammar, the envelope decoder and the
+incremental extractor are the Kotlin `LlamaProtocol`, exported from this framework as
+`LlamaBridge`/`LlamaExtractor`, later joined by `LlamaGradingBridge` (R-202) — three deliberate `exported-symbols.txt` additions rather than a
+second Kotlin framework, which would duplicate core and the Kotlin runtime (M3.3 design §3.3,
+R-187). Only JSON and primitives cross, and nothing throws: a Kotlin exception from a function that
+is not `@Throws` terminates the Swift process, so every failure is `{"invalid": <reason>}`.
+
+It links two more binary targets: `llama`, the upstream XCFramework at the pinned build, and
+`PizcoLlamaC`, the shim compiled from the same `native/CMakeLists.txt` as the two JNI libraries.
+`./gradlew :pizco-model-llama:buildNativeApple` fetches and checksums the first and builds the
+second (R-184).
+
+The pinned llama.cpp release has an `ios-arm64` and a `macos-arm64_x86_64` slice and **no iOS
+Simulator slice** (R-152), so `PizcoLlama` cannot be built there at all. `PizcoSwift` and
+`PizcoScripted` link no engine and build everywhere; the simulator destination uses the committed
+`PizcoSwift-Simulator` scheme, which leaves `PizcoLlama` out (R-185). The fixture parity suite is in
+`PizcoSwiftTests` for the same reason — the bridge is pure Kotlin — while the engine contract suite
+is macOS-only and gated on `PIZCO_LLAMA_MODEL` (R-186).
 
 ### Distribution
 
 Release-only static XCFramework consumed through a SwiftPM `binaryTarget`. `build.sh` assembles the
-XCFramework first (a committed path can otherwise go stale), runs `xcodebuild test -scheme
-PizcoSwift-Package` on macOS and on the first eligible iPhone simulator selected **by id**, with
+XCFramework first (a committed path can otherwise go stale), runs `xcodebuild test` — scheme
+`PizcoSwift-Package` on macOS, `PizcoSwift-Simulator` on the simulator — on macOS and on the first
+eligible iPhone simulator selected **by id**, with
 `SWIFT_TREAT_WARNINGS_AS_ERRORS=YES` (R-99), and proves the linkage **from the products**, not from
 the log: the `Pizco.framework` binary in the build products is compared by SHA-256 with the slice
 Gradle wrote, and the test bundle's executable must carry at least ten `OBJC_CLASS_$_Pizco…`
 symbols — the framework is a static archive, so its Objective-C classes *are* the link, and a warm
-build re-runs no link step and prints no path (R-101). `release.sh` zips the XCFramework, prints
+build re-runs no link step and prints no path (R-101). The same product check covers the engine:
+`PizcoLlamaTests.xctest` must exist on macOS and define the shim's symbols while referencing
+llama.cpp's, and must **not** exist on the simulator. Env-gated suites are switched on by
+`TEST_RUNNER_`-prefixed variables, which is the only way one reaches an `xcodebuild` test process
+(R-188). `release.sh` zips the XCFramework, prints
 `swift package compute-checksum`, and writes a `Package.swift` template with the URL and checksum
 filled in; publishing is a maintainer action.
+
+**Linkage (R-229).** Every SwiftPM product — `PizcoSwift`, `PizcoScripted` and `PizcoLlama` in the
+in-repo manifest, and `PizcoSwift` in the template `release.sh` writes — declares `type: .static`
+rather than leaving linkage to Xcode, and a hosted test target depends on its host app instead of
+relinking the package products. Automatic linkage placed the static Kotlin runtime in several
+package frameworks at once, and the physical iPhone crashed at startup in
+`KotlinBase.createRetainedWrapper`; `examples/ios/build.sh` and `examples/ios/device.sh` now check
+(`tests/kotlin-linkage-check.py`) that exactly one binary in the app bundle defines
+`PizcoSessionHandle`. For consumers, static linkage means one Kotlin runtime
+per binary that links the product: an app and an app extension that each link it each carry their
+own copy of the runtime and the framework's code.
 
 ## Contract equivalence
 

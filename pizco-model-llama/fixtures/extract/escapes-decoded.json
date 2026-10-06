@@ -1,0 +1,18 @@
+{
+  "name": "escapes-decoded",
+  "description": "JSON escapes, including a split \\uXXXX escape, are decoded into visible text.",
+  "input": {
+    "chunks": [
+      "{\"action\":\"respond\",\"text\":\"line\\n",
+      "caf\\u00",
+      "e9 \\\"quoted\\\"\"}"
+    ]
+  },
+  "expected": {
+    "emissions": [
+      "line\n",
+      "caf",
+      "é \"quoted\""
+    ]
+  }
+}

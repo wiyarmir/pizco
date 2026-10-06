@@ -21,10 +21,16 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 
 /**
- * The app's own scripted adapter, in a source directory shared by the JVM unit tests and the
- * instrumented tests. It copies the step vocabulary of `pizco-testing`'s `ScriptedModelAdapter` —
- * respond / fail / malformed / hang — deliberately rather than depending on that module: only
- * `pizco-core` and `pizco-model-http` are published, so a consumer cannot have it.
+ * The app's own scripted adapter. It copies the step vocabulary of `pizco-testing`'s
+ * `ScriptedModelAdapter` — respond / fail / malformed / hang — deliberately rather than depending
+ * on that module: only `pizco-core`, `pizco-model-http` and `pizco-model-llama` are published, so a
+ * consumer cannot have it.
+ *
+ * It lives in `src/debug`, not in a test source set, because the debug test configuration
+ * ([TestLaunch], design §4.2) drives the *installed app* with it: the black-box death test runs in
+ * its own process and cannot hand the app an adapter. The JVM unit tests and the instrumented tests
+ * compile against the debug variant, so they still see it; the release build compiles none of this
+ * directory.
  */
 sealed interface ScriptedStep {
   /** Streams [deltas], then completes with [response]. */
@@ -46,6 +52,12 @@ class ScriptedModelAdapter(
   override val identity: ModelIdentity = ModelIdentity("scripted"),
   override val capabilities: ModelCapabilities =
     ModelCapabilities(structuredActions = true, streaming = true),
+  /**
+   * Called under the same lock that records the request, so an observer counts exactly what
+   * [requests] holds. The death test needs the count *live*, from another process, and reading it
+   * through a node the app draws is the only way in.
+   */
+  private val onRequest: (ModelRequest) -> Unit = {},
 ) : ModelAdapter {
   private val mutex = Mutex()
   private var index = 0
@@ -57,11 +69,11 @@ class ScriptedModelAdapter(
     get() = _requests.toList()
 
   override fun generate(request: ModelRequest): Flow<ModelEvent> = flow {
-    val step =
-      mutex.withLock {
-        _requests += request
-        steps.getOrNull(index++)
-      }
+    val step = mutex.withLock {
+      _requests += request
+      onRequest(request)
+      steps.getOrNull(index++)
+    }
     if (step == null) {
       emit(
         ModelEvent.Failed(

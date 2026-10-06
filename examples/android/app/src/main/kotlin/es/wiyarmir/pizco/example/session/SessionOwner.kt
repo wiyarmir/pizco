@@ -8,11 +8,15 @@ import androidx.lifecycle.viewModelScope
 import arrow.core.raise.catch
 import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.budget.Budgets
+import es.wiyarmir.pizco.example.config.AdapterConfig
 import es.wiyarmir.pizco.example.config.AdapterFactory
+import es.wiyarmir.pizco.example.config.AdapterHandle
 import es.wiyarmir.pizco.example.config.BuildConfigValues
 import es.wiyarmir.pizco.example.config.DefaultAdapterFactory
-import es.wiyarmir.pizco.example.config.HttpConfig
+import es.wiyarmir.pizco.example.config.NoModelAdapter
 import es.wiyarmir.pizco.example.domain.AddItemTool
+import es.wiyarmir.pizco.example.domain.CorruptRepository
 import es.wiyarmir.pizco.example.domain.ListItemsTool
 import es.wiyarmir.pizco.example.domain.ShoppingInstructions
 import es.wiyarmir.pizco.example.domain.ShoppingList
@@ -20,6 +24,7 @@ import es.wiyarmir.pizco.example.domain.ShoppingPolicy
 import es.wiyarmir.pizco.example.domain.ToolHooks
 import es.wiyarmir.pizco.example.store.FileSessionStore
 import es.wiyarmir.pizco.runtime.ConfirmationDecision
+import es.wiyarmir.pizco.runtime.EventSink
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RecoveryResolution
 import es.wiyarmir.pizco.runtime.RunEvent
@@ -27,6 +32,7 @@ import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.runtime.SessionSnapshot
+import es.wiyarmir.pizco.session.ActionRecord
 import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.SessionStore
@@ -36,10 +42,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -50,6 +59,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -101,12 +112,34 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
 
   data class Deps(
     val storeDir: File,
-    val httpConfig: HttpConfig = HttpConfig(null, null, null),
+    /**
+     * Which model to build at startup. The handle it produces is installed by [initialOpen], not by
+     * the constructor, because building one may load a GGUF and [AdapterFactory.create] is
+     * therefore `suspend`.
+     */
+    val adapterConfig: AdapterConfig = AdapterConfig.None,
     val adapterFactory: AdapterFactory = DefaultAdapterFactory,
     val sessionId: String = "default",
     val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /**
+     * The budgets every run of this owner's session is bounded by. The app takes core's defaults,
+     * whose `wallDeadline` of 60 s is a hosted model's figure; the device subset overrides it with
+     * one measured on the device it runs on (R-214), because a deadline shorter than the device's
+     * own end-to-end decides outcomes instead of bounding them.
+     */
+    val budgets: Budgets = Budgets(),
     /** Suspension points the cancellation tests gate on; the app runs with [ToolHooks.NONE]. */
     val toolHooks: ToolHooks = ToolHooks.NONE,
+    /**
+     * A second [EventSink] every operation's events are delivered to, inline and in order, right
+     * after the owner's own collector. Null in the app.
+     *
+     * It exists for the device subset, which grades each model response from the real event
+     * sequence and must see core's events interleaved with the adapter's own — both are produced on
+     * the run's coroutine, so one sink observes their true order, which reading a bounded snapshot
+     * afterwards cannot (R-203).
+     */
+    val extraSink: EventSink? = null,
     /**
      * How the owner builds its store. The default is the only one the app uses; a test supplies a
      * wrapper to observe or fail store calls, and the store is still created and owned here.
@@ -121,15 +154,32 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
   )
 
   // Creation order: repository, store, adapter, tools, policy, session.
-  val list: ShoppingList = ShoppingList()
+  /**
+   * The durable repository. Constructed here and **loaded** by [initialOpen]: a ViewModel
+   * constructor cannot suspend, and reading the document is file I/O that belongs on
+   * [Deps.ioDispatcher]. Until that load succeeds the repository refuses to commit, so a corrupt
+   * document is never written over.
+   */
+  val list: ShoppingList =
+    ShoppingList(File(deps.storeDir, ShoppingList.DOCUMENT_PATH), deps.ioDispatcher)
 
   private val store: SessionStore = deps.storeFactory(deps.storeDir, deps.ioDispatcher)
 
   /**
-   * The adapter and the resources it owns. Replaced only by [applySettings], which runs inside the
-   * admission slot, so every read below sees one handle for the whole of an operation.
+   * The adapter and the resources it owns. Installed by [initialOpen] and replaced only by
+   * [applySettings], both of which run before or inside the admission slot, so every read below
+   * sees one handle for the whole of an operation. The value here until [initialOpen] installs the
+   * configured one is [NoModelAdapter], whose close is a no-op.
    */
-  private val adapterHandle = AtomicReference(deps.adapterFactory.create(deps.httpConfig))
+  private val adapterHandle = AtomicReference(AdapterHandle(NoModelAdapter) {})
+
+  /**
+   * Where the terminal close runs. [onCleared] cannot suspend and `viewModelScope` is already
+   * cancelled by the time it is called, so releasing a native engine — which must wait for the
+   * cancelled generation to leave — needs a scope of its own. It is never cancelled: its single job
+   * is the close, and cancelling it would be cancelling exactly the work it exists for.
+   */
+  private val closeScope = CoroutineScope(SupervisorJob() + deps.ioDispatcher)
 
   private val tools = deps.toolsFactory(list, deps.toolHooks)
 
@@ -148,12 +198,30 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
 
   private val events = EventCollector()
 
+  /**
+   * What core is actually handed: the owner's collector, and the host's extra sink behind it. A
+   * sink is called inline on the run's coroutine, so the two see the same events in the same order.
+   */
+  private val sink: EventSink =
+    deps.extraSink?.let { extra ->
+      EventSink { event ->
+        events.emit(event)
+        extra.emit(event)
+      }
+    } ?: events
+
   private val control =
     MutableStateFlow(Control(adapterIdentity = adapterHandle.get().adapter.identity.id))
 
   private val activeOperation = AtomicReference<Job?>(null)
 
   private val adapterClosed = AtomicBoolean(false)
+
+  /**
+   * Whether [initialOpen] got as far as a loaded repository and an installed adapter. An admitted
+   * operation that finds this false returns without touching core: the phase already says why.
+   */
+  private val ready = AtomicBoolean(false)
 
   @OptIn(ExperimentalCoroutinesApi::class)
   val state: StateFlow<SessionUiState> =
@@ -179,6 +247,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
             },
           busyRefusals = control.busyRefusals,
           lastRefusal = control.lastRefusal,
+          lastResultCode = control.lastResultCode,
           adapterIdentity = control.adapterIdentity,
         )
       }
@@ -195,16 +264,27 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
    * session" on a freshly launched app (R-119). Joining is the ordering the slot cannot express,
    * and it is one-way: the job completes once and every later operation passes straight through.
    */
-  private val initialOpen: Job = viewModelScope.launch { openSession(session) }
+  private val initialOpen: Job = viewModelScope.launch {
+    catch({
+      list.load()
+      installAdapter(deps.adapterConfig)
+    }) { failure ->
+      val code = if (failure is CorruptRepository) "repository_corrupt" else "adapter_error"
+      setPhase(Phase.Failed(code, failure.message ?: "$failure"))
+      return@launch
+    }
+    ready.set(true)
+    replaceSession()
+  }
 
-  fun send(text: String): OperationStart = admit { runOperation { session.send(text, events) } }
+  fun send(text: String): OperationStart = admit { runOperation { session.send(text, sink) } }
 
   fun resume(decision: ConfirmationDecision): OperationStart = admit {
-    runOperation { session.resume(decision, events) }
+    runOperation { session.resume(decision, sink) }
   }
 
   fun recover(actionKey: ActionKey, resolution: RecoveryResolution): OperationStart = admit {
-    runOperation { session.recover(actionKey, resolution, events) }
+    runOperation { session.recover(actionKey, resolution, sink) }
   }
 
   /**
@@ -253,15 +333,80 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
    * The settings sheet writes its preferences and then calls this; nothing is sent to the new
    * endpoint until the user starts a run.
    */
-  fun applySettings(config: HttpConfig): OperationStart = admit {
-    val fresh = deps.adapterFactory.create(config)
-    // The handle this replaces is closed here; the one installed here is closed by onCleared.
-    // A swap racing onCleared can close the same handle twice, which AdapterHandle documents as
-    // harmless (HttpClient.close() is idempotent) — the alternative is a second mechanism over the
-    // same state for a window a click cannot reach.
-    adapterHandle.getAndSet(fresh).close()
-    control.update { it.copy(adapterIdentity = fresh.adapter.identity.id) }
+  fun applySettings(config: AdapterConfig): OperationStart = admit {
+    catch({ installAdapter(config) }) { failure ->
+      setPhase(Phase.Failed("adapter_error", failure.message ?: "$failure"))
+      return@admit
+    }
     replaceSession()
+  }
+
+  /**
+   * Builds the adapter [config] names, closes the handle it replaces and publishes the new
+   * identity. The handle this replaces is closed here; the one installed here is closed by
+   * [onCleared].
+   *
+   * The displaced handle's close runs under [NonCancellable] because it is a *suspending* close —
+   * releasing a `LlamaEngine` waits for the native loop to leave — and this swap is an ordinary
+   * operation in the admission slot, which [onCleared] cancels. Without it the close would throw at
+   * its first suspension point and the engine it was releasing would stay loaded for the life of
+   * the process: a leak, not a double close. Only the displaced handle is protected; the swap
+   * itself stays cancellable everywhere else.
+   */
+  private suspend fun installAdapter(config: AdapterConfig) {
+    val fresh = deps.adapterFactory.create(config)
+    val displaced = adapterHandle.getAndSet(fresh)
+    withContext(NonCancellable) { displaced.close() }
+    control.update { it.copy(adapterIdentity = fresh.adapter.identity.id) }
+  }
+
+  /**
+   * Resolves an uncertain write from the app's own domain evidence, which is the ledger and nothing
+   * else (R-133, design §4.1): the entry and the item commit in one document write, so an entry for
+   * the barrier's operation key **is** the proof the effect happened, and its absence is the proof
+   * it did not. A present entry resolves `Succeeded(entry.output)` carrying the tool's original
+   * result; an absent one resolves `DidNotHappen`, after which the model's retry of the same
+   * `request_id` executes exactly once.
+   *
+   * Refused with [RefusalReason.InvalidArgument] when the barrier names an action this app cannot
+   * key — a tool other than `add_item`, or arguments with no `request_id` — because minting either
+   * resolution then would be minting evidence.
+   */
+  fun recoverFromLedger(actionKey: ActionKey): OperationStart {
+    val key = operationKeyOf(actionKey)
+    if (key == null) {
+      refuse(
+        RefusalReason.InvalidArgument,
+        "invalid_argument: $actionKey names no add_item request_id, so the ledger cannot answer " +
+          "for it; resolve it explicitly instead",
+      )
+      return OperationStart.Refused(RefusalReason.InvalidArgument)
+    }
+    val entry = list.ledger.lastOrNull { it.operationKey == key }
+    val resolution =
+      if (entry != null) RecoveryResolution.Succeeded(entry.output)
+      else RecoveryResolution.DidNotHappen("the ledger holds no entry for $key")
+    return recover(actionKey, resolution)
+  }
+
+  /** The [AddItemTool][es.wiyarmir.pizco.example.domain.AddItemTool] operation key (R-128). */
+  private fun operationKeyOf(actionKey: ActionKey): String? =
+    session.snapshots.value
+      ?.state
+      ?.activeRun
+      ?.actions
+      ?.firstOrNull { it.key == actionKey }
+      ?.let { operationKeyOf(it) }
+
+  /**
+   * The same key, read straight off a record the caller already holds. It is what
+   * [Phase.RecoveryRequired] carries to the screen, so the barrier names the *operation* the ledger
+   * answers for and not only the tool.
+   */
+  private fun operationKeyOf(record: ActionRecord): String? {
+    if (record.toolName != "add_item") return null
+    val requestId = record.arguments["request_id"]?.jsonPrimitive?.contentOrNull ?: return null
+    return "add_item:$requestId"
   }
 
   private suspend fun replaceSession() {
@@ -285,13 +430,46 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     }
   }
 
-  /** The last events core emitted, oldest first, bounded to the collector's window. A test seam. */
-  @VisibleForTesting internal fun recentEvents(): List<RunEvent> = events.collected.value.events
+  /**
+   * What core emitted for the current operation, bounded to the collector's window. A test seam:
+   * the JVM and instrumented suites read it through [recentEvents], and the debug test
+   * configuration draws a count off it for the black-box death test, which cannot see events at all
+   * from another process.
+   */
+  @VisibleForTesting
+  internal val eventLog: StateFlow<EventCollector.Collected>
+    get() = events.collected
 
+  /** The last events core emitted, oldest first, bounded to the collector's window. A test seam. */
+  @VisibleForTesting internal fun recentEvents(): List<RunEvent> = eventLog.value.events
+
+  /**
+   * Cancels the operation in the slot and releases the adapter.
+   *
+   * The release is `suspend` — a `LlamaEngine` refuses to close while a generation is admitted —
+   * and this method is not, so it runs on [closeScope] and *joins the cancelled operation first*:
+   * the adapter's own cancellation path waits for the native loop to leave under `NonCancellable`,
+   * so by the time that join returns the engine is free to close.
+   *
+   * The handle is read **after** that join, not before it. An `applySettings` racing this method
+   * can have installed a new handle in the window between the cancellation and the close; reading
+   * the reference beforehand would close the handle that swap already closed and leave the engine
+   * it installed loaded for the life of the process. Reading afterwards closes whatever is actually
+   * installed, and `adapterClosed` keeps that to once.
+   *
+   * That the *other* half holds — the swap closes the handle it replaced even though this method
+   * has just cancelled it — is [installAdapter]'s `NonCancellable`, not the join: the join waits
+   * for the cancelled operation, and a close that abandoned itself on cancellation would have left
+   * nothing to wait for. With both, every handle the factory produced is closed exactly once.
+   */
   public override fun onCleared() {
     control.update { it.copy(phase = Phase.Closed) }
-    activeOperation.getAndSet(null)?.cancel()
-    if (adapterClosed.compareAndSet(false, true)) adapterHandle.get().close()
+    val running = activeOperation.getAndSet(null)
+    running?.cancel()
+    closeScope.launch {
+      running?.join()
+      if (adapterClosed.compareAndSet(false, true)) adapterHandle.get().close()
+    }
     super.onCleared()
   }
 
@@ -324,6 +502,9 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     val job =
       viewModelScope.launch(start = CoroutineStart.LAZY) {
         initialOpen.join()
+        // The repository or the adapter failed to open; the phase already names the failure and
+        // core was never opened, so there is nothing an operation could do but hide it.
+        if (!ready.get()) return@launch
         body()
       }
     if (!activeOperation.compareAndSet(null, job)) {
@@ -338,7 +519,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
 
   private suspend fun runOperation(block: suspend () -> RunResult) {
     events.startOperation()
-    setPhase(Phase.Running(null))
+    publish(Phase.Running(null), lastResultCode = null)
     val result =
       try {
         // Arrow's catch is non-fatal only: CancellationException is never swallowed here, it
@@ -356,8 +537,52 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
         setPhase(phaseFor(session.snapshots.value))
         throw e
       }
-    setPhase(phaseFor(result))
+    publish(phaseAfter(result), lastResultCode = resultCodeOf(result))
   }
+
+  /**
+   * Writes a phase and the result code that goes with it as **one** [control] value (R-242). The
+   * screen's `combine` collects [control] on `Main.immediate`, so every separate write is a state
+   * it publishes: written apart, a refusal's `invalid_resume` was published beside the refused
+   * operation's `Running` before the barrier phase followed it.
+   */
+  private fun publish(phase: Phase, lastResultCode: String?) {
+    control.update {
+      if (it.phase is Phase.Closed) it.copy(lastResultCode = lastResultCode)
+      else it.copy(phase = phase, lastResultCode = lastResultCode)
+    }
+  }
+
+  /**
+   * The phase a terminal [RunResult] leaves behind.
+   *
+   * `invalid_resume` is the one result that does not describe a run at all: `TurnEngine.send`
+   * returns it *before* generating when the active run is paused at a recovery barrier or a
+   * confirmation, and it changes nothing in core. Mapping it to [Phase.Failed] would hide the pause
+   * it names — with the barrier's Resolve button and the pending confirmation's buttons drawn for
+   * those phases alone, the screen would strand the user behind a barrier core still holds. So the
+   * phase comes from core's own snapshot, which is the authority on what the session is paused at,
+   * and the code reaches the screen through [SessionUiState.lastResultCode] instead (design §5 step
+   * 5).
+   */
+  private fun phaseAfter(result: RunResult): Phase =
+    if (result is RunResult.Failed && result.failure.code == FailureCodes.INVALID_RESUME) {
+      phaseFor(session.snapshots.value)
+    } else {
+      phaseFor(result)
+    }
+
+  /** What the screen shows as the last result core returned. */
+  private fun resultCodeOf(result: RunResult): String =
+    when (result) {
+      is RunResult.Completed -> "completed"
+      is RunResult.AwaitingInput -> "awaiting_input"
+      is RunResult.AwaitingConfirmation -> "awaiting_confirmation"
+      is RunResult.Exhausted -> "exhausted"
+      is RunResult.Failed -> result.failure.code
+      is RunResult.RecoveryRequired -> "recovery_required"
+      is RunResult.Busy -> "busy"
+    }
 
   /**
    * Opens [session] and reports the phase its state implies: a store that holds a paused run must
@@ -381,6 +606,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
         instructions = ShoppingInstructions.TEXT,
         policy = policy,
         store = store,
+        budgets = deps.budgets,
       ),
     )
 
@@ -402,7 +628,8 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
           ?: run.actions.lastOrNull {
             it.status is ActionStatus.Uncertain || it.status is ActionStatus.Started
           }
-      return if (barrier != null) Phase.RecoveryRequired(barrier.key, barrier.toolName)
+      return if (barrier != null)
+        Phase.RecoveryRequired(barrier.key, barrier.toolName, operationKeyOf(barrier))
       else
         Phase.Failed(
           "recovery_state_mismatch",
@@ -432,7 +659,11 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
       is RunResult.Exhausted -> Phase.Failed("exhausted", "the run hit its ${result.limit} budget")
       is RunResult.Failed -> Phase.Failed(result.failure.code, result.failure.message)
       is RunResult.RecoveryRequired ->
-        Phase.RecoveryRequired(result.action.key, result.action.toolName)
+        Phase.RecoveryRequired(
+          result.action.key,
+          result.action.toolName,
+          operationKeyOf(result.action),
+        )
       is RunResult.Busy -> Phase.Failed("busy", "another run owns the session")
     }
 
@@ -440,6 +671,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
     val phase: Phase = Phase.Idle,
     val busyRefusals: Int = 0,
     val lastRefusal: String? = null,
+    val lastResultCode: String? = null,
     val adapterIdentity: String = "",
   )
 
@@ -459,7 +691,7 @@ class SessionOwner(private val deps: Deps) : ViewModel() {
       val prefs = app.getSharedPreferences(PREFERENCES, Context.MODE_PRIVATE)
       return Deps(
         storeDir = app.filesDir,
-        httpConfig = HttpConfig.resolve(prefs, BuildConfigValues.fromBuildConfig()),
+        adapterConfig = AdapterConfig.resolve(prefs, BuildConfigValues.fromBuildConfig()),
       )
     }
 

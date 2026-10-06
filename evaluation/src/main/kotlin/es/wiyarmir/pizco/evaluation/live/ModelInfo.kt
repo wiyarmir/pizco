@@ -135,6 +135,13 @@ internal fun normalisedServingConfig(entry: JsonObject?): String {
 /**
  * A stored [ModelRecord.servingConfig] read back through the *current* stable-field set.
  *
+ * A llama serving configuration ([LLAMA_ENGINE]) is not an Ollama `/api/ps` entry and is kept
+ * whole: every key in it — engine build, model hash, template identity, sampling, context, backend
+ * — is a setting somebody chose, and narrowing it to the Ollama field set would erase all of them
+ * and make two differently configured engines compare as equal. The one exemption is [dimension]
+ * `mode`, which removes the `mode` key alone: the mode is the axis under comparison, and every
+ * other setting stays under the gate.
+ *
  * A run set records the stable fields as they were defined the day it ran. When that definition
  * narrows — a field turns out to be an observation rather than a setting — the sets already
  * committed must still compare on today's definition, and rewriting a recorded manifest to achieve
@@ -144,8 +151,15 @@ internal fun normalisedServingConfig(entry: JsonObject?): String {
  * A value that is not a JSON object — [UNAVAILABLE], or anything a future writer stored — is
  * returned unchanged: only a config this function can read is a config it may narrow.
  */
-internal fun projectedServingConfig(stored: String): String {
+internal fun projectedServingConfig(
+  stored: String,
+  dimension: CompareDimension? = null,
+): String {
   val entry = catch({ Json.parseToJsonElement(stored) as? JsonObject }) { null } ?: return stored
+  if (entry["engine"]?.jsonPrimitive?.contentOrNull == LLAMA_ENGINE) {
+    val kept = if (dimension == CompareDimension.mode) entry - "mode" else entry
+    return JsonObject(kept.toSortedMap()).toString()
+  }
   return normalisedServingConfig(entry)
 }
 

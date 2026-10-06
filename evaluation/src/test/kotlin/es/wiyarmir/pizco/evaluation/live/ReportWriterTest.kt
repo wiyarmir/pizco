@@ -119,7 +119,14 @@ internal fun testRunSet(
   attempts: List<AttemptRecord>,
   manifest: Manifest = testManifest(),
   warmUpMillis: Long? = 250,
-): RunSet = RunSet(manifest = manifest, attempts = attempts, warmUpMillis = warmUpMillis)
+  constrainedGeneration: String = LiveRunner.GENERATION_UNCONSTRAINED_BY_A_GRAMMAR,
+): RunSet =
+  RunSet(
+    manifest = manifest,
+    attempts = attempts,
+    warmUpMillis = warmUpMillis,
+    constrainedGeneration = constrainedGeneration,
+  )
 
 /**
  * The report writer of M2.2 §5 and §7: what lands on disk, and what a reader can and cannot

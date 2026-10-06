@@ -251,7 +251,10 @@ cases passed on the API 34 arm64-v8a emulator with zero skips on 2026-09-15. See
 [Android maintainer report](../evidence/2026-09-15-android-live.md) for commands and results.
 
 These are local-server compatibility checks on macOS, iOS Simulator and Android emulator, not physical-device or embedded
-inference evidence. The HTTP module's fault-server suite remains JVM-only.
+inference evidence. The HTTP module's fault-server suite remains JVM-only. Embedded inference is a
+different adapter and states its own evidence in
+[ADR 0010](0010-embedded-inference.md); it adds no row here, and no row here covers a physical
+device.
 
 `macosArm64` was added to `pizco-core` and `pizco-testing` for this milestone (neither had
 platform-specific code, so it was one line each) — the Swift probe needs it, and it joins the
@@ -341,7 +344,8 @@ spikes/swift-probe/run.sh
 ```
 
 The probe script links the release framework, runs the executable probe (exit 0 pass, 1 assertion
-failure, 2 timeout), then type-checks `Direct.swift` and rewrites `direct-probe.log`.
+failure, 2 timeout), then type-checks `Direct.swift` and rewrites `direct-probe.log`, whose first line names the
+toolchain that rendered it (R-233).
 
 The evaluation CLI with no HTTP configuration is a usage error, exit 2:
 

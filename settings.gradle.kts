@@ -19,6 +19,7 @@ include(
   ":pizco-core",
   ":pizco-testing",
   ":pizco-model-http",
+  ":pizco-model-llama",
   ":examples:shared-domain",
   ":evaluation",
   ":pizco-interop-apple",

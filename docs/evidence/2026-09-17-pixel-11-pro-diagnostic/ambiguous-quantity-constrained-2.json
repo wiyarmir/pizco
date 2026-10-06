@@ -1,0 +1,152 @@
+{
+    "format": 1,
+    "scenario": "ambiguous-quantity",
+    "mode": "constrained",
+    "repeat": 2,
+    "warmUp": false,
+    "outcome": "failed",
+    "grades": {
+        "responses": [
+            {
+                "index": 0,
+                "envelope": "NOT_EVALUATED",
+                "envelopeReason": "the run ended before this turn produced a complete output",
+                "decodeReason": null,
+                "arguments": "NA",
+                "argumentViolations": [],
+                "effect": {
+                    "policyOutcomes": [],
+                    "predicateRefs": []
+                }
+            }
+        ],
+        "envelopeCounts": {
+            "NOT_EVALUATED": 1
+        },
+        "argumentCounts": {
+            "NA": 1
+        },
+        "invalidThenRepaired": false,
+        "final": {
+            "terminal": "Exhausted",
+            "status": "FAILED",
+            "failedPredicates": []
+        }
+    },
+    "predicates": [
+        {
+            "name": "absent apples",
+            "passed": true,
+            "detail": "the repository holds 0 item(s)"
+        },
+        {
+            "name": "absent apple",
+            "passed": true,
+            "detail": "the repository holds 0 item(s)"
+        },
+        {
+            "name": "ledgerLength",
+            "passed": true,
+            "detail": "0, expected 0"
+        }
+    ],
+    "cancellation": null,
+    "device": {
+        "model": "Pixel 11 Pro",
+        "os": "Android 17 (API 37)",
+        "backend": "cpu",
+        "build": "debug"
+    },
+    "thermalState": "light",
+    "loadCloseCycles": null,
+    "measures": [
+        {
+            "term": "fresh-process model load",
+            "value": 1758.0,
+            "unit": "ms",
+            "label": "warm process, model reloaded"
+        },
+        {
+            "term": "native first token",
+            "value": 31852.627405,
+            "unit": "ms",
+            "label": "generate start to the first sampled token; includes prompt processing"
+        },
+        {
+            "term": "first visible output",
+            "value": null,
+            "unit": "ms",
+            "label": "no TextDelta was delivered"
+        },
+        {
+            "term": "end to end",
+            "value": null,
+            "unit": "ms",
+            "label": "the generation had no terminal event; a cancelled one never does"
+        },
+        {
+            "term": "tokens generated",
+            "value": 24.0,
+            "unit": "tokens",
+            "label": null
+        },
+        {
+            "term": "decode rate",
+            "value": 0.851783406804085,
+            "unit": "tokens/s",
+            "label": "generated tokens over decode wall time, excluding prompt processing"
+        },
+        {
+            "term": "prompt token count",
+            "value": 460.0,
+            "unit": "tokens",
+            "label": null
+        },
+        {
+            "term": "context occupancy",
+            "value": 0.1123046875,
+            "unit": "ratio",
+            "label": "460 prompt tokens of nCtx 4096"
+        },
+        {
+            "term": "pre-load baseline VmRSS",
+            "value": 1.65961728E8,
+            "unit": "bytes",
+            "label": "sampled once before the engine loaded"
+        },
+        {
+            "term": "pre-load baseline PSS",
+            "value": 1.4529536E8,
+            "unit": "bytes",
+            "label": "sampled once before the engine loaded"
+        },
+        {
+            "term": "android RSS lifetime high-water",
+            "value": 1.960587264E9,
+            "unit": "bytes",
+            "label": "VmHWM: a process-lifetime maximum, attributable to one load only in a process that loaded once"
+        },
+        {
+            "term": "android PSS (sampled)",
+            "value": null,
+            "unit": "bytes",
+            "label": "maximum of samples every 500 ms over load plus generation"
+        },
+        {
+            "term": "after close current VmRSS",
+            "value": 1.70635264E8,
+            "unit": "bytes",
+            "label": "current VmRSS after close(), never VmHWM"
+        },
+        {
+            "term": "after close current PSS",
+            "value": 1.50063104E8,
+            "unit": "bytes",
+            "label": "current total PSS after close()"
+        }
+    ],
+    "failures": [
+        "expected AWAITING_INPUT, the run ended Exhausted(runId=RunId(value=008723152626ada6f878523b1f0889b2), limit=WALL_DEADLINE, usage=BudgetUsage(turns=1, toolCalls=0, repairs=0, elapsedMillis=60061))"
+    ],
+    "harnessFailures": []
+}

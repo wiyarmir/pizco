@@ -1,0 +1,14 @@
+{
+  "name": "unknown-tool",
+  "description": "A call naming a tool outside the request's tool list is repairable, not dispatched.",
+  "input": {
+    "output": "{\"action\":\"call\",\"tool\":\"delete_everything\",\"arguments\":{}}",
+    "tools": [
+      "add_item"
+    ]
+  },
+  "expected": {
+    "kind": "invalid",
+    "reason": "unknown tool"
+  }
+}

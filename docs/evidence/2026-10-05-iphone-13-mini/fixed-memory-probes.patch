@@ -1,0 +1,53 @@
+--- a/swift/PizcoSwift/Sources/PizcoLlama/LlamaEngine.swift
++++ b/swift/PizcoSwift/Sources/PizcoLlama/LlamaEngine.swift
+@@ -116,0 +117,8 @@
++  private static func memoryPhase(_ phase: String) {
++    guard ProcessInfo.processInfo.environment["PIZCO_MEMORY_DIAGNOSTICS"] == "1" else { return }
++    var current: Int64 = -1
++    var peak: Int64 = -1
++    _ = pl_footprint(&current, &peak)
++    FileHandle.standardError.write(Data("PIZCO_MEMORY \(phase) current=\(current) peak=\(peak)\n".utf8))
++  }
++
+@@ -119,0 +128,1 @@
++    memoryPhase("before-hash")
+@@ -122,0 +132,1 @@
++    memoryPhase("after-hash")
+@@ -125,0 +136,1 @@
++    memoryPhase("after-native-open")
+@@ -221,0 +233,1 @@
++    var bytes = 0
+@@ -235,0 +248,2 @@
++      bytes += count
++      if bytes % (128 << 20) == 0 { memoryPhase("hash-bytes=\(bytes)") }
+diff --git a/pizco-model-llama/native/pizco_llama.c b/pizco-model-llama/native/pizco_llama.c
+index c1f058a..2e0f8b1 100644
+--- a/pizco-model-llama/native/pizco_llama.c
++++ b/pizco-model-llama/native/pizco_llama.c
+@@ -88,0 +89,10 @@
++static void pl_memory_phase(const char *phase) {
++  const char *enabled = getenv("PIZCO_MEMORY_DIAGNOSTICS");
++  if (enabled == NULL || strcmp(enabled, "1") != 0) return;
++  int64_t current = -1, peak = -1;
++  pl_footprint(&current, &peak);
++  fprintf(stderr, "PIZCO_MEMORY %s current=%lld peak=%lld\n", phase,
++          (long long)current, (long long)peak);
++  fflush(stderr);
++}
++
+@@ -99,0 +110,1 @@
++  pl_memory_phase("before-model-load");
+@@ -101,0 +113,1 @@
++  pl_memory_phase("after-model-load");
+@@ -122,0 +135,1 @@
++    pl_memory_phase("before-context");
+@@ -128,0 +142,1 @@
++    pl_memory_phase("after-context");
+@@ -140,0 +155,1 @@
++  pl_memory_phase("after-close");
+@@ -288,0 +304,1 @@
++    pl_memory_phase("before-prompt-batch");
+@@ -289,0 +306,1 @@
++    pl_memory_phase("after-prompt-batch");
+@@ -306,0 +324,1 @@
++  if (gen->generated == 1) pl_memory_phase("after-first-token");

@@ -129,5 +129,7 @@ private fun SessionConfig.invalidReason(): String? =
       "budgets.maxArgumentBytes must be at least 1, was ${budgets.maxArgumentBytes}"
     budgets.maxToolResultBytes < 1 ->
       "budgets.maxToolResultBytes must be at least 1, was ${budgets.maxToolResultBytes}"
+    budgets.maxOutputTokens < 0 ->
+      "budgets.maxOutputTokens must not be negative, was ${budgets.maxOutputTokens}"
     else -> null
   }

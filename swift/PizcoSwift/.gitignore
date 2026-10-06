@@ -2,6 +2,15 @@
 # Gradle writes, so nothing here belongs in the repository.
 .build/
 .swiftpm/
+# ...except the shared schemes, which are source: `PizcoSwift-Simulator` is the destination-specific
+# scheme SwiftPM cannot express in the manifest (R-185).
+!.swiftpm/
+.swiftpm/*
+!.swiftpm/xcode/
+.swiftpm/xcode/*
+!.swiftpm/xcode/xcshareddata/
+.swiftpm/xcode/xcshareddata/*
+!.swiftpm/xcode/xcshareddata/xcschemes/
 DerivedData/
 *.xcresult
 build.log

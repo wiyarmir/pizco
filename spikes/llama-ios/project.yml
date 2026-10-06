@@ -1,0 +1,116 @@
+# XcodeGen spec for the M3.3 feasibility spike. The project itself is generated, never committed.
+#
+# Two pairs of targets over one set of sources: the iPhone pair, which is what the milestone
+# actually needs, and a macOS pair, added because the iPhone was unavailable and the maintainer
+# ruled that the spike run on the Mac in the meantime. A separate macOS application target is the
+# smaller change than making the iOS app run on macOS: "Designed for iPad" would execute the
+# XCFramework's ios-arm64 slice under an iOS-on-macOS runtime, measuring neither the iPhone nor a
+# native Mac, whereas a macOS target links the macos-arm64_x86_64 slice and needs nothing but this
+# stanza. The Swift sources are shared verbatim.
+#
+# The signing team is read from the DEVELOPMENT_TEAM environment variable so no team identifier
+# lands in the repository; run.sh also passes it to xcodebuild, so an unset variable fails loudly at
+# signing time rather than producing an unsigned build.
+name: LlamaSpike
+options:
+  bundleIdPrefix: es.wiyarmir.pizco.spike
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    DEVELOPMENT_TEAM: ${DEVELOPMENT_TEAM}
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "6.0"
+
+packages:
+  LlamaSpikeKit:
+    path: .
+
+targets:
+  LlamaSpike:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        excludes: ["*.plist"]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: LlamaSpike
+        UILaunchScreen: {}
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.spike.llama
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - package: LlamaSpikeKit
+        product: LlamaSpikeKit
+
+  LlamaSpikeTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests/LlamaSpikeTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.spike.llama.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - target: LlamaSpike
+        embed: false
+
+  LlamaSpikeMac:
+    type: application
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - path: App
+        excludes: ["*.plist"]
+    info:
+      path: App/Info-macOS.plist
+      properties:
+        CFBundleDisplayName: LlamaSpike
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.spike.llama
+    dependencies:
+      - package: LlamaSpikeKit
+        product: LlamaSpikeKit
+
+  LlamaSpikeMacTests:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "14.0"
+    sources:
+      - Tests/LlamaSpikeTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.spike.llama.tests
+        GENERATE_INFOPLIST_FILE: YES
+    dependencies:
+      - target: LlamaSpikeMac
+        embed: false
+
+schemes:
+  LlamaSpikeMac:
+    build:
+      targets:
+        LlamaSpikeMac: all
+        LlamaSpikeMacTests: [test]
+    test:
+      targets:
+        - LlamaSpikeMacTests
+
+  LlamaSpike:
+    build:
+      targets:
+        LlamaSpike: all
+        LlamaSpikeTests: [test]
+    test:
+      targets:
+        - LlamaSpikeTests

@@ -1,0 +1,14 @@
+{
+  "name": "whitespace-and-newlines",
+  "description": "Whitespace inside and around the envelope is accepted.",
+  "input": {
+    "output": "\n  {\n  \"action\" : \"respond\" ,\n  \"text\" : \"hi\"\n}\n  "
+  },
+  "expected": {
+    "kind": "response",
+    "response": {
+      "text": "hi",
+      "finishReason": "STOP"
+    }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "name": "ask-user",
+  "description": "A question becomes an ASK_USER response carrying the question as its text.",
+  "input": {
+    "output": "{\"action\":\"ask_user\",\"question\":\"How many do you want?\"}"
+  },
+  "expected": {
+    "kind": "response",
+    "response": {
+      "text": "How many do you want?",
+      "finishReason": "ASK_USER"
+    }
+  }
+}

@@ -303,6 +303,101 @@ class ManifestCompareTest {
     )
     assertEquals(expected - setOf("model", "adapterIdentity"), byModel.differingFields.toSet())
     assertEquals(expected - setOf("variant"), byVariant.differingFields.toSet())
+
+    // The mode dimension exempts the adapter identity, which names the mode, and nothing else:
+    // the serving configuration's own `mode` key is exempted inside `model`, not by dropping it.
+    val byMode =
+      assertIs<CompareResult.Incompatible>(
+        ReportWriter.compare(sets, CompareDimension.mode, allowIncompatible = false)
+      )
+    assertEquals(expected - setOf("adapterIdentity"), byMode.differingFields.toSet())
+  }
+
+  // -- the mode dimension (design §6.1) ------------------------------------------------------
+
+  private fun llamaServingConfig(mode: String, nCtx: Int = 4096): String =
+    """{"backend":"metal","engine":"$LLAMA_ENGINE","engineBuild":"b10978","mode":"$mode",""" +
+      """"modelSha256":"b139","nCtx":$nCtx,"templateFamily":"chatml"}"""
+
+  private fun llamaSet(mode: LlamaMode, nCtx: Int = 4096): RunSet =
+    testRunSet(
+      attempts =
+        listOf(
+          testAttempt("t1", 0, AttemptStatus.PASSED),
+          testAttempt("t2", 0, AttemptStatus.FAILED),
+        ),
+      manifest =
+        testManifest(
+          model =
+            ModelRecord(
+              "Qwen3-1.7B-Q4_K_M.gguf",
+              digest = "b139",
+              servingConfig = llamaServingConfig(mode.label, nCtx),
+            ),
+          adapterIdentity = "llama:b139949c5bd7:${mode.label}",
+        ),
+      constrainedGeneration = mode.label,
+    )
+
+  @Test
+  fun twoLlamaSetsDifferingOnlyInTheModeCompareUnderTheModeDimension() {
+    val result =
+      ReportWriter.compare(
+        listOf(llamaSet(LlamaMode.CONSTRAINED), llamaSet(LlamaMode.UNCONSTRAINED)),
+        CompareDimension.mode,
+        allowIncompatible = false,
+      )
+
+    val ok = assertIs<CompareResult.Ok>(result)
+    assertContains(ok.markdown, "# Comparison by mode")
+    assertContains(ok.markdown, "constrained")
+    assertContains(ok.markdown, "unconstrained")
+  }
+
+  @Test
+  fun theSameLlamaPairUnderTheVariantDimensionIsRefused() {
+    val incompatible =
+      assertIs<CompareResult.Incompatible>(
+        ReportWriter.compare(
+          listOf(llamaSet(LlamaMode.CONSTRAINED), llamaSet(LlamaMode.UNCONSTRAINED)),
+          CompareDimension.variant,
+          allowIncompatible = false,
+        )
+      )
+
+    assertEquals(setOf("adapterIdentity", "model"), incompatible.differingFields.toSet())
+  }
+
+  @Test
+  fun aContextChangeInsideALlamaServingConfigIsRefusedEvenUnderTheModeDimension() {
+    val incompatible =
+      assertIs<CompareResult.Incompatible>(
+        ReportWriter.compare(
+          listOf(
+            llamaSet(LlamaMode.CONSTRAINED, nCtx = 4096),
+            llamaSet(LlamaMode.UNCONSTRAINED, nCtx = 8192),
+          ),
+          CompareDimension.mode,
+          allowIncompatible = false,
+        )
+      )
+
+    assertEquals(
+      listOf("model"),
+      incompatible.differingFields,
+      "the mode key is exempt; every other engine setting stays under the gate",
+    )
+  }
+
+  @Test
+  fun aLlamaServingConfigSurvivesTheOllamaProjectionWhole() {
+    val stored = llamaServingConfig("constrained")
+
+    assertEquals(stored, projectedServingConfig(stored))
+    val projected = projectedServingConfig(stored, CompareDimension.mode)
+    assertTrue("\"mode\":" !in projected, "the mode dimension drops the mode key: $projected")
+    assertContains(projected, "\"modelSha256\":")
+    assertContains(projected, "\"nCtx\":")
   }
 
   // -- the committed run sets ---------------------------------------------------------------

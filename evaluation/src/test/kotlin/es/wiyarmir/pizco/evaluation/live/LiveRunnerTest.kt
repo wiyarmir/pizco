@@ -14,10 +14,13 @@ import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.Usage
+import es.wiyarmir.pizco.model.llama.ArgumentGrade
+import es.wiyarmir.pizco.model.llama.EnvelopeGrade
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -459,8 +462,8 @@ class LiveRunnerTest {
           model =
             ModelUnderTest(
               name = "qwen-test",
-              adapterFactory = { attemptIndex, _ ->
-                if (attemptIndex == 1) error("no connection")
+              adapterFactory = { attempt, _ ->
+                if (attempt.attemptIndex == 1) error("no connection")
                 ScriptedModelAdapter(plannerSteps())
               },
             ),
@@ -488,7 +491,156 @@ class LiveRunnerTest {
   }
 
   @Test
-  fun theBaselineNeverBuildsTheModelAdapter() = runTest {
+  fun everyAttemptGetsItsOwnAdapterUnderTheModesOwnSeedSchedule() = runTest {
+    val built = mutableListOf<AttemptSpec>()
+    val adapters = mutableListOf<ModelAdapter>()
+    val mode = LlamaMode.CONSTRAINED
+    val set =
+      LiveRunner(
+          tasks = listOf(task(id = "t1"), task(id = "t2")),
+          model =
+            ModelUnderTest(
+              name = "llama-test",
+              adapterFactory = { attempt, _ ->
+                built += attempt
+                // A fresh adapter per attempt is what resets the model's state between attempts:
+                // the real one is `engine.adapter(constrained, sampling)` over one loaded engine.
+                ScriptedModelAdapter(plannerSteps()).also { adapters += it }
+              },
+              seedPolicy = ::llamaSeed,
+              inferenceMode = DESKTOP_LLAMA_MODE,
+            ),
+          variant = Variant.ALL_TOOLS,
+          repeats = 2,
+          seedBase = 1000,
+          constrainedGeneration = mode.label,
+        )
+        .run()
+
+    assertEquals(
+      listOf(
+        AttemptSpec("t1", 0, llamaSeed(1000, "t1", 0)),
+        AttemptSpec("t1", 1, llamaSeed(1000, "t1", 1)),
+        AttemptSpec("t2", 0, llamaSeed(1000, "t2", 0)),
+        AttemptSpec("t2", 1, llamaSeed(1000, "t2", 1)),
+      ),
+      built,
+      "one adapter per attempt, each with the seed its task and repeat earn",
+    )
+    assertEquals(4, adapters.distinct().size, "no adapter, and so no state, is reused")
+    assertEquals(built.map { it.seed }, set.attempts.map { it.sampling.requested.seed })
+    assertEquals(
+      List(4) { DESKTOP_LLAMA_MODE },
+      set.attempts.map { it.inferenceMode },
+      "the record names the inference mode the attempts actually ran under",
+    )
+    assertEquals(mode.label, set.constrainedGeneration)
+    assertTrue("constrainedGeneration: ${mode.label}" in set.attempts.first().labels)
+  }
+
+  @Test
+  fun aLlamaRunSetSaysWhatItsEvidenceIsOnEveryAttemptAndInTheSummary() = runTest {
+    val set =
+      LiveRunner(
+          tasks = listOf(task(id = "t1")),
+          model =
+            ModelUnderTest(
+              name = "llama-test",
+              adapterFactory = { _, _ -> ScriptedModelAdapter(plannerSteps()) },
+              seedPolicy = ::llamaSeed,
+              inferenceMode = DESKTOP_LLAMA_MODE,
+            ),
+          variant = Variant.ALL_TOOLS,
+          repeats = 2,
+          constrainedGeneration = LlamaMode.CONSTRAINED.label,
+          evidenceLabel = DESKTOP_LLAMA_LABEL,
+        )
+        .run()
+
+    assertEquals(
+      "desktop llama.cpp on macOS, model-quality evidence, not embedded",
+      DESKTOP_LLAMA_LABEL,
+      "the label of design §6.1, verbatim",
+    )
+    for (attempt in set.attempts) {
+      assertTrue(
+        "evidence: $DESKTOP_LLAMA_LABEL" in attempt.labels,
+        "every attempt says what it is evidence of: ${attempt.labels}",
+      )
+    }
+    assertContains(ReportWriter.summaryMarkdown(set), "evidence: $DESKTOP_LLAMA_LABEL")
+  }
+
+  @Test
+  fun aServedRunSetClaimsNoEvidenceLabelOfItsOwn() = runTest {
+    val set =
+      LiveRunner(
+          tasks = listOf(task(id = "t1")),
+          model = simpleModel(),
+          variant = Variant.ALL_TOOLS,
+          repeats = 1,
+        )
+        .run()
+
+    assertTrue(
+      set.attempts.single().labels.none { it.startsWith("evidence:") },
+      "an HTTP run set makes no such claim, and the committed sets carry no such line",
+    )
+    assertTrue("evidence:" !in ReportWriter.summaryMarkdown(set))
+  }
+
+  @Test
+  fun aServedRunSetKeepsTheSeedScheduleTheCommittedSetsUsed() = runTest {
+    val set =
+      LiveRunner(
+          tasks = listOf(task(id = "t1")),
+          model = simpleModel(),
+          variant = Variant.ALL_TOOLS,
+          repeats = 3,
+          seedBase = 41,
+        )
+        .run()
+
+    assertEquals(listOf(41, 42, 43), set.attempts.map { it.sampling.requested.seed })
+    assertEquals(
+      LiveRunner.GENERATION_UNCONSTRAINED_BY_A_GRAMMAR,
+      set.constrainedGeneration,
+      "a served run set constrains nothing and says so, exactly as the committed sets do",
+    )
+  }
+
+  @Test
+  fun anAttemptCarriesThePerResponseGradesOfItsOwnRun() = runTest {
+    val set =
+      LiveRunner(
+          tasks = listOf(task(id = "t1")),
+          model = simpleModel(),
+          variant = Variant.ALL_TOOLS,
+          repeats = 1,
+        )
+        .run()
+
+    val grades = assertNotNull(set.attempts.single().grades)
+    assertEquals(
+      listOf(EnvelopeGrade.VALID, EnvelopeGrade.VALID, EnvelopeGrade.VALID),
+      grades.responses.map { it.envelope },
+      "search, save and the closing message are three well-formed responses",
+    )
+    assertEquals(
+      listOf(ArgumentGrade.VALID, ArgumentGrade.VALID, ArgumentGrade.NA),
+      grades.responses.map { it.arguments },
+    )
+    assertEquals(false, grades.invalidThenRepaired)
+    assertEquals("PASSED", grades.final.status)
+    assertEquals(emptyList(), grades.final.failedPredicates)
+    assertEquals(
+      listOf("search_recipes: completed(success)"),
+      grades.responses.first().effect.policyOutcomes,
+    )
+  }
+
+  @Test
+  fun theBaselineNeverBuildsTheModelAdapterAndIsNotGradedPerResponse() = runTest {
     val factoryCalls = AtomicInteger()
     val baselineTask =
       task()
@@ -518,6 +670,10 @@ class LiveRunnerTest {
         .run()
 
     assertEquals(0, factoryCalls.get(), "the baseline talks to no model")
+    assertNull(
+      set.attempts.single().grades,
+      "a scripted planner produces no model response, so there is nothing to grade",
+    )
     assertEquals(DeterministicPlanner.BASELINE_IDENTITY, set.manifest.adapterIdentity)
     assertEquals("deterministic baseline", set.attempts.single().inferenceMode)
     assertEquals(AttemptStatus.PASSED, set.attempts.single().status, set.attempts.toString())

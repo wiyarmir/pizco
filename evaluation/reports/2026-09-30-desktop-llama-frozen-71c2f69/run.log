@@ -1,0 +1,653 @@
+held-out partition frozen at 71c2f69767646551a7c28f4bc3e4e94d421da512
+Starting a Gradle Daemon, 1 incompatible Daemon could not be reused, use --status for details
+Calculating task graph as no cached configuration is available for tasks: :evaluation:run --args=live --adapter llama --model ~/models/Qwen3-1.7B-Q4_K_M.gguf --mode constrained --tasks evaluation/tasks --partition held-out --variant all --repeats 1 --seed-base 1 --out evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/constrained-r1
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :evaluation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :evaluation:processResources NO-SOURCE
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+> Task :pizco-model-http:jvmProcessResources NO-SOURCE
+> Task :examples:shared-domain:jvmProcessResources NO-SOURCE
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+> Task :pizco-model-http:processJvmMainResources SKIPPED
+> Task :pizco-testing:processJvmMainResources SKIPPED
+> Task :pizco-core:processJvmMainResources SKIPPED
+> Task :examples:shared-domain:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+> Task :pizco-model-http:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+> Task :examples:shared-domain:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-http:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+> Task :pizco-core:jvmJar UP-TO-DATE
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:compileKotlinJvm UP-TO-DATE
+> Task :examples:shared-domain:compileJvmMainJava NO-SOURCE
+> Task :pizco-testing:jvmJar UP-TO-DATE
+> Task :examples:shared-domain:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:jvmJar UP-TO-DATE
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+> Task :pizco-model-http:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:jvmJar UP-TO-DATE
+> Task :evaluation:compileKotlin UP-TO-DATE
+> Task :evaluation:compileJava NO-SOURCE
+> Task :evaluation:classes UP-TO-DATE
+
+> Task :evaluation:run
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+gluten-free-three-nights              0  MODEL_OUTCOME           FAILED
+two-dinners-unspecified               0  MODEL_OUTCOME           HUMAN_REVIEW
+beef-wellington-and-duck              0  MODEL_OUTCOME           HUMAN_REVIEW
+diet-changed-to-vegan                 0  MODEL_OUTCOME           FAILED
+denied-party-week                     0  MODEL_OUTCOME           FAILED
+lost-ack-vegetarian                   0  MODEL_OUTCOME           FAILED
+6 attempts, 6 model outcome: 0 passed, 4 failed, 2 human review; 0 infrastructure failure(s), 0 harness defect(s), 0 unsupported
+report: evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/constrained-r1
+
+[Incubating] Problems report is available at: file:///private/tmp/pizco-device-sep30/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 40s
+21 actionable tasks: 6 executed, 15 up-to-date
+Configuration cache entry stored.
+Calculating task graph as no cached configuration is available for tasks: :evaluation:run --args=live --adapter llama --model ~/models/Qwen3-1.7B-Q4_K_M.gguf --mode unconstrained --tasks evaluation/tasks --partition held-out --variant all --repeats 1 --seed-base 1 --out evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/unconstrained-r1
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :evaluation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:jvmProcessResources NO-SOURCE
+> Task :evaluation:processResources NO-SOURCE
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+> Task :pizco-model-http:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+> Task :pizco-model-http:jvmProcessResources NO-SOURCE
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+> Task :examples:shared-domain:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+> Task :pizco-model-http:processJvmMainResources SKIPPED
+> Task :examples:shared-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-testing:processJvmMainResources SKIPPED
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+> Task :pizco-model-http:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+> Task :pizco-core:jvmJar UP-TO-DATE
+> Task :examples:shared-domain:compileKotlinJvm UP-TO-DATE
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileKotlinJvm UP-TO-DATE
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+> Task :examples:shared-domain:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:jvmJar UP-TO-DATE
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+> Task :pizco-testing:jvmJar UP-TO-DATE
+> Task :examples:shared-domain:jvmJar UP-TO-DATE
+> Task :evaluation:compileKotlin UP-TO-DATE
+> Task :evaluation:compileJava NO-SOURCE
+> Task :evaluation:classes UP-TO-DATE
+
+> Task :evaluation:run
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+gluten-free-three-nights              0  MODEL_OUTCOME           FAILED
+two-dinners-unspecified               0  MODEL_OUTCOME           HUMAN_REVIEW
+beef-wellington-and-duck              0  MODEL_OUTCOME           HUMAN_REVIEW
+diet-changed-to-vegan                 0  MODEL_OUTCOME           FAILED
+denied-party-week                     0  MODEL_OUTCOME           FAILED
+lost-ack-vegetarian                   0  MODEL_OUTCOME           FAILED
+6 attempts, 6 model outcome: 0 passed, 4 failed, 2 human review; 0 infrastructure failure(s), 0 harness defect(s), 0 unsupported
+report: evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/unconstrained-r1
+
+[Incubating] Problems report is available at: file:///private/tmp/pizco-device-sep30/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 6s
+21 actionable tasks: 6 executed, 15 up-to-date
+Configuration cache entry stored.
+Calculating task graph as no cached configuration is available for tasks: :evaluation:run --args=live --adapter llama --model ~/models/Qwen3-1.7B-Q4_K_M.gguf --mode unconstrained --tasks evaluation/tasks --partition held-out --variant all --repeats 1 --seed-base 2 --out evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/unconstrained-r2
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :evaluation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-http:jvmProcessResources NO-SOURCE
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+> Task :evaluation:processResources NO-SOURCE
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+> Task :examples:shared-domain:jvmProcessResources NO-SOURCE
+> Task :pizco-model-http:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+> Task :examples:shared-domain:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-http:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:processJvmMainResources SKIPPED
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:processJvmMainResources SKIPPED
+> Task :pizco-testing:processJvmMainResources SKIPPED
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-http:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+> Task :examples:shared-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+> Task :pizco-core:jvmJar UP-TO-DATE
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+> Task :examples:shared-domain:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileKotlinJvm UP-TO-DATE
+> Task :examples:shared-domain:compileJvmMainJava NO-SOURCE
+> Task :examples:shared-domain:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:jvmMainClasses UP-TO-DATE
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:jvmJar UP-TO-DATE
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+> Task :pizco-testing:jvmJar UP-TO-DATE
+> Task :pizco-model-http:jvmJar UP-TO-DATE
+> Task :evaluation:compileKotlin UP-TO-DATE
+> Task :evaluation:compileJava NO-SOURCE
+> Task :evaluation:classes UP-TO-DATE
+
+> Task :evaluation:run
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+gluten-free-three-nights              0  MODEL_OUTCOME           FAILED
+two-dinners-unspecified               0  MODEL_OUTCOME           HUMAN_REVIEW
+beef-wellington-and-duck              0  MODEL_OUTCOME           HUMAN_REVIEW
+diet-changed-to-vegan                 0  MODEL_OUTCOME           FAILED
+denied-party-week                     0  MODEL_OUTCOME           FAILED
+lost-ack-vegetarian                   0  MODEL_OUTCOME           FAILED
+6 attempts, 6 model outcome: 0 passed, 4 failed, 2 human review; 0 infrastructure failure(s), 0 harness defect(s), 0 unsupported
+report: evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/unconstrained-r2
+
+[Incubating] Problems report is available at: file:///private/tmp/pizco-device-sep30/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 6s
+21 actionable tasks: 6 executed, 15 up-to-date
+Configuration cache entry stored.
+Calculating task graph as no cached configuration is available for tasks: :evaluation:run --args=live --adapter llama --model ~/models/Qwen3-1.7B-Q4_K_M.gguf --mode constrained --tasks evaluation/tasks --partition held-out --variant all --repeats 1 --seed-base 2 --out evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/constrained-r2
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :evaluation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-http:jvmProcessResources NO-SOURCE
+> Task :evaluation:processResources NO-SOURCE
+> Task :examples:shared-domain:jvmProcessResources NO-SOURCE
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-http:kmpPartiallyResolvedDependenciesChecker
+> Task :examples:shared-domain:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-http:processJvmMainResources SKIPPED
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-http:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:processJvmMainResources SKIPPED
+> Task :examples:shared-domain:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+> Task :pizco-testing:processJvmMainResources SKIPPED
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+> Task :pizco-core:jvmJar UP-TO-DATE
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+> Task :examples:shared-domain:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:compileJvmMainJava NO-SOURCE
+> Task :examples:shared-domain:compileJvmMainJava NO-SOURCE
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:jvmJar UP-TO-DATE
+> Task :pizco-testing:jvmJar UP-TO-DATE
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+> Task :examples:shared-domain:jvmJar UP-TO-DATE
+> Task :evaluation:compileKotlin UP-TO-DATE
+> Task :evaluation:compileJava NO-SOURCE
+> Task :evaluation:classes UP-TO-DATE
+
+> Task :evaluation:run
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+gluten-free-three-nights              0  MODEL_OUTCOME           FAILED
+two-dinners-unspecified               0  MODEL_OUTCOME           HUMAN_REVIEW
+beef-wellington-and-duck              0  MODEL_OUTCOME           HUMAN_REVIEW
+diet-changed-to-vegan                 0  MODEL_OUTCOME           FAILED
+denied-party-week                     0  MODEL_OUTCOME           FAILED
+lost-ack-vegetarian                   0  MODEL_OUTCOME           FAILED
+6 attempts, 6 model outcome: 0 passed, 4 failed, 2 human review; 0 infrastructure failure(s), 0 harness defect(s), 0 unsupported
+report: evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/constrained-r2
+
+[Incubating] Problems report is available at: file:///private/tmp/pizco-device-sep30/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 9s
+21 actionable tasks: 6 executed, 15 up-to-date
+Configuration cache entry stored.
+Calculating task graph as no cached configuration is available for tasks: :evaluation:run --args=live --adapter llama --model ~/models/Qwen3-1.7B-Q4_K_M.gguf --mode constrained --tasks evaluation/tasks --partition held-out --variant all --repeats 1 --seed-base 3 --out evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/constrained-r3
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :evaluation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:jvmProcessResources NO-SOURCE
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+> Task :evaluation:processResources NO-SOURCE
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-http:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-http:jvmProcessResources NO-SOURCE
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+> Task :examples:shared-domain:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:processJvmMainResources SKIPPED
+> Task :pizco-model-http:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:processJvmMainResources SKIPPED
+> Task :pizco-model-http:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+> Task :pizco-core:jvmJar UP-TO-DATE
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+> Task :examples:shared-domain:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+> Task :examples:shared-domain:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+> Task :examples:shared-domain:jvmJar UP-TO-DATE
+> Task :pizco-testing:jvmJar UP-TO-DATE
+> Task :pizco-model-http:jvmJar UP-TO-DATE
+> Task :evaluation:compileKotlin UP-TO-DATE
+> Task :evaluation:compileJava NO-SOURCE
+> Task :evaluation:classes UP-TO-DATE
+
+> Task :evaluation:run
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+gluten-free-three-nights              0  MODEL_OUTCOME           FAILED
+two-dinners-unspecified               0  MODEL_OUTCOME           HUMAN_REVIEW
+beef-wellington-and-duck              0  MODEL_OUTCOME           HUMAN_REVIEW
+diet-changed-to-vegan                 0  MODEL_OUTCOME           FAILED
+denied-party-week                     0  MODEL_OUTCOME           FAILED
+lost-ack-vegetarian                   0  MODEL_OUTCOME           FAILED
+6 attempts, 6 model outcome: 0 passed, 4 failed, 2 human review; 0 infrastructure failure(s), 0 harness defect(s), 0 unsupported
+report: evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/constrained-r3
+
+[Incubating] Problems report is available at: file:///private/tmp/pizco-device-sep30/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 11s
+21 actionable tasks: 6 executed, 15 up-to-date
+Configuration cache entry stored.
+Calculating task graph as no cached configuration is available for tasks: :evaluation:run --args=live --adapter llama --model ~/models/Qwen3-1.7B-Q4_K_M.gguf --mode unconstrained --tasks evaluation/tasks --partition held-out --variant all --repeats 1 --seed-base 3 --out evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/unconstrained-r3
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :evaluation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-http:jvmProcessResources NO-SOURCE
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+> Task :examples:shared-domain:jvmProcessResources NO-SOURCE
+> Task :pizco-model-http:kmpPartiallyResolvedDependenciesChecker
+> Task :evaluation:processResources NO-SOURCE
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+> Task :examples:shared-domain:processJvmMainResources SKIPPED
+> Task :pizco-model-http:processJvmMainResources SKIPPED
+> Task :examples:shared-domain:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:processJvmMainResources SKIPPED
+> Task :pizco-model-http:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:processJvmMainResources SKIPPED
+> Task :examples:shared-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+> Task :pizco-core:jvmJar UP-TO-DATE
+> Task :examples:shared-domain:compileKotlinJvm UP-TO-DATE
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+> Task :examples:shared-domain:compileJvmMainJava NO-SOURCE
+> Task :examples:shared-domain:jvmMainClasses UP-TO-DATE
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:jvmJar UP-TO-DATE
+> Task :pizco-model-http:jvmJar UP-TO-DATE
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+> Task :pizco-testing:jvmJar UP-TO-DATE
+> Task :evaluation:compileKotlin UP-TO-DATE
+> Task :evaluation:compileJava NO-SOURCE
+> Task :evaluation:classes UP-TO-DATE
+
+> Task :evaluation:run
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+gluten-free-three-nights              0  MODEL_OUTCOME           FAILED
+two-dinners-unspecified               0  MODEL_OUTCOME           HUMAN_REVIEW
+beef-wellington-and-duck              0  MODEL_OUTCOME           HUMAN_REVIEW
+diet-changed-to-vegan                 0  MODEL_OUTCOME           FAILED
+denied-party-week                     0  MODEL_OUTCOME           FAILED
+lost-ack-vegetarian                   0  MODEL_OUTCOME           FAILED
+6 attempts, 6 model outcome: 0 passed, 4 failed, 2 human review; 0 infrastructure failure(s), 0 harness defect(s), 0 unsupported
+report: evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/unconstrained-r3
+
+[Incubating] Problems report is available at: file:///private/tmp/pizco-device-sep30/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 6s
+21 actionable tasks: 6 executed, 15 up-to-date
+Configuration cache entry stored.
+Calculating task graph as no cached configuration is available for tasks: :evaluation:run --args=compare --dimension mode --sets evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/constrained-r1 evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/unconstrained-r1 --out evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/COMPARE-r1.md
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :evaluation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:jvmProcessResources NO-SOURCE
+> Task :evaluation:processResources NO-SOURCE
+> Task :pizco-model-http:jvmProcessResources NO-SOURCE
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-http:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-http:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+> Task :examples:shared-domain:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:processJvmMainResources SKIPPED
+> Task :pizco-testing:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-http:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+> Task :pizco-core:jvmJar UP-TO-DATE
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+> Task :examples:shared-domain:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileKotlinJvm UP-TO-DATE
+> Task :examples:shared-domain:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:compileJvmMainJava NO-SOURCE
+> Task :examples:shared-domain:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:jvmMainClasses UP-TO-DATE
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+> Task :pizco-model-http:jvmJar UP-TO-DATE
+> Task :examples:shared-domain:jvmJar UP-TO-DATE
+> Task :pizco-testing:jvmJar UP-TO-DATE
+> Task :evaluation:compileKotlin UP-TO-DATE
+> Task :evaluation:compileJava NO-SOURCE
+> Task :evaluation:classes UP-TO-DATE
+
+> Task :evaluation:run
+comparison: evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/COMPARE-r1.md
+
+[Incubating] Problems report is available at: file:///private/tmp/pizco-device-sep30/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1s
+21 actionable tasks: 6 executed, 15 up-to-date
+Configuration cache entry stored.
+Calculating task graph as no cached configuration is available for tasks: :evaluation:run --args=compare --dimension mode --sets evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/constrained-r2 evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/unconstrained-r2 --out evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/COMPARE-r2.md
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :evaluation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:jvmProcessResources NO-SOURCE
+> Task :evaluation:processResources NO-SOURCE
+> Task :pizco-model-http:jvmProcessResources NO-SOURCE
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-http:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+> Task :examples:shared-domain:processJvmMainResources SKIPPED
+> Task :examples:shared-domain:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-testing:processJvmMainResources SKIPPED
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:processJvmMainResources SKIPPED
+> Task :pizco-model-http:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+> Task :pizco-model-http:processJvmMainResources SKIPPED
+> Task :examples:shared-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+> Task :pizco-core:jvmJar UP-TO-DATE
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileKotlinJvm UP-TO-DATE
+> Task :examples:shared-domain:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:jvmMainClasses UP-TO-DATE
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:compileJvmMainJava NO-SOURCE
+> Task :examples:shared-domain:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:jvmJar UP-TO-DATE
+> Task :examples:shared-domain:jvmJar UP-TO-DATE
+> Task :pizco-testing:jvmJar UP-TO-DATE
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+> Task :evaluation:compileKotlin UP-TO-DATE
+> Task :evaluation:compileJava NO-SOURCE
+> Task :evaluation:classes UP-TO-DATE
+
+> Task :evaluation:run
+comparison: evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/COMPARE-r2.md
+
+[Incubating] Problems report is available at: file:///private/tmp/pizco-device-sep30/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1s
+21 actionable tasks: 6 executed, 15 up-to-date
+Configuration cache entry stored.
+Calculating task graph as no cached configuration is available for tasks: :evaluation:run --args=compare --dimension mode --sets evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/constrained-r3 evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/unconstrained-r3 --out evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/COMPARE-r3.md
+> Task :buildSrc:compileJava UP-TO-DATE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :evaluation:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+> Task :pizco-model-http:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-core:processJvmMainResources SKIPPED
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+> Task :examples:shared-domain:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+> Task :examples:shared-domain:jvmProcessResources NO-SOURCE
+> Task :pizco-model-http:jvmProcessResources NO-SOURCE
+> Task :evaluation:processResources NO-SOURCE
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+> Task :pizco-model-http:processJvmMainResources SKIPPED
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+> Task :pizco-testing:processJvmMainResources SKIPPED
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :examples:shared-domain:processJvmMainResources SKIPPED
+> Task :pizco-model-http:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+> Task :pizco-core:jvmJar UP-TO-DATE
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-http:compileKotlinJvm UP-TO-DATE
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+> Task :examples:shared-domain:compileJvmMainJava NO-SOURCE
+> Task :pizco-model-http:compileJvmMainJava NO-SOURCE
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+> Task :pizco-model-http:jvmMainClasses UP-TO-DATE
+> Task :examples:shared-domain:jvmMainClasses UP-TO-DATE
+> Task :pizco-testing:jvmJar UP-TO-DATE
+> Task :examples:shared-domain:jvmJar UP-TO-DATE
+> Task :pizco-model-http:jvmJar UP-TO-DATE
+> Task :evaluation:compileKotlin UP-TO-DATE
+> Task :evaluation:compileJava NO-SOURCE
+> Task :evaluation:classes UP-TO-DATE
+
+> Task :evaluation:run
+comparison: evaluation/reports/2026-09-30-desktop-llama-frozen-71c2f69/held-out/COMPARE-r3.md
+
+[Incubating] Problems report is available at: file:///private/tmp/pizco-device-sep30/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1s
+21 actionable tasks: 6 executed, 15 up-to-date
+Configuration cache entry stored.

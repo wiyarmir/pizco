@@ -1,0 +1,11 @@
+{
+  "name": "malformed-json",
+  "description": "A complete-looking object that does not parse.",
+  "input": {
+    "output": "{\"action\":\"respond\" \"text\":\"hi\"}"
+  },
+  "expected": {
+    "kind": "invalid",
+    "reason": "malformed json"
+  }
+}

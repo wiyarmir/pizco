@@ -221,9 +221,20 @@ harness):
 | macOS | Tests (arm64), for core, testing and the HTTP adapter |
 | JavaScript | Node tests |
 
+`pizco-model-llama`, the optional embedded-inference module, has a target matrix of its own,
+because the protocol is portable and the engine is not:
+
+| Target | Protocol | Engine |
+| --- | --- | --- |
+| JVM | Tests | Yes — the C shim built for macOS arm64, loaded through JNI |
+| Android | Host tests | Yes — the same shim for `arm64-v8a`, in the AAR |
+| iOS / macOS | Tests on `iosSimulatorArm64` and `macosArm64`, through `LlamaBridge` from Swift | Yes on device and on the Mac, through the `PizcoLlama` SwiftPM product. The pinned llama.cpp build ships no iOS Simulator slice, so the simulator gets the protocol only |
+| JavaScript | Node tests | No |
+
 Android application integration is covered separately by the packaged-artifact consumer below.
-Browser execution is a future milestone. These checks do not establish mobile process-death
-recovery. Wasm is deferred.
+Browser execution is a future milestone. Process-death recovery is covered by the two example
+applications below, on emulators, simulators and physical phones. Their dated records distinguish
+recovery checks from embedded inference acceptance. Wasm is deferred.
 
 ## Swift consumption
 
@@ -233,6 +244,16 @@ deployment targets iOS 17.0 and macOS 14.0). `swift/PizcoSwift` is a SwiftPM pac
 an `actor Session`, a pull `AsyncSequence` of run events, and Swift protocols for a host-authored
 tool, store, policy and model adapter. See
 [ADR 0008](docs/decisions/0008-swift-facade-and-apple-packaging.md).
+
+A fourth product, `PizcoLlama`, adds embedded llama.cpp inference: an `actor LlamaEngine` over the
+`pizco-model-llama` C shim and an adapter that speaks the shared action protocol through the
+framework's `LlamaBridge`. It links the upstream llama.cpp XCFramework at the pinned build, which
+has no iOS Simulator slice, so it builds for the device and the Mac only; `PizcoSwift` and
+`PizcoScripted` link no engine and build everywhere. Build its binaries with:
+
+```bash
+./gradlew :pizco-model-llama:buildNativeApple
+```
 
 Build the framework and check its exported surface:
 
@@ -253,6 +274,12 @@ skipped count:
 swift/PizcoSwift/build.sh
 ```
 
+The engine contract suite needs the pinned GGUF and is skipped, visibly, without it:
+
+```bash
+PIZCO_LLAMA_MODEL=~/models/Qwen3-1.7B-Q4_K_M.gguf swift/PizcoSwift/build.sh
+```
+
 Package a release (zip, `swift package compute-checksum`, and a `Package.swift` template). It
 uploads nothing and tags nothing; publishing is a maintainer action:
 
@@ -260,7 +287,7 @@ uploads nothing and tags nothing; publishing is a maintainer action:
 swift/PizcoSwift/release.sh
 ```
 
-**What the consumer proves.** Thirty-four tests per destination, against the packaged artifact
+**What the consumer proves.** Thirty-six tests per destination, against the packaged artifact
 through SwiftPM under strict concurrency with warnings as errors: a Swift-authored tool round trip
 with core's idempotency key, business validation and repair, operation-key deduplication, streamed
 deltas in core order, cancellation initiated from Swift and from Kotlin, cancel-before-start, a
@@ -278,7 +305,8 @@ it uses a scripted in-Swift model adapter, so it says nothing about a real model
 
 **Live subset (maintainer procedure).** Four of the thirty-six tests talk to a locally served model
 and report themselves as *skipped* — never as passed — unless the environment is set. CI never sets
-it. The maintainer ran it on 2026-09-14 against local Ollama (`qwen3.8:27b-mlx`) on macOS and on the
+it. On macOS the six model-gated `PizcoLlama` engine contract tests skip the same way without
+`PIZCO_LLAMA_MODEL`, which is why the script reports ten skips there and four on the simulator. The maintainer ran it on 2026-09-14 against local Ollama (`qwen3.8:27b-mlx`) on macOS and on the
 iPhone 16 / iOS 18.4 Simulator, with the command recorded in
 [docs/evidence/2026-09-14-apple-live.md](docs/evidence/2026-09-14-apple-live.md):
 
@@ -314,17 +342,20 @@ That is what the evidence script does, end to end:
 examples/android/build.sh
 ```
 
-It publishes both modules into a `mktemp -d` repository, kills any stale gradle-managed emulator,
-then runs `:app:verifyPizcoResolution :app:testDebugUnitTest :app:api34DebugAndroidTest` against
-that repository alone and prints the record: the resolved coordinates with the SHA-256 that matched
+It publishes `pizco-core`, `pizco-model-http` and `pizco-model-llama` into a `mktemp -d`
+repository, refuses to start against an emulator already running on the managed device's own AVD,
+then runs `:app:verifyPizcoResolution :app:testDebugUnitTest :app:api34DebugAndroidTest` and the
+`deathtest` module's `:deathtest:api34DebugAndroidTest` against that repository alone and prints the
+record: the resolved coordinates with the SHA-256 that matched
 each published file, the revision, the emulator AVD, API level, ABI and system image, and
 executed / skipped / failure counts per suite. `verifyPizcoResolution` fails if any Pizco component
 resolves to a project instead of a module, is at the wrong version, or is not byte-identical to a
 file in the evidence repository. CI runs this step.
 
-**What the consumer proves.** Twenty instrumented cases on a headless Pixel 6 / API 34 AOSP
-arm64-v8a Gradle Managed Device, plus JVM unit tests for the domain, the store, the admission slot
-and the HTTP configuration: a host-authored tool round trip carrying core's idempotency key,
+**What the consumer proves.** Twenty-three instrumented cases on a headless Pixel 6 / API 34 AOSP
+arm64-v8a Gradle Managed Device, two process-death cases from the separate `deathtest` module (see
+"Embedded inference" below), plus 94 JVM unit tests for the domain, the durable store and ledger,
+the admission slot, the adapter factory and the device scenarios: a host-authored tool round trip carrying core's idempotency key,
 business validation and repair, operation-key deduplication against an intentional repeat, streamed
 deltas in core order, cancellation of a WRITE both after and before its commit with the unresolved-
 write barrier and its two recoveries, a cancelled READ leaving no barrier, confirmation rejected
@@ -335,9 +366,10 @@ refused while an operation runs, activity recreation keeping the same run and ex
 once, and a Compose interaction from typing to streamed text.
 
 **What it does not prove.** It is **emulator evidence, never device evidence** — one API level, one
-ABI, one AOSP image. It is **session recreation, not process death**: the tests drop the `Session`
-and recreate the `Activity`, but no process is killed, and process-death recovery is milestone 3.3.
-The deterministic subset uses a scripted adapter, so it says nothing about a real model.
+ABI, one AOSP image. The consumer subset itself is **session recreation, not process death**: it
+drops the `Session` and recreates the `Activity` without killing anything; the process-death claim
+belongs to the `deathtest` cases alone. The deterministic subset uses a scripted adapter, so it says
+nothing about a real model.
 
 **Live subset (maintainer procedure).** Four instrumented cases talk to a locally served model
 through the OkHttp adapter and report themselves as *skipped* — never as passed — unless the
@@ -358,6 +390,93 @@ PIZCO_LIVE=1 PIZCO_LIVE_BASE_URL=http://10.0.2.2:11434/v1 PIZCO_LIVE_MODEL=<mode
 header — never into `BuildConfig`, never into a log. This is emulator evidence through a local
 server, never device evidence, and session recreation, not process death.
 
+## Embedded inference
+
+`pizco-model-llama` is an optional module that runs a llama.cpp model **inside the application
+process** through the ordinary `ModelAdapter` contract. Its `commonMain` is the shared action
+protocol — one JSON envelope per turn (`respond`, `call`, `ask_user`), history reconstruction,
+schema-to-GBNF conversion and incremental extraction of the visible text — with no native dependency
+at all; the engine is one C ABI over llama.cpp with thin JNI and Swift bindings above it. The engine
+build, model file, checksum, chat template and sampling are pinned in
+`pizco-model-llama/pinned.properties`. The physical iPhone 13 mini feasibility spike confirmed
+the unchanged 1.7B Q4_K_M pin on 2026-09-30 (R-228); model quality is evaluated separately. See [ADR 0010](docs/decisions/0010-embedded-inference.md) and the
+[module README](pizco-model-llama/README.md).
+
+The JVM suites build the shim from source and run the adapter contract against it. The two
+model-gated suites need the pinned GGUF and report themselves as *skipped* — never as passed —
+without it; CI never supplies one:
+
+```bash
+./gradlew :pizco-model-llama:jvmTest
+PIZCO_LLAMA_MODEL=~/models/Qwen3-1.7B-Q4_K_M.gguf ./gradlew :pizco-model-llama:jvmTest
+```
+
+### Desktop evaluation
+
+The evaluation harness gains `--adapter llama`, which loads the GGUF in-process and grades every
+model response on three independent facts: envelope validity, argument validity against the tool
+schema, and the domain effect. Constrained and unconstrained generation are the same prepared
+request with and without the grammar, so they are comparable:
+
+The [development run record](docs/evidence/2026-09-22-desktop-llama-prompt-tuning.md) contains the
+executed command and all 84 attempts.
+
+The script runs one invocation per mode and repeat, alternates the mode order, compares per repeat
+with `compare --dimension mode`, and runs the six held-out tasks only when `PIZCO_FROZEN_COMMIT` is
+set and equals `HEAD`. Every run set it writes is labelled *desktop llama.cpp on macOS,
+model-quality evidence, not embedded*. The latest development run recorded 0 passed, 54 failed
+and 30 human review. The [36 held-out attempts](docs/evidence/2026-09-30-desktop-llama-held-out.md)
+at frozen commit `71c2f69` recorded 0 passed, 24 failed and 12 human review. Both partitions are
+reported separately; the desktop evidence requirement is complete.
+
+### The iOS example
+
+`examples/ios/PizcoExample` is a SwiftUI application over the local `PizcoSwift` and `PizcoLlama`
+products: a shopping list with a host-authored `add_item` tool, a confirmation policy, an app-owned
+file session store, a durable list and ledger written temp-file-then-rename, and a recovery screen
+that resolves a barrier from the ledger. The XcodeGen `project.yml` and the generated project are
+both committed, and the project carries no development team.
+
+```bash
+examples/ios/build.sh
+```
+
+It regenerates the project, asserts the committed one matches, runs the unit tests and **both
+process-death XCUITest cases** on the first eligible iPhone simulator, checks that the simulator app
+links no llama.cpp symbols, and checks that a release build carries no gate, script name or launch
+argument. The embedded device subset is not in that scheme and reports itself as a visible skip.
+
+### The process-death tests
+
+The same script on both platforms, driven from a separate process — UI Automator in
+`examples/android/deathtest`, XCUITest on iOS. The app is launched with a script, a case name, a
+gate and a storage namespace; at the gate it publishes a readiness node and suspends; the test kills
+the process externally (`am kill` re-issued inside a bounded wait for the captured pid, never
+`force-stop`; `XCUIApplication.terminate()` on iOS) and relaunches over the same namespace,
+asserting a different process instance. It then asserts the recovery barrier naming the tool and the
+operation key, that a send returns core's own `RunResult.Failed(invalid_resume)` with the barrier
+still standing, the resolution the ledger produced — `DidNotHappen` before the commit,
+`Succeeded(original output)` after it — and finally that a repeat of the same call executes once in
+the first case and reports `ActionDeduplicated` in the second.
+
+These examples establish **external termination and relaunch** on the labelled emulator,
+simulator and physical-phone runs. They do not establish recovery from jetsam, power loss or an
+arbitrary crash.
+
+### Physical devices
+
+The device scripts push the GGUF, verify its checksum on the phone, run the death cases and
+embedded subset on a debug build, and pull per-attempt records. Both device matrices are debug
+correctness runs; release-configuration device performance is not claimed (R-238). Executed commands and results are in the
+[Pixel run4](docs/evidence/2026-09-30-pixel-11-pro-llama-run4.md) and
+[iPhone record](docs/evidence/2026-10-05-iphone-13-mini-llama.md).
+
+Pixel run4 passes the harness, including all six cancellation/reuse checks; 6 of 18 model-quality
+tasks pass. The iPhone matrix completes all 24 attempts with zero harness failures and all six
+cancellation/reuse checks passing; 12 of 18 model-quality tasks pass. The difference from Pixel run4 is observed, not explained or attributed (the backends differ, CPU against Metal, and run-to-run variance is already visible on the iPhone's partial matrix over three repeats); outcomes and metrics are not compared across platforms. The iPhone spike confirms
+the unchanged 1.7B Q4 pin, and both physical iPhone death cases passed separately. Current outstanding work is in [the roadmap](docs/roadmap.md), and
+measurement definitions are in [the evidence guide](docs/evidence/README.md).
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md) — tool definition and a complete session example.
@@ -377,6 +496,11 @@ server, never device evidence, and session recreation, not process death.
 - [ADR 0009](docs/decisions/0009-android-consumer-and-maven-packaging.md) — the Android consumer,
   the Maven publications and the isolation assertion, ownership and recreation on Android, and the
   friction of consuming core directly.
+- [ADR 0010](docs/decisions/0010-embedded-inference.md) — embedded llama.cpp inference: the shared
+  action protocol, the engine boundary, admission and cancellation, the death-test design, the
+  evaluation design, and what the evidence does and does not establish.
+- [Evidence records](docs/evidence/README.md) — the measurement terms, the grading vocabulary and
+  the labels every record uses.
 
 ## Inspiration
 

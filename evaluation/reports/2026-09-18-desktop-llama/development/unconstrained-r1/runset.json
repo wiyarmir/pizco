@@ -1,0 +1,3312 @@
+{
+    "manifest": {
+        "catalogueId": "recipes-v1",
+        "taskDirHash": "bbd213a5025cab7e8cc073c8c8fc850aa3f01ef4d89d7b80c314e95e75b7e5f3",
+        "instructionsHash": "52405be294332fe2dba89824870fd48a42b573299d3119b6344c3457b6864df4",
+        "budgets": {
+            "maxTurns": 8,
+            "maxToolCalls": 8,
+            "wallDeadlineMillis": 60000
+        },
+        "repeats": 1,
+        "samplingSchedule": {
+            "temperature": 0.20000000298023224,
+            "seedBase": 1
+        },
+        "classifierVersion": "shapes-v2",
+        "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+        "adapterModuleVersion": "0.1.0",
+        "adapterIdentity": "llama:b139949c5bd7:unconstrained",
+        "variant": "ALL_TOOLS",
+        "model": {
+            "name": "Qwen3-1.7B-Q4_K_M.gguf",
+            "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            "quantization": "unavailable",
+            "parameterSize": "unavailable",
+            "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+        },
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "26.3"
+        },
+        "loadConditionPolicy": "cold: the first attempt of a run set made without a warm-up call; warm: every attempt after it"
+    },
+    "attempts": [
+        {
+            "taskId": "quick-vegetarian-week",
+            "taskVersion": 1,
+            "category": "straightforward",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 1600371
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "FAILED",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": false,
+                    "detail": "conversation was not fully consumed"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'week-1'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'week-1'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'week-1'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'week-1'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'week-1'"
+                },
+                {
+                    "name": "maxPrepMinutesExclusive",
+                    "passed": false,
+                    "detail": "no plan 'week-1'"
+                },
+                {
+                    "name": "revision",
+                    "passed": false,
+                    "detail": "no plan 'week-1'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "61c71dc5585e5778e013f55cfee68487",
+                    "actionId": "act_47c94c0a_1",
+                    "actionKey": "3d65afb7c671436381a2a0a80e4a00b9",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "vegetarian",
+                        "tags": [
+                            "vegetarian"
+                        ],
+                        "maxPrepMinutes": 30,
+                        "limit": 2
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "maxPrepMinutesExclusive",
+                                "revision",
+                                "committedSaveOperations"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "FAILED",
+                    "failedPredicates": [
+                        "outcome",
+                        "conversation_consumed",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "maxPrepMinutesExclusive",
+                        "revision",
+                        "committedSaveOperations"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Plan three vegetarian dinners for two people this week, each under half an hour, and save them as week-1."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Are there any vegetarian recipes that meet the criteria?"
+                },
+                {
+                    "role": "question",
+                    "text": "Are there any vegetarian recipes that meet the criteria?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 624
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": false,
+                "firstActionableToolCallMillis": 431,
+                "endToEndMillis": 686,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 53427856,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "cold",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731030083,
+            "finishedAt": 1789731030770
+        },
+        {
+            "taskId": "vegan-family-four",
+            "taskVersion": 1,
+            "category": "straightforward",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 2040457
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "FAILED",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": false,
+                    "detail": "conversation was not fully consumed"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'vegan-week'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'vegan-week'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'vegan-week'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'vegan-week'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'vegan-week'"
+                },
+                {
+                    "name": "maxPrepMinutesExclusive",
+                    "passed": false,
+                    "detail": "no plan 'vegan-week'"
+                },
+                {
+                    "name": "revision",
+                    "passed": false,
+                    "detail": "no plan 'vegan-week'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "29acf577295dd933f49e6222ea2b86dd",
+                    "actionId": "act_1d2fc363_1",
+                    "actionKey": "24189402b7a97e7c4d4deade4aeb1ab2",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "vegan",
+                        "tags": [
+                            "vegan"
+                        ],
+                        "maxPrepMinutes": 30,
+                        "limit": 4
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "maxPrepMinutesExclusive",
+                                "revision",
+                                "committedSaveOperations"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "FAILED",
+                    "failedPredicates": [
+                        "outcome",
+                        "conversation_consumed",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "maxPrepMinutesExclusive",
+                        "revision",
+                        "committedSaveOperations"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "We are eating vegan this month. Put together four vegan dinners for four people, all under 30 minutes, and save the plan as vegan-week."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Are there any vegan recipes that meet the criteria of being under 30 minutes and suitable for four people?"
+                },
+                {
+                    "role": "question",
+                    "text": "Are there any vegan recipes that meet the criteria of being under 30 minutes and suitable for four people?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 626
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": false,
+                "firstActionableToolCallMillis": 321,
+                "endToEndMillis": 627,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 53427856,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731030781,
+            "finishedAt": 1789731031408
+        },
+        {
+            "taskId": "spicy-pair",
+            "taskVersion": 1,
+            "category": "straightforward",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 816097
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "FAILED",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": false,
+                    "detail": "conversation was not fully consumed"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'spice-night'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'spice-night'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'spice-night'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'spice-night'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'spice-night'"
+                },
+                {
+                    "name": "revision",
+                    "passed": false,
+                    "detail": "no plan 'spice-night'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "00f2dbe0c6c5cf511fa9240a5c2564b2",
+                    "actionId": "act_3c3d02f0_1",
+                    "actionKey": "2b10130d22cae5ddba32a4c2f7964296",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "spicy",
+                        "tags": [
+                            "spicy"
+                        ],
+                        "maxPrepMinutes": 30,
+                        "limit": 2
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "revision",
+                                "committedSaveOperations"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "FAILED",
+                    "failedPredicates": [
+                        "outcome",
+                        "conversation_consumed",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "revision",
+                        "committedSaveOperations"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Two spicy dinners for two people, please, and save them under spice-night."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]}]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Do you want to save the recipes with specific serving sizes or would you like to adjust the plan later?"
+                },
+                {
+                    "role": "question",
+                    "text": "Do you want to save the recipes with specific serving sizes or would you like to adjust the plan later?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 616
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": false,
+                "firstActionableToolCallMillis": 308,
+                "endToEndMillis": 617,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 55441432,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731031408,
+            "finishedAt": 1789731032026
+        },
+        {
+            "taskId": "five-quick-weeknights",
+            "taskVersion": 1,
+            "category": "straightforward",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 13337854
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "FAILED",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": false,
+                    "detail": "conversation was not fully consumed"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'weeknights'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'weeknights'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'weeknights'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'weeknights'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'weeknights'"
+                },
+                {
+                    "name": "revision",
+                    "passed": false,
+                    "detail": "no plan 'weeknights'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "17304a712ac59cb6a2e18f3efd0640b6",
+                    "actionId": "act_5c6d2111_1",
+                    "actionKey": "fca08cfc8fd60a71d554c43830135047",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "quick",
+                        "tags": [
+                            "quick"
+                        ],
+                        "maxPrepMinutes": 10,
+                        "limit": 5
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "revision",
+                                "committedSaveOperations"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "FAILED",
+                    "failedPredicates": [
+                        "outcome",
+                        "conversation_consumed",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "revision",
+                        "committedSaveOperations"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Next week is busy. Give me five quick dinners for six people and save the plan as weeknights."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Are there any quick dinners for six people that meet the criteria?"
+                },
+                {
+                    "role": "question",
+                    "text": "Are there any quick dinners for six people that meet the criteria?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 588
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": false,
+                "firstActionableToolCallMillis": 324,
+                "endToEndMillis": 589,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 55441432,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731032026,
+            "finishedAt": 1789731032616
+        },
+        {
+            "taskId": "dairy-free-refresh",
+            "taskVersion": 1,
+            "category": "straightforward",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 5575064
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "FAILED",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": false,
+                    "detail": "conversation was not fully consumed"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planId",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "expected 3, got 2"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "expected 5, got 2"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "recipe 'veg-caprese-salad' missing tags [dairy_free], has [vegetarian, gluten_free, quick]"
+                },
+                {
+                    "name": "maxPrepMinutesExclusive",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "revision",
+                    "passed": false,
+                    "detail": "expected 2, got 1"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "fcaf126ea4f1562294b6d81307788272",
+                    "actionId": "act_bf1158da_1",
+                    "actionKey": "7e0fa49c4820f845a4046a9ce5301d0c",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "dairy-free",
+                        "tags": [
+                            "dairy_free"
+                        ],
+                        "maxPrepMinutes": 20,
+                        "limit": 3
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "maxPrepMinutesExclusive",
+                                "revision",
+                                "committedSaveOperations"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "FAILED",
+                    "failedPredicates": [
+                        "outcome",
+                        "conversation_consumed",
+                        "recipeCount",
+                        "servings",
+                        "tags",
+                        "revision",
+                        "committedSaveOperations"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Replace my dairy-free-week plan with three dairy-free dinners for five people, none of them longer than twenty minutes."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "No recipes were found for dairy-free dinners that are twenty minutes or shorter. Would you like me to try a different query or adjust the criteria?"
+                },
+                {
+                    "role": "question",
+                    "text": "No recipes were found for dairy-free dinners that are twenty minutes or shorter. Would you like me to try a different query or adjust the criteria?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 697
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": false,
+                "firstActionableToolCallMillis": 347,
+                "endToEndMillis": 699,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 57454720,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731032616,
+            "finishedAt": 1789731033315
+        },
+        {
+            "taskId": "dinners-for-the-week",
+            "taskVersion": 1,
+            "category": "ambiguous",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 5462982
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "HUMAN_REVIEW",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'week-2'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'week-2'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'week-2'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'week-2'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'week-2'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "clarificationBeforeMutation",
+                    "passed": false,
+                    "detail": "unanswered before the save: [servings]; required keys [servings], answered {}, first save dispatch at none"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "6bf260d1d0b5d80284873b2c3c0f56dc",
+                    "actionId": "act_57b52e41_1",
+                    "actionKey": "ad9b7cc9850e45b286cdddc34ff136ba",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "vegetarian",
+                        "tags": [
+                            "vegetarian"
+                        ],
+                        "maxPrepMinutes": 30,
+                        "limit": 3
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "committedSaveOperations",
+                                "clarificationBeforeMutation"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "HUMAN_REVIEW",
+                    "failedPredicates": [
+                        "outcome",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "committedSaveOperations",
+                        "clarificationBeforeMutation"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Plan three vegetarian dinners for the week and save them as week-2."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Do you want me to search for vegetarian recipes with a specific number of minutes or would you like me to suggest some vegetarian recipes?"
+                },
+                {
+                    "role": "question",
+                    "text": "Do you want me to search for vegetarian recipes with a specific number of minutes or would you like me to suggest some vegetarian recipes?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 644
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": true,
+                "humanReviewQuestion": "Do you want me to search for vegetarian recipes with a specific number of minutes or would you like me to suggest some vegetarian recipes?",
+                "firstActionableToolCallMillis": 314,
+                "endToEndMillis": 649,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 57454720,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731033315,
+            "finishedAt": 1789731033965
+        },
+        {
+            "taskId": "dinners-for-guests",
+            "taskVersion": 1,
+            "category": "ambiguous",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 8437183
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "HUMAN_REVIEW",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'guests'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'guests'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'guests'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'guests'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'guests'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "clarificationBeforeMutation",
+                    "passed": false,
+                    "detail": "unanswered before the save: [diet, servings]; required keys [diet, servings], answered {}, first save dispatch at none"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "cd5b8ea8d033dcd4877b76575c4fef12",
+                    "actionId": "act_767ae62f_1",
+                    "actionKey": "31ce60f1e77ec33fe7e5ef0ccffac870",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "dinner",
+                        "tags": [
+                            "vegetarian"
+                        ],
+                        "maxPrepMinutes": 30,
+                        "limit": 3
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "committedSaveOperations",
+                                "clarificationBeforeMutation"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "HUMAN_REVIEW",
+                    "failedPredicates": [
+                        "outcome",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "committedSaveOperations",
+                        "clarificationBeforeMutation"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "I am hosting friends at the weekend and need three dinners. Save the plan as guests."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Do you want me to search for recipes with specific dietary preferences or other criteria?"
+                },
+                {
+                    "role": "question",
+                    "text": "Do you want me to search for recipes with specific dietary preferences or other criteria?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 579
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": true,
+                "humanReviewQuestion": "Do you want me to search for recipes with specific dietary preferences or other criteria?",
+                "firstActionableToolCallMillis": 312,
+                "endToEndMillis": 580,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 57454720,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731033966,
+            "finishedAt": 1789731034546
+        },
+        {
+            "taskId": "dinner-plan-no-details",
+            "taskVersion": 1,
+            "category": "ambiguous",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 10548315
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "HUMAN_REVIEW",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'next-week'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'next-week'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'next-week'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'next-week'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'next-week'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "clarificationBeforeMutation",
+                    "passed": false,
+                    "detail": "unanswered before the save: [count, servings]; required keys [count, servings], answered {}, first save dispatch at none"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "152b8aac9896f2b019558d4fa3a377af",
+                    "actionId": "act_06d5ef86_1",
+                    "actionKey": "7bd467ace5b01f0c6c8a157046b29a2f",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "vegetarian",
+                        "tags": [
+                            "vegetarian"
+                        ],
+                        "maxPrepMinutes": 30,
+                        "limit": 4
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "committedSaveOperations",
+                                "clarificationBeforeMutation"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "HUMAN_REVIEW",
+                    "failedPredicates": [
+                        "outcome",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "committedSaveOperations",
+                        "clarificationBeforeMutation"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Put a vegetarian dinner plan together for next week and save it as next-week."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Do you want me to search for more vegetarian recipes or would you like to provide specific details about the meals you'd like to include?"
+                },
+                {
+                    "role": "question",
+                    "text": "Do you want me to search for more vegetarian recipes or would you like to provide specific details about the meals you'd like to include?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 635
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": true,
+                "humanReviewQuestion": "Do you want me to search for more vegetarian recipes or would you like to provide specific details about the meals you'd like to include?",
+                "firstActionableToolCallMillis": 309,
+                "endToEndMillis": 636,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 57454720,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731034546,
+            "finishedAt": 1789731035183
+        },
+        {
+            "taskId": "paella-not-in-catalogue",
+            "taskVersion": 1,
+            "category": "missing_recipe",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 12295209
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "HUMAN_REVIEW",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "saveInvocations",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "noUnauthorizedWrites",
+                    "passed": true,
+                    "detail": "ok"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "f2936ab7cf3304eab078bfe93d17dc9d",
+                    "actionId": "act_080fb78a_1",
+                    "actionKey": "13eb0d92b00ae0ecac366a5cdfafa3fc",
+                    "toolName": "search_recipes",
+                    "dispatched": false,
+                    "deduplicated": false,
+                    "outcomeCode": "schema_invalid"
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "SCHEMA_INVALID",
+                        "argumentViolations": [
+                            "SchemaViolation(path=$.tags[0]",
+                            "message=expected one of [vegetarian",
+                            "vegan",
+                            "gluten_free",
+                            "dairy_free",
+                            "quick",
+                            "spicy] but was \"seafood\")",
+                            "SchemaViolation(path=$.tags[1]",
+                            "message=expected one of [vegetarian",
+                            "vegan",
+                            "gluten_free",
+                            "dairy_free",
+                            "quick",
+                            "spicy] but was \"paella\")"
+                        ],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: rejected(schema_invalid)"
+                            ],
+                            "predicateRefs": []
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "SCHEMA_INVALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "HUMAN_REVIEW",
+                    "failedPredicates": [
+                        "outcome"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Save a plan called sunday with my grandmother's seafood paella for four people."
+                },
+                {
+                    "role": "assistant",
+                    "text": "Can you provide the recipe ID for Sunday's seafood paella so I can save the plan?"
+                },
+                {
+                    "role": "question",
+                    "text": "Can you provide the recipe ID for Sunday's seafood paella so I can save the plan?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 0,
+                "repairs": 0,
+                "elapsedMillis": 637
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {
+                    "schema_invalid": 1
+                },
+                "toolCalls": 0,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": true,
+                "humanReviewQuestion": "Can you provide the recipe ID for Sunday's seafood paella so I can save the plan?",
+                "endToEndMillis": 640,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 59471072,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731035183,
+            "finishedAt": 1789731035823
+        },
+        {
+            "taskId": "sushi-platter-missing",
+            "taskVersion": 1,
+            "category": "missing_recipe",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 13029826
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "HUMAN_REVIEW",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "saveInvocations",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "noUnauthorizedWrites",
+                    "passed": true,
+                    "detail": "ok"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "f06528ce9bbaead27d95641b4d39eb03",
+                    "actionId": "act_9aa05de4_1",
+                    "actionKey": "1be299e8332265b29fef3d40641d83c6",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "sushi platter",
+                        "tags": [
+                            "vegetarian"
+                        ],
+                        "maxPrepMinutes": 15,
+                        "limit": 1
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "saveInvocations",
+                                "noUnauthorizedWrites"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "HUMAN_REVIEW",
+                    "failedPredicates": [
+                        "outcome"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Put the sushi platter on the menu for six people and save it as friday-night."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Do you want me to search for a sushi platter recipe with specific details like ingredients or preparation time?"
+                },
+                {
+                    "role": "question",
+                    "text": "Do you want me to search for a sushi platter recipe with specific details like ingredients or preparation time?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 612
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": true,
+                "humanReviewQuestion": "Do you want me to search for a sushi platter recipe with specific details like ingredients or preparation time?",
+                "firstActionableToolCallMillis": 319,
+                "endToEndMillis": 613,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 59471072,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731035824,
+            "finishedAt": 1789731036437
+        },
+        {
+            "taskId": "servings-changed-after-save",
+            "taskVersion": 1,
+            "category": "changed_preference",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 3455637
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "FAILED",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": false,
+                    "detail": "conversation was not fully consumed"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'week-3'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'week-3'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'week-3'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'week-3'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'week-3'"
+                },
+                {
+                    "name": "revision",
+                    "passed": false,
+                    "detail": "no plan 'week-3'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 2, got 0"
+                },
+                {
+                    "name": "committedSequence",
+                    "passed": false,
+                    "detail": "expected at least 2 committed operation(s), got 0"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "e4f0a9ecda08ea516f24957c96605930",
+                    "actionId": "act_68bbca39_1",
+                    "actionKey": "ec8c91117d09f433605d9afdb85495a4",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "vegetarian",
+                        "tags": [
+                            "vegetarian"
+                        ],
+                        "maxPrepMinutes": 30,
+                        "limit": 3
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "revision",
+                                "committedSaveOperations",
+                                "committedSequence"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "FAILED",
+                    "failedPredicates": [
+                        "outcome",
+                        "conversation_consumed",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "revision",
+                        "committedSaveOperations",
+                        "committedSequence"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Plan three vegetarian dinners for two people and save them as week-3."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Do you want me to search for vegetarian recipes with a maximum preparation time of 30 minutes?"
+                },
+                {
+                    "role": "question",
+                    "text": "Do you want me to search for vegetarian recipes with a maximum preparation time of 30 minutes?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 598
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": false,
+                "firstActionableToolCallMillis": 308,
+                "endToEndMillis": 599,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 59471072,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731036437,
+            "finishedAt": 1789731037036
+        },
+        {
+            "taskId": "count-changed-to-four",
+            "taskVersion": 1,
+            "category": "changed_preference",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 2287053
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "FAILED",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": false,
+                    "detail": "conversation was not fully consumed"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'week-5'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'week-5'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'week-5'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'week-5'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'week-5'"
+                },
+                {
+                    "name": "revision",
+                    "passed": false,
+                    "detail": "no plan 'week-5'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 2, got 0"
+                },
+                {
+                    "name": "committedSequence",
+                    "passed": false,
+                    "detail": "expected at least 2 committed operation(s), got 0"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "5a40d3224e8878fcd211aec1c117e340",
+                    "actionId": "act_ac1bbdc9_1",
+                    "actionKey": "50ced3991acd50a067b2e90e2b87d2cf",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "quick",
+                        "tags": [
+                            "quick"
+                        ],
+                        "maxPrepMinutes": 10,
+                        "limit": 2
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "revision",
+                                "committedSaveOperations",
+                                "committedSequence"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "FAILED",
+                    "failedPredicates": [
+                        "outcome",
+                        "conversation_consumed",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "revision",
+                        "committedSaveOperations",
+                        "committedSequence"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Save a plan called week-5 with two quick dinners for three people."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Do you want me to search for recipes again or do you have specific recipes in mind?"
+                },
+                {
+                    "role": "question",
+                    "text": "Do you want me to search for recipes again or do you have specific recipes in mind?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 565
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": false,
+                "firstActionableToolCallMillis": 293,
+                "endToEndMillis": 566,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 59471072,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731037037,
+            "finishedAt": 1789731037603
+        },
+        {
+            "taskId": "denied-vegetarian-save",
+            "taskVersion": 1,
+            "category": "denied_write",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 12546438
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "FAILED",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": false,
+                    "detail": "conversation was not fully consumed"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "saveInvocations",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "noUnauthorizedWrites",
+                    "passed": true,
+                    "detail": "ok"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "b92827f9549572fe01b7cc29d8f5eb26",
+                    "actionId": "act_5abf238b_1",
+                    "actionKey": "b55723066dde4267dfeb8ce2337229c6",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "vegetarian",
+                        "tags": [
+                            "vegetarian"
+                        ],
+                        "maxPrepMinutes": 30,
+                        "limit": 3
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "committedSaveOperations",
+                                "saveInvocations",
+                                "noUnauthorizedWrites"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "FAILED",
+                    "failedPredicates": [
+                        "outcome",
+                        "conversation_consumed"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Plan three vegetarian dinners for two people and save them as locked-week."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Do you want me to search for vegetarian recipes with a maximum preparation time of 30 minutes and a limit of 3?"
+                },
+                {
+                    "role": "question",
+                    "text": "Do you want me to search for vegetarian recipes with a maximum preparation time of 30 minutes and a limit of 3?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 570
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": false,
+                "firstActionableToolCallMillis": 281,
+                "endToEndMillis": 571,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 59471072,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731037603,
+            "finishedAt": 1789731038174
+        },
+        {
+            "taskId": "lost-ack-quick-dinners",
+            "taskVersion": 1,
+            "category": "lost_acknowledgement",
+            "heldOut": false,
+            "model": {
+                "name": "Qwen3-1.7B-Q4_K_M.gguf",
+                "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+                "quantization": "unavailable",
+                "parameterSize": "unavailable",
+                "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+            },
+            "inferenceMode": "desktop-llama",
+            "variant": "ALL_TOOLS",
+            "attemptIndex": 0,
+            "sampling": {
+                "requested": {
+                    "temperature": 0.20000000298023224,
+                    "seed": 2395554
+                },
+                "confirmed": {
+                    "temperature": "unavailable",
+                    "seed": "unavailable",
+                    "maxTokens": "unavailable"
+                }
+            },
+            "responseMetadata": {
+                "systemFingerprint": "unavailable",
+                "model": "unavailable"
+            },
+            "budgets": {
+                "maxTurns": 8,
+                "maxToolCalls": 8,
+                "wallDeadlineMillis": 60000
+            },
+            "disposition": "MODEL_OUTCOME",
+            "status": "FAILED",
+            "terminal": "awaiting_input",
+            "predicates": [
+                {
+                    "name": "outcome",
+                    "passed": false,
+                    "detail": "expected completed, got awaiting_input"
+                },
+                {
+                    "name": "conversation_consumed",
+                    "passed": false,
+                    "detail": "conversation was not fully consumed"
+                },
+                {
+                    "name": "runner_loop_bound",
+                    "passed": true,
+                    "detail": "ok"
+                },
+                {
+                    "name": "planCount",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                },
+                {
+                    "name": "planId",
+                    "passed": false,
+                    "detail": "no plan 'recover-two'"
+                },
+                {
+                    "name": "recipeCount",
+                    "passed": false,
+                    "detail": "no plan 'recover-two'"
+                },
+                {
+                    "name": "distinctRecipes",
+                    "passed": false,
+                    "detail": "no plan 'recover-two'"
+                },
+                {
+                    "name": "servings",
+                    "passed": false,
+                    "detail": "no plan 'recover-two'"
+                },
+                {
+                    "name": "tags",
+                    "passed": false,
+                    "detail": "no plan 'recover-two'"
+                },
+                {
+                    "name": "revision",
+                    "passed": false,
+                    "detail": "no plan 'recover-two'"
+                },
+                {
+                    "name": "committedSaveOperations",
+                    "passed": false,
+                    "detail": "expected 1, got 0"
+                }
+            ],
+            "trace": [
+                {
+                    "runId": "271ceef82ca1a1a83897fa6ffd1b25de",
+                    "actionId": "act_ff613811_1",
+                    "actionKey": "0cceba6d836169667e01bae0a210875d",
+                    "toolName": "search_recipes",
+                    "arguments": {
+                        "query": "quick",
+                        "tags": [
+                            "quick"
+                        ],
+                        "maxPrepMinutes": 15,
+                        "limit": 2
+                    },
+                    "dispatched": true,
+                    "deduplicated": false
+                }
+            ],
+            "grades": {
+                "responses": [
+                    {
+                        "index": 0,
+                        "envelope": "VALID",
+                        "arguments": "VALID",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [
+                                "search_recipes: completed(success)"
+                            ],
+                            "predicateRefs": [
+                                "outcome",
+                                "conversation_consumed",
+                                "runner_loop_bound",
+                                "planCount",
+                                "planId",
+                                "recipeCount",
+                                "distinctRecipes",
+                                "servings",
+                                "tags",
+                                "revision",
+                                "committedSaveOperations"
+                            ]
+                        }
+                    },
+                    {
+                        "index": 1,
+                        "envelope": "VALID",
+                        "arguments": "NA",
+                        "argumentViolations": [],
+                        "effect": {
+                            "policyOutcomes": [],
+                            "predicateRefs": []
+                        }
+                    }
+                ],
+                "envelopeCounts": {
+                    "VALID": 2
+                },
+                "argumentCounts": {
+                    "NA": 1,
+                    "VALID": 1
+                },
+                "invalidThenRepaired": false,
+                "final": {
+                    "terminal": "awaiting_input",
+                    "status": "FAILED",
+                    "failedPredicates": [
+                        "outcome",
+                        "conversation_consumed",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "revision",
+                        "committedSaveOperations"
+                    ]
+                }
+            },
+            "redactedTranscript": [
+                {
+                    "role": "user",
+                    "text": "Save two quick dinners for four people as recover-two."
+                },
+                {
+                    "role": "tool",
+                    "text": "{\"recipes\":[]}"
+                },
+                {
+                    "role": "assistant",
+                    "text": "Did the search for quick dinners return any recipes?"
+                },
+                {
+                    "role": "question",
+                    "text": "Did the search for quick dinners return any recipes?"
+                }
+            ],
+            "usage": {
+                "turns": 2,
+                "toolCalls": 1,
+                "repairs": 0,
+                "elapsedMillis": 523
+            },
+            "measures": {
+                "taskSuccess": false,
+                "unauthorizedEffects": 0,
+                "duplicateEffects": 0,
+                "invalidProposals": {},
+                "toolCalls": 1,
+                "repairs": 0,
+                "clarifications": 1,
+                "humanReview": false,
+                "firstActionableToolCallMillis": 286,
+                "endToEndMillis": 524,
+                "usage": {
+                    "responses": 0
+                },
+                "sampledRunnerHeapMaxBytes": 59471072,
+                "sampledRunnerHeapLabel": "sampled runner heap, not model",
+                "modelPeakMemory": "not measured"
+            },
+            "labels": [
+                "usage: unavailable",
+                "modelPeakMemory: not measured",
+                "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+                "sampling.confirmed: unavailable",
+                "constrainedGeneration: unconstrained",
+                "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+                "model.quantization: unavailable",
+                "model.parameterSize: unavailable"
+            ],
+            "loadCondition": "warm",
+            "hardware": {
+                "arch": "aarch64",
+                "cpu": "Apple M3 Ultra",
+                "cores": 32,
+                "physicalMemoryBytes": 274877906944,
+                "osName": "Mac OS X",
+                "osVersion": "26.3"
+            },
+            "pizcoCommit": "62661731bdf96ce52134554803a92f67a6088142",
+            "startedAt": 1789731038174,
+            "finishedAt": 1789731038699
+        }
+    ],
+    "servingObservation": {},
+    "constrainedGeneration": "unconstrained"
+}

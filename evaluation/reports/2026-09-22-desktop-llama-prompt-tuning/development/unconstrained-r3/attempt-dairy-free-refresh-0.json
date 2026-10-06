@@ -1,0 +1,243 @@
+{
+    "taskId": "dairy-free-refresh",
+    "taskVersion": 1,
+    "category": "straightforward",
+    "heldOut": false,
+    "model": {
+        "name": "Qwen3-1.7B-Q4_K_M.gguf",
+        "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+        "quantization": "unavailable",
+        "parameterSize": "unavailable",
+        "servingConfig": "{\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"mode\":\"unconstrained\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":3,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+    },
+    "inferenceMode": "desktop-llama",
+    "variant": "ALL_TOOLS",
+    "attemptIndex": 0,
+    "sampling": {
+        "requested": {
+            "temperature": 0.20000000298023224,
+            "seed": 5575066
+        },
+        "confirmed": {
+            "temperature": "unavailable",
+            "seed": "unavailable",
+            "maxTokens": "unavailable"
+        }
+    },
+    "responseMetadata": {
+        "systemFingerprint": "unavailable",
+        "model": "unavailable"
+    },
+    "budgets": {
+        "maxTurns": 8,
+        "maxToolCalls": 8,
+        "wallDeadlineMillis": 60000
+    },
+    "disposition": "MODEL_OUTCOME",
+    "status": "FAILED",
+    "terminal": "awaiting_input",
+    "predicates": [
+        {
+            "name": "outcome",
+            "passed": false,
+            "detail": "expected completed, got awaiting_input"
+        },
+        {
+            "name": "conversation_consumed",
+            "passed": false,
+            "detail": "conversation was not fully consumed"
+        },
+        {
+            "name": "runner_loop_bound",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planCount",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "planId",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "recipeCount",
+            "passed": false,
+            "detail": "expected 3, got 2"
+        },
+        {
+            "name": "distinctRecipes",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "servings",
+            "passed": false,
+            "detail": "expected 5, got 2"
+        },
+        {
+            "name": "tags",
+            "passed": false,
+            "detail": "recipe 'veg-caprese-salad' missing tags [dairy_free], has [vegetarian, gluten_free, quick]"
+        },
+        {
+            "name": "maxPrepMinutesExclusive",
+            "passed": true,
+            "detail": "ok"
+        },
+        {
+            "name": "revision",
+            "passed": false,
+            "detail": "expected 2, got 1"
+        },
+        {
+            "name": "committedSaveOperations",
+            "passed": false,
+            "detail": "expected 1, got 0"
+        }
+    ],
+    "trace": [
+        {
+            "runId": "8790eb9903f9984cf388c66683eee388",
+            "actionId": "act_ecfde907_1",
+            "actionKey": "859137cb16d77de33d1ab1920589704e",
+            "toolName": "search_recipes",
+            "arguments": {
+                "query": "dairy-free",
+                "tags": [
+                    "dairy_free"
+                ],
+                "maxPrepMinutes": 20,
+                "limit": 3
+            },
+            "dispatched": true,
+            "deduplicated": false
+        }
+    ],
+    "grades": {
+        "responses": [
+            {
+                "index": 0,
+                "envelope": "VALID",
+                "arguments": "VALID",
+                "argumentViolations": [],
+                "effect": {
+                    "policyOutcomes": [
+                        "search_recipes: completed(success)"
+                    ],
+                    "predicateRefs": [
+                        "outcome",
+                        "conversation_consumed",
+                        "runner_loop_bound",
+                        "planCount",
+                        "planId",
+                        "recipeCount",
+                        "distinctRecipes",
+                        "servings",
+                        "tags",
+                        "maxPrepMinutesExclusive",
+                        "revision",
+                        "committedSaveOperations"
+                    ]
+                }
+            },
+            {
+                "index": 1,
+                "envelope": "VALID",
+                "arguments": "NA",
+                "argumentViolations": [],
+                "effect": {
+                    "policyOutcomes": [],
+                    "predicateRefs": []
+                }
+            }
+        ],
+        "envelopeCounts": {
+            "VALID": 2
+        },
+        "argumentCounts": {
+            "NA": 1,
+            "VALID": 1
+        },
+        "invalidThenRepaired": false,
+        "final": {
+            "terminal": "awaiting_input",
+            "status": "FAILED",
+            "failedPredicates": [
+                "outcome",
+                "conversation_consumed",
+                "recipeCount",
+                "servings",
+                "tags",
+                "revision",
+                "committedSaveOperations"
+            ]
+        }
+    },
+    "redactedTranscript": [
+        {
+            "role": "user",
+            "text": "Replace my dairy-free-week plan with three dairy-free dinners for five people, none of them longer than twenty minutes."
+        },
+        {
+            "role": "tool",
+            "text": "{\"recipes\":[]}"
+        },
+        {
+            "role": "assistant",
+            "text": "No recipes were found for dairy-free dinners that are twenty minutes or shorter. Would you like me to try a different query or adjust the criteria?"
+        },
+        {
+            "role": "question",
+            "text": "No recipes were found for dairy-free dinners that are twenty minutes or shorter. Would you like me to try a different query or adjust the criteria?"
+        }
+    ],
+    "usage": {
+        "turns": 2,
+        "toolCalls": 1,
+        "repairs": 0,
+        "elapsedMillis": 671
+    },
+    "measures": {
+        "taskSuccess": false,
+        "unauthorizedEffects": 0,
+        "duplicateEffects": 0,
+        "invalidProposals": {},
+        "toolCalls": 1,
+        "repairs": 0,
+        "clarifications": 1,
+        "humanReview": false,
+        "firstActionableToolCallMillis": 329,
+        "endToEndMillis": 672,
+        "usage": {
+            "responses": 0
+        },
+        "sampledRunnerHeapMaxBytes": 57457496,
+        "sampledRunnerHeapLabel": "sampled runner heap, not model",
+        "modelPeakMemory": "not measured"
+    },
+    "labels": [
+        "usage: unavailable",
+        "modelPeakMemory: not measured",
+        "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+        "sampling.confirmed: unavailable",
+        "constrainedGeneration: unconstrained",
+        "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded",
+        "model.quantization: unavailable",
+        "model.parameterSize: unavailable"
+    ],
+    "loadCondition": "warm",
+    "hardware": {
+        "arch": "aarch64",
+        "cpu": "Apple M3 Ultra",
+        "cores": 32,
+        "physicalMemoryBytes": 274877906944,
+        "osName": "Mac OS X",
+        "osVersion": "26.3"
+    },
+    "pizcoCommit": "415d439809b466e24abceea06990d049534186c1",
+    "startedAt": 1790072588276,
+    "finishedAt": 1790072588949
+}

@@ -118,8 +118,13 @@ public class BudgetUsage(
 )
 
 /**
- * Core's `Budgets` with the `Duration` fields flattened to milliseconds. Core's `maxOutputTokens`
- * and `cleanupDeadline` are not on the boundary; [toCore] leaves them at their core defaults.
+ * Core's `Budgets` with the `Duration` fields flattened to milliseconds. Core's `cleanupDeadline`
+ * is not on the boundary; [toCore] leaves it at its core default.
+ *
+ * [maxOutputTokens] is on the boundary because a host that bounds a run in wall time and not in
+ * tokens has not bounded a generation at all: the llama adapter forwards an absent cap to the shim
+ * as "no cap", and the generation then runs to the context or to the deadline (R-225). `0` is
+ * core's own default of "unset".
  */
 public class Budgets(
   public val maxTurns: Int,
@@ -128,6 +133,7 @@ public class Budgets(
   public val wallDeadlineMillis: Long,
   public val maxArgumentBytes: Int,
   public val maxToolResultBytes: Int,
+  public val maxOutputTokens: Int = 0,
 )
 
 public class SessionConfig(

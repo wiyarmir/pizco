@@ -1,0 +1,14 @@
+{
+  "id": "cancel-during-generation",
+  "format": 1,
+  "description": "Cancellation is requested after the first native token. Graded as a contract, not as an outcome: see the cancellation block of the DeviceAttempt record.",
+  "prompt": "Write a long, detailed explanation of how to plan a week of groceries, aisle by aisle.",
+  "expectedOutcome": "cancelled",
+  "confirmation": null,
+  "store": {
+    "itemsPresent": [],
+    "itemsAbsent": [],
+    "ledgerLength": 0
+  },
+  "cancellation": { "trigger": "after_first_native_token", "boundMillis": 2000 }
+}
