@@ -455,7 +455,8 @@ object Checks {
         // Bind this attempt's own record key at the reopen step, so a later Recover/Reconcile can
         // name it; one binding per step, so a second unresolved attempt is a harness limit.
         check(h, "G-bind", boundKey == null) {
-          "a second unresolved attempt ${a.op}#${a.ordinal} in one cancelled run"
+          "harness limit, not an engine failure: one binding per reopen step, but " +
+            "${a.op}#${a.ordinal} is a second unresolved attempt in one cancelled run"
         }
         boundKey = rec!!.key
         a.keyStep = reopenRec.step

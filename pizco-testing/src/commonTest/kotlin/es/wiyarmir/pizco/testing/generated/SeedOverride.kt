@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.testing.generated
 
 /**
- * JVM reads system property `PIZCO_SEQUENCE_SEED`; every other target returns null (fixed seed).
+ * The JVM and the android host test read system property `PIZCO_SEQUENCE_SEED`; the apple and js
+ * targets return null (fixed seed).
  */
 expect fun sequenceSeedOverride(): Long?

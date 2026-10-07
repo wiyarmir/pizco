@@ -64,8 +64,12 @@ class GeneratedSequenceTest {
       val failing = mutableListOf<List<Int>>()
       val error = runCatching {
         checkAll(100, PropTestConfig(seed = 7L), Arb.list(Arb.int(0..255), 8..64)) { xs ->
+          // Every candidate, shrink candidates included, executes through the direct path before
+          // the deliberate symbolic failure is raised.
+          val seq = interpret(xs)
+          runSequence(this@runTest, seq)
           try {
-            proofProperty(interpret(xs))
+            proofProperty(seq)
           } catch (e: SequenceFailure) {
             failing += xs
             throw e

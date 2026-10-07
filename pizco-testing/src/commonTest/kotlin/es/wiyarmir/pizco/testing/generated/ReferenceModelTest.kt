@@ -4,6 +4,7 @@ import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.testing.LedgerFault
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -135,6 +136,35 @@ class ReferenceModelTest {
     assertEquals(AttemptStatus.NOT_COMMITTED, attempt.status)
     val p3 = m.predict(3, Operation.Send(script(write("A"))))
     assertEquals(0, p3.entries.single().ordinal)
+  }
+
+  @Test
+  fun recoverOnACancelSettledBarrierFailsLoudly() {
+    val m = ReferenceModel(dedupe = true)
+    val cancel =
+      Operation.CancelRun(script(write("A")), BarrierPoint.PERSIST_COMMITS, overlap = null)
+    val p1 = m.predict(1, cancel)
+    m.advance(1, cancel, p1, Observations.of(p1))
+    val reopenStep = 2
+    val p2 = m.predict(reopenStep, Operation.Reopen)
+    m.advance(reopenStep, Operation.Reopen, p2, Observations.of(p2))
+    val attempt = m.attempts.single()
+    m.settleAfterCancel(
+      listOf(attempt to AttemptStatus.UNRESOLVED),
+      Phase.RECOVERY_REQUIRED,
+      reopenStep,
+    )
+    attempt.keyStep = reopenStep
+    m.bind(reopenStep, ActionKey("k2"))
+    val e =
+      assertFailsWith<IllegalStateException> {
+        m.predict(3, Operation.Recover(Binding.FromStep(reopenStep), Resolution.SUCCEEDED))
+      }
+    assertEquals(
+      "Recover on a cancel-settled barrier is not supported by the reference model; " +
+        "see roadmap 4.1 follow-ups",
+      e.message,
+    )
   }
 
   @Test

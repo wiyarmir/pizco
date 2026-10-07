@@ -376,7 +376,13 @@ class ReferenceModel(val dedupe: Boolean) {
       .status =
       if (resolution == Resolution.SUCCEEDED) AttemptStatus.COMMITTED
       else AttemptStatus.NOT_COMMITTED
-    return walk(activeScript, pausedIndex!! + 1, simulated, Acc())
+    val i =
+      pausedIndex
+        ?: throw IllegalStateException(
+          "Recover on a cancel-settled barrier is not supported by the reference model; " +
+            "see roadmap 4.1 follow-ups"
+        )
+    return walk(activeScript, i + 1, simulated, Acc())
   }
 
   private fun predictReconcile(target: Binding): Prediction {
