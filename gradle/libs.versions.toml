@@ -26,12 +26,14 @@ androidx-test-uiautomator = "2.3.0"
 # (2025-07-30) fixes it — "Use getSystemService instead of reflective InputManager.getInstance" —
 # and is the newest release on Google's Maven (R-212).
 androidx-test-espresso = "3.7.0"
+kotest = "6.2.5"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 kotlinx-serialization-json = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
+kotest-property = { module = "io.kotest:kotest-property", version.ref = "kotest" }
 arrow-stack = { module = "io.arrow-kt:arrow-stack", version.ref = "arrow" }
 arrow-core = { module = "io.arrow-kt:arrow-core" }
 ktor-client-core = { module = "io.ktor:ktor-client-core", version.ref = "ktor" }

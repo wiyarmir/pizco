@@ -32,6 +32,11 @@ kotlin {
     commonTest.dependencies {
       implementation(kotlin("test"))
       implementation(libs.turbine)
+      implementation(libs.kotest.property)
     }
   }
+}
+
+tasks.withType<Test>().configureEach {
+  System.getProperty("PIZCO_SEQUENCE_SEED")?.let { systemProperty("PIZCO_SEQUENCE_SEED", it) }
 }
