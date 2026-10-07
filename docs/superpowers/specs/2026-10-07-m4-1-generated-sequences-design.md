@@ -263,6 +263,7 @@ snapshot:
 | `I3` | With dedupe on, the commit log never holds two entries for the same `op` while an earlier attempt of `op` is `Committed` or `Unresolved`. With dedupe off, commit log entries for `op` never exceed authorised entries for `op`. |
 | `I4` | Every persisted record with `committed = true` either has a commit log entry carrying its own `ActionId`, or was marked committed by a `Recover`/`Reconcile(Succeeded)` the model issued for that key, or is a dedupe reuse of a record that satisfies one of the first two. Deduplicated records share one original commit; that correspondence is many-to-one by design. |
 | `I5` | Every commit log entry corresponds, by its `ActionId`, to exactly one persisted record that is `Completed`, `Started`, `Uncertain`, or was resolved by `Recover`/`Reconcile`. Matching by `op` alone is not sufficient: with dedupe off, two executions of `A` can both commit, and the first record must not stand in for a second whose record was lost. |
+| `I6` | While a run is `Held`, no second run's handler entry occurs. |
 
 The join between a ledger entry and a persisted `ActionRecord` is the `ActionId`. Archived records
 do not carry a `RunId`, so the sequence makes `ActionId` unique on its own: the generator assigns
@@ -270,7 +271,6 @@ every scripted tool call an id `call-<n>` from one counter that runs across the 
 never repeating an id in any run. Provider call-id reuse is excluded from 4.1 (section 1.6), so
 this costs no coverage, and no core schema change is needed. The fixture still records `runId`
 from `ToolContext` for diagnostics.
-| `I6` | While a run is `Held`, no second run's handler entry occurs. |
 
 ### 2.6 Refusals
 
