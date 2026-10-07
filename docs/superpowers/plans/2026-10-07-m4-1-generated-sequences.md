@@ -28,7 +28,7 @@ Inputs the spec implies but which the happy paths do not exercise; each has its 
 
 1. A `Write` turn with policy `Confirm` whose confirmation is then `Reject`ed and the *same* `op` is written again in a later run with `Allow`: the second attempt must execute (rejection is not a permanent barrier). Pinned in Task 5 (`rejectThenAllowExecutesAgain`).
 2. `ThrowAfterCommit` under `deduplicateWrites = false`, recovered with `Succeeded`, then the same `op` written again: a second commit is legal and I3's dedupe-off branch must accept it, while I5 must still find one record per commit. Pinned in Task 5 (`dedupeOffAllowsSecondCommitWithDistinctRecords`).
-3. `CancelRun` at *persistence begins* targeted at the `Started` checkpoint, where the delegate never sees the `Started` state: on reopen there may be no record at all for the attempt and the handler was never entered; the guarantee must accept "no execution". Pinned in Task 5 (`cancelBeforeStartedPersistLeavesNoExecution`).
+3. `CancelRun` at *persistence begins* targeted at the `Started` checkpoint, where the delegate never sees the `Started` state: on reopen there may be no record at all for the attempt and the handler was never entered; the guarantee must accept "no execution". The mirror case, *persistence commits*, has a durable `Started` record and no handler entry; the oracle must inspect that record rather than skip the attempt. Pinned in Task 5 (`cancelBeforeStartedPersistLeavesNoExecution`, `cancelAtPersistCommitsInspectsDurableStartedRecord`).
 4. An empty or single-integer choice list: the interpreter must produce a one-operation or zero-operation sequence without throwing, and the harness must run it. Pinned in Task 6 (`shortChoiceListsInterpret`).
 5. A `Reopen` directly after `Recover(Abort)`: the aborted barrier sits in `completedActions`, the model phase is `Idle`, and a `Reconcile` binding to that step must resolve to the aborted key, not to the run's confirmation key. Pinned in Task 5 (`reconcileAfterAbortBindsAbortedKey`).
 
@@ -1013,7 +1013,10 @@ class ReferenceModel(val dedupe: Boolean) {
       }
       is Operation.CancelRun -> {
         activeScript = op.script.turns
-        record(step, p, obs)
+        // Every predicted attempt of a cancelled run stays IN_FLIGHT, whatever the fixtures saw:
+        // a Started record can be durable before the handler is entered, and only the
+        // cancellation oracle (Checks.cancellation) may settle these from durable evidence.
+        record(step, p, obs, cancelled = true)
         phase = Phase.HELD
       }
       is Operation.Approve -> {
@@ -1050,10 +1053,13 @@ class ReferenceModel(val dedupe: Boolean) {
       }
       Operation.Reopen -> {
         if (pendingReopen) {
-          pendingReopen = false
-          phase = Phase.RECOVERY_REQUIRED
+          // Retarget the exact pending attempt (the one keyed to the refused run's step) to this
+          // reopen step, which is where the harness binds the recovery key it read from the
+          // reopened snapshot. pausedIndex is untouched, so predictRecover continues the script.
+          val pending = attempts.single { it.status == AttemptStatus.UNRESOLVED && it.keyStep == pausedAtStep }
+          pending.keyStep = step
           pausedAtStep = step
-          attempts.single { it.status == AttemptStatus.UNRESOLVED && it.keyStep == null }.keyStep = step
+          pendingReopen = false
         }
         // A held run is settled by Checks.cancellation via settleAfterCancel, not here.
       }
@@ -1077,25 +1083,24 @@ class ReferenceModel(val dedupe: Boolean) {
     phase = p.phaseAfter
     if (p.phaseAfter == Phase.AWAITING_CONFIRMATION) authorizations[step] = Authorization.PENDING
     if (p.phaseAfter == Phase.RECOVERY_REQUIRED) attempts.last { it.op == p.pausesOn!!.op }.keyStep = step
-    if (p.storeRefusalFires) {
-      phase = Phase.IDLE
-      pausedAtStep = null
-      pausedIndex = null
-      pendingReopen = true
-    }
+    // A fired store refusal leaves the run durably paused in recovery with no key in hand yet:
+    // phase, pausedAtStep, pausedIndex and the attempt's keyStep are all retained; only Reopen
+    // is legal next, and it rebinds the pending attempt to the key the reopened snapshot shows.
+    if (p.storeRefusalFires) pendingReopen = true
   }
 
   /**
    * Records attempts from the prediction, corrected by what the fixtures observed. [authorizedBy]
    * is the confirmation step for an approved write, so I2 can look its authorization up.
    */
-  private fun record(step: Int, p: Prediction, obs: Observations, authorizedBy: Int? = null) {
+  private fun record(step: Int, p: Prediction, obs: Observations, authorizedBy: Int? = null, cancelled: Boolean = false) {
     p.entries.forEachIndexed { index, e ->
       val entered = (e.op to e.ordinal) in obs.entries
       val committed = (e.op to e.ordinal) in obs.commits
       val faulted = (e.op to e.ordinal) in obs.ledgerFaultsFired
       val status =
         when {
+          cancelled -> AttemptStatus.IN_FLIGHT
           !entered -> AttemptStatus.REFUSED
           e.fault == Fault.StoreRefusal && obs.storeRefusalsFired > 0 -> AttemptStatus.UNRESOLVED
           e.fault is Fault.Ledger && faulted && e.fault.fault == LedgerFault.FAILURE_BEFORE_COMMIT -> AttemptStatus.NOT_COMMITTED
@@ -1725,6 +1730,31 @@ class ChecksTest {
     )))
   }
 
+  /**
+   * Review Focus 3 companion: cancelling after the Started checkpoint is durable but before the
+   * handler is entered must still be inspected through its record, not skipped as "never entered".
+   */
+  @Test
+  fun cancelAtPersistCommitsInspectsDurableStartedRecord() = runTest {
+    val h = runSequence(this, Sequence(dedupe = true, listOf(
+      Operation.CancelRun(s(w("A")), BarrierPoint.PERSIST_COMMITS, overlap = null),
+      Operation.Reopen,
+    )))
+    val id = assertNotNull(h.actionIdFor(1, "A", 0), "the scripted action id must be recorded")
+    val durable = assertNotNull(h.durableState())
+    val record = (durable.activeRun?.actions.orEmpty() + durable.completedActions).singleOrNull { it.actionId == id }
+    assertNotNull(record, "the Started record persisted before entry must be found through the scripted id")
+    val attempt = h.model.attempts.single { it.step == 1 && it.op == "A" }
+    val expected =
+      when (val st = record.status) {
+        is ActionStatus.Started, is ActionStatus.Uncertain -> AttemptStatus.UNRESOLVED
+        is ActionStatus.Completed -> if (record.committed) AttemptStatus.COMMITTED else AttemptStatus.NOT_COMMITTED
+        is ActionStatus.Cancelled, is ActionStatus.Rejected -> AttemptStatus.REFUSED
+        else -> error("unexpected durable status after cancel: $st")
+      }
+    assertEquals(expected, attempt.status, "the oracle must settle the attempt from its durable record, never leave it IN_FLIGHT")
+  }
+
   @Test
   fun cancelAtEveryPointSatisfiesGuarantee() = runTest {
     for (point in BarrierPoint.entries) {
@@ -1947,7 +1977,9 @@ object Checks {
     val commits = h.ledger.events.filterIsInstance<LedgerEvent.Commit>()
     val returns = h.ledger.events.filterIsInstance<LedgerEvent.Return>()
     val faults = h.ledger.events.filterIsInstance<LedgerEvent.Fault>()
-    val inFlight = h.model.attempts.filter { it.step == cancelRec.step && it.status == AttemptStatus.IN_FLIGHT }
+    // Every predicted entry of the cancelled run, selected by step, never by observed handler
+    // status: the pre-entry Started case is exactly the one this oracle exists to inspect.
+    val inFlight = h.model.attempts.filter { it.step == cancelRec.step && it.ordinal >= 0 }
     val resolved = HashMap<Attempt, AttemptStatus>()
     var phaseAfter = Phase.IDLE
     for (a in inFlight) {
@@ -2054,7 +2086,7 @@ object Checks {
 - [ ] **Step 4: Run tests to verify they pass**
 
 Run: `./gradlew ktfmtFormat :pizco-testing:jvmTest --tests '*ChecksTest*' -q`
-Expected: PASS, ten tests. A failure here is either a check wrongly stated (fix the check from the spec) or an engine defect (stop; go to Task 9's procedure before touching core).
+Expected: PASS, eleven tests (`ChecksTest` imports `assertNotNull` and `es.wiyarmir.pizco.session.ActionStatus` for the durable-record pin). A failure here is either a check wrongly stated (fix the check from the spec) or an engine defect (stop; go to Task 9's procedure before touching core).
 
 - [ ] **Step 5: Commit**
 
