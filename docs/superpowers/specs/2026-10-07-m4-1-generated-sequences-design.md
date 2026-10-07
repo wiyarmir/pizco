@@ -78,6 +78,10 @@ finds blocks the milestone or is quarantined under a tracked roadmap entry.
 `Script`, `Succeeded`/`DidNotHappen` payloads and all parameters are decided by the generator
 before the operation runs.
 
+Amended during the build (R-251): `Reopen` immediately follows every `CancelRun`. The interpreter
+emits it without consuming a choice, and the cancelled run is settled at that `Reopen` (in-flight
+attempts unresolved, phase `Idle`).
+
 ### 1.2 Fixture tools
 
 Two tools are registered for every sequence:
@@ -129,6 +133,11 @@ policy for a turn is addressed by `(runOrdinal, turnOrdinal)`. Both are installe
 before the operation runs and read back as fired/unfired afterwards.
 
 The session's `deduplicateWrites` flag is a per-sequence condition, generated once.
+
+Amended during the build (R-256, §3.3): a `StoreRefusal` slot is never generated inside a
+`CancelRun`'s script, nor on a `Write` whose `op` holds a cancel-settled unresolved attempt (a
+cancel-touched op), because the interpreter cannot know whether that write will execute and fire a
+refusal that mandates a `Reopen`.
 
 ### 1.5 Illegal operations
 
@@ -353,6 +362,8 @@ or is bypassed, exactly as section 2.2 will later decide from observations:
 - *persistence begins* and *persistence commits* are targeted at the `Started` checkpoint of the
   first executed `Write` when one exists, else at the run's first persist;
 - *result event delivered* is reachable for any run;
+- a `CancelRun`'s script contains no `Write` with policy `Confirm` (R-245): a run cancelled after
+  pausing for confirmation keeps its pause durably, which the §2.4 oracle does not model;
 - a `StoreRefusal` slot is never generated inside a `CancelRun`'s script, so a refusal cannot
   remove the targeted persist or prevent handler entry under a barrier; refusals and cancellation
   are exercised in separate runs of the same sequence.
@@ -368,15 +379,21 @@ interpreter defect. Neither is assumed.
 ### 4.1 Choice consumption
 
 The generated value is `Arb.list(Arb.int(0..255), 1..64)`. The interpreter consumes integers in a
-fixed order per operation:
+fixed order per operation (amended during the build, R-252):
 
-1. one integer selects the operation kind from the candidates legal in the current model phase,
-   in a stable declared order, by weighted modulus;
-2. further integers select each parameter in declaration order: script length, each turn's kind,
+1. one integer is the illegal flag: the operation is illegal when `x >= 256 - ILLEGAL_SHARE`, so
+   zero selects the legal variant (§4.5);
+2. one integer selects the operation kind, in a stable declared order, by weighted modulus: with
+   the flag clear, from the kinds meaningful in the current model phase (`Idle`: `Send`,
+   `CancelRun`, `Reopen`, and `Reconcile` when an unresolved binding exists;
+   `AwaitingConfirmation`: `Approve`, `Reject`, `Reopen`; `RecoveryRequired`: `Recover`, `Reopen`,
+   and `Reconcile` when another unresolved binding exists); with the flag set, from every kind,
+   with an illegal parameter choice;
+3. further integers select each parameter in declaration order: script length, each turn's kind,
    each `Write` turn's `op`, policy condition and fault slot, the binding for decisions, the
    resolution for recovery, the barrier for `CancelRun`.
 
-Operation kind and parameters never share an integer. The sequence ends when the list is
+The flag, the operation kind and the parameters never share an integer. The sequence ends when the list is
 exhausted; an operation whose parameters would exceed the list is not started. The bound is
 therefore on choices, not on operations; a 64-integer list yields roughly eight to twenty host
 operations. The dedupe setting is the first integer of every list.

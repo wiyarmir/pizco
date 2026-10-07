@@ -2208,7 +2208,7 @@ fun interpret(choices: List<Int>): Sequence {
     val legal = model.legalKinds().filter { it in KIND_ORDER }.sortedBy { KIND_ORDER.indexOf(it) }
     if (legal.isEmpty()) break
     val kind = c.pick(legal) { KIND_WEIGHT[it]!! } ?: break
-    val illegal = (c.next() ?: break) < ILLEGAL_SHARE
+    val illegal = (c.next() ?: break) >= 256 - ILLEGAL_SHARE
     val op = build(c, model, step, kind, illegal) ?: break
     val p = model.predict(step, op)
     ops += op
