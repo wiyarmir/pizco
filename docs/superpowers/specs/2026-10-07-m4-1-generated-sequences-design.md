@@ -224,20 +224,32 @@ the time of cancellation:
 > Reopening preserves either a durable resolved outcome or an unresolved barrier for every
 > possibly executed WRITE.
 
-Concretely, using three distinct observations, handler entry, commit log entry and persistence
-acknowledgement:
+Concretely, using four distinct observations: handler entry, commit log entry, handler return
+(including the fault it raised or threw), and durable persistence. Durable persistence is what
+the underlying `InMemorySessionStore` holds, read directly by the harness after termination; it is
+distinct from the acknowledgement the engine received, because `BarrierStore.afterPersist` parks
+the call after the delegate has committed and before the engine sees the result. A write can
+therefore be durable without the engine having been told.
 
-- if the commit log has an entry and the engine acknowledged a persist after the handler returned,
-  the reopened state holds a `Completed` record with `committed = true` for the key, or an
-  `Unresolved` barrier for it;
-- in every other case where the handler was entered, the reopened state holds `RecoveryRequired`
-  for the key or an `Uncertain`/`Started` record for it in completed actions;
-- if the handler was never entered, the reopened state holds no `Completed` record for the key,
-  and either no record, a `Cancelled`/`Rejected` record, or a `Started`/`Uncertain` barrier (a
-  `Started` checkpoint can persist before entry; that barrier is legitimate).
+For the key of every attempt the model marked `InFlight` at cancellation, the reopened state must
+hold one of the following, and nothing else:
 
-The check never asserts the absence of a barrier when the handler was not entered, and never
-asserts `lastRun == CANCELLED` under a persistence fault.
+- a **resolved outcome**: a `Completed` record with `committed = true`, allowed only when the
+  commit log has an entry for the attempt and the handler returned `Success`; or a `Completed`
+  record with `committed = false` holding a `Failure` outcome, allowed only when the handler
+  returned a `ToolFailure.Failure` (the `FailureBeforeCommit` slot) and the commit log has no
+  entry for the attempt;
+- an **unresolved barrier**: `RecoveryRequired` for the key, or a `Started`/`Uncertain` record for
+  it in completed actions, allowed whenever the handler was entered, and also when it was not
+  entered, since a `Started` checkpoint can persist before entry;
+- **no execution**: no record, or a `Cancelled`/`Rejected` record, allowed only when the handler
+  was never entered and the commit log has no entry for the attempt.
+
+What is forbidden is the combination the guarantee exists for: a commit log entry for the attempt
+with no `committed = true` record and no barrier, or a handler entry with no record of any kind.
+The check never asserts the absence of a barrier, never requires uncertainty merely because the
+engine's acknowledgement was not observed, and never asserts `lastRun == CANCELLED` under a
+persistence fault.
 
 ### 2.5 Trace-global invariants
 
@@ -249,8 +261,8 @@ snapshot:
 | `I1` | Every handler entry `(op, ordinal)` matches an attempt the model authorised before that entry, and the authorization was valid at entry time. A binding that later becomes `Superseded` does not retroactively invalidate an earlier entry. |
 | `I2` | No handler entry occurs under a binding that was `Rejected` at entry time. |
 | `I3` | With dedupe on, the commit log never holds two entries for the same `op` while an earlier attempt of `op` is `Committed` or `Unresolved`. With dedupe off, commit log entries for `op` never exceed authorised entries for `op`. |
-| `I4` | Every persisted record with `committed = true` corresponds to at least one commit log entry for its `op`. Deduplicated records may share one original commit; the correspondence is many-to-one. |
-| `I5` | Every commit log entry corresponds to a persisted record for its `op` that is `Completed`, `Started`, `Uncertain`, or was resolved by `Recover`/`Reconcile`. |
+| `I4` | Every persisted record with `committed = true` either has a commit log entry carrying its own execution identity (its `ActionId` within its `RunId`, as the fixture received them in `ToolContext`), or was marked committed by a `Recover`/`Reconcile(Succeeded)` the model issued for that key, or is a dedupe reuse of a record that satisfies one of the first two. Deduplicated records share one original commit; that correspondence is many-to-one by design. |
+| `I5` | Every commit log entry corresponds, by its execution identity `(runId, actionId)`, to exactly one persisted record that is `Completed`, `Started`, `Uncertain`, or was resolved by `Recover`/`Reconcile`. Matching by `op` alone is not sufficient: with dedupe off, two executions of `A` can both commit, and the first record must not stand in for a second whose record was lost. |
 | `I6` | While a run is `Held`, no second run's handler entry occurs. |
 
 ### 2.6 Refusals
@@ -283,7 +295,9 @@ hand-written tests own any message that is intentionally public.
 A `Tool<LedgerInput, LedgerOutput>` with `kind = WRITE`, `operationKey(input) = input.op`.
 Per execution it records, in order and into append-only lists:
 
-1. `Entry(op, ordinal, payload)` — before anything else;
+1. `Entry(op, ordinal, payload, runId, actionId)` — before anything else, with the execution
+   identity taken from the `ToolContext` the runtime passes to `execute`; the same identity is
+   carried on the `Commit` and `Return` entries of that execution;
 2. the scheduled fault for `(op, ordinal)` if it is `FailureBeforeCommit` or `ThrowBeforeCommit`,
    marking the slot fired and raising or throwing;
 3. `Commit(op, ordinal, payload)` — the domain effect;
@@ -300,6 +314,9 @@ A `SessionStore` decorator around `InMemorySessionStore`, composable with `Barri
 
 - counts successful `compareAndSet` acknowledgements (`persistCount`) and exposes the last
   acknowledged revision;
+- exposes `durable(id)`, a direct read of the delegate's current `Versioned<SessionState>` that
+  bypasses every barrier and refusal, so the harness can distinguish what was durably written
+  from what the engine was told (section 2.4);
 - `refuseNth(n, slotId)` makes the n-th `compareAndSet` from the moment of scheduling return
   `StoreFailure.Io("fixture:$slotId")` once, and records the firing. The fixture value is
   distinguishable from a genuine `StoreFailure.Conflict` by type and from a genuine `Io` by the
@@ -307,11 +324,31 @@ A `SessionStore` decorator around `InMemorySessionStore`, composable with `Barri
 
 ### 3.3 Barrier reachability
 
-For a given `Script` and policy conditions, the reachable R-40 points are: *write execution
-starts*, *domain write commits* and *tool returns* only when the script has an allowed `Write`
-turn; *persistence begins* and *persistence commits* for any script; *result event delivered*
-for any script. The generator selects among reachable points; the watchdog in 4.3 reports an
-unreachable selection as a generator defect, not an engine one.
+A barrier targets one specific checkpoint, not a point in the abstract: a tool barrier targets
+the handler invocation for `(op, ordinal)`, and a store barrier targets the first persist whose
+new state satisfies a predicate the generator derives from the targeted checkpoint (for example,
+"the record for this attempt is `Started`"). `BarrierTool` wraps `LedgerTool` for the three
+tool-side points; `BarrierStore` wraps `CountingStore` for the two persistence points;
+`BarrierSink` for result delivery.
+
+Reachability is computed by the interpreter from the model state, the full script and its
+conditions, by walking the script turn by turn as the model would:
+
+- the walk stops at the first turn that pauses the run (a `Confirm` condition, a `Throw*` fault)
+  or ends it (`Text`, `Ask`, `ModelError`); turns after that are unreachable in this run;
+- a `Write` turn is executed only when policy is `Allow`, the model holds no `Unresolved` attempt
+  for `op`, and not (dedupe on and a `Committed` attempt for `op` exists); otherwise the handler
+  is not entered and the three tool-side points for that turn are unreachable;
+- for an executed `Write`, *write execution starts* is reachable for any fault slot; *domain write
+  commits* and *tool returns* are reachable only for `NoFault` and `ThrowAfterCommit`
+  (`FailureBeforeCommit` and `ThrowBeforeCommit` leave before the commit);
+- *persistence begins* and *persistence commits* are reachable for any run, targeted at the
+  `Started` checkpoint of an executed `Write` when one exists, else at the run's first persist;
+- *result event delivered* is reachable for any run.
+
+The generator selects among the reachable targets only. If the barrier nevertheless does not
+arrive, the watchdog in 4.3 reports it as an interpreter reachability defect, naming the target,
+and never as an engine defect.
 
 ## 4. Generation, running and shrinking
 
@@ -333,13 +370,28 @@ operations. The dedupe setting is the first integer of every list.
 
 ### 4.2 Mandatory prefixes and coverage
 
-`checkAll` runs over the random lists, and a separate parameterised test runs a fixed set of
-mandatory symbolic prefixes that guarantee: both dedupe settings, a confirmation approved and one
-rejected, each of the five fault slots fired, a `Recover` with each of the three resolutions, a
-`Reconcile` lifting a barrier, a `CancelRun` at each of the six points, a `Reopen` in each of the
-three paused phases, and every illegal family. A coverage collector counts each of these events
-across the whole suite run, and the suite's last test asserts the counts are all non-zero.
-Coverage is a hard requirement, not a report.
+One test, `generatedSequencesCoverRequiredEvents`, owns the coverage requirement end to end. It
+creates a coverage collector, runs the fixed set of mandatory symbolic prefixes through the
+direct replay path, runs `checkAll` over the random lists with the same collector, and then
+asserts the counts inside the same test body. No count crosses a test boundary, so test order,
+isolation and filtered execution cannot make the assertion read incomplete counts.
+
+The required events, each counted when the fixtures or the model observe it:
+
+| Event | Count required |
+|---|---|
+| sequence run with `deduplicateWrites = true`; with `= false` | ≥ 1 each |
+| confirmation approved and the handler entered; confirmation rejected | ≥ 1 each |
+| fault slot fired: `FailureBeforeCommit`, `ThrowBeforeCommit`, `ThrowAfterCommit`, `StoreRefusal` | ≥ 1 each (`NoFault` has no firing and is not counted) |
+| `Recover` with `Succeeded`, `DidNotHappen`, `Abort` | ≥ 1 each |
+| `Reconcile` lifting a barrier with `Succeeded`; with `DidNotHappen` | ≥ 1 each |
+| `Write` refused as `UNRESOLVED_WRITE`; dedupe reuse with no handler entry | ≥ 1 each |
+| `CancelRun` arriving at each of the six R-40 points | ≥ 1 each |
+| `Reopen` while the model phase is `AwaitingConfirmation`; while `RecoveryRequired`; while `Idle` with an `Unresolved` attempt in completed actions | ≥ 1 each |
+| each illegal family of 1.5 | ≥ 1 each |
+
+The mandatory prefixes alone satisfy every row; the random iterations add breadth. Coverage is a
+hard requirement, not a report.
 
 ### 4.3 Determinism and cleanup
 
@@ -348,10 +400,16 @@ Coverage is a hard requirement, not a report.
 - All fixtures are created fresh for every candidate kotest executes, including shrink candidates:
   the property body constructs the store, ledger, barriers, policy and session itself.
 - Every candidate runs inside its own `coroutineScope` with a `try`/`finally` that releases any
-  armed barrier, cancels and joins the child job, and only then rethrows. A bounded watchdog
-  (`withTimeout` on the virtual test clock plus the existing 30 s real-time wrapper the suite
-  inherits from `SequenceTest`) converts a parked child into an assertion error that names the
-  barrier, rather than hanging.
+  armed barrier, cancels and joins the child job, and only then rethrows.
+- Two timeouts protect the suite, and they are different mechanisms. The **barrier watchdog** is
+  `withTimeout(10.seconds)` on `runTest`'s virtual clock around every barrier `arrived.await()`
+  and every job join; a parked child leaves the test dispatcher idle, virtual time advances, and
+  the timeout converts the hang into an assertion error naming the target checkpoint. Its
+  `finally` performs the same cleanup as above before the error propagates. The **wall-clock
+  guard** is `runTest(timeout = 120.seconds)`, the test runner's real-time limit on the whole
+  property, which catches a genuinely busy loop that virtual time cannot. Nothing is inherited
+  from `SequenceTest`; its `withTimeout(30.seconds)` calls are virtual-time waits inside its own
+  `runTest` bodies, and this suite declares its own.
 - The seed is fixed in the test (`PropTestConfig(seed = 41)`) and overridable through
   `PIZCO_SEQUENCE_SEED` on JVM only, read via `System.getProperty`; other targets use the fixed
   seed.
