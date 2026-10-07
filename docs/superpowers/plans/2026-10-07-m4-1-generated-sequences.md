@@ -1624,7 +1624,7 @@ The `cancelRun` overlap operation is executed through the raw session calls abov
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `./gradlew ktfmtFormat :pizco-testing:jvmTest --tests '*HarnessTest*' -q`
-Expected: PASS, four tests. Expect one or two iterations on `remainderOf`/`program` indexing for the approve path: the prediction for `Approve` lists the approved write's own entry first, and `scheduleFault` with index 0 must map to that entry; the remainder's own writes follow.
+Expected: PASS, four tests. The approve path is driven entirely by `prediction.turnOutcomes[model.pausedIndex]` for the approved write and `prediction.startIndex` for the remainder; if the harness programs a turn the model did not predict, the fix is in `program`, not in the model.
 
 - [ ] **Step 5: Commit**
 
