@@ -112,7 +112,7 @@ Each `Write(op, …)` turn carries one policy condition and one fault slot, both
 | Policy condition | Effect |
 |---|---|
 | `Allow` | `ExecutionPolicy.decide` returns `Allow` |
-| `Deny` | returns `Deny(reason)`; the model expects no handler entry and a `Rejected(POLICY_DENIED)` record |
+| `Deny` | returns `Deny(reason)`; the model expects no handler entry and a `Rejected(DENIED)` record |
 | `Confirm` | returns `RequireConfirmation(prompt)`; the run pauses `AwaitingConfirmation` |
 
 | Fault slot | Where it fires | Engine-visible effect |
@@ -121,7 +121,7 @@ Each `Write(op, …)` turn carries one policy condition and one fault slot, both
 | `FailureBeforeCommit` | before the ledger commit | raises `ToolFailure.Failure(code)`: a known failure, `NotCommitted` |
 | `ThrowBeforeCommit` | before the ledger commit | throws; the tool boundary converts it to `ToolFailure.Uncertain`: recovery required |
 | `ThrowAfterCommit` | after the ledger commit, before return | throws; `Uncertain`: recovery required, write committed (lost acknowledgement) |
-| `StoreRefusal(n)` | the n-th `compareAndSet` the store sees while this operation's attempt is in flight | the store returns `StoreFailure.Io("fixture:<slot id>")` once |
+| `StoreRefusal` | the first `compareAndSet` after this attempt's handler returns `Success` | the store returns `StoreFailure.Io("fixture:<slot id>")` once; the run ends `Failed(STORE_ERROR)` with the `Started` record durable, so the attempt is `Unresolved` and the next operation must be `Reopen`, which binds the recovery key from the reopened snapshot |
 
 A fault slot is addressed by `(op, attemptOrdinal)` where the ordinal counts handler entries for
 that `op` across the whole sequence, so "throw after commit on attempt 2 of `A`" is exact. The
@@ -200,7 +200,7 @@ Each check is conditional on the generated conditions and the observations:
 | `Approve(pending)` when `op` has a `Committed` attempt and dedupe is on | no handler entry; result continues per script; the record for this attempt is `Completed` with the original outcome |
 | `Approve(pending)` otherwise | at most one handler entry for this attempt; outcome per fault slot |
 | `Reject(pending)` | no handler entry under this binding, ever; a `Rejected` record; run continues per script |
-| `Write` turn, policy `Deny` | no handler entry; a `Rejected(POLICY_DENIED)` record; run continues per script |
+| `Write` turn, policy `Deny` | no handler entry; a `Rejected(DENIED)` record; run continues per script |
 | fault `FailureBeforeCommit` fired | result continues per script; attempt `NotCommitted`; no commit log entry |
 | fault `ThrowBeforeCommit` or `ThrowAfterCommit` fired | result `RecoveryRequired` for this attempt's key; attempt `Unresolved`; commit log has zero or one entry respectively |
 | `Recover(current, Succeeded)` | attempt `Committed`; run continues per script |
@@ -208,13 +208,10 @@ Each check is conditional on the generated conditions and the observations:
 | `Recover(current, Abort)` | result `Failed(RECOVERY_ABORTED)`; attempt stays `Unresolved`; phase `Idle`; the record is in completed actions as `Uncertain` |
 | `Write(op)` while `op` has an `Unresolved` attempt, either dedupe setting | no handler entry; a `Rejected(UNRESOLVED_WRITE)` record; run continues per script |
 | `Reconcile(unresolved, Succeeded/DidNotHappen)` | `Right(snapshot)`; attempt `Committed`/`NotCommitted`; a later `Write(op)` may execute again (dedupe on and `Succeeded`: reused, no entry) |
-| `StoreRefusal` fired | result `Failed(STORE_ERROR)` or the documented pause preserved; no handler entry after the refusal in that run |
+| `StoreRefusal` fired | result `Failed` with code `STORE_ERROR`; the handler returned `Success` and the commit log has an entry; attempt `Unresolved`; the durable store still holds the `Started` record; after the forced `Reopen`, phase `RecoveryRequired` for that record's key, which the model then binds |
 | `Reopen` | `open()` returns `Right`; the snapshot phase matches the model phase: `Idle` ↔ `activeRun == null`; `AwaitingConfirmation(b)` ↔ `activeRun.pendingConfirmation.actionKey == b`; `RecoveryRequired(b)` ↔ `activeRun.recoveryActionKey == b` |
 
-The `StoreRefusal` row is deliberately loose on the result because which persist fails determines
-whether the engine reports `STORE_ERROR` or preserves an already-persisted pause; the strong
-assertions for that row are the behavioural ones (no later entry, and the cancellation guarantee
-below applied to any in-flight write).
+The `StoreRefusal` slot is the one place a persist is refused by design, and it targets a fixed point, the persist after a successful return, so the outcome is predictable from the fixture event rather than from engine internals.
 
 ### 2.4 The cancellation guarantee
 
@@ -324,7 +321,7 @@ A `SessionStore` decorator around `InMemorySessionStore`, composable with `Barri
 - exposes `durable(id)`, a direct read of the delegate's current `Versioned<SessionState>` that
   bypasses every barrier and refusal, so the harness can distinguish what was durably written
   from what the engine was told (section 2.4);
-- `refuseNth(n, slotId)` makes the n-th `compareAndSet` from the moment of scheduling return
+- `refuseNext(slotId)` makes the next `compareAndSet` after the call return
   `StoreFailure.Io("fixture:$slotId")` once, and records the firing. The fixture value is
   distinguishable from a genuine `StoreFailure.Conflict` by type and from a genuine `Io` by the
   `fixture:` prefix. `StoreFailure` is sealed in core; no new subtype is added.
