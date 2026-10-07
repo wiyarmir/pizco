@@ -46,13 +46,13 @@ spikes/swift-probe/swift/Direct.swift:27:39: error: missing arguments for parame
  28 |         steps: [ScriptedModelAdapter.Companion.shared.text(text: "Done!")]
  29 |     )
 
-spikes/swift-probe/kotlin/build/bin/macosArm64/PizcoProbeReleaseFramework/PizcoProbe.framework/Headers/PizcoProbe.h:2831:1: note: 'init(steps:identity:capabilities:)' declared here
- 2829 | __attribute__((swift_name("ScriptedModelAdapter")))
- 2830 | @interface PizcoProbeScriptedModelAdapter : PizcoProbeBase <PizcoProbeModelAdapter>
- 2831 | - (instancetype)initWithSteps:(NSArray<id<PizcoProbeScriptedStep>> *)steps identity:(PizcoProbeModelIdentity *)identity capabilities:(PizcoProbeModelCapabilities *)capabilities __attribute__((swift_name("init(steps:identity:capabilities:)"))) __attribute__((objc_designated_initializer));
+spikes/swift-probe/kotlin/build/bin/macosArm64/PizcoProbeReleaseFramework/PizcoProbe.framework/Headers/PizcoProbe.h:3103:1: note: 'init(steps:identity:capabilities:)' declared here
+ 3101 | __attribute__((swift_name("ScriptedModelAdapter")))
+ 3102 | @interface PizcoProbeScriptedModelAdapter : PizcoProbeBase <PizcoProbeModelAdapter>
+ 3103 | - (instancetype)initWithSteps:(NSArray<id<PizcoProbeScriptedStep>> *)steps identity:(PizcoProbeModelIdentity *)identity capabilities:(PizcoProbeModelCapabilities *)capabilities __attribute__((swift_name("init(steps:identity:capabilities:)"))) __attribute__((objc_designated_initializer));
       | `- note: 'init(steps:identity:capabilities:)' declared here
- 2832 | @property (class, readonly, getter=companion) PizcoProbeScriptedModelAdapterCompanion *companion __attribute__((swift_name("companion")));
- 2833 | - (id<PizcoProbeFlow>)generateRequest:(PizcoProbeModelRequest *)request __attribute__((swift_name("generate(request:)")));
+ 3104 | @property (class, readonly, getter=companion) PizcoProbeScriptedModelAdapterCompanion *companion __attribute__((swift_name("companion")));
+ 3105 | - (id<PizcoProbeFlow>)generateRequest:(PizcoProbeModelRequest *)request __attribute__((swift_name("generate(request:)")));
 
 spikes/swift-probe/swift/Direct.swift:30:42: error: missing arguments for parameters 'kind', 'behaviour' in call
  28 |         steps: [ScriptedModelAdapter.Companion.shared.text(text: "Done!")]
@@ -62,13 +62,13 @@ spikes/swift-probe/swift/Direct.swift:30:42: error: missing arguments for parame
  31 | }
  32 | 
 
-spikes/swift-probe/kotlin/build/bin/macosArm64/PizcoProbeReleaseFramework/PizcoProbe.framework/Headers/PizcoProbe.h:13552:1: note: 'echoTool(kind:behaviour:)' declared here
-13550 | + (PizcoProbeRecordingTool<PizcoProbeAttemptInput *, PizcoProbeEchoOutput *> *)attemptToolOperationKeyFn:(NSString * _Nullable (^)(PizcoProbeAttemptInput *))operationKeyFn behaviour:(id<PizcoProbeKotlinSuspendFunction3>)behaviour __attribute__((swift_name("attemptTool(operationKeyFn:behaviour:)")));
-13551 | + (NSDictionary<NSString *, PizcoProbeKotlinx_serialization_jsonJsonElement *> *)echoArgsText:(NSString *)text __attribute__((swift_name("echoArgs(text:)")));
-13552 | + (PizcoProbeRecordingTool<PizcoProbeEchoInput *, PizcoProbeEchoOutput *> *)echoToolKind:(PizcoProbeToolKind *)kind behaviour:(id<PizcoProbeKotlinSuspendFunction3>)behaviour __attribute__((swift_name("echoTool(kind:behaviour:)")));
+spikes/swift-probe/kotlin/build/bin/macosArm64/PizcoProbeReleaseFramework/PizcoProbe.framework/Headers/PizcoProbe.h:13786:1: note: 'echoTool(kind:behaviour:)' declared here
+13784 | + (PizcoProbeRecordingTool<PizcoProbeAttemptInput *, PizcoProbeEchoOutput *> *)attemptToolOperationKeyFn:(NSString * _Nullable (^)(PizcoProbeAttemptInput *))operationKeyFn behaviour:(id<PizcoProbeKotlinSuspendFunction3>)behaviour __attribute__((swift_name("attemptTool(operationKeyFn:behaviour:)")));
+13785 | + (NSDictionary<NSString *, PizcoProbeKotlinx_serialization_jsonJsonElement *> *)echoArgsText:(NSString *)text __attribute__((swift_name("echoArgs(text:)")));
+13786 | + (PizcoProbeRecordingTool<PizcoProbeEchoInput *, PizcoProbeEchoOutput *> *)echoToolKind:(PizcoProbeToolKind *)kind behaviour:(id<PizcoProbeKotlinSuspendFunction3>)behaviour __attribute__((swift_name("echoTool(kind:behaviour:)")));
       | `- note: 'echoTool(kind:behaviour:)' declared here
-13553 | @property (class, readonly) PizcoProbeSchemaObj *ATTEMPT_SCHEMA __attribute__((swift_name("ATTEMPT_SCHEMA")));
-13554 | @property (class, readonly) PizcoProbeSchemaObj *ECHO_SCHEMA __attribute__((swift_name("ECHO_SCHEMA")));
+13787 | @property (class, readonly) PizcoProbeSchemaObj *ATTEMPT_SCHEMA __attribute__((swift_name("ATTEMPT_SCHEMA")));
+13788 | @property (class, readonly) PizcoProbeSchemaObj *ECHO_SCHEMA __attribute__((swift_name("ECHO_SCHEMA")));
 
 spikes/swift-probe/swift/Direct.swift:36:25: error: argument passed to call that takes no arguments
  34 | func probeSessionConfig(adapter: ModelAdapter, tool: Tool) -> SessionConfig {
