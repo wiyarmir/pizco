@@ -1,0 +1,89 @@
+package es.wiyarmir.pizco.testing.generated
+
+import es.wiyarmir.pizco.runtime.RunResult
+import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.testing.LedgerFault
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.test.runTest
+
+class HarnessTest {
+  private fun script(vararg turns: Turn) = Script(turns.toList() + Turn.Text)
+
+  @Test
+  fun allowedWriteRunsAndIsObserved() = runTest {
+    val h = Harness(this, dedupe = true)
+    val rec = h.execute(1, Operation.Send(script(Turn.Write("A", Policy.ALLOW, Fault.NoFault))))
+    val run = assertIs<Outcome.Run>(rec.result)
+    assertIs<RunResult.Completed>(run.result)
+    assertEquals(listOf("A" to 0), rec.observations.entries)
+    assertEquals(listOf("A" to 0), rec.observations.commits)
+    assertEquals(AttemptStatus.COMMITTED, h.model.attempts.single().status)
+    h.close()
+  }
+
+  @Test
+  fun confirmThenApproveCapturesBindingAndExecutes() = runTest {
+    val h = Harness(this, dedupe = true)
+    val r1 = h.execute(1, Operation.Send(script(Turn.Write("A", Policy.CONFIRM, Fault.NoFault))))
+    assertIs<RunResult.AwaitingConfirmation>((r1.result as Outcome.Run).result)
+    assertNotNull(h.model.keyOf(Binding.FromStep(1)))
+    val r2 = h.execute(2, Operation.Approve(Binding.FromStep(1)))
+    assertIs<RunResult.Completed>((r2.result as Outcome.Run).result)
+    assertEquals(1, h.ledger.entries.size)
+    h.close()
+  }
+
+  @Test
+  fun throwAfterCommitPausesForRecoveryAndReopenPreservesIt() = runTest {
+    val h = Harness(this, dedupe = true)
+    val r1 =
+      h.execute(
+        1,
+        Operation.Send(
+          script(Turn.Write("A", Policy.ALLOW, Fault.Ledger(LedgerFault.THROW_AFTER_COMMIT)))
+        ),
+      )
+    assertIs<RunResult.RecoveryRequired>((r1.result as Outcome.Run).result)
+    assertTrue(h.ledger.fired("A", 0))
+    val r2 = h.execute(2, Operation.Reopen)
+    assertEquals(RunPhase.RECOVERY_REQUIRED, r2.snapshotAfter!!.state.activeRun!!.phase)
+    assertEquals(
+      h.model.keyOf(Binding.FromStep(1)),
+      r2.snapshotAfter.state.activeRun!!.recoveryActionKey,
+    )
+    h.close()
+  }
+
+  @Test
+  fun cancelRunAtWriteStartHoldsThenTerminates() = runTest {
+    val h = Harness(this, dedupe = true)
+    val rec =
+      h.execute(
+        1,
+        Operation.CancelRun(
+          script(Turn.Write("A", Policy.ALLOW, Fault.NoFault)),
+          BarrierPoint.WRITE_STARTS,
+          overlap = Operation.Send(script()),
+        ),
+      )
+    val c = assertIs<Outcome.Cancelled>(rec.result)
+    val overlap = assertIs<Outcome.Run>(c.overlap)
+    assertIs<RunResult.Busy>(overlap.result)
+    assertEquals(1, h.ledger.entries.size)
+    val r2 = h.execute(2, Operation.Reopen)
+    val record =
+      r2.snapshotAfter!!.state.activeRun?.actions?.single()
+        ?: r2.snapshotAfter.state.completedActions.single()
+    assertTrue(
+      record.status is ActionStatus.Uncertain ||
+        record.status is ActionStatus.Started ||
+        record.status is ActionStatus.Completed
+    )
+    h.close()
+  }
+}

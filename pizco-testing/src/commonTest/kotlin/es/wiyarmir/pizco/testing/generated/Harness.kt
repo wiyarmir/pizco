@@ -1,0 +1,477 @@
+package es.wiyarmir.pizco.testing.generated
+
+import arrow.core.Either
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
+import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.IdGenerator
+import es.wiyarmir.pizco.RunId
+import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.model.FinishReason
+import es.wiyarmir.pizco.model.ModelAdapter
+import es.wiyarmir.pizco.model.ModelCapabilities
+import es.wiyarmir.pizco.model.ModelEvent
+import es.wiyarmir.pizco.model.ModelFailure
+import es.wiyarmir.pizco.model.ModelIdentity
+import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.model.ModelResponse
+import es.wiyarmir.pizco.policy.ExecutionPolicy
+import es.wiyarmir.pizco.policy.PolicyContext
+import es.wiyarmir.pizco.policy.PolicyDecision
+import es.wiyarmir.pizco.policy.ValidatedAction
+import es.wiyarmir.pizco.runtime.ConfirmationDecision
+import es.wiyarmir.pizco.runtime.ReconcileFailure
+import es.wiyarmir.pizco.runtime.RecoveryResolution
+import es.wiyarmir.pizco.runtime.RunEvent
+import es.wiyarmir.pizco.runtime.RunResult
+import es.wiyarmir.pizco.runtime.Session
+import es.wiyarmir.pizco.runtime.SessionConfig
+import es.wiyarmir.pizco.runtime.SessionSnapshot
+import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.InMemorySessionStore
+import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.StoreFailure
+import es.wiyarmir.pizco.testing.Barrier
+import es.wiyarmir.pizco.testing.BarrierSink
+import es.wiyarmir.pizco.testing.BarrierStore
+import es.wiyarmir.pizco.testing.CountingStore
+import es.wiyarmir.pizco.testing.ECHO_SCHEMA
+import es.wiyarmir.pizco.testing.EchoInput
+import es.wiyarmir.pizco.testing.EchoOutput
+import es.wiyarmir.pizco.testing.LedgerEvent
+import es.wiyarmir.pizco.testing.LedgerTool
+import es.wiyarmir.pizco.testing.RecordingTool
+import es.wiyarmir.pizco.testing.echoArgs
+import es.wiyarmir.pizco.testing.ledgerArgs
+import es.wiyarmir.pizco.tool.ToolRegistry
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+const val WATCHDOG_SECONDS: Int = 10
+
+sealed interface Outcome {
+  data class Run(val result: RunResult) : Outcome
+
+  data class Reconciled(val result: Either<ReconcileFailure, SessionSnapshot>) : Outcome
+
+  data class Opened(val result: Either<StoreFailure, SessionSnapshot>) : Outcome
+
+  data class Cancelled(val heldRunId: RunId?, val overlap: Outcome?) : Outcome
+}
+
+data class StepRecord(
+  val step: Int,
+  val op: Operation,
+  val prediction: Prediction,
+  val result: Outcome,
+  val observations: Observations,
+  val snapshotAfter: SessionSnapshot?,
+  /** Durable persist count before the operation ran, for the no-effect refusal check. */
+  val persistCountBefore: Int,
+)
+
+/** Adapter whose programme the harness replaces before every run. */
+private class ProgrammableAdapter : ModelAdapter {
+  override val identity = ModelIdentity("generated")
+  override val capabilities = ModelCapabilities(structuredActions = true, streaming = true)
+  private var queue: ArrayDeque<ModelResponse?> = ArrayDeque()
+
+  fun program(responses: List<ModelResponse?>) {
+    queue = ArrayDeque(responses)
+  }
+
+  override fun generate(request: ModelRequest): Flow<ModelEvent> = flow {
+    if (queue.isEmpty()) {
+      emit(ModelEvent.Failed(ModelFailure("script_exhausted", "no programmed turn")))
+      return@flow
+    }
+    val next = queue.removeFirst()
+    if (next == null) emit(ModelEvent.Failed(ModelFailure("model_error", "scripted model error")))
+    else emit(ModelEvent.Complete(next))
+  }
+}
+
+/** Decides per action id; a repeated RequireConfirmation on resume is treated as allow by core. */
+private class GeneratedPolicy : ExecutionPolicy {
+  val decisions = HashMap<ActionId, PolicyDecision>()
+
+  override suspend fun decide(action: ValidatedAction, context: PolicyContext): PolicyDecision =
+    decisions[action.actionId] ?: PolicyDecision.Allow
+}
+
+class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
+  val model = ReferenceModel(dedupe)
+  val ledger = LedgerTool()
+  private val readProbe =
+    RecordingTool(
+      name = "read_probe",
+      inputSerializer = EchoInput.serializer(),
+      outputSerializer = EchoOutput.serializer(),
+      inputSchema = ECHO_SCHEMA,
+    ) { i, _ ->
+      EchoOutput(i.text)
+    }
+  private val memory = InMemorySessionStore()
+  val counting = CountingStore(memory)
+  private val barrierStore = BarrierStore(counting)
+  private val sink = BarrierSink()
+  private val adapter = ProgrammableAdapter()
+  private val policy = GeneratedPolicy()
+  private val sessionId = SessionId("generated")
+  private var ids = 0
+  private var callIds = 0
+  private val config =
+    SessionConfig(
+      adapter = adapter,
+      tools =
+        ToolRegistry.build {
+          add(ledger)
+          add(readProbe)
+        },
+      instructions = "generated sequence",
+      policy = policy,
+      store = barrierStore,
+      deduplicateWrites = dedupe,
+      idGenerator = IdGenerator { "id-${ids++}" },
+      timeSource =
+        requireNotNull(scope.coroutineContext[TestCoroutineScheduler]) {
+            "Harness runs inside runTest"
+          }
+          .timeSource,
+      epochClock = EpochClock { 1_700_000_000_000L },
+    )
+  private var session = Session(sessionId, config)
+  private val _trace = mutableListOf<StepRecord>()
+  private var armed: Barrier? = null
+  private var job: Job? = null
+
+  /** Fault helpers waiting on a handler barrier; cancelled by [close] if never reached. */
+  private val helpers = mutableListOf<Job>()
+
+  /** Scripted action id per (step, op, ordinal) for every predicted entry; the §2.4 join key. */
+  private val actionIds = HashMap<Triple<Int, String, Int>, ActionId>()
+
+  /** The action id the harness scripted for the Confirm write paused at [step]. */
+  private val confirmActionIds = HashMap<Int, ActionId>()
+
+  val trace: List<StepRecord>
+    get() = _trace
+
+  fun actionIdFor(step: Int, op: String, ordinal: Int): ActionId? =
+    actionIds[Triple(step, op, ordinal)]
+
+  fun snapshot(): SessionSnapshot? = session.snapshots.value
+
+  suspend fun durableState(): SessionState? = counting.durable(sessionId)?.value
+
+  suspend fun execute(step: Int, op: Operation): StepRecord {
+    val prediction = model.predict(step, op)
+    val eventsBefore = ledger.events.size
+    val refusalsBefore = counting.refusals.size
+    val acksBefore = counting.persistCount
+    val result =
+      when (op) {
+        is Operation.Send -> Outcome.Run(runScript(step, op.script, prediction))
+        is Operation.Approve ->
+          Outcome.Run(decide(step, op.confirmation, prediction, approve = true))
+        is Operation.Reject ->
+          Outcome.Run(decide(step, op.confirmation, prediction, approve = false))
+        is Operation.Recover -> Outcome.Run(recover(step, op.recovery, op.resolution, prediction))
+        is Operation.Reconcile -> Outcome.Reconciled(reconcile(op.target, op.resolution))
+        is Operation.CancelRun -> cancelRun(step, op, prediction)
+        Operation.Reopen -> Outcome.Opened(reopen())
+      }
+    val obs = observe(eventsBefore, refusalsBefore, acksBefore)
+    capture(step, prediction, result)
+    val record = StepRecord(step, op, prediction, result, obs, snapshot(), acksBefore)
+    _trace += record
+    model.advance(step, op, prediction, obs)
+    return record
+  }
+
+  // ---- programming a run --------------------------------------------------------------------
+
+  /**
+   * Programs the adapter with the script turns from [prediction].startIndex onward, scheduling a
+   * fault only for turns the prediction says will enter the handler, and recording the scripted
+   * action id of every predicted entry under (step, op, ordinal). [turns] is the full script; the
+   * prediction's turnOutcomes are keyed by absolute index into it.
+   */
+  private fun program(step: Int, turns: List<Turn>, prediction: Prediction) {
+    val responses = ArrayList<ModelResponse?>()
+    for (i in prediction.startIndex until turns.size) {
+      responses +=
+        when (val turn = turns[i]) {
+          Turn.Text -> ModelResponse("done", finishReason = FinishReason.STOP)
+          Turn.Ask -> ModelResponse("which?", finishReason = FinishReason.ASK_USER)
+          Turn.ModelError -> null
+          Turn.Read -> call("read_probe", echoArgs("r"))
+          is Turn.Write -> {
+            val id = ActionId("call-${callIds++}")
+            policy.decisions[id] =
+              when (turn.policy) {
+                Policy.ALLOW -> PolicyDecision.Allow
+                Policy.DENY -> PolicyDecision.Deny("generated deny")
+                Policy.CONFIRM -> PolicyDecision.RequireConfirmation("confirm ${turn.op}?")
+              }
+            when (val outcome = prediction.turnOutcomes[i]) {
+              is TurnOutcome.Entry -> {
+                actionIds[Triple(step, outcome.entry.op, outcome.entry.ordinal)] = id
+                scheduleFault(turn, outcome.entry)
+              }
+              TurnOutcome.Confirm -> confirmActionIds[step] = id
+              is TurnOutcome.Refused,
+              TurnOutcome.Reused,
+              null -> {}
+            }
+            ModelResponse(
+              text = "",
+              actions =
+                listOf(ActionRequest(id, "ledger_write", ledgerArgs(turn.op, step * 100 + i))),
+              finishReason = FinishReason.TOOL_CALLS,
+            )
+          }
+        }
+      // Nothing after a pausing turn is programmed now; the continuation programs it later.
+      if (i == prediction.pauseIndex) break
+    }
+    adapter.program(responses)
+  }
+
+  private fun scheduleFault(turn: Turn.Write, entry: PredictedEntry) {
+    when (val f = turn.fault) {
+      Fault.NoFault -> {}
+      is Fault.Ledger -> ledger.schedule(entry.op, entry.ordinal, f.fault)
+      Fault.StoreRefusal -> {
+        // Hold the handler at its return until the refusal is installed, then release it, so the
+        // engine's post-return persist cannot race ahead of the refusal (spec §1.4).
+        val returnBarrier = ledger.beforeReturn(entry.op, entry.ordinal)
+        helpers += scope.launch {
+          returnBarrier.arrived.await()
+          counting.refuseNext("store-${entry.op}-${entry.ordinal}")
+          returnBarrier.release()
+        }
+      }
+    }
+  }
+
+  private fun call(tool: String, args: JsonObject): ModelResponse =
+    ModelResponse(
+      text = "",
+      actions = listOf(ActionRequest(ActionId("call-${callIds++}"), tool, args)),
+      finishReason = FinishReason.TOOL_CALLS,
+    )
+
+  private suspend fun runScript(step: Int, script: Script, prediction: Prediction): RunResult {
+    if (prediction.refusal == null) program(step, script.turns, prediction)
+    return session.send("step $step")
+  }
+
+  private suspend fun decide(
+    step: Int,
+    binding: Binding,
+    prediction: Prediction,
+    approve: Boolean,
+  ): RunResult {
+    val key = model.keyOf(binding) ?: ActionKey("none")
+    if (prediction.refusal == null) {
+      val pausedStep = (binding as Binding.FromStep).step
+      val pausedIndex = model.pausedIndex!!
+      if (approve) {
+        // The approved write is already recorded in the run under the id scripted at the pause;
+        // the prediction's outcome for its own index says whether it enters the handler.
+        val approvedId = confirmActionIds.remove(pausedStep)
+        when (val outcome = prediction.turnOutcomes[pausedIndex]) {
+          is TurnOutcome.Entry -> {
+            if (approvedId != null)
+              actionIds[Triple(step, outcome.entry.op, outcome.entry.ordinal)] = approvedId
+            scheduleFault(model.activeScript[pausedIndex] as Turn.Write, outcome.entry)
+          }
+          else -> {}
+        }
+      }
+      program(step, model.activeScript, prediction)
+    }
+    val decision =
+      if (approve) ConfirmationDecision.Approve(key) else ConfirmationDecision.Reject(key)
+    return session.resume(decision)
+  }
+
+  private suspend fun recover(
+    step: Int,
+    binding: Binding,
+    resolution: Resolution,
+    prediction: Prediction,
+  ): RunResult {
+    val key = model.keyOf(binding) ?: ActionKey("none")
+    val r =
+      when (resolution) {
+        Resolution.SUCCEEDED -> RecoveryResolution.Succeeded(JsonPrimitive("verified"))
+        Resolution.DID_NOT_HAPPEN -> RecoveryResolution.DidNotHappen("verified absent")
+        Resolution.ABORT -> RecoveryResolution.Abort
+      }
+    if (prediction.refusal == null && resolution != Resolution.ABORT)
+      program(step, model.activeScript, prediction)
+    return session.recover(key, r)
+  }
+
+  private suspend fun reconcile(
+    binding: Binding,
+    resolution: Resolution,
+  ): Either<ReconcileFailure, SessionSnapshot> {
+    val key = model.keyOf(binding) ?: ActionKey("unknown")
+    val r =
+      if (resolution == Resolution.SUCCEEDED)
+        RecoveryResolution.Succeeded(JsonPrimitive("verified"))
+      else RecoveryResolution.DidNotHappen("verified absent")
+    return session.reconcile(key, r)
+  }
+
+  private suspend fun reopen(): Either<StoreFailure, SessionSnapshot> {
+    session = Session(sessionId, config)
+    return session.open()
+  }
+
+  private suspend fun cancelRun(
+    step: Int,
+    op: Operation.CancelRun,
+    prediction: Prediction,
+  ): Outcome {
+    program(step, op.script.turns, prediction)
+    val first = prediction.entries.firstOrNull()
+    val barrier: Barrier =
+      when (op.barrier) {
+        BarrierPoint.WRITE_STARTS -> ledger.onEntry(first!!.op, first.ordinal)
+        BarrierPoint.DOMAIN_COMMITS -> ledger.afterCommit(first!!.op, first.ordinal)
+        BarrierPoint.TOOL_RETURNS -> ledger.beforeReturn(first!!.op, first.ordinal)
+        BarrierPoint.PERSIST_BEGINS -> barrierStore.beforePersist(startedPredicate(step, first))
+        BarrierPoint.PERSIST_COMMITS -> barrierStore.afterPersist(startedPredicate(step, first))
+        BarrierPoint.RESULT_DELIVERED -> sink.beforeEvent { it is RunEvent.RunFinished }
+      }
+    armed = barrier
+    val child = scope.launch { session.send("step $step", events = sink) }
+    job = child
+    var heldRunId: RunId? = null
+    var overlap: Outcome? = null
+    try {
+      withTimeoutOrNull(WATCHDOG_SECONDS.seconds) { barrier.arrived.await() }
+        ?: throw AssertionError(
+          "barrier ${op.barrier} did not arrive within ${WATCHDOG_SECONDS}s\n" +
+            "prediction: $prediction\n${diagnostics()}"
+        )
+      heldRunId = session.snapshots.value?.state?.activeRun?.runId
+      model.markHeld()
+      overlap =
+        op.overlap?.let { o ->
+          when (o) {
+            is Operation.Send -> Outcome.Run(session.send("overlap"))
+            is Operation.Approve ->
+              Outcome.Run(
+                session.resume(
+                  ConfirmationDecision.Approve(model.keyOf(o.confirmation) ?: ActionKey("none"))
+                )
+              )
+            is Operation.Reject ->
+              Outcome.Run(
+                session.resume(
+                  ConfirmationDecision.Reject(model.keyOf(o.confirmation) ?: ActionKey("none"))
+                )
+              )
+            is Operation.Recover ->
+              Outcome.Run(
+                session.recover(
+                  model.keyOf(o.recovery) ?: ActionKey("none"),
+                  RecoveryResolution.Abort,
+                )
+              )
+            is Operation.Reconcile ->
+              Outcome.Reconciled(
+                session.reconcile(
+                  model.keyOf(o.target) ?: ActionKey("unknown"),
+                  RecoveryResolution.DidNotHappen("x"),
+                )
+              )
+            else -> null
+          }
+        }
+    } finally {
+      // Cancel, release, await termination (spec §1.1), on every path including a failure.
+      child.cancel()
+      barrier.release()
+      armed = null
+      withTimeout(WATCHDOG_SECONDS.seconds) { child.join() }
+      job = null
+    }
+    return Outcome.Cancelled(heldRunId, overlap)
+  }
+
+  private fun startedPredicate(step: Int, first: PredictedEntry?): (SessionState) -> Boolean {
+    if (first == null) return { _ -> true }
+    val id = actionIdFor(step, first.op, first.ordinal) ?: return { _ -> true }
+    return { s ->
+      s.activeRun?.actions?.any { it.actionId == id && it.status is ActionStatus.Started } == true
+    }
+  }
+
+  // ---- observations and bindings --------------------------------------------------------------
+
+  private fun observe(eventsBefore: Int, refusalsBefore: Int, acksBefore: Int): Observations {
+    val events = ledger.events.drop(eventsBefore)
+    return Observations(
+      entries = events.filterIsInstance<LedgerEvent.Entry>().map { it.op to it.ordinal },
+      commits = events.filterIsInstance<LedgerEvent.Commit>().map { it.op to it.ordinal },
+      returns = events.filterIsInstance<LedgerEvent.Return>().map { it.op to it.ordinal },
+      ledgerFaultsFired = events.filterIsInstance<LedgerEvent.Fault>().map { it.op to it.ordinal },
+      storeRefusalsFired = counting.refusals.size - refusalsBefore,
+      persistAcks = counting.persistCount - acksBefore,
+    )
+  }
+
+  /** Binds an opaque key from a public result only when the model predicted a capture. */
+  private fun capture(step: Int, prediction: Prediction, result: Outcome) {
+    if (!prediction.captures) return
+    when (result) {
+      is Outcome.Run ->
+        when (val r = result.result) {
+          is RunResult.AwaitingConfirmation -> model.bind(step, r.pending.actionKey)
+          is RunResult.RecoveryRequired -> model.bind(step, r.action.key)
+          else -> {}
+        }
+      is Outcome.Opened ->
+        result.result.getOrNull()?.state?.activeRun?.recoveryActionKey?.let { model.bind(step, it) }
+      else -> {}
+    }
+  }
+
+  suspend fun close() {
+    armed?.release()
+    armed = null
+    job?.let {
+      it.cancel()
+      withTimeout(WATCHDOG_SECONDS.seconds) { it.join() }
+    }
+    job = null
+    helpers.forEach { it.cancel() }
+    helpers.forEach { withTimeout(WATCHDOG_SECONDS.seconds) { it.join() } }
+    helpers.clear()
+  }
+}
+
+fun Harness.diagnostics(): String = buildString {
+  appendLine("operations:")
+  trace.forEach { appendLine("  ${it.step}. ${it.op} -> ${it.result}") }
+  appendLine("ledger:")
+  ledger.events.forEach { appendLine("  $it") }
+  appendLine("store: acks=${counting.persistCount} refusals=${counting.refusals}")
+  appendLine("model: phase=${model.phase} attempts=${model.attempts} auth=${model.authorizations}")
+}
