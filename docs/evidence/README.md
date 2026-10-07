@@ -167,3 +167,30 @@ A label names the machine the evidence came from, and a record never claims a st
 [iPhone 13 mini (2026-09-30)](2026-09-30-iphone-13-mini-llama.md): the feasibility spike completes for both 1.7B candidates and confirms the Q4 pin (R-228); both process-death cases pass. The embedded matrix was killed for `vm-pageshortage` leaving acceptance open at that date (R-230); the October 5 run below closes it.
 
 [iPhone 13 mini (2026-10-05)](2026-10-05-iphone-13-mini-llama.md): hashing-buffer retention and a cancellation-observation race are fixed (R-235, R-236). The fresh matrix completes all 24 attempts with zero harness failures and all six cancellation/reuse contracts holding in 26–80 ms. Model quality is 12 passed / 6 failed; six cancellation cases are separate. iOS embedded acceptance is closed (R-237).
+
+## Generated operation sequences (milestone 4.1)
+
+**2026-10-07, commit `faca963`, agent run.** `GeneratedSequenceTest` in `pizco-testing`
+([ADR 0011](../decisions/0011-generated-sequences-and-reference-model.md)):
+`generatedSequencesCoverRequiredEvents` ran the 19 mandatory symbolic prefixes, then 200 random
+choice lists at seed 41. All 34 events in `Coverage.REQUIRED` were observed by the mandatory
+prefixes alone, and the assertion held again after the random iterations.
+`aSeededFailureShrinksAndReplays` passed. The module suite was 187/187 (0 failures, 0 skipped) on
+each executing target; `compileTestKotlinIosArm64` passed, which claims nothing about a physical
+device.
+
+| Target | Tests | `generatedSequencesCoverRequiredEvents` | `aSeededFailureShrinksAndReplays` |
+|---|---|---|---|
+| jvm | 187/187 | 0.298 s | 0.045 s |
+| android host | 187/187 | 0.353 s | 0.057 s |
+| iosSimulatorArm64 | 187/187 | 0.932 s | 0.001 s |
+| macosArm64 | 187/187 | 1.594 s | 0.001 s |
+| js (Node) | 187/187 | 0.852 s | 0.027 s |
+
+Times are the JUnit XML test durations. **No defects found in this run**, so there is no
+`GeneratedRegressionTest`. The three defects found while building the suite were harness and
+generator defects, not engine defects: the held run's id (R-253, superseded by R-254), an
+unreached fault slot left armed after a cancel (R-255), and a store refusal drawn on a
+cancel-touched operation (R-256). A check defect, I4/I5 applied to READ records, was
+fixed earlier (R-250). The commands run are listed in the
+[roadmap](../roadmap.md) row 4.1.

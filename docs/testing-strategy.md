@@ -122,7 +122,7 @@ Required sequence coverage includes:
 
 Test both store failures represented as typed errors and unexpected exceptions. Test genuine coroutine cancellation separately from typed failure unwinding. Assert tool invocations, committed effects, recovery state, and resulting model context—not only event counts.
 
-After the hand-written scenarios work, add generated operation sequences using a small independent reference state machine. Generate send, approve, reject, cancel, recover, and reopen operations with explicit preconditions. Shrink a failing sequence into a minimal regression. Keep that reference model focused on observable invariants; copying the engine implementation would reproduce its mistakes.
+After the hand-written scenarios work, add generated operation sequences using a small independent reference state machine. Generate send, approve, reject, cancel, recover, and reopen operations with explicit preconditions. Shrink a failing sequence into a minimal regression. Keep that reference model focused on observable invariants; copying the engine implementation would reproduce its mistakes. This layer is `pizco-testing`'s `GeneratedSequenceTest`, designed in [ADR 0011](decisions/0011-generated-sequences-and-reference-model.md) and run on JVM with `./gradlew :pizco-testing:jvmTest --tests '*GeneratedSequenceTest*'`.
 
 ## Layer 2: adapter protocol replay
 
