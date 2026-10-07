@@ -19,7 +19,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class SequenceFailure(val id: String, message: String, diagnostics: String) :
   AssertionError("[$id] $message\n$diagnostics")
 
-suspend fun runSequence(scope: CoroutineScope, seq: Sequence): Harness {
+suspend fun runSequence(scope: CoroutineScope, seq: Sequence, coverage: Coverage? = null): Harness {
   val h = Harness(scope, seq.dedupe)
   try {
     h.open().onLeft {
@@ -29,6 +29,7 @@ suspend fun runSequence(scope: CoroutineScope, seq: Sequence): Harness {
     seq.operations.forEachIndexed { i, op ->
       val step = i + 1
       val rec = h.execute(step, op)
+      coverage?.record(h, rec)
       if (rec.prediction.refusal != null) Checks.refusal(h, rec) else Checks.afterStep(h, rec)
       // A refused CancelRun never held a run, so it leaves nothing for the oracle to settle.
       if (op is Operation.CancelRun && rec.prediction.refusal == null) lastCancel = rec

@@ -36,3 +36,7 @@ kotlin {
     }
   }
 }
+
+tasks.withType<Test>().configureEach {
+  System.getProperty("PIZCO_SEQUENCE_SEED")?.let { systemProperty("PIZCO_SEQUENCE_SEED", it) }
+}
