@@ -66,7 +66,17 @@ sealed interface Outcome {
 
   data class Opened(val result: Either<StoreFailure, SessionSnapshot>) : Outcome
 
-  data class Cancelled(val heldRunId: RunId?, val overlap: Outcome?) : Outcome
+  /**
+   * The overlap deltas are taken around the overlap call alone, while the held run is parked at its
+   * barrier, so they are attributable to the overlap (spec §2.6 "plus" clauses).
+   */
+  data class Cancelled(
+    val heldRunId: RunId?,
+    val overlap: Outcome?,
+    val overlapEntries: Int = 0,
+    val overlapCommits: Int = 0,
+    val overlapPersists: Int = 0,
+  ) : Outcome
 }
 
 data class StepRecord(
@@ -385,14 +395,22 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
     job = child
     var heldRunId: RunId? = null
     var overlap: Outcome? = null
+    var overlapEntries = 0
+    var overlapCommits = 0
+    var overlapPersists = 0
     try {
       withTimeoutOrNull(WATCHDOG_SECONDS.seconds) { barrier.arrived.await() }
         ?: throw AssertionError(
           "barrier ${op.barrier} did not arrive within ${WATCHDOG_SECONDS}s\n" +
             "prediction: $prediction\n${diagnostics()}"
         )
-      heldRunId = session.snapshots.value?.state?.activeRun?.runId
+      // At RESULT_DELIVERED the held run is already archived (activeRun == null) while it still
+      // owns the session, so its id is read from lastRun; independent of the overlap's Busy.runId.
+      heldRunId = session.snapshots.value?.state?.let { it.activeRun?.runId ?: it.lastRun?.runId }
       model.markHeld()
+      val entriesBefore = ledger.entries.size
+      val commitsBefore = ledger.commits.size
+      val persistsBefore = counting.persistCount
       overlap =
         op.overlap?.let { o ->
           when (o) {
@@ -426,6 +444,9 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
             else -> null
           }
         }
+      overlapEntries = ledger.entries.size - entriesBefore
+      overlapCommits = ledger.commits.size - commitsBefore
+      overlapPersists = counting.persistCount - persistsBefore
     } finally {
       // Cancel, release, await termination (spec §1.1), on every path including a failure.
       child.cancel()
@@ -434,7 +455,7 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
       withTimeout(WATCHDOG_SECONDS.seconds) { child.join() }
       job = null
     }
-    return Outcome.Cancelled(heldRunId, overlap)
+    return Outcome.Cancelled(heldRunId, overlap, overlapEntries, overlapCommits, overlapPersists)
   }
 
   private fun startedPredicate(step: Int, first: PredictedEntry?): (SessionState) -> Boolean {

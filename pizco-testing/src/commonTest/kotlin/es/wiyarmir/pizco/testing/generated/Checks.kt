@@ -1,17 +1,20 @@
 package es.wiyarmir.pizco.testing.generated
 
 import arrow.core.Either
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ErrorCodes
-import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.ReconcileFailure
 import es.wiyarmir.pizco.runtime.RunResult
+import es.wiyarmir.pizco.runtime.SessionSnapshot
+import es.wiyarmir.pizco.session.ActionRecord
 import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.testing.LedgerEvent
 import es.wiyarmir.pizco.testing.LedgerFault
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.serialization.json.jsonPrimitive
 
 class SequenceFailure(val id: String, message: String, diagnostics: String) :
   AssertionError("[$id] $message\n$diagnostics")
@@ -97,101 +100,147 @@ object Checks {
     check(h, "C-commits", o.commits == predictedCommits) {
       "commits ${o.commits} differ from prediction"
     }
-    if (op == Operation.Reopen) {
-      reopen(h, rec)
-    } else {
-      val run = (rec.result as? Outcome.Run)?.result
-      when (p.phaseAfter) {
-        Phase.AWAITING_CONFIRMATION -> {
-          val r =
-            run as? RunResult.AwaitingConfirmation
-              ?: fail(h, "C-confirm", "expected AwaitingConfirmation, got $run")
-          val seen =
-            h.trace
-              .dropLast(1)
-              .mapNotNull { (it.result as? Outcome.Run)?.result }
-              .filterIsInstance<RunResult.AwaitingConfirmation>()
-              .map { it.pending.actionKey }
-          check(h, "C-fresh-token", r.pending.actionKey !in seen) { "confirmation token reused" }
-        }
-        Phase.RECOVERY_REQUIRED ->
-          if (p.storeRefusalFires) {
-            val r =
-              run as? RunResult.Failed
-                ?: fail(h, "C-store", "expected Failed(STORE_ERROR), got $run")
-            check(h, "C-store", r.failure.code == FailureCodes.STORE_ERROR) {
-              "code ${r.failure.code}"
-            }
-            check(
-              h,
-              "C-store-durable",
-              h.durableState()?.activeRun?.actions?.any { it.status is ActionStatus.Started } ==
-                true,
-            ) {
-              "Started record not durable"
-            }
-          } else {
-            check(h, "C-recovery", run is RunResult.RecoveryRequired) {
-              "expected RecoveryRequired, got $run"
-            }
-          }
-        Phase.IDLE ->
-          if (op is Operation.Recover && op.resolution == Resolution.ABORT) {
-            val r =
-              run as? RunResult.Failed
-                ?: fail(h, "C-abort", "expected Failed(RECOVERY_ABORTED), got $run")
-            check(h, "C-abort", r.failure.code == FailureCodes.RECOVERY_ABORTED) {
-              "code ${r.failure.code}"
-            }
-            check(
-              h,
-              "C-abort-record",
-              h.snapshot()?.state?.completedActions?.any { it.status is ActionStatus.Uncertain } ==
-                true,
-            ) {
-              "aborted record not in completedActions"
-            }
-          } else if (op is Operation.Reconcile) {
-            check(h, "C-reconcile", (rec.result as Outcome.Reconciled).result.isRight()) {
-              "reconcile refused: ${rec.result}"
-            }
-          } else if (run != null) {
-            check(
-              h,
-              "C-terminal",
-              run is RunResult.Completed ||
-                run is RunResult.AwaitingInput ||
-                run is RunResult.Failed,
-            ) {
-              "unexpected $run"
-            }
-          }
-        // Only the Reopen that follows a CancelRun predicts HELD; Checks.cancellation judges it.
-        Phase.HELD -> {}
-      }
+    when {
+      op == Operation.Reopen -> reopen(h, rec)
+      // A legal reconcile leaves any paused run as it was, so it is judged whatever the phase.
+      op is Operation.Reconcile -> reconciled(h, rec, op)
+      else -> runOutcome(h, rec, op)
     }
-    for (code in p.refusedCodes) {
-      val records =
-        h.snapshot()?.state?.let { (it.activeRun?.actions ?: emptyList()) + it.completedActions }
-          ?: emptyList()
-      val expected =
-        when (code) {
-          "denied" -> ErrorCodes.DENIED
-          "denied_by_user" -> ErrorCodes.DENIED_BY_USER
-          else -> ErrorCodes.UNRESOLVED_WRITE
+    rejectedRecords(h, rec)
+  }
+
+  private suspend fun runOutcome(h: Harness, rec: StepRecord, op: Operation) {
+    val p = rec.prediction
+    val run = (rec.result as? Outcome.Run)?.result
+    when (p.phaseAfter) {
+      Phase.AWAITING_CONFIRMATION -> {
+        val r =
+          run as? RunResult.AwaitingConfirmation
+            ?: fail(h, "C-confirm", "expected AwaitingConfirmation, got $run")
+        val seen =
+          h.trace
+            .dropLast(1)
+            .mapNotNull { (it.result as? Outcome.Run)?.result }
+            .filterIsInstance<RunResult.AwaitingConfirmation>()
+            .map { it.pending.actionKey }
+        check(h, "C-fresh-token", r.pending.actionKey !in seen) { "confirmation token reused" }
+      }
+      Phase.RECOVERY_REQUIRED -> {
+        val pause =
+          p.pausesOn ?: fail(h, "C-recovery", "recovery predicted without a pausing entry")
+        val id =
+          h.actionIdFor(rec.step, pause.op, pause.ordinal)
+            ?: fail(h, "C-recovery", "no scripted action id for ${pause.op}#${pause.ordinal}")
+        if (p.storeRefusalFires) {
+          val r =
+            run as? RunResult.Failed ?: fail(h, "C-store", "expected Failed(STORE_ERROR), got $run")
+          check(h, "C-store", r.failure.code == FailureCodes.STORE_ERROR) {
+            "code ${r.failure.code}"
+          }
+          check(h, "C-store-return", (pause.op to pause.ordinal) in rec.observations.returns) {
+            "handler return for ${pause.op}#${pause.ordinal} not observed"
+          }
+          check(
+            h,
+            "C-store-durable",
+            h.durableState()?.activeRun?.actions?.any {
+              it.actionId == id && it.status is ActionStatus.Started
+            } == true,
+          ) {
+            "Started record for $id not durable"
+          }
+        } else {
+          check(h, "C-recovery", run is RunResult.RecoveryRequired && run.action.actionId == id) {
+            "expected RecoveryRequired for $id, got $run"
+          }
         }
-      check(
-        h,
-        "C-rejected-$code",
-        records.any { (it.status as? ActionStatus.Rejected)?.code == expected },
-      ) {
-        "no Rejected($expected) record"
+      }
+      Phase.IDLE ->
+        if (op is Operation.Recover && op.resolution == Resolution.ABORT) {
+          val r =
+            run as? RunResult.Failed
+              ?: fail(h, "C-abort", "expected Failed(RECOVERY_ABORTED), got $run")
+          check(h, "C-abort", r.failure.code == FailureCodes.RECOVERY_ABORTED) {
+            "code ${r.failure.code}"
+          }
+          val key = h.model.keyOf(op.recovery)
+          check(
+            h,
+            "C-abort-record",
+            key != null &&
+              h.snapshot()?.state?.completedActions?.any {
+                it.key == key && it.status is ActionStatus.Uncertain
+              } == true,
+          ) {
+            "aborted record $key not Uncertain in completedActions"
+          }
+        } else {
+          // The terminal result is the one the script's last turn produces (continuations
+          // included).
+          val ok =
+            when (h.model.activeScript.last()) {
+              Turn.Text -> run is RunResult.Completed
+              Turn.Ask -> run is RunResult.AwaitingInput
+              Turn.ModelError ->
+                run is RunResult.Failed && run.failure.code == FailureCodes.MODEL_ERROR
+              else -> false
+            }
+          check(h, "C-terminal", ok) {
+            "script ends ${h.model.activeScript.last()} but the run returned $run"
+          }
+        }
+      // Only the Reopen that follows a CancelRun predicts HELD; Checks.cancellation judges it.
+      Phase.HELD -> {}
+    }
+  }
+
+  /** Spec §2.3 `Reconcile` row: `Right`, and the target record resolved per the resolution. */
+  private fun reconciled(h: Harness, rec: StepRecord, op: Operation.Reconcile) {
+    val result = (rec.result as Outcome.Reconciled).result
+    val snapshot = result.getOrNull() ?: fail(h, "C-reconcile", "reconcile refused: $result")
+    val key = h.model.keyOf(op.target)
+    val committed = op.resolution == Resolution.SUCCEEDED
+    check(
+      h,
+      "C-reconcile",
+      snapshot.state.completedActions.any {
+        it.key == key && it.status is ActionStatus.Completed && it.committed == committed
+      },
+    ) {
+      "record $key not Completed(committed=$committed) after reconcile"
+    }
+  }
+
+  /**
+   * Each refused code the prediction names must add exactly one `Rejected(code)` record this step,
+   * and no other step-visible Rejected record may appear: counted against the previous snapshot so
+   * an earlier record cannot stand in for a missing new one.
+   */
+  private fun rejectedRecords(h: Harness, rec: StepRecord) {
+    val previous = h.trace.dropLast(1).lastOrNull()?.snapshotAfter
+    fun count(snapshot: SessionSnapshot?, code: String): Int =
+      snapshot
+        ?.state
+        ?.let { (it.activeRun?.actions ?: emptyList()) + it.completedActions }
+        ?.count { (it.status as? ActionStatus.Rejected)?.code == code } ?: 0
+    for ((name, code) in REFUSED_CODES) {
+      val expected = rec.prediction.refusedCodes.count { it == name }
+      val added = count(rec.snapshotAfter, code) - count(previous, code)
+      check(h, "C-rejected-$name", added == expected) {
+        "expected $expected new Rejected($code) records, found $added"
       }
     }
   }
 
+  private val REFUSED_CODES =
+    listOf(
+      "denied" to ErrorCodes.DENIED,
+      "denied_by_user" to ErrorCodes.DENIED_BY_USER,
+      "unresolved_write" to ErrorCodes.UNRESOLVED_WRITE,
+    )
+
   /** Spec §2.3 `Reopen` row: `Right`, and the snapshot phase matches the model's (once settled). */
-  private fun reopen(h: Harness, rec: StepRecord) {
+  private suspend fun reopen(h: Harness, rec: StepRecord) {
     val opened = (rec.result as Outcome.Opened).result
     val snapshot = opened.getOrNull() ?: fail(h, "C-reopen", "open() refused: $opened")
     val activeRun = snapshot.state.activeRun
@@ -206,16 +255,32 @@ object Checks {
         ) {
           "reopen shows ${activeRun?.pendingConfirmation}, model binds $key"
         }
-      Phase.RECOVERY_REQUIRED ->
+      Phase.RECOVERY_REQUIRED -> {
+        // After a store refusal the key was captured from this very snapshot, so it is checked
+        // against the durable record of the refused action instead of against itself.
+        val expected =
+          if (rec.prediction.captures) {
+            val refused =
+              h.trace.lastOrNull { it.step < rec.step && it.prediction.storeRefusalFires }
+                ?: fail(h, "C-reopen-recovery", "capturing reopen without a refused persist")
+            val e = refused.prediction.pausesOn!!
+            val id =
+              h.actionIdFor(refused.step, e.op, e.ordinal)
+                ?: fail(h, "C-reopen-recovery", "no scripted action id for ${e.op}#${e.ordinal}")
+            h.durableState()?.activeRun?.actions?.firstOrNull { it.actionId == id }?.key
+              ?: fail(h, "C-reopen-recovery", "no durable record for refused action $id")
+          } else key
         check(
           h,
           "C-reopen-recovery",
-          key != null &&
+          expected != null &&
+            key == expected &&
             activeRun?.phase == RunPhase.RECOVERY_REQUIRED &&
-            activeRun.recoveryActionKey == key,
+            activeRun.recoveryActionKey == expected,
         ) {
-          "reopen shows ${activeRun?.phase}/${activeRun?.recoveryActionKey}, model binds $key"
+          "reopen shows ${activeRun?.phase}/${activeRun?.recoveryActionKey}, expected $expected, model binds $key"
         }
+      }
       // The Reopen after a CancelRun: Checks.cancellation settles the model from durable state.
       Phase.HELD -> {}
     }
@@ -271,19 +336,16 @@ object Checks {
 
   /**
    * Spec §2.6 `Held` rows for the illegal call issued while the run is held: `Busy` naming the held
-   * run, or `ReconcileFailure.Busy`. Its entries and persists are not separable from the held run's
-   * own; I6 bounds the entries.
+   * run, or `ReconcileFailure.Busy`; plus no entry, no commit and no persist, measured by the
+   * harness around the overlap call alone while the held run is parked.
    */
   private fun overlapRefusal(h: Harness, overlap: Operation?, cancelled: Outcome.Cancelled) {
     if (overlap == null) return
-    val heldRunId: RunId? = cancelled.heldRunId
+    val heldRunId =
+      cancelled.heldRunId ?: fail(h, "R-busy", "no held run id captured for overlap $overlap")
     when (val r = cancelled.overlap) {
       is Outcome.Run ->
-        check(
-          h,
-          "R-busy",
-          r.result is RunResult.Busy && (heldRunId == null || r.result.runId == heldRunId),
-        ) {
+        check(h, "R-busy", r.result is RunResult.Busy && r.result.runId == heldRunId) {
           "overlap $overlap while held by $heldRunId got ${r.result}"
         }
       is Outcome.Reconciled ->
@@ -291,6 +353,11 @@ object Checks {
           "overlap $overlap while held got ${r.result}"
         }
       else -> fail(h, "R-shape", "overlap $overlap produced $r")
+    }
+    check(h, "R-no-entry", cancelled.overlapEntries == 0) { "handler entered during overlap" }
+    check(h, "R-no-commit", cancelled.overlapCommits == 0) { "commit during overlap" }
+    check(h, "R-no-persist", cancelled.overlapPersists == 0) {
+      "persist count changed during overlap"
     }
   }
 
@@ -315,7 +382,8 @@ object Checks {
     // Every predicted entry of the cancelled run, selected by step, never by observed handler
     // status: the pre-entry Started case is exactly the one this oracle exists to inspect.
     val inFlight = h.model.attempts.filter { it.step == cancelRec.step && it.ordinal >= 0 }
-    val resolved = HashMap<Attempt, AttemptStatus>()
+    val resolved = mutableListOf<Pair<Attempt, AttemptStatus>>()
+    var boundKey: ActionKey? = null
     var phaseAfter = Phase.IDLE
     for (a in inFlight) {
       val actionId =
@@ -376,12 +444,35 @@ object Checks {
         fail(h, "G-lost-commit", "commit for $actionId with no committed record and no barrier")
       if (entered && verdict == AttemptStatus.REFUSED)
         fail(h, "G-lost-entry", "handler entered for $actionId but no record of any kind")
-      resolved[a] = verdict
+      if (verdict == AttemptStatus.UNRESOLVED) {
+        // Bind this attempt's own record key at the reopen step, so a later Recover/Reconcile can
+        // name it; one binding per step, so a second unresolved attempt is a harness limit.
+        check(h, "G-bind", boundKey == null) {
+          "a second unresolved attempt ${a.op}#${a.ordinal} in one cancelled run"
+        }
+        boundKey = rec!!.key
+        a.keyStep = reopenRec.step
+      }
+      resolved += a to verdict
       if (recoveryBarrier) phaseAfter = Phase.RECOVERY_REQUIRED
     }
     h.model.settleAfterCancel(resolved, phaseAfter, reopenRec.step)
-    if (phaseAfter == Phase.RECOVERY_REQUIRED) {
-      activeRun?.recoveryActionKey?.let { h.model.bind(reopenRec.step, it) }
+    boundKey?.let { h.model.bind(reopenRec.step, it) }
+    // Spec §2.3 `Reopen` row against the settled model phase.
+    val reopened = opened.getOrNull()!!.state.activeRun
+    when (phaseAfter) {
+      Phase.IDLE ->
+        check(h, "G-reopen-idle", reopened == null) { "reopen after cancel shows $reopened" }
+      else ->
+        check(
+          h,
+          "G-reopen-recovery",
+          reopened?.phase == RunPhase.RECOVERY_REQUIRED &&
+            reopened.recoveryActionKey != null &&
+            reopened.recoveryActionKey == h.model.keyOf(Binding.FromStep(reopenRec.step)),
+        ) {
+          "reopen after cancel shows ${reopened?.phase}/${reopened?.recoveryActionKey}, model binds ${h.model.keyOf(Binding.FromStep(reopenRec.step))}"
+        }
     }
   }
 
@@ -429,17 +520,27 @@ object Checks {
         }
       }
     }
-    // I4
-    for (r in records.filter { it.committed }) {
-      val byId = commits.any { it.actionId == r.actionId }
-      val recovered =
+    // I4: a committed record is explained by its own commit, by a Succeeded resolution the model
+    // issued for its key, or by dedupe reuse; reuses are bounded by the model's REUSED attempts.
+    val committedRecords = records.filter { it.committed }
+    fun explained(r: ActionRecord): Boolean =
+      commits.any { it.actionId == r.actionId } ||
         h.model.attempts.any { a ->
           a.status == AttemptStatus.COMMITTED &&
-            h.model.keyOf(Binding.FromStep(a.keyStep ?: -1)) == r.key
+            a.keyStep != null &&
+            h.model.keyOf(Binding.FromStep(a.keyStep!!)) == r.key
         }
-      val reused = commits.any { it.op == r.arguments["op"].toString().trim('"') } && h.model.dedupe
-      check(h, "I4", byId || recovered || reused) {
-        "committed record ${r.actionId} has no commit, recovery or reuse"
+    for ((op, unexplained) in
+      committedRecords
+        .filterNot { explained(it) }
+        .groupBy { it.arguments["op"]?.jsonPrimitive?.content }) {
+      val reuses = h.model.attempts.count { it.op == op && it.status == AttemptStatus.REUSED }
+      val original = committedRecords.any {
+        it.arguments["op"]?.jsonPrimitive?.content == op && explained(it)
+      }
+      check(h, "I4", h.model.dedupe && original && unexplained.size <= reuses) {
+        "committed records ${unexplained.map { it.actionId }} for $op have no commit, recovery or " +
+          "bounded reuse ($reuses reuses predicted)"
       }
     }
     // I5
@@ -455,12 +556,18 @@ object Checks {
         "commit ${c.actionId} record is $st"
       }
     }
-    // I6
-    for (rec in h.trace.filter { it.result is Outcome.Cancelled }) {
-      val overlapEntries =
-        (rec.result as Outcome.Cancelled).overlap?.let { rec.observations.entries.size } ?: 0
-      check(h, "I6", overlapEntries <= rec.prediction.entries.size) {
-        "a second run entered the handler while held"
+    // I6: every handler entry during a held step belongs to the held run.
+    for (rec in h.trace) {
+      val cancelled = rec.result as? Outcome.Cancelled ?: continue
+      val stepEntries =
+        h.ledger.entries.filter { (it.op to it.ordinal) in rec.observations.entries }
+      check(
+        h,
+        "I6",
+        stepEntries.isEmpty() ||
+          (cancelled.heldRunId != null && stepEntries.all { it.runId == cancelled.heldRunId }),
+      ) {
+        "entries ${stepEntries.map { it.runId }} during step ${rec.step} held by ${cancelled.heldRunId}"
       }
     }
   }

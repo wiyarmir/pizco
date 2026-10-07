@@ -131,7 +131,7 @@ class ReferenceModelTest {
     val attempt = m.attempts.single()
     assertEquals(AttemptStatus.IN_FLIGHT, attempt.status)
     assertFalse(attempt.entered)
-    m.settleAfterCancel(mapOf(attempt to AttemptStatus.NOT_COMMITTED), Phase.IDLE, 2)
+    m.settleAfterCancel(listOf(attempt to AttemptStatus.NOT_COMMITTED), Phase.IDLE, 2)
     assertEquals(AttemptStatus.NOT_COMMITTED, attempt.status)
     val p3 = m.predict(3, Operation.Send(script(write("A"))))
     assertEquals(0, p3.entries.single().ordinal)

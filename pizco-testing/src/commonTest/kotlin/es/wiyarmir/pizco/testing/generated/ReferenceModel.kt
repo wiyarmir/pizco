@@ -548,14 +548,17 @@ class ReferenceModel(val dedupe: Boolean) {
 
   /**
    * Called by the cancellation check after reopen, with the durable verdict per in-flight attempt.
+   * The caller binds each UNRESOLVED attempt's record key and sets that attempt's `keyStep` itself.
    */
-  fun settleAfterCancel(resolved: Map<Attempt, AttemptStatus>, phaseAfter: Phase, step: Int) {
+  fun settleAfterCancel(
+    resolved: List<Pair<Attempt, AttemptStatus>>,
+    phaseAfter: Phase,
+    step: Int,
+  ) {
     for ((attempt, status) in resolved) attempt.status = status
     phase = phaseAfter
     pausedAtStep = if (phaseAfter == Phase.RECOVERY_REQUIRED) step else null
     pausedIndex = null
     cursor = activeScript.size
-    if (phaseAfter == Phase.RECOVERY_REQUIRED)
-      attempts.last { it.status == AttemptStatus.UNRESOLVED }.keyStep = step
   }
 }
