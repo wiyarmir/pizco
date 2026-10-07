@@ -270,11 +270,14 @@ cancel-settled unresolved attempt. A `CancelRun` drawn outside `IDLE` is built a
 sequence ends when the list is exhausted; an operation whose parameters would exceed it is not
 started, so a 64-integer list yields roughly eight to twenty host operations.
 
+The seed override is passed as `./gradlew :pizco-testing:jvmTest -DPIZCO_SEQUENCE_SEED=<seed>` and
+forwarded to the test tasks by `pizco-testing/build.gradle.kts`.
+
 ## Coverage
 
 One test, `generatedSequencesCoverRequiredEvents`, owns the requirement end to end: it runs the 19
 `MandatoryPrefixes` through the direct replay path, asserts that they alone cover every event, runs
-`checkAll` over 200 random lists (seed 41, overridable on JVM through `PIZCO_SEQUENCE_SEED`) with
+`checkAll` over 200 random lists (seed 41, overridable on JVM and the android host test through `PIZCO_SEQUENCE_SEED`) with
 the same `Coverage` collector, and asserts again in the same test body.
 
 | Event | Count required |
@@ -295,7 +298,8 @@ the same `Coverage` collector, and asserts again in the same test body.
 
 A defect the suite finds is committed to `GeneratedRegressionTest` as a symbolic operation list
 with step-relative bindings, replayed directly through the same fixtures and model with no weighted
-selection, and naming the ruling that fixed it:
+selection, and naming the ruling that fixed it (illustrative format; no regression exists at this
+commit):
 
 ```
 dedupe = on
@@ -314,7 +318,9 @@ there is none (see [docs/evidence](../evidence/README.md)).
 - There is no custom stateful shrinker. Deleting an integer re-interprets every later choice, so a
   shrunk list is a valid but possibly different sequence; zero-biased choices map to the simplest
   candidate everywhere. `aSeededFailureShrinksAndReplays` proves a seeded failure shrinks strictly
-  and its printed symbolic sequence replays to the same failure.
+  and that the shrunk candidate executes through the direct path and reproduces the deliberate
+  symbolic failure; every candidate kotest tries, shrink candidates included, executes through the
+  direct path before that failure is raised.
 - Two timeouts with different reach: the barrier watchdog is `withTimeout(10.seconds)` on
   `runTest`'s virtual clock around every barrier arrival and job join; the wall-clock guard is
   `runTest(timeout = 120.seconds)`. The guard relies on cooperative cancellation: a non-suspending

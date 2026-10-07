@@ -429,8 +429,8 @@ hard requirement, not a report.
   source; the adapter identity is fixed.
 - All fixtures are created fresh for every candidate kotest executes, including shrink candidates:
   the property body constructs the store, ledger, barriers, policy and session itself.
-- Every candidate runs inside its own `coroutineScope` with a `try`/`finally` that releases any
-  armed barrier, cancels and joins the child job, and only then rethrows.
+- Every candidate constructs its own harness inside `runSequence`, whose `try`/`finally` closes it:
+  it releases any armed barrier, cancels and joins the child job, and only then rethrows.
 - Two timeouts protect the suite, and they are different mechanisms. The **barrier watchdog** is
   `withTimeout(10.seconds)` on `runTest`'s virtual clock around every barrier `arrived.await()`
   and every job join; a parked child leaves the test dispatcher idle, virtual time advances, and
@@ -444,8 +444,8 @@ hard requirement, not a report.
   claimed. Nothing is inherited from `SequenceTest`; its `withTimeout(30.seconds)` calls are
   virtual-time waits inside its own `runTest` bodies, and this suite declares its own.
 - The seed is fixed in the test (`PropTestConfig(seed = 41)`) and overridable through
-  `PIZCO_SEQUENCE_SEED` on JVM only, read via `System.getProperty`; other targets use the fixed
-  seed.
+  `PIZCO_SEQUENCE_SEED` on JVM and the android host test, read via `System.getProperty`; apple
+  and js targets use the fixed seed.
 
 ### 4.4 Diagnostics
 
@@ -461,8 +461,10 @@ The default kotest list shrinker is used. Deleting an integer re-interprets ever
 the shrunk list is a valid but possibly different sequence; that is accepted for 4.1. Zero-biased
 choices map to the simplest candidate in every selection (first operation kind in declared order,
 shortest script, `NoFault`, `Allow`). An intentionally failing property, kept as a test with the
-failure asserted on, proves that a seeded failure shrinks and that its printed symbolic sequence
-replays to the same failure through the direct replay path of 4.6.
+failure asserted on, proves that a seeded failure shrinks strictly and that the shrunk candidate
+executes through the direct path of 4.6 and reproduces the deliberate symbolic failure; every
+candidate kotest tries, shrink candidates included, executes through the direct path before that
+failure is raised.
 
 ### 4.6 Symbolic regressions
 

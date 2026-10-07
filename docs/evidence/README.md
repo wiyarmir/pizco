@@ -176,12 +176,15 @@ A label names the machine the evidence came from, and a record never claims a st
 choice lists at seed 41. All 34 events in `Coverage.REQUIRED` were observed by the mandatory
 prefixes alone, and the assertion held again after the random iterations.
 `aSeededFailureShrinksAndReplays` passed. The module suite was 187/187 (0 failures, 0 skipped) on
-each executing target; `compileTestKotlinIosArm64` passed, which claims nothing about a physical
-device.
+each executing target at `faca963`; `compileTestKotlinIosArm64` passed, which claims nothing about
+a physical device. The jvm row was re-executed with `./gradlew :pizco-testing:jvmTest --rerun` on
+2026-10-07 at `61b16d7` (exit 0): 188 tests, 0 failures, 0 errors, 0 skipped, the added test being
+`ReferenceModelTest.recoverOnACancelSettledBarrierFailsLoudly`, with the shrink proof routing every
+candidate through the direct path; the other four targets' figures are from the `faca963` run.
 
 | Target | Tests | `generatedSequencesCoverRequiredEvents` | `aSeededFailureShrinksAndReplays` |
 |---|---|---|---|
-| jvm | 187/187 | 0.298 s | 0.045 s |
+| jvm (`61b16d7`, `--rerun`) | 188/188 | 0.264 s | 0.117 s |
 | android host | 187/187 | 0.353 s | 0.057 s |
 | iosSimulatorArm64 | 187/187 | 0.932 s | 0.001 s |
 | macosArm64 | 187/187 | 1.594 s | 0.001 s |
