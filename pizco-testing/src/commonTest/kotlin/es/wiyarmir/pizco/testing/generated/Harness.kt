@@ -184,6 +184,12 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
   /** Scripted action id per (step, op, ordinal) for every predicted entry; the §2.4 join key. */
   private val actionIds = HashMap<Triple<Int, String, Int>, ActionId>()
 
+  /** Ledger fault slots (op, ordinal) scheduled per step; a cancel unschedules unfired ones. */
+  private val scheduledFaults = HashMap<Int, MutableList<Pair<String, Int>>>()
+
+  /** The held run's id as the fixture saw it at the barrier itself (persisted state or event). */
+  private var observedHeldRunId: RunId? = null
+
   /** The action id the harness scripted for the Confirm write paused at [step]. */
   private val confirmActionIds = HashMap<Int, ActionId>()
 
@@ -259,7 +265,7 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
             when (val outcome = prediction.turnOutcomes[i]) {
               is TurnOutcome.Entry -> {
                 actionIds[Triple(step, outcome.entry.op, outcome.entry.ordinal)] = id
-                scheduleFault(turn, outcome.entry)
+                scheduleFault(step, turn, outcome.entry)
               }
               TurnOutcome.Confirm -> confirmActionIds[step] = id
               is TurnOutcome.Refused,
@@ -278,10 +284,13 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
     adapter.program(responses)
   }
 
-  private fun scheduleFault(turn: Turn.Write, entry: PredictedEntry) {
+  private fun scheduleFault(step: Int, turn: Turn.Write, entry: PredictedEntry) {
     when (val f = turn.fault) {
       Fault.NoFault -> {}
-      is Fault.Ledger -> ledger.schedule(entry.op, entry.ordinal, f.fault)
+      is Fault.Ledger -> {
+        ledger.schedule(entry.op, entry.ordinal, f.fault)
+        scheduledFaults.getOrPut(step) { mutableListOf() } += entry.op to entry.ordinal
+      }
       Fault.StoreRefusal -> {
         // Hold the handler at its return until the refusal is installed, then release it, so the
         // engine's post-return persist cannot race ahead of the refusal (spec §1.4).
@@ -325,7 +334,7 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
           is TurnOutcome.Entry -> {
             if (approvedId != null)
               actionIds[Triple(step, outcome.entry.op, outcome.entry.ordinal)] = approvedId
-            scheduleFault(model.activeScript[pausedIndex] as Turn.Write, outcome.entry)
+            scheduleFault(step, model.activeScript[pausedIndex] as Turn.Write, outcome.entry)
           }
           else -> {}
         }
@@ -386,10 +395,16 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
         BarrierPoint.WRITE_STARTS -> ledger.onEntry(first!!.op, first.ordinal)
         BarrierPoint.DOMAIN_COMMITS -> ledger.afterCommit(first!!.op, first.ordinal)
         BarrierPoint.TOOL_RETURNS -> ledger.beforeReturn(first!!.op, first.ordinal)
-        BarrierPoint.PERSIST_BEGINS -> barrierStore.beforePersist(startedPredicate(step, first))
-        BarrierPoint.PERSIST_COMMITS -> barrierStore.afterPersist(startedPredicate(step, first))
-        BarrierPoint.RESULT_DELIVERED -> sink.beforeEvent { it is RunEvent.RunFinished }
+        BarrierPoint.PERSIST_BEGINS ->
+          barrierStore.beforePersist(observingRunId(startedPredicate(step, first)))
+        BarrierPoint.PERSIST_COMMITS ->
+          barrierStore.afterPersist(observingRunId(startedPredicate(step, first)))
+        BarrierPoint.RESULT_DELIVERED ->
+          sink.beforeEvent { e ->
+            (e is RunEvent.RunFinished).also { if (it) observedHeldRunId = e.runId }
+          }
       }
+    observedHeldRunId = null
     armed = barrier
     val child = scope.launch { session.send("step $step", events = sink) }
     job = child
@@ -404,9 +419,7 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
           "barrier ${op.barrier} did not arrive within ${WATCHDOG_SECONDS}s\n" +
             "prediction: $prediction\n${diagnostics()}"
         )
-      // At RESULT_DELIVERED the held run is already archived (activeRun == null) while it still
-      // owns the session, so its id is read from lastRun; independent of the overlap's Busy.runId.
-      heldRunId = session.snapshots.value?.state?.let { it.activeRun?.runId ?: it.lastRun?.runId }
+      heldRunId = heldRunIdAt(op.barrier, first)
       model.markHeld()
       val entriesBefore = ledger.entries.size
       val commitsBefore = ledger.commits.size
@@ -454,8 +467,47 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
       armed = null
       withTimeout(WATCHDOG_SECONDS.seconds) { child.join() }
       job = null
+      // A slot for an attempt the cancelled run never reached would fire on a later attempt that
+      // reuses its (op, ordinal); unschedule every one that did not fire.
+      scheduledFaults.remove(step)?.forEach { (o, ord) -> ledger.unschedule(o, ord) }
     }
     return Outcome.Cancelled(heldRunId, overlap, overlapEntries, overlapCommits, overlapPersists)
+  }
+
+  /** Wraps a persist predicate so the held run's id is read from the state being persisted. */
+  private fun observingRunId(predicate: (SessionState) -> Boolean): (SessionState) -> Boolean =
+    { s ->
+      predicate(s).also { if (it) observedHeldRunId = s.activeRun?.runId }
+    }
+
+  /**
+   * The held run's id from the fixture observation at [barrier]: the persisted state, the targeted
+   * ledger entry, or the `RunFinished` event. The published snapshot lags the first persist, so it
+   * is only a cross-check: `activeRun` while the run is live; at RESULT_DELIVERED a run that ended
+   * paused is still `activeRun`, and one that terminated is archived as `lastRun`.
+   */
+  private fun heldRunIdAt(barrier: BarrierPoint, first: PredictedEntry?): RunId {
+    val observed =
+      when (barrier) {
+        BarrierPoint.WRITE_STARTS,
+        BarrierPoint.DOMAIN_COMMITS,
+        BarrierPoint.TOOL_RETURNS ->
+          ledger.entries.lastOrNull { it.op == first!!.op && it.ordinal == first.ordinal }?.runId
+        BarrierPoint.PERSIST_BEGINS,
+        BarrierPoint.PERSIST_COMMITS,
+        BarrierPoint.RESULT_DELIVERED -> observedHeldRunId
+      } ?: throw AssertionError("no held run id observed at $barrier\n${diagnostics()}")
+    val state = session.snapshots.value?.state
+    val published =
+      if (barrier == BarrierPoint.RESULT_DELIVERED)
+        state?.let { it.activeRun?.runId ?: it.lastRun?.runId }
+      else state?.activeRun?.runId
+    if (published != null && published != observed)
+      throw AssertionError(
+        "held run id observed at $barrier is $observed but the snapshot shows $published\n" +
+          diagnostics()
+      )
+    return observed
   }
 
   private fun startedPredicate(step: Int, first: PredictedEntry?): (SessionState) -> Boolean {

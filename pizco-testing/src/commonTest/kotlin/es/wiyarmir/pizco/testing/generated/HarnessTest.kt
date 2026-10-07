@@ -5,6 +5,7 @@ import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.testing.LedgerEvent
 import es.wiyarmir.pizco.testing.LedgerFault
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -122,5 +123,61 @@ class HarnessTest {
     assertFalse(h.isArmed)
     assertTrue(h.ledger.events.isEmpty())
     h.close()
+  }
+
+  @Test
+  fun cancelAtFirstPersistCapturesTheHeldRunIdTheOverlapIsRefusedWith() = runTest {
+    val h = Harness(this, dedupe = true)
+    h.open()
+    val rec =
+      h.execute(
+        1,
+        Operation.CancelRun(
+          Script(listOf(Turn.Read, Turn.Text)),
+          BarrierPoint.PERSIST_BEGINS,
+          overlap = Operation.Send(Script(listOf(Turn.Text))),
+        ),
+      )
+    val cancelled = assertIs<Outcome.Cancelled>(rec.result)
+    val busy = assertIs<RunResult.Busy>(assertIs<Outcome.Run>(cancelled.overlap).result)
+    assertNotNull(cancelled.heldRunId)
+    assertEquals(busy.runId, cancelled.heldRunId)
+    h.close()
+  }
+
+  @Test
+  fun cancelUnschedulesFaultsTheRunNeverReached() = runTest {
+    val h =
+      runSequence(
+        this,
+        Sequence(
+          dedupe = true,
+          listOf(
+            Operation.CancelRun(
+              Script(
+                listOf(
+                  Turn.Write("A", Policy.ALLOW, Fault.NoFault),
+                  Turn.Write("C", Policy.ALLOW, Fault.Ledger(LedgerFault.THROW_AFTER_COMMIT)),
+                  Turn.Text,
+                )
+              ),
+              BarrierPoint.WRITE_STARTS,
+              overlap = null,
+            ),
+            Operation.Reopen,
+            // The cancelled A was entered but never resolved, so the reopen is in recovery; abort
+            // it so the next run can reach C#0.
+            Operation.Recover(Binding.FromStep(2), Resolution.ABORT),
+            Operation.Send(script(Turn.Write("C", Policy.ALLOW, Fault.NoFault))),
+          ),
+        ),
+      )
+    assertEquals(
+      listOf("C" to 0),
+      h.ledger.commits.filter { it.op == "C" }.map { it.op to it.ordinal },
+      h.diagnostics(),
+    )
+    assertFalse(h.ledger.fired("C", 0))
+    assertTrue(h.ledger.events.none { it is LedgerEvent.Fault })
   }
 }

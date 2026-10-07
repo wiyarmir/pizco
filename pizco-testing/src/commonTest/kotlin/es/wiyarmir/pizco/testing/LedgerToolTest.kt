@@ -10,6 +10,7 @@ import es.wiyarmir.pizco.tool.ToolFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
@@ -72,5 +73,16 @@ class LedgerToolTest {
     }
     assertTrue(tool.fired("A", 1))
     assertEquals(1, tool.commits.size)
+  }
+
+  @Test
+  fun unscheduledSlotDoesNotFire() = runTest {
+    val tool = LedgerTool()
+    tool.schedule("A", 0, LedgerFault.THROW_BEFORE_COMMIT)
+    tool.unschedule("A", 0)
+    val out = either { tool.execute(LedgerInput("A", 1), context("c1")) }
+    assertEquals(LedgerOutput("A", 0), out.getOrNull())
+    assertFalse(tool.fired("A", 0))
+    assertEquals(listOf("Entry", "Commit", "Return"), tool.events.map { it::class.simpleName })
   }
 }

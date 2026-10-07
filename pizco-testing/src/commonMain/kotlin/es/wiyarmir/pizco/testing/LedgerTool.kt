@@ -117,6 +117,11 @@ public class LedgerTool : Tool<LedgerInput, LedgerOutput> {
     slots[op to ordinal] = fault
   }
 
+  /** Removes the slot scheduled for [op]#[ordinal] unless it has already fired. */
+  public fun unschedule(op: String, ordinal: Int) {
+    if ((op to ordinal) !in firedSlots) slots.remove(op to ordinal)
+  }
+
   public fun fired(op: String, ordinal: Int): Boolean = (op to ordinal) in firedSlots
 
   public fun onEntry(op: String, ordinal: Int): Barrier =
