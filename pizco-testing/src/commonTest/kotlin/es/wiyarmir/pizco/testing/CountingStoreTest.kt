@@ -1,14 +1,18 @@
 package es.wiyarmir.pizco.testing
 
+import arrow.core.raise.Raise
 import arrow.core.raise.either
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.session.InMemorySessionStore
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.session.StoreFailure
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 class CountingStoreTest {
@@ -40,5 +44,23 @@ class CountingStoreTest {
     val ok = either { store.compareAndSet(id, rev, state(3)) }
     assertNull(ok.leftOrNull())
     assertEquals(2, store.persistCount)
+  }
+
+  @Test
+  fun durableThrowsOnGenuineLoadFailure() = runTest {
+    val failing =
+      object : SessionStore {
+        context(raise: Raise<StoreFailure>)
+        override suspend fun load(id: SessionId): Nothing = raise.raise(StoreFailure.Io("boom"))
+
+        context(raise: Raise<StoreFailure>)
+        override suspend fun compareAndSet(
+          id: SessionId,
+          expectedRevision: Long?,
+          state: SessionState,
+        ): Long = raise.raise(StoreFailure.Io("boom"))
+      }
+    val e = assertFailsWith<IllegalStateException> { CountingStore(failing).durable(id) }
+    assertTrue("durable read failed" in e.message.orEmpty())
   }
 }

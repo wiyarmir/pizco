@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.testing
 
+import arrow.core.getOrElse
 import arrow.core.raise.Raise
 import arrow.core.raise.either
 import es.wiyarmir.pizco.SessionId
@@ -31,11 +32,15 @@ public class CountingStore(private val delegate: SessionStore) : SessionStore {
     pendingRefusal = slotId
   }
 
-  /** The delegate's current durable state, bypassing refusals and any wrapping barrier. */
+  /**
+   * The delegate's current durable state, bypassing the refusal, the counts, and any barrier
+   * wrapped above this store. Null only when the delegate holds nothing; a genuine load failure
+   * throws rather than reading as absent.
+   */
   public suspend fun durable(id: SessionId): Versioned<SessionState>? = either {
     delegate.load(id)
   }
-    .getOrNull()
+    .getOrElse { error("durable read failed: $it") }
 
   context(_: Raise<StoreFailure>)
   override suspend fun load(id: SessionId): Versioned<SessionState>? = delegate.load(id)
