@@ -51,6 +51,11 @@ data class Attempt(
   var committed: Boolean = false,
   /** For an approved write, the confirmation step whose authorization permitted it. */
   val authorizedBy: Int? = null,
+  /**
+   * Whether a handler entry was observed (or, in a simulation, predicted). Ordinals count entries
+   * only, matching the ledger, whatever status a later settlement gives the attempt.
+   */
+  var entered: Boolean = false,
 )
 
 enum class Refusal {
@@ -198,7 +203,10 @@ class ReferenceModel(val dedupe: Boolean) {
           is Operation.Reject -> predictDecision(op.confirmation, approve = false)
           is Operation.Recover -> predictRecover(op.recovery, op.resolution)
           is Operation.Reconcile -> predictReconcile(op.target)
-          is Operation.CancelRun -> predictRun(op.script.turns).copy(phaseAfter = Phase.HELD)
+          is Operation.CancelRun ->
+            predictRun(op.script.turns).let {
+              if (it.refusal == null) it.copy(phaseAfter = Phase.HELD) else it
+            }
           Operation.Reopen ->
             Prediction(
               phaseAfter = if (pendingReopen) Phase.RECOVERY_REQUIRED else phase,
@@ -303,7 +311,7 @@ class ReferenceModel(val dedupe: Boolean) {
       acc.turnOutcomes[i] = TurnOutcome.Reused
       return null
     }
-    val ordinal = simulated.count { it.op == turn.op && it.status in ENTERED }
+    val ordinal = simulated.count { it.op == turn.op && it.entered }
     val fault = turn.fault
     val commits =
       fault == Fault.NoFault ||
@@ -323,7 +331,7 @@ class ReferenceModel(val dedupe: Boolean) {
             LedgerFault.THROW_AFTER_COMMIT -> AttemptStatus.UNRESOLVED
           }
       }
-    simulated += Attempt(turn.op, ordinal, -1, status, committed = commits)
+    simulated += Attempt(turn.op, ordinal, -1, status, committed = commits, entered = true)
     return when {
       fault is Fault.Ledger && fault.fault != LedgerFault.FAILURE_BEFORE_COMMIT ->
         acc.done(Phase.RECOVERY_REQUIRED, 0, pauseIndex = i, pausesOn = entry, captures = true)
@@ -529,6 +537,7 @@ class ReferenceModel(val dedupe: Boolean) {
           step,
           status,
           committed = committed,
+          entered = entered,
           authorizedBy = if (e == approved) authorizedBy else null,
         )
     }
@@ -548,15 +557,5 @@ class ReferenceModel(val dedupe: Boolean) {
     cursor = activeScript.size
     if (phaseAfter == Phase.RECOVERY_REQUIRED)
       attempts.last { it.status == AttemptStatus.UNRESOLVED }.keyStep = step
-  }
-
-  private companion object {
-    val ENTERED =
-      setOf(
-        AttemptStatus.COMMITTED,
-        AttemptStatus.NOT_COMMITTED,
-        AttemptStatus.UNRESOLVED,
-        AttemptStatus.IN_FLIGHT,
-      )
   }
 }

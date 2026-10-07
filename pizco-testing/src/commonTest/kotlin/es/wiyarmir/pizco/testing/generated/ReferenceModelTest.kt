@@ -106,4 +106,34 @@ class ReferenceModelTest {
       assertEquals(expected, fromApprove.associate { it.op to it.authorizedBy }, "dedupe=$dedupe")
     }
   }
+
+  @Test
+  fun cancelRunWhilePausedIsRefusedAndNotHeld() {
+    val m = ReferenceModel(dedupe = true)
+    val send = Operation.Send(script(write("A", Policy.CONFIRM)))
+    val p1 = m.predict(1, send)
+    m.advance(1, send, p1, Observations.of(p1))
+    val cancel = Operation.CancelRun(script(write("B")), BarrierPoint.WRITE_STARTS, overlap = null)
+    val p2 = m.predict(2, cancel)
+    assertEquals(Refusal.INVALID_RESUME, p2.refusal)
+    assertEquals(Phase.AWAITING_CONFIRMATION, p2.phaseAfter)
+  }
+
+  @Test
+  fun ordinalsCountEnteredAttemptsNotStatuses() {
+    val m = ReferenceModel(dedupe = false)
+    val cancel =
+      Operation.CancelRun(script(write("A")), BarrierPoint.PERSIST_COMMITS, overlap = null)
+    val p1 = m.predict(1, cancel)
+    assertEquals(listOf(PredictedEntry("A", 0, commits = true, fault = Fault.NoFault)), p1.entries)
+    val noEntry = Observations(emptyList(), emptyList(), emptyList(), emptyList(), 0, 0)
+    m.advance(1, cancel, p1, noEntry)
+    val attempt = m.attempts.single()
+    assertEquals(AttemptStatus.IN_FLIGHT, attempt.status)
+    assertFalse(attempt.entered)
+    m.settleAfterCancel(mapOf(attempt to AttemptStatus.NOT_COMMITTED), Phase.IDLE, 2)
+    assertEquals(AttemptStatus.NOT_COMMITTED, attempt.status)
+    val p3 = m.predict(3, Operation.Send(script(write("A"))))
+    assertEquals(0, p3.entries.single().ordinal)
+  }
 }
