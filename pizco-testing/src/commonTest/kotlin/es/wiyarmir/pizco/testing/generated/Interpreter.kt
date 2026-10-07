@@ -53,31 +53,61 @@ fun interpret(choices: List<Int>): Sequence {
   val dedupe = (c.next() ?: return Sequence(false, emptyList())) % 2 == 1
   val model = ReferenceModel(dedupe)
   val ops = ArrayList<Operation>()
-  while (!c.exhausted) {
-    val step = ops.size + 1
-    val legal = model.legalKinds().filter { it in KIND_ORDER }.sortedBy { KIND_ORDER.indexOf(it) }
-    if (legal.isEmpty()) break
-    val kind = c.pick(legal) { KIND_WEIGHT[it]!! } ?: break
-    // The illegal share sits at the top of the range, so zero selects the legal variant (§4.5).
-    val illegal = (c.next() ?: break) >= 256 - ILLEGAL_SHARE
-    val op = build(c, model, step, kind, illegal) ?: break
+  fun apply(step: Int, op: Operation): Prediction {
     val p = model.predict(step, op)
     ops += op
     model.advance(step, op, p, Observations.of(p))
     if (p.captures && p.refusal == null) model.bind(step, es.wiyarmir.pizco.ActionKey("sym-$step"))
-    if (op is Operation.CancelRun) {
-      // The held run is cancelled by the harness; the interpreter settles it as idle with its
-      // in-flight attempts unresolved so later ops stay legal and conservative.
+    return p
+  }
+  while (!c.exhausted) {
+    val step = ops.size + 1
+    // The illegal flag comes first; the illegal share sits at the top of the range, so zero
+    // selects the legal variant (§4.5).
+    val illegal = (c.next() ?: break) >= 256 - ILLEGAL_SHARE
+    val kinds = if (illegal) illegalKinds(model) else meaningfulKinds(model)
+    val kind = c.pick(kinds) { KIND_WEIGHT[it]!! } ?: break
+    val op = build(c, model, step, kind, illegal) ?: break
+    val p = apply(step, op)
+    if (op is Operation.CancelRun && p.refusal == null) {
+      // Reopen always follows a cancel, without consuming a choice: the §2.4 oracle judges the
+      // cancelled run there. The interpreter settles it as idle with its in-flight attempts
+      // unresolved, so later ops stay conservative.
+      val reopenStep = ops.size + 1
+      apply(reopenStep, Operation.Reopen)
       model.settleAfterCancel(
         model.attempts
           .filter { it.step == step && it.status == AttemptStatus.IN_FLIGHT }
           .map { it to AttemptStatus.UNRESOLVED },
         Phase.IDLE,
-        step,
+        reopenStep,
       )
     }
   }
   return Sequence(dedupe, ops)
+}
+
+/** Kinds that make sense in the model's phase, in [KIND_ORDER]; selected when the flag is clear. */
+private fun meaningfulKinds(model: ReferenceModel): List<Kind> {
+  if (model.legalKinds() == setOf(Kind.REOPEN)) return listOf(Kind.REOPEN)
+  val kinds =
+    when (model.phase) {
+      Phase.IDLE ->
+        listOf(Kind.SEND, Kind.CANCEL_RUN, Kind.REOPEN) +
+          if (model.unresolvedSteps().isNotEmpty()) listOf(Kind.RECONCILE) else emptyList()
+      Phase.AWAITING_CONFIRMATION -> listOf(Kind.APPROVE, Kind.REJECT, Kind.REOPEN)
+      Phase.RECOVERY_REQUIRED ->
+        listOf(Kind.RECOVER, Kind.REOPEN) +
+          if (model.unresolvedSteps().any { it != model.pausedAtStep }) listOf(Kind.RECONCILE)
+          else emptyList()
+      Phase.HELD -> listOf(Kind.REOPEN)
+    }
+  return kinds.sortedBy { KIND_ORDER.indexOf(it) }
+}
+
+/** Every kind when the illegal flag is set, unless the model only admits a reopen. */
+private fun illegalKinds(model: ReferenceModel): List<Kind> = KIND_ORDER.filter {
+  it in model.legalKinds()
 }
 
 private fun build(

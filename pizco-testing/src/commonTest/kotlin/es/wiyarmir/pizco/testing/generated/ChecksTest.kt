@@ -33,6 +33,18 @@ class ChecksTest {
   }
 
   @Test
+  fun readProbeRecordIsNotJudgedAsAWrite() = runTest {
+    val h =
+      runSequence(
+        this,
+        Sequence(dedupe = true, listOf(Operation.Send(Script(listOf(Turn.Read, Turn.Text))))),
+      )
+    assertTrue(h.ledger.commits.isEmpty())
+    val records = h.durableState()!!.completedActions
+    assertTrue(records.any { it.toolName != "ledger_write" && it.committed })
+  }
+
+  @Test
   fun dedupeOffAllowsSecondCommitWithDistinctRecords() = runTest {
     val h =
       runSequence(

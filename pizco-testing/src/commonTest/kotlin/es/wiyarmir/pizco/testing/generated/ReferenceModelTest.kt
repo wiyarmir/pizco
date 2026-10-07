@@ -136,4 +136,11 @@ class ReferenceModelTest {
     val p3 = m.predict(3, Operation.Send(script(write("A"))))
     assertEquals(0, p3.entries.single().ordinal)
   }
+
+  @Test
+  fun heldAdmitsOnlyReopen() {
+    val m = ReferenceModel(dedupe = false)
+    m.markHeld()
+    assertEquals(setOf(Kind.REOPEN), m.legalKinds())
+  }
 }

@@ -180,7 +180,7 @@ class ReferenceModel(val dedupe: Boolean) {
   fun legalKinds(): Set<Kind> =
     when {
       pendingReopen -> setOf(Kind.REOPEN)
-      phase == Phase.HELD -> emptySet()
+      phase == Phase.HELD -> setOf(Kind.REOPEN)
       else -> Kind.entries.toSet()
     }
 

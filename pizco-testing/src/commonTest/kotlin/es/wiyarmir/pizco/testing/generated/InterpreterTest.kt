@@ -49,6 +49,33 @@ class InterpreterTest {
   }
 
   @Test
+  fun reopenFollowsEveryCancelRun() {
+    var cancels = 0
+    repeat(500) { i ->
+      val ops = interpret(List(24) { j -> (i * 31 + j * 17) % 256 }).operations
+      ops.forEachIndexed { k, op ->
+        if (op is Operation.CancelRun) {
+          cancels++
+          assertEquals(Operation.Reopen, ops.getOrNull(k + 1), "no reopen after $op")
+        }
+      }
+    }
+    assertTrue(cancels > 0)
+  }
+
+  @Test
+  fun legalFlagSelectsOnlyPhaseMeaningfulKinds() {
+    // Flag 0 (legal) then kind 1 from IDLE {SEND, CANCEL_RUN, REOPEN}: never a decision.
+    repeat(256) { k ->
+      val first = interpret(listOf(0, 0, k, 0, 0, 0, 0, 0)).operations.first()
+      assertTrue(
+        first is Operation.Send || first is Operation.CancelRun || first == Operation.Reopen,
+        "kind choice $k gave $first from idle",
+      )
+    }
+  }
+
+  @Test
   fun replayThroughHarnessRunsEveryInterpretedSequence() =
     kotlinx.coroutines.test.runTest {
       repeat(30) { i ->

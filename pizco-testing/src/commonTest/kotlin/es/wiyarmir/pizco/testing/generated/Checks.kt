@@ -522,7 +522,9 @@ object Checks {
     }
     // I4: a committed record is explained by its own commit, by a Succeeded resolution the model
     // issued for its key, or by dedupe reuse; reuses are bounded by the model's REUSED attempts.
-    val committedRecords = records.filter { it.committed }
+    // I4 and I5 judge write records only: a `read_probe` record has no `op` and no commit.
+    val writeRecords = records.filter { it.toolName == "ledger_write" }
+    val committedRecords = writeRecords.filter { it.committed }
     fun explained(r: ActionRecord): Boolean =
       commits.any { it.actionId == r.actionId } ||
         h.model.attempts.any { a ->
@@ -545,7 +547,7 @@ object Checks {
     }
     // I5
     for (c in commits) {
-      val matching = records.filter { it.actionId == c.actionId }
+      val matching = writeRecords.filter { it.actionId == c.actionId }
       check(h, "I5", matching.size == 1) { "commit ${c.actionId} matches ${matching.size} records" }
       val st = matching.single().status
       check(
