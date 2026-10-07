@@ -32,6 +32,7 @@ kotlin {
     commonTest.dependencies {
       implementation(kotlin("test"))
       implementation(libs.turbine)
+      implementation(libs.kotest.property)
     }
   }
 }
