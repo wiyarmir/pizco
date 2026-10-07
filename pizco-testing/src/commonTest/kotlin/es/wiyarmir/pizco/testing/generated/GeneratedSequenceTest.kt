@@ -9,8 +9,12 @@ import io.kotest.property.arbitrary.list
 import io.kotest.property.checkAll
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.test.runTest
 
 class GeneratedSequenceTest {
@@ -24,6 +28,10 @@ class GeneratedSequenceTest {
           runSequence(this, seq, coverage)
         }
       }
+      assertTrue(
+        coverage.missing().isEmpty(),
+        "mandatory prefixes alone must cover every event: ${coverage.missing()}",
+      )
       val seed = sequenceSeedOverride() ?: 41L
       checkAll(200, PropTestConfig(seed = seed), Arb.list(Arb.int(0..255), 1..64)) { xs ->
         val seq = interpret(xs)
@@ -34,12 +42,64 @@ class GeneratedSequenceTest {
     }
 
   /**
+   * The deliberate failure for the shrink proof: a symbolic property over the sequence that fails
+   * whenever its Send operations carry two or more Write turns.
+   */
+  private fun proofProperty(seq: Sequence) {
+    val writes =
+      seq.operations.filterIsInstance<Operation.Send>().sumOf { s ->
+        s.script.turns.count { it is Turn.Write }
+      }
+    if (writes >= 2) throw SequenceFailure("PROOF", "two writes", seq.render())
+  }
+
+  /**
+   * Spec §4.5: a seeded failure shrinks, and the minimal failing candidate replays to the same
+   * failure through the direct path of §4.6.
+   */
+  @OptIn(ExperimentalKotest::class)
+  @Test
+  fun aSeededFailureShrinksAndReplays() =
+    runTest(timeout = 120.seconds) {
+      val failing = mutableListOf<List<Int>>()
+      val error = runCatching {
+        checkAll(100, PropTestConfig(seed = 7L), Arb.list(Arb.int(0..255), 8..64)) { xs ->
+          try {
+            proofProperty(interpret(xs))
+          } catch (e: SequenceFailure) {
+            failing += xs
+            throw e
+          }
+        }
+      }
+        .exceptionOrNull()
+      assertNotNull(error, "the proof property must fail")
+      val first = failing.first()
+      val minimal = failing.minWith(compareBy({ it.size }, { it.sum() }))
+      // Strict reduction: the minimal failing candidate must be strictly simpler than the first
+      // failure kotest hit.
+      assertTrue(
+        minimal.size < first.size || (minimal.size == first.size && minimal.sum() < first.sum()),
+        "no shrinking happened: first=$first minimal=$minimal",
+      )
+      // Symbolic replay reproduces the same deliberate failure: the property applied to the
+      // interpreted minimal sequence, then the sequence executed through the direct path.
+      val replay = interpret(minimal)
+      val reproduced = assertFailsWith<SequenceFailure> { proofProperty(replay) }
+      assertEquals("PROOF", reproduced.id)
+      runSequence(this, replay)
+    }
+
+  /**
    * Spec §4.4: a failure is rethrown with the choice list (or prefix) and the rendered sequence
    * ahead of the check id and the harness diagnostics, so kotest's shrunk report stands alone.
    */
   private suspend fun diagnosed(context: () -> String, body: suspend () -> Unit) {
     try {
       body()
+    } catch (e: TimeoutCancellationException) {
+      // The join watchdog is a test failure like any other: carry the choices and sequence.
+      throw AssertionError("${context()}\n${e.message}", e)
     } catch (e: CancellationException) {
       throw e
     } catch (e: Throwable) {
