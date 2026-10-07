@@ -731,6 +731,10 @@ data class Attempt(
   var refusedCode: String? = null,
   /** The step whose captured key identifies this attempt's record (confirmation or recovery). */
   var keyStep: Int? = null,
+  /** Whether a domain commit was observed (or, in a simulation, predicted) for this attempt. */
+  var committed: Boolean = false,
+  /** For an approved write, the confirmation step whose authorization permitted it. */
+  val authorizedBy: Int? = null,
 )
 
 enum class Refusal {
@@ -743,10 +747,23 @@ enum class Refusal {
 
 data class PredictedEntry(val op: String, val ordinal: Int, val commits: Boolean, val fault: Fault)
 
+/** What one Write turn of the active script is predicted to do, keyed by its absolute turn index. */
+sealed interface TurnOutcome {
+  data class Entry(val entry: PredictedEntry) : TurnOutcome
+
+  data object Reused : TurnOutcome
+
+  data class Refused(val code: String) : TurnOutcome
+
+  data object Confirm : TurnOutcome
+}
+
 /**
  * What the model expects an operation to do, computed before it runs from the model state and the
  * operation's conditions. [storeRefusalFires] is true when the executed path reaches a successful
- * return of a `StoreRefusal` write.
+ * return of a `StoreRefusal` write. [turnOutcomes] is keyed by absolute index into the active
+ * script, so the harness can program exactly the turns from [startIndex] onward and schedule
+ * faults for exactly the entries predicted; turns after a pause are absent.
  */
 data class Prediction(
   val refusal: Refusal? = null,
@@ -759,6 +776,11 @@ data class Prediction(
   val storeRefusalFires: Boolean = false,
   /** A new confirmation or recovery binding will be captured at this step. */
   val captures: Boolean = false,
+  val turnOutcomes: Map<Int, TurnOutcome> = emptyMap(),
+  /** First script index the harness must program for this operation (0 for a new run). */
+  val startIndex: Int = 0,
+  /** Script index the run pauses at, when [phaseAfter] is a paused phase. */
+  val pauseIndex: Int? = null,
 )
 
 /** Fixture observations the harness collected while one operation ran. */
@@ -799,9 +821,17 @@ class ReferenceModel(val dedupe: Boolean) {
   val authorizations: MutableMap<Int, Authorization> = mutableMapOf()
   private val keys: MutableMap<Int, ActionKey> = mutableMapOf()
 
-  /** Remaining turns of the active run after its paused Write, replayed on approve/recover. */
-  private var remainder: List<Turn> = emptyList()
-  private var pausedWrite: Turn.Write? = null
+  /** The active run's script and the index of the next turn to run (the cursor). */
+  var activeScript: List<Turn> = emptyList()
+    private set
+
+  var cursor: Int = 0
+    private set
+
+  /** Index of the Write the active run is paused on, when paused. */
+  var pausedIndex: Int? = null
+    private set
+
   private var pendingReopen: Boolean = false
 
   fun bind(step: Int, key: ActionKey) {
@@ -826,75 +856,87 @@ class ReferenceModel(val dedupe: Boolean) {
       else -> Kind.entries.toSet()
     }
 
+  fun markHeld() {
+    phase = Phase.HELD
+  }
+
   // ---- prediction ---------------------------------------------------------------------------
 
   fun predict(step: Int, op: Operation): Prediction =
-    when (op) {
-      is Operation.Send -> predictRun(step, op.script.turns)
-      is Operation.Approve -> predictDecision(step, op.confirmation, approve = true)
-      is Operation.Reject -> predictDecision(step, op.confirmation, approve = false)
-      is Operation.Recover -> predictRecover(step, op.recovery, op.resolution)
-      is Operation.Reconcile -> predictReconcile(op.target)
-      is Operation.CancelRun -> predictRun(step, op.script.turns).copy(phaseAfter = Phase.HELD)
-      Operation.Reopen -> Prediction(phaseAfter = if (pendingReopen) Phase.RECOVERY_REQUIRED else phase, captures = pendingReopen)
+    when {
+      phase == Phase.HELD && op is Operation.Reconcile -> Prediction(refusal = Refusal.RECONCILE_BUSY, phaseAfter = phase)
+      phase == Phase.HELD && op != Operation.Reopen -> Prediction(refusal = Refusal.BUSY, phaseAfter = phase)
+      else ->
+        when (op) {
+          is Operation.Send -> predictRun(op.script.turns)
+          is Operation.Approve -> predictDecision(op.confirmation, approve = true)
+          is Operation.Reject -> predictDecision(op.confirmation, approve = false)
+          is Operation.Recover -> predictRecover(op.recovery, op.resolution)
+          is Operation.Reconcile -> predictReconcile(op.target)
+          is Operation.CancelRun -> predictRun(op.script.turns).copy(phaseAfter = Phase.HELD)
+          Operation.Reopen -> Prediction(phaseAfter = if (pendingReopen) Phase.RECOVERY_REQUIRED else phase, captures = pendingReopen)
+        }
     }
 
-  private fun predictRun(step: Int, turns: List<Turn>): Prediction {
+  private fun predictRun(turns: List<Turn>): Prediction {
     if (phase != Phase.IDLE) return Prediction(refusal = Refusal.INVALID_RESUME, phaseAfter = phase)
-    return walk(step, turns, mutableListOf(), mutableListOf(), mutableListOf())
+    return walk(turns, startIndex = 0, simulated = attempts.map { it.copy() }.toMutableList(), acc = Acc())
   }
 
-  private fun walk(
-    step: Int,
-    turns: List<Turn>,
-    entries: MutableList<PredictedEntry>,
-    reused: MutableList<String>,
-    refused: MutableList<String>,
-  ): Prediction {
-    val simulated = attempts.map { it.copy() }.toMutableList()
-    for (turn in turns) {
-      when (turn) {
-        Turn.Text, Turn.Ask, Turn.ModelError -> return Prediction(entries = entries, reused = reused, refusedCodes = refused, phaseAfter = Phase.IDLE)
+  /** Accumulates a prediction while walking; carried through continuations. */
+  private class Acc {
+    val entries = mutableListOf<PredictedEntry>()
+    val reused = mutableListOf<String>()
+    val refused = mutableListOf<String>()
+    val turnOutcomes = mutableMapOf<Int, TurnOutcome>()
+  }
+
+  private fun Acc.done(phaseAfter: Phase, startIndex: Int, pauseIndex: Int? = null, pausesOn: PredictedEntry? = null, storeRefusal: Boolean = false, captures: Boolean = false) =
+    Prediction(entries = entries.toList(), reused = reused.toList(), refusedCodes = refused.toList(), phaseAfter = phaseAfter, pausesOn = pausesOn, storeRefusalFires = storeRefusal, captures = captures, turnOutcomes = turnOutcomes.toMap(), startIndex = startIndex, pauseIndex = pauseIndex)
+
+  /** Walks [turns] from [startIndex] against [simulated] attempts, which continuations share. */
+  private fun walk(turns: List<Turn>, startIndex: Int, simulated: MutableList<Attempt>, acc: Acc): Prediction {
+    for (i in startIndex until turns.size) {
+      when (val turn = turns[i]) {
+        Turn.Text, Turn.Ask, Turn.ModelError -> return acc.done(Phase.IDLE, startIndex)
         Turn.Read -> {}
         is Turn.Write -> {
           if (turn.policy == Policy.DENY) {
-            refused += "denied"
+            acc.refused += "denied"
+            acc.turnOutcomes[i] = TurnOutcome.Refused("denied")
             continue
           }
           if (turn.policy == Policy.CONFIRM) {
-            return Prediction(entries = entries, reused = reused, refusedCodes = refused, phaseAfter = Phase.AWAITING_CONFIRMATION, captures = true)
+            acc.turnOutcomes[i] = TurnOutcome.Confirm
+            return acc.done(Phase.AWAITING_CONFIRMATION, startIndex, pauseIndex = i, captures = true)
           }
-          val outcome = execute(step, turn, simulated, entries, reused, refused)
-          if (outcome != null) return outcome
+          val pause = execute(i, turn, simulated, acc)
+          if (pause != null) return pause.copy(startIndex = startIndex)
         }
       }
     }
     error("script did not end with a terminal turn")
   }
 
-  /** Simulates executing an allowed/approved Write; returns a pausing Prediction or null to continue. */
-  private fun execute(
-    step: Int,
-    turn: Turn.Write,
-    simulated: MutableList<Attempt>,
-    entries: MutableList<PredictedEntry>,
-    reused: MutableList<String>,
-    refused: MutableList<String>,
-  ): Prediction? {
+  /** Simulates executing an allowed or approved Write at script index [i]; a pausing Prediction or null. */
+  private fun execute(i: Int, turn: Turn.Write, simulated: MutableList<Attempt>, acc: Acc): Prediction? {
     val prior = simulated.filter { it.op == turn.op }
     if (prior.any { it.status == AttemptStatus.UNRESOLVED }) {
-      refused += "unresolved_write"
+      acc.refused += "unresolved_write"
+      acc.turnOutcomes[i] = TurnOutcome.Refused("unresolved_write")
       return null
     }
     if (dedupe && prior.any { it.status == AttemptStatus.COMMITTED }) {
-      reused += turn.op
+      acc.reused += turn.op
+      acc.turnOutcomes[i] = TurnOutcome.Reused
       return null
     }
     val ordinal = simulated.count { it.op == turn.op && it.status in ENTERED }
     val fault = turn.fault
     val commits = fault == Fault.NoFault || fault == Fault.StoreRefusal || fault == Fault.Ledger(LedgerFault.THROW_AFTER_COMMIT)
     val entry = PredictedEntry(turn.op, ordinal, commits, fault)
-    entries += entry
+    acc.entries += entry
+    acc.turnOutcomes[i] = TurnOutcome.Entry(entry)
     val status =
       when (fault) {
         Fault.NoFault -> AttemptStatus.COMMITTED
@@ -905,44 +947,58 @@ class ReferenceModel(val dedupe: Boolean) {
             LedgerFault.THROW_BEFORE_COMMIT, LedgerFault.THROW_AFTER_COMMIT -> AttemptStatus.UNRESOLVED
           }
       }
-    simulated += Attempt(turn.op, ordinal, step, status)
+    simulated += Attempt(turn.op, ordinal, -1, status, committed = commits)
     return when {
       fault is Fault.Ledger && fault.fault != LedgerFault.FAILURE_BEFORE_COMMIT ->
-        Prediction(entries = entries, reused = reused, refusedCodes = refused, phaseAfter = Phase.RECOVERY_REQUIRED, pausesOn = entry, captures = true)
-      fault == Fault.StoreRefusal ->
-        Prediction(entries = entries, reused = reused, refusedCodes = refused, phaseAfter = Phase.RECOVERY_REQUIRED, pausesOn = entry, storeRefusalFires = true)
+        acc.done(Phase.RECOVERY_REQUIRED, 0, pauseIndex = i, pausesOn = entry, captures = true)
+      fault == Fault.StoreRefusal -> acc.done(Phase.RECOVERY_REQUIRED, 0, pauseIndex = i, pausesOn = entry, storeRefusal = true)
       else -> null
     }
   }
 
-  private fun predictDecision(step: Int, binding: Binding, approve: Boolean): Prediction {
+  private fun predictDecision(binding: Binding, approve: Boolean): Prediction {
     if (phase != Phase.AWAITING_CONFIRMATION) return Prediction(refusal = Refusal.INVALID_RESUME, phaseAfter = phase)
     if (binding !is Binding.FromStep || binding.step != pausedAtStep) return Prediction(refusal = Refusal.INVALID_RESUME, phaseAfter = phase)
-    val write = pausedWrite!!
-    if (!approve) return walk(step, remainder, mutableListOf(), mutableListOf(), mutableListOf("denied_by_user"))
-    val entries = mutableListOf<PredictedEntry>()
-    val reused = mutableListOf<String>()
-    val refused = mutableListOf<String>()
+    val i = pausedIndex!!
+    val write = activeScript[i] as Turn.Write
     val simulated = attempts.map { it.copy() }.toMutableList()
-    val pausing = execute(step, write, simulated, entries, reused, refused)
-    if (pausing != null) return pausing
-    return walk(step, remainder, entries, reused, refused)
+    val acc = Acc()
+    if (!approve) {
+      acc.refused += "denied_by_user"
+      acc.turnOutcomes[i] = TurnOutcome.Refused("denied_by_user")
+      return walk(activeScript, i + 1, simulated, acc)
+    }
+    // The approved write executes against the state as it is now, then the remainder continues
+    // with that write's simulated effect in place (Confirm(A) then Allow(A) deduplicates).
+    val pause = execute(i, write, simulated, acc)
+    if (pause != null) return pause.copy(startIndex = i + 1)
+    return walk(activeScript, i + 1, simulated, acc)
   }
 
-  private fun predictRecover(step: Int, binding: Binding, resolution: Resolution): Prediction {
+  private fun predictRecover(binding: Binding, resolution: Resolution): Prediction {
     if (phase != Phase.RECOVERY_REQUIRED) return Prediction(refusal = Refusal.INVALID_RESUME, phaseAfter = phase)
     if (binding !is Binding.FromStep || binding.step != pausedAtStep) return Prediction(refusal = Refusal.INVALID_RESUME, phaseAfter = phase)
     if (resolution == Resolution.ABORT) return Prediction(phaseAfter = Phase.IDLE)
-    return walk(step, remainder, mutableListOf(), mutableListOf(), mutableListOf())
+    // Apply the resolution to the simulated copy before walking the remainder, so a later Write
+    // of the same op in this run sees Committed/NotCommitted, not Unresolved.
+    val simulated = attempts.map { it.copy() }.toMutableList()
+    simulated.single { it.status == AttemptStatus.UNRESOLVED && it.keyStep == pausedAtStep }.status =
+      if (resolution == Resolution.SUCCEEDED) AttemptStatus.COMMITTED else AttemptStatus.NOT_COMMITTED
+    return walk(activeScript, pausedIndex!! + 1, simulated, Acc())
   }
 
   private fun predictReconcile(target: Binding): Prediction {
-    if (phase == Phase.HELD) return Prediction(refusal = Refusal.RECONCILE_BUSY, phaseAfter = phase)
     if (target !is Binding.FromStep) return Prediction(refusal = Refusal.RECONCILE_NOT_FOUND, phaseAfter = phase)
-    val unresolved = attempts.any { it.status == AttemptStatus.UNRESOLVED && it.keyStep == target.step }
-    if (unresolved && phase == Phase.IDLE) return Prediction(phaseAfter = phase)
+    val unresolvedInCompleted = attempts.any { it.status == AttemptStatus.UNRESOLVED && it.keyStep == target.step } && target.step != pausedAtStep
+    if (unresolvedInCompleted) return Prediction(phaseAfter = phase)
     if (keys[target.step] == null) return Prediction(refusal = Refusal.RECONCILE_NOT_FOUND, phaseAfter = phase)
     return Prediction(refusal = Refusal.RECONCILE_NOT_UNRESOLVED, phaseAfter = phase)
+  }
+
+  /** The ledger-consistent resolutions for the attempt bound at [step] (spec: no false resolutions). */
+  fun truthfulResolutions(step: Int): List<Resolution> {
+    val attempt = attempts.firstOrNull { it.status == AttemptStatus.UNRESOLVED && it.keyStep == step } ?: return listOf(Resolution.ABORT)
+    return if (attempt.committed) listOf(Resolution.SUCCEEDED, Resolution.ABORT) else listOf(Resolution.DID_NOT_HAPPEN, Resolution.ABORT)
   }
 
   // ---- advancing ----------------------------------------------------------------------------
@@ -950,18 +1006,25 @@ class ReferenceModel(val dedupe: Boolean) {
   fun advance(step: Int, op: Operation, p: Prediction, obs: Observations) {
     if (p.refusal != null) return
     when (op) {
-      is Operation.Send -> startRun(step, op.script.turns, p, obs)
+      is Operation.Send -> {
+        activeScript = op.script.turns
+        record(step, p, obs)
+        settle(step, p)
+      }
       is Operation.CancelRun -> {
-        startRun(step, op.script.turns, p, obs)
+        activeScript = op.script.turns
+        record(step, p, obs)
         phase = Phase.HELD
       }
       is Operation.Approve -> {
         authorizations[pausedAtStep!!] = Authorization.APPROVED
-        continueRun(step, p, obs)
+        record(step, p, obs, authorizedBy = pausedAtStep)
+        settle(step, p)
       }
       is Operation.Reject -> {
         authorizations[pausedAtStep!!] = Authorization.REJECTED
-        continueRun(step, p, obs)
+        record(step, p, obs)
+        settle(step, p)
       }
       is Operation.Recover -> {
         val attempt = attempts.single { it.keyStep == pausedAtStep && it.status == AttemptStatus.UNRESOLVED }
@@ -973,8 +1036,12 @@ class ReferenceModel(val dedupe: Boolean) {
         if (op.resolution == Resolution.ABORT) {
           phase = Phase.IDLE
           pausedAtStep = null
-          remainder = emptyList()
-        } else continueRun(step, p, obs)
+          pausedIndex = null
+          cursor = activeScript.size
+        } else {
+          record(step, p, obs)
+          settle(step, p)
+        }
       }
       is Operation.Reconcile -> {
         val target = op.target as Binding.FromStep
@@ -987,64 +1054,43 @@ class ReferenceModel(val dedupe: Boolean) {
           phase = Phase.RECOVERY_REQUIRED
           pausedAtStep = step
           attempts.single { it.status == AttemptStatus.UNRESOLVED && it.keyStep == null }.keyStep = step
-          remainder = emptyList()
-        } else if (phase == Phase.HELD) {
-          // The held run was cancelled: its in-flight attempts are judged by the cancellation
-          // guarantee (Checks.cancellation), not predicted here. The phase after reopen is
-          // decided by that check, which calls settleAfterCancel.
-          phase = Phase.IDLE
         }
+        // A held run is settled by Checks.cancellation via settleAfterCancel, not here.
       }
     }
   }
 
-  private fun startRun(step: Int, turns: List<Turn>, p: Prediction, obs: Observations) {
-    record(step, p, obs)
-    val pauseIndex = turns.indexOfFirst { it is Turn.Write && (it.policy == Policy.CONFIRM || p.pausesOn?.let { e -> e.op == it.op } == true) }
-    settle(step, turns, pauseIndex, p)
-  }
-
-  private fun continueRun(step: Int, p: Prediction, obs: Observations) {
-    record(step, p, obs)
-    val turns = remainder
-    val pauseIndex = turns.indexOfFirst { it is Turn.Write && (it.policy == Policy.CONFIRM || p.pausesOn?.let { e -> e.op == it.op } == true) }
-    if (p.pausesOn != null && pausedWrite != null && p.pausesOn.op == pausedWrite!!.op && pauseIndex == -1) {
-      // The approved write itself paused for recovery.
-      phase = Phase.RECOVERY_REQUIRED
-      pausedAtStep = step
-      attempts.last { it.op == p.pausesOn.op }.keyStep = step
-      return
-    }
-    settle(step, turns, pauseIndex, p)
-  }
-
-  private fun settle(step: Int, turns: List<Turn>, pauseIndex: Int, p: Prediction) {
-    if (pauseIndex == -1 || p.phaseAfter == Phase.IDLE) {
+  /** Moves phase, cursor and bindings according to the prediction's pause, or to idle. */
+  private fun settle(step: Int, p: Prediction) {
+    if (p.phaseAfter == Phase.IDLE || p.pauseIndex == null) {
+      if (phase == Phase.AWAITING_CONFIRMATION) authorizations.putIfAbsent(pausedAtStep!!, Authorization.SUPERSEDED)
       phase = Phase.IDLE
-      pausedAtStep?.let { authorizations.putIfAbsent(it, Authorization.SUPERSEDED) }
       pausedAtStep = null
-      pausedWrite = null
-      remainder = emptyList()
+      pausedIndex = null
+      cursor = activeScript.size
       if (p.storeRefusalFires) pendingReopen = true
       return
     }
-    val write = turns[pauseIndex] as Turn.Write
-    phase = p.phaseAfter
+    pausedIndex = p.pauseIndex
+    cursor = p.pauseIndex + 1
     pausedAtStep = step
-    pausedWrite = write
-    remainder = turns.drop(pauseIndex + 1)
+    phase = p.phaseAfter
     if (p.phaseAfter == Phase.AWAITING_CONFIRMATION) authorizations[step] = Authorization.PENDING
-    if (p.phaseAfter == Phase.RECOVERY_REQUIRED) attempts.last { it.op == write.op }.keyStep = step
+    if (p.phaseAfter == Phase.RECOVERY_REQUIRED) attempts.last { it.op == p.pausesOn!!.op }.keyStep = step
     if (p.storeRefusalFires) {
       phase = Phase.IDLE
       pausedAtStep = null
+      pausedIndex = null
       pendingReopen = true
     }
   }
 
-  /** Records attempts from the prediction, corrected by what the fixtures actually observed. */
-  private fun record(step: Int, p: Prediction, obs: Observations) {
-    for (e in p.entries) {
+  /**
+   * Records attempts from the prediction, corrected by what the fixtures observed. [authorizedBy]
+   * is the confirmation step for an approved write, so I2 can look its authorization up.
+   */
+  private fun record(step: Int, p: Prediction, obs: Observations, authorizedBy: Int? = null) {
+    p.entries.forEachIndexed { index, e ->
       val entered = (e.op to e.ordinal) in obs.entries
       val committed = (e.op to e.ordinal) in obs.commits
       val faulted = (e.op to e.ordinal) in obs.ledgerFaultsFired
@@ -1054,10 +1100,10 @@ class ReferenceModel(val dedupe: Boolean) {
           e.fault == Fault.StoreRefusal && obs.storeRefusalsFired > 0 -> AttemptStatus.UNRESOLVED
           e.fault is Fault.Ledger && faulted && e.fault.fault == LedgerFault.FAILURE_BEFORE_COMMIT -> AttemptStatus.NOT_COMMITTED
           e.fault is Fault.Ledger && faulted -> AttemptStatus.UNRESOLVED
-          committed -> AttemptStatus.COMMITTED
+          committed && (e.op to e.ordinal) in obs.returns -> AttemptStatus.COMMITTED
           else -> AttemptStatus.IN_FLIGHT
         }
-      attempts += Attempt(e.op, e.ordinal, step, status)
+      attempts += Attempt(e.op, e.ordinal, step, status, committed = committed, authorizedBy = if (index == 0) authorizedBy else null)
     }
     for (op in p.reused) attempts += Attempt(op, -1, step, AttemptStatus.REUSED)
     for (code in p.refusedCodes) attempts += Attempt("?", -1, step, AttemptStatus.REFUSED, refusedCode = code)
@@ -1068,11 +1114,10 @@ class ReferenceModel(val dedupe: Boolean) {
     for ((attempt, status) in resolved) attempt.status = status
     phase = phaseAfter
     pausedAtStep = if (phaseAfter == Phase.RECOVERY_REQUIRED) step else null
+    pausedIndex = null
+    cursor = activeScript.size
     if (phaseAfter == Phase.RECOVERY_REQUIRED) attempts.last { it.status == AttemptStatus.UNRESOLVED }.keyStep = step
-    remainder = emptyList()
-    pausedWrite = null
   }
-
   private companion object {
     val ENTERED = setOf(AttemptStatus.COMMITTED, AttemptStatus.NOT_COMMITTED, AttemptStatus.UNRESOLVED, AttemptStatus.IN_FLIGHT)
   }
@@ -1318,11 +1363,16 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
   private var armed: Barrier? = null
   private var job: Job? = null
 
-  /** Fault slots waiting for an approval: step -> (op, ordinal, fault). */
-  private val deferredFaults = HashMap<Int, Pair<Turn.Write, Int>>()
+  /** Scripted action id per (step, op, ordinal) for every predicted entry; the §2.4 join key. */
+  private val actionIds = HashMap<Triple<Int, String, Int>, ActionId>()
+
+  /** The action id the harness scripted for the Confirm write paused at [step]. */
+  private val confirmActionIds = HashMap<Int, ActionId>()
 
   val trace: List<StepRecord>
     get() = _trace
+
+  fun actionIdFor(step: Int, op: String, ordinal: Int): ActionId? = actionIds[Triple(step, op, ordinal)]
 
   fun snapshot(): SessionSnapshot? = session.snapshots.value
 
@@ -1338,7 +1388,7 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
         is Operation.Send -> Outcome.Run(runScript(step, op.script, prediction))
         is Operation.Approve -> Outcome.Run(decide(step, op.confirmation, prediction, approve = true))
         is Operation.Reject -> Outcome.Run(decide(step, op.confirmation, prediction, approve = false))
-        is Operation.Recover -> Outcome.Run(recover(op.recovery, op.resolution))
+        is Operation.Recover -> Outcome.Run(recover(step, op.recovery, op.resolution, prediction))
         is Operation.Reconcile -> Outcome.Reconciled(reconcile(op.target, op.resolution))
         is Operation.CancelRun -> cancelRun(step, op, prediction)
         Operation.Reopen -> Outcome.Opened(reopen())
@@ -1353,12 +1403,17 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
 
   // ---- programming a run --------------------------------------------------------------------
 
-  private fun program(step: Int, turns: List<Turn>, prediction: Prediction, fromRemainder: Boolean) {
+  /**
+   * Programs the adapter with the script turns from [prediction].startIndex onward, scheduling a
+   * fault only for turns the prediction says will enter the handler, and recording the scripted
+   * action id of every predicted entry under (step, op, ordinal). [turns] is the full script;
+   * the prediction's turnOutcomes are keyed by absolute index into it.
+   */
+  private fun program(step: Int, turns: List<Turn>, prediction: Prediction) {
     val responses = ArrayList<ModelResponse?>()
-    var entryIndex = 0
-    for (turn in turns) {
+    for (i in prediction.startIndex until turns.size) {
       responses +=
-        when (turn) {
+        when (val turn = turns[i]) {
           Turn.Text -> ModelResponse("done", finishReason = FinishReason.STOP)
           Turn.Ask -> ModelResponse("which?", finishReason = FinishReason.ASK_USER)
           Turn.ModelError -> null
@@ -1371,36 +1426,39 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
                 Policy.DENY -> PolicyDecision.Deny("generated deny")
                 Policy.CONFIRM -> PolicyDecision.RequireConfirmation("confirm ${turn.op}?")
               }
-            if (turn.policy == Policy.CONFIRM) {
-              deferredFaults[step] = turn to ledger.ordinalOf(turn.op)
-            } else {
-              scheduleFault(turn, prediction, entryIndex)
-              entryIndex++
+            when (val outcome = prediction.turnOutcomes[i]) {
+              is TurnOutcome.Entry -> {
+                actionIds[Triple(step, outcome.entry.op, outcome.entry.ordinal)] = id
+                scheduleFault(turn, outcome.entry)
+              }
+              TurnOutcome.Confirm -> confirmActionIds[step] = id
+              is TurnOutcome.Refused, TurnOutcome.Reused, null -> {}
             }
             ModelResponse(
               text = "",
-              actions = listOf(ActionRequest(id, "ledger_write", ledgerArgs(turn.op, step * 100 + responses.size))),
+              actions = listOf(ActionRequest(id, "ledger_write", ledgerArgs(turn.op, step * 100 + i))),
               finishReason = FinishReason.TOOL_CALLS,
             )
           }
         }
+      // Nothing after a pausing turn is programmed now; the continuation programs it later.
+      if (i == prediction.pauseIndex) break
     }
     adapter.program(responses)
   }
 
-  private fun scheduleFault(turn: Turn.Write, prediction: Prediction, entryIndex: Int) {
-    val entry = prediction.entries.getOrNull(entryIndex) ?: return
-    if (entry.op != turn.op) return
+  private fun scheduleFault(turn: Turn.Write, entry: PredictedEntry) {
     when (val f = turn.fault) {
       Fault.NoFault -> {}
       is Fault.Ledger -> ledger.schedule(entry.op, entry.ordinal, f.fault)
       Fault.StoreRefusal -> {
-        // Refuse the first persist after this attempt's successful return.
+        // Hold the handler at its return until the refusal is installed, then release it, so the
+        // engine's post-return persist cannot race ahead of the refusal (spec §1.4).
         val returnBarrier = ledger.beforeReturn(entry.op, entry.ordinal)
-        returnBarrier.release() // not a hold: release immediately so arrive() passes through
         scope.launch {
           returnBarrier.arrived.await()
           counting.refuseNext("store-${entry.op}-${entry.ordinal}")
+          returnBarrier.release()
         }
       }
     }
@@ -1414,7 +1472,7 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
     )
 
   private suspend fun runScript(step: Int, script: Script, prediction: Prediction): RunResult {
-    if (prediction.refusal == null) program(step, script.turns, prediction, fromRemainder = false)
+    if (prediction.refusal == null) program(step, script.turns, prediction)
     return session.send("step $step")
   }
 
@@ -1422,16 +1480,26 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
     val key = model.keyOf(binding) ?: ActionKey("none")
     if (prediction.refusal == null) {
       val pausedStep = (binding as Binding.FromStep).step
-      val (write, _) = deferredFaults.remove(pausedStep) ?: (null to 0)
-      if (approve && write != null) scheduleFault(write, prediction, 0)
-      val remainder = remainderOf(pausedStep)
-      program(step, remainder, prediction.copy(entries = prediction.entries.drop(if (approve && write != null) 1 else 0)), fromRemainder = true)
+      val pausedIndex = model.pausedIndex!!
+      if (approve) {
+        // The approved write is already recorded in the run under the id scripted at the pause;
+        // the prediction's outcome for its own index says whether it enters the handler.
+        val approvedId = confirmActionIds.remove(pausedStep)
+        when (val outcome = prediction.turnOutcomes[pausedIndex]) {
+          is TurnOutcome.Entry -> {
+            if (approvedId != null) actionIds[Triple(step, outcome.entry.op, outcome.entry.ordinal)] = approvedId
+            scheduleFault(model.activeScript[pausedIndex] as Turn.Write, outcome.entry)
+          }
+          else -> {}
+        }
+      }
+      program(step, model.activeScript, prediction)
     }
     val decision = if (approve) ConfirmationDecision.Approve(key) else ConfirmationDecision.Reject(key)
     return session.resume(decision)
   }
 
-  private suspend fun recover(binding: Binding, resolution: Resolution): RunResult {
+  private suspend fun recover(step: Int, binding: Binding, resolution: Resolution, prediction: Prediction): RunResult {
     val key = model.keyOf(binding) ?: ActionKey("none")
     val r =
       when (resolution) {
@@ -1439,10 +1507,7 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
         Resolution.DID_NOT_HAPPEN -> RecoveryResolution.DidNotHappen("verified absent")
         Resolution.ABORT -> RecoveryResolution.Abort
       }
-    if (resolution != Resolution.ABORT && binding is Binding.FromStep) {
-      val p = model.predict(_trace.size + 1, Operation.Recover(binding, resolution))
-      program(_trace.size + 1, remainderOf(binding.step), p, fromRemainder = true)
-    }
+    if (prediction.refusal == null && resolution != Resolution.ABORT) program(step, model.activeScript, prediction)
     return session.recover(key, r)
   }
 
@@ -1460,15 +1525,15 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
   }
 
   private suspend fun cancelRun(step: Int, op: Operation.CancelRun, prediction: Prediction): Outcome {
-    program(step, op.script.turns, prediction, fromRemainder = false)
+    program(step, op.script.turns, prediction)
     val first = prediction.entries.firstOrNull()
     val barrier: Barrier =
       when (op.barrier) {
         BarrierPoint.WRITE_STARTS -> ledger.onEntry(first!!.op, first.ordinal)
         BarrierPoint.DOMAIN_COMMITS -> ledger.afterCommit(first!!.op, first.ordinal)
         BarrierPoint.TOOL_RETURNS -> ledger.beforeReturn(first!!.op, first.ordinal)
-        BarrierPoint.PERSIST_BEGINS -> barrierStore.beforePersist(startedPredicate(first))
-        BarrierPoint.PERSIST_COMMITS -> barrierStore.afterPersist(startedPredicate(first))
+        BarrierPoint.PERSIST_BEGINS -> barrierStore.beforePersist(startedPredicate(step, first))
+        BarrierPoint.PERSIST_COMMITS -> barrierStore.afterPersist(startedPredicate(step, first))
         BarrierPoint.RESULT_DELIVERED -> sink.beforeEvent { it is RunEvent.RunFinished }
       }
     armed = barrier
@@ -1503,15 +1568,10 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
 
   private val sink = BarrierSink()
 
-  private fun startedPredicate(first: PredictedEntry?): (SessionState) -> Boolean =
-    if (first == null) { _ -> true }
-    else { s -> s.activeRun?.actions?.any { it.toolName == "ledger_write" && it.status is ActionStatus.Started } == true }
-
-  private fun remainderOf(pausedStep: Int): List<Turn> {
-    val sendOp = _trace.first { it.step == pausedStep }.op
-    val turns = when (sendOp) { is Operation.Send -> sendOp.script.turns; is Operation.CancelRun -> sendOp.script.turns; else -> return emptyList() }
-    val pauseIndex = turns.indexOfFirst { it is Turn.Write && (it.policy == Policy.CONFIRM || it.fault is Fault.Ledger && it.fault.fault != es.wiyarmir.pizco.testing.LedgerFault.FAILURE_BEFORE_COMMIT) }
-    return if (pauseIndex == -1) emptyList() else turns.drop(pauseIndex + 1)
+  private fun startedPredicate(step: Int, first: PredictedEntry?): (SessionState) -> Boolean {
+    if (first == null) return { _ -> true }
+    val id = actionIdFor(step, first.op, first.ordinal) ?: return { _ -> true }
+    return { s -> s.activeRun?.actions?.any { it.actionId == id && it.status is ActionStatus.Started } == true }
   }
 
   // ---- observations and bindings --------------------------------------------------------------
@@ -1559,9 +1619,7 @@ fun Harness.diagnostics(): String = buildString {
 }
 ```
 
-Add to `ReferenceModel` a `fun markHeld() { phase = Phase.HELD }` used while the run is parked, and make `predict` return `Refusal.BUSY` for `Send/Approve/Reject/Recover` and `Refusal.RECONCILE_BUSY` for `Reconcile` when `phase == HELD`. The `cancelRun` overlap operation is executed through the raw session calls above, and its outcome is judged by the refusal table in Task 5 using the `HELD` rows.
-
-`fromRemainder` is informational for the implementer; remove the parameter if unused after `program` compiles. Keep `WATCHDOG_SECONDS` as the single virtual-time bound.
+The `cancelRun` overlap operation is executed through the raw session calls above while `model.markHeld()` has put the model in `HELD`, and its outcome is judged by the refusal table in Task 5 using the `HELD` rows. Keep `WATCHDOG_SECONDS` as the single virtual-time bound. The `PERSIST_BEGINS`/`PERSIST_COMMITS` barriers target the first persist whose new state carries a `Started` record for the first predicted entry's scripted action id, read from `actionIds` after `program` ran; use `actionIdFor(step, first.op, first.ordinal)` in `startedPredicate` rather than matching by tool name.
 
 - [ ] **Step 4: Run test to verify it passes**
 
@@ -1788,8 +1846,23 @@ object Checks {
   suspend fun afterStep(h: Harness, rec: StepRecord) {
     val p = rec.prediction
     val o = rec.observations
-    check(h, "C-entries", o.entries == p.entries.map { it.op to it.ordinal }) { "entries ${o.entries} != predicted ${p.entries}" }
-    check(h, "C-commits", o.commits == p.entries.filter { it.commits }.map { it.op to it.ordinal }) { "commits ${o.commits} differ from prediction" }
+    val predictedEntries = p.entries.map { it.op to it.ordinal }
+    val predictedCommits = p.entries.filter { it.commits }.map { it.op to it.ordinal }
+    if (rec.op is Operation.CancelRun) {
+      // A cancelled run executes a prefix of the prediction, bounded by the selected barrier.
+      // Which prefix is a property of where the barrier sits, not of the engine's internals.
+      check(h, "C-prefix-entries", predictedEntries.take(o.entries.size) == o.entries) { "entries ${o.entries} are not a prefix of $predictedEntries" }
+      check(h, "C-prefix-commits", predictedCommits.take(o.commits.size) == o.commits) { "commits ${o.commits} are not a prefix of $predictedCommits" }
+      when (rec.op.barrier) {
+        BarrierPoint.WRITE_STARTS -> check(h, "C-prefix-min", o.entries.size >= 1) { "write-starts barrier arrived without an entry" }
+        BarrierPoint.DOMAIN_COMMITS, BarrierPoint.TOOL_RETURNS -> check(h, "C-prefix-min", o.commits.size >= 1) { "commit barrier arrived without a commit" }
+        BarrierPoint.RESULT_DELIVERED -> check(h, "C-prefix-full", o.entries == predictedEntries && o.commits == predictedCommits) { "result delivered before the predicted run completed" }
+        BarrierPoint.PERSIST_BEGINS, BarrierPoint.PERSIST_COMMITS -> {}
+      }
+      return
+    }
+    check(h, "C-entries", o.entries == predictedEntries) { "entries ${o.entries} != predicted ${p.entries}" }
+    check(h, "C-commits", o.commits == predictedCommits) { "commits ${o.commits} differ from prediction" }
     val run = (rec.result as? Outcome.Run)?.result
     when (p.phaseAfter) {
       Phase.AWAITING_CONFIRMATION -> {
@@ -1862,36 +1935,55 @@ object Checks {
 
   // ---- cancellation guarantee (spec §2.4) ------------------------------------------------------
 
+  /**
+   * Spec §2.4, enforced per in-flight attempt by joining through the scripted ActionId the harness
+   * assigned when it programmed the run - so a durable `Started` record written before the handler
+   * was entered is found, not missed. Exactly one of three alternatives must hold.
+   */
   suspend fun cancellation(h: Harness, cancelRec: StepRecord, reopenRec: StepRecord) {
     val durable = h.durableState() ?: fail(h, "G-durable", "no durable state after cancel")
     val records = (durable.activeRun?.actions ?: emptyList()) + durable.completedActions
     val entries = h.ledger.events.filterIsInstance<LedgerEvent.Entry>()
     val commits = h.ledger.events.filterIsInstance<LedgerEvent.Commit>()
     val returns = h.ledger.events.filterIsInstance<LedgerEvent.Return>()
-    val inFlight = h.model.attempts.filter { it.step == cancelRec.step }
+    val faults = h.ledger.events.filterIsInstance<LedgerEvent.Fault>()
+    val inFlight = h.model.attempts.filter { it.step == cancelRec.step && it.status == AttemptStatus.IN_FLIGHT }
     val resolved = HashMap<Attempt, AttemptStatus>()
     var phaseAfter = Phase.IDLE
     for (a in inFlight) {
-      val entry = entries.firstOrNull { it.op == a.op && it.ordinal == a.ordinal }
-      val committed = commits.any { it.op == a.op && it.ordinal == a.ordinal }
-      val returned = returns.any { it.op == a.op && it.ordinal == a.ordinal }
-      val rec = entry?.let { e -> records.firstOrNull { it.actionId == e.actionId } }
-      val barrier = rec != null && (rec.status is ActionStatus.Started || rec.status is ActionStatus.Uncertain)
-      val resolvedOk = rec != null && rec.status is ActionStatus.Completed && (rec.committed == committed)
-      when {
-        committed && !(barrier || (resolvedOk && rec!!.committed)) -> fail(h, "G-lost-commit", "commit for ${a.op}#${a.ordinal} with no committed record and no barrier")
-        entry != null && rec == null -> fail(h, "G-lost-entry", "handler entered for ${a.op}#${a.ordinal} but no record of any kind")
-        entry == null && rec != null && rec.status is ActionStatus.Completed && rec.committed -> fail(h, "G-phantom", "committed record without handler entry")
-      }
-      resolved[a] = when {
-        barrier -> AttemptStatus.UNRESOLVED
-        resolvedOk && rec!!.committed -> AttemptStatus.COMMITTED
-        resolvedOk -> AttemptStatus.NOT_COMMITTED
-        entry == null -> AttemptStatus.REFUSED
-        else -> AttemptStatus.UNRESOLVED
-      }
-      if (barrier && durable.activeRun?.phase == RunPhase.RECOVERY_REQUIRED) phaseAfter = Phase.RECOVERY_REQUIRED
-      if (!returned && entry != null && !barrier && !resolvedOk) fail(h, "G-unreturned", "entered, not returned, no barrier, no resolved outcome")
+      val actionId = h.actionIdFor(cancelRec.step, a.op, a.ordinal)
+        ?: fail(h, "G-join", "no scripted action id for ${a.op}#${a.ordinal}")
+      val entered = entries.any { it.actionId == actionId }
+      val committed = commits.any { it.actionId == actionId }
+      val returned = returns.any { it.actionId == actionId }
+      val typedFailure = faults.any { it.actionId == actionId && it.fault == es.wiyarmir.pizco.testing.LedgerFault.FAILURE_BEFORE_COMMIT }
+      val rec = records.firstOrNull { it.actionId == actionId }
+      val status = rec?.status
+      val resolvedCommitted = status is ActionStatus.Completed && rec.committed && status.outcome is es.wiyarmir.pizco.ToolOutcome.Success
+      val resolvedFailed = status is ActionStatus.Completed && !rec.committed && status.outcome is es.wiyarmir.pizco.ToolOutcome.Failure
+      val barrier = status is ActionStatus.Started || status is ActionStatus.Uncertain || (durable.activeRun?.phase == RunPhase.RECOVERY_REQUIRED && durable.activeRun.recoveryActionKey == rec?.key)
+      val noExecution = rec == null || status is ActionStatus.Cancelled || status is ActionStatus.Rejected
+      val verdict =
+        when {
+          resolvedCommitted -> {
+            check(h, "G-resolved-commit", committed && returned) { "Completed(committed=true) for $actionId without an observed commit and successful return" }
+            AttemptStatus.COMMITTED
+          }
+          resolvedFailed -> {
+            check(h, "G-resolved-failure", typedFailure && !committed) { "Completed(Failure) for $actionId without a typed failure before commit" }
+            AttemptStatus.NOT_COMMITTED
+          }
+          barrier -> AttemptStatus.UNRESOLVED
+          noExecution -> {
+            check(h, "G-no-execution", !entered && !committed) { "no record for $actionId but the handler was entered or committed" }
+            AttemptStatus.REFUSED
+          }
+          else -> fail(h, "G-shape", "record for $actionId is $status: neither resolved, barrier, nor no-execution")
+        }
+      if (committed && verdict != AttemptStatus.COMMITTED && verdict != AttemptStatus.UNRESOLVED) fail(h, "G-lost-commit", "commit for $actionId with no committed record and no barrier")
+      if (entered && verdict == AttemptStatus.REFUSED) fail(h, "G-lost-entry", "handler entered for $actionId but no record of any kind")
+      resolved[a] = verdict
+      if (verdict == AttemptStatus.UNRESOLVED && durable.activeRun?.phase == RunPhase.RECOVERY_REQUIRED) phaseAfter = Phase.RECOVERY_REQUIRED
     }
     h.model.settleAfterCancel(resolved, phaseAfter, reopenRec.step)
     if (phaseAfter == Phase.RECOVERY_REQUIRED) {
@@ -1912,7 +2004,8 @@ object Checks {
     // entry whose step is a REJECTED authorization is a violation.
     for (e in h.ledger.entries) {
       val attempt = h.model.attempts.firstOrNull { it.op == e.op && it.ordinal == e.ordinal }
-      check(h, "I2", attempt != null && h.model.authorizations[attempt.step] != Authorization.REJECTED) { "entry ${e.op}#${e.ordinal} under a rejected authorization" }
+      val authStep = attempt?.authorizedBy
+      check(h, "I2", attempt != null && (authStep == null || h.model.authorizations[authStep] != Authorization.REJECTED)) { "entry ${e.op}#${e.ordinal} under a rejected authorization" }
     }
     // I3
     for (op in commits.map { it.op }.distinct()) {
@@ -2110,12 +2203,17 @@ private fun build(c: Choices, model: ReferenceModel, step: Int, kind: Kind, ille
     }
     Kind.RECOVER -> {
       val binding = recoveryBinding(c, model, illegal) ?: return null
-      val resolution = c.pick(resolutionsFor(model)) ?: return null
+      // Truthful to the ledger for the pending recovery (spec: no false resolutions); for an
+      // illegal binding the resolution is irrelevant, the call is refused before it is read.
+      val candidates = if (binding is Binding.FromStep && binding.step == model.pausedAtStep) model.truthfulResolutions(binding.step) else Resolution.entries
+      val resolution = c.pick(candidates) ?: return null
       Operation.Recover(binding, resolution)
     }
     Kind.RECONCILE -> {
       val binding = reconcileBinding(c, model, illegal) ?: return null
-      val resolution = c.pick(listOf(Resolution.SUCCEEDED, Resolution.DID_NOT_HAPPEN)) ?: return null
+      val truthful = if (binding is Binding.FromStep) model.truthfulResolutions(binding.step).filter { it != Resolution.ABORT } else emptyList()
+      val candidates = truthful.ifEmpty { listOf(Resolution.SUCCEEDED, Resolution.DID_NOT_HAPPEN) }
+      val resolution = c.pick(candidates) ?: return null
       Operation.Reconcile(binding, resolution)
     }
     Kind.CANCEL_RUN -> {
@@ -2172,16 +2270,6 @@ private fun reconcileBinding(c: Choices, model: ReferenceModel, illegal: Boolean
   return c.pick(listOf(Binding.Unknown) + others.map { Binding.FromStep(it) })
 }
 
-private fun resolutionsFor(model: ReferenceModel): List<Resolution> {
-  val attempt = model.attempts.lastOrNull { it.status == AttemptStatus.UNRESOLVED } ?: return listOf(Resolution.ABORT)
-  // Agree with the ledger: the model knows whether this attempt committed (spec decision).
-  val committed = model.attempts.indexOf(attempt).let { attempt.status == AttemptStatus.UNRESOLVED && attemptCommitted(model, attempt) }
-  return if (committed) listOf(Resolution.SUCCEEDED, Resolution.ABORT) else listOf(Resolution.DID_NOT_HAPPEN, Resolution.ABORT)
-}
-
-/** The model records whether an unresolved attempt's commit was observed; expose it on Attempt. */
-private fun attemptCommitted(model: ReferenceModel, attempt: Attempt): Boolean = attempt.committed
-
 private fun overlap(c: Choices, model: ReferenceModel): Operation? =
   c.pick(listOf(Operation.Send(Script(listOf(Turn.Text))), Operation.Approve(Binding.Unknown), Operation.Recover(Binding.Unknown, Resolution.ABORT), Operation.Reconcile(Binding.Unknown, Resolution.DID_NOT_HAPPEN)))
 
@@ -2202,7 +2290,7 @@ fun reachable(model: ReferenceModel, script: Script): List<BarrierPoint> {
 }
 ```
 
-Add `var committed: Boolean = false` to `Attempt` in Task 3's model and set it in `record()` from `obs.commits` (and in the prediction path, from `PredictedEntry.commits`). Replace the awkward `attemptCommitted` indirection with `attempt.committed` once that field exists.
+`truthfulResolutions` comes from Task 3's model and reads `Attempt.committed`, which `record()` sets from the observed commits, so a generated `Recover` or `Reconcile` on a valid target always agrees with the ledger.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
@@ -2418,25 +2506,38 @@ git commit -m "test: add the generated-sequence property with mandatory prefixes
    * failure through the direct path. The property fails whenever a sequence contains two Write
    * turns; kotest should shrink toward a short list.
    */
+  /** The deliberate failure: a symbolic property over the sequence, used both ways below. */
+  private fun proofProperty(seq: Sequence) {
+    val writes = seq.operations.filterIsInstance<Operation.Send>().sumOf { s -> s.script.turns.count { it is Turn.Write } }
+    if (writes >= 2) throw SequenceFailure("PROOF", "two writes", seq.render())
+  }
+
   @Test
   fun aSeededFailureShrinksAndReplays() = runTest(timeout = 120.seconds) {
     val failing = mutableListOf<List<Int>>()
     val error =
       runCatching {
-        checkAll(100, PropTestConfig(seed = 7L), Arb.list(Arb.int(0..255), 1..64)) { xs ->
-          val writes = interpret(xs).operations.filterIsInstance<Operation.Send>().sumOf { s -> s.script.turns.count { it is Turn.Write } }
-          if (writes >= 2) {
+        checkAll(100, PropTestConfig(seed = 7L), Arb.list(Arb.int(0..255), 8..64)) { xs ->
+          try {
+            proofProperty(interpret(xs))
+          } catch (e: SequenceFailure) {
             failing += xs
-            throw SequenceFailure("PROOF", "two writes", "")
+            throw e
           }
         }
       }.exceptionOrNull()
     kotlin.test.assertNotNull(error, "the proof property must fail")
+    val first = failing.first()
     val minimal = failing.minWith(compareBy({ it.size }, { it.sum() }))
-    kotlin.test.assertTrue(minimal.size < failing.first().size || minimal.sum() <= failing.first().sum(), "no shrinking happened: first=${failing.first()} minimal=$minimal")
-    val replayed = interpret(minimal).operations.filterIsInstance<Operation.Send>().sumOf { s -> s.script.turns.count { it is Turn.Write } }
-    kotlin.test.assertTrue(replayed >= 2, "minimal candidate does not replay the failure")
-    runSequence(this, interpret(minimal))
+    // Strict reduction: the minimal failing candidate must be strictly simpler than the first
+    // failure kotest hit. The 8..64 lower bound keeps the first hit from already being minimal.
+    kotlin.test.assertTrue(minimal.size < first.size || (minimal.size == first.size && minimal.sum() < first.sum()), "no shrinking happened: first=$first minimal=$minimal")
+    // Symbolic replay reproduces the same deliberate failure through the direct path, with the
+    // injected property applied to the interpreted sequence, not merely executed.
+    val replay = interpret(minimal)
+    val reproduced = kotlin.test.assertFailsWith<SequenceFailure> { proofProperty(replay) }
+    kotlin.test.assertEquals("PROOF", reproduced.id)
+    runSequence(this, replay)
   }
 ```
 
@@ -2558,4 +2659,5 @@ Write the body in full before running it; the placeholder line above is only the
 - §3.1–3.2: Tasks 1–2. §3.3: Task 6 `reachable` plus the no-StoreRefusal-in-CancelRun rule in `script(...)`.
 - §4.1: Task 6 `Choices`. §4.2: Task 7. §4.3: Task 4 watchdog and `close()`, Task 7 `runTest(timeout)`, seed override. §4.4: `SequenceFailure` carries diagnostics; Task 7 wraps with choices and rendered sequence. §4.5: Task 8. §4.6: Task 9.
 - §5: Task 9. §6–7: Task 10 and Task 9 Step 1.
-- Type names used across tasks: `Operation`, `Turn`, `Script`, `Fault`, `Policy`, `Binding`, `Resolution`, `BarrierPoint`, `Sequence`, `ReferenceModel`, `Prediction`, `PredictedEntry`, `Observations`, `Attempt`, `AttemptStatus`, `Authorization`, `Phase`, `Kind`, `Refusal`, `Harness`, `StepRecord`, `Outcome`, `Checks`, `SequenceFailure`, `runSequence`, `Coverage`, `interpret`, `reachable`, `sequenceSeedOverride`, `LedgerTool`, `LedgerEvent`, `LedgerFault`, `LedgerInput`, `ledgerArgs`, `CountingStore`. Two additions are called out inline for Task 3's model when later tasks need them: `markHeld()` and `Attempt.committed`.
+- Type names used across tasks: `Operation`, `Turn`, `Script`, `Fault`, `Policy`, `Binding`, `Resolution`, `BarrierPoint`, `Sequence`, `ReferenceModel`, `Prediction`, `PredictedEntry`, `Observations`, `Attempt`, `AttemptStatus`, `Authorization`, `Phase`, `Kind`, `Refusal`, `Harness`, `StepRecord`, `Outcome`, `Checks`, `SequenceFailure`, `runSequence`, `Coverage`, `interpret`, `reachable`, `sequenceSeedOverride`, `LedgerTool`, `LedgerEvent`, `LedgerFault`, `LedgerInput`, `ledgerArgs`, `CountingStore`. `markHeld()`, `truthfulResolutions(step)`, `activeScript`, `cursor`, `pausedIndex`, `Attempt.committed` and `Attempt.authorizedBy` are defined in Task 3 and consumed by Tasks 4–6; `actionIdFor(step, op, ordinal)` is defined in Task 4 and consumed by Task 5's cancellation oracle.
+- Review round 1 corrections: cancelled runs are checked as an observed prefix bounded by the barrier (Task 5 `afterStep`); the cancellation oracle joins through the scripted action id and enforces §2.4's three alternatives exactly (Task 5 `cancellation`); the store refusal holds the return barrier until installed (Task 4 `scheduleFault`); continuations carry a script cursor and simulated state (Task 3 `walk`/`execute`/`predictDecision`/`predictRecover`); generated resolutions are truthful to the ledger (Task 6); the shrink proof requires strict reduction and reproduces the deliberate failure symbolically (Task 8).
