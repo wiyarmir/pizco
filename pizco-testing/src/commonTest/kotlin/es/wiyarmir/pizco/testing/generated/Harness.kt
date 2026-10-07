@@ -86,6 +86,9 @@ private class ProgrammableAdapter : ModelAdapter {
   override val capabilities = ModelCapabilities(structuredActions = true, streaming = true)
   private var queue: ArrayDeque<ModelResponse?> = ArrayDeque()
 
+  val remaining: Int
+    get() = queue.size
+
   fun program(responses: List<ModelResponse?>) {
     queue = ArrayDeque(responses)
   }
@@ -155,6 +158,16 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
   private var armed: Barrier? = null
   private var job: Job? = null
 
+  /** Next `call-<n>` the harness would mint, the barrier armed now, and unplayed adapter turns. */
+  internal val nextCallId: Int
+    get() = callIds
+
+  internal val isArmed: Boolean
+    get() = armed != null
+
+  internal val programmedTurnsLeft: Int
+    get() = adapter.remaining
+
   /** Fault helpers waiting on a handler barrier; cancelled by [close] if never reached. */
   private val helpers = mutableListOf<Job>()
 
@@ -209,7 +222,10 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
    */
   private fun program(step: Int, turns: List<Turn>, prediction: Prediction) {
     val responses = ArrayList<ModelResponse?>()
-    for (i in prediction.startIndex until turns.size) {
+    // Nothing after a pausing turn is programmed now; the continuation programs it later. An
+    // approved write that itself pauses has pauseIndex < startIndex, so nothing is programmed.
+    val end = minOf(turns.size, prediction.pauseIndex?.plus(1) ?: turns.size)
+    for (i in prediction.startIndex until end) {
       responses +=
         when (val turn = turns[i]) {
           Turn.Text -> ModelResponse("done", finishReason = FinishReason.STOP)
@@ -242,8 +258,6 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
             )
           }
         }
-      // Nothing after a pausing turn is programmed now; the continuation programs it later.
-      if (i == prediction.pauseIndex) break
     }
     adapter.program(responses)
   }
@@ -347,6 +361,8 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
     op: Operation.CancelRun,
     prediction: Prediction,
   ): Outcome {
+    // A refused run (not idle) reaches no barrier: issue it as a plain send, arm nothing.
+    if (prediction.refusal != null) return Outcome.Run(session.send("step $step"))
     program(step, op.script.turns, prediction)
     val first = prediction.entries.firstOrNull()
     val barrier: Barrier =
@@ -417,7 +433,10 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
 
   private fun startedPredicate(step: Int, first: PredictedEntry?): (SessionState) -> Boolean {
     if (first == null) return { _ -> true }
-    val id = actionIdFor(step, first.op, first.ordinal) ?: return { _ -> true }
+    val id =
+      checkNotNull(actionIdFor(step, first.op, first.ordinal)) {
+        "no scripted action id for step $step op ${first.op} ordinal ${first.ordinal}"
+      }
     return { s ->
       s.activeRun?.actions?.any { it.actionId == id && it.status is ActionStatus.Started } == true
     }

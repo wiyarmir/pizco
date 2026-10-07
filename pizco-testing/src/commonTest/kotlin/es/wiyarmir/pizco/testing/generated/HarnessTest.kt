@@ -1,11 +1,14 @@
 package es.wiyarmir.pizco.testing.generated
 
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.session.ActionStatus
 import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.testing.LedgerFault
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -84,6 +87,40 @@ class HarnessTest {
         record.status is ActionStatus.Started ||
         record.status is ActionStatus.Completed
     )
+    h.close()
+  }
+
+  @Test
+  fun approvedWriteThatPausesProgramsNothingAfterThePause() = runTest {
+    val h = Harness(this, dedupe = true)
+    val confirm = Turn.Write("A", Policy.CONFIRM, Fault.Ledger(LedgerFault.THROW_AFTER_COMMIT))
+    h.execute(1, Operation.Send(script(confirm, Turn.Read)))
+    assertEquals(1, h.nextCallId)
+    val r2 = h.execute(2, Operation.Approve(Binding.FromStep(1)))
+    assertIs<RunResult.RecoveryRequired>((r2.result as Outcome.Run).result)
+    assertEquals(ActionId("call-0"), h.ledger.entries.single().actionId)
+    assertEquals(1, h.nextCallId)
+    assertEquals(0, h.programmedTurnsLeft)
+    h.close()
+  }
+
+  @Test
+  fun cancelRunOutsideIdleIsRefusedWithoutArmingABarrier() = runTest {
+    val h = Harness(this, dedupe = true)
+    h.execute(1, Operation.Send(script(Turn.Write("A", Policy.CONFIRM, Fault.NoFault))))
+    val rec =
+      h.execute(
+        2,
+        Operation.CancelRun(
+          script(Turn.Write("B", Policy.ALLOW, Fault.NoFault)),
+          BarrierPoint.WRITE_STARTS,
+          overlap = null,
+        ),
+      )
+    val run = assertIs<RunResult.Failed>(assertIs<Outcome.Run>(rec.result).result)
+    assertEquals(FailureCodes.INVALID_RESUME, run.failure.code)
+    assertFalse(h.isArmed)
+    assertTrue(h.ledger.events.isEmpty())
     h.close()
   }
 }
