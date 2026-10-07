@@ -261,8 +261,15 @@ snapshot:
 | `I1` | Every handler entry `(op, ordinal)` matches an attempt the model authorised before that entry, and the authorization was valid at entry time. A binding that later becomes `Superseded` does not retroactively invalidate an earlier entry. |
 | `I2` | No handler entry occurs under a binding that was `Rejected` at entry time. |
 | `I3` | With dedupe on, the commit log never holds two entries for the same `op` while an earlier attempt of `op` is `Committed` or `Unresolved`. With dedupe off, commit log entries for `op` never exceed authorised entries for `op`. |
-| `I4` | Every persisted record with `committed = true` either has a commit log entry carrying its own execution identity (its `ActionId` within its `RunId`, as the fixture received them in `ToolContext`), or was marked committed by a `Recover`/`Reconcile(Succeeded)` the model issued for that key, or is a dedupe reuse of a record that satisfies one of the first two. Deduplicated records share one original commit; that correspondence is many-to-one by design. |
-| `I5` | Every commit log entry corresponds, by its execution identity `(runId, actionId)`, to exactly one persisted record that is `Completed`, `Started`, `Uncertain`, or was resolved by `Recover`/`Reconcile`. Matching by `op` alone is not sufficient: with dedupe off, two executions of `A` can both commit, and the first record must not stand in for a second whose record was lost. |
+| `I4` | Every persisted record with `committed = true` either has a commit log entry carrying its own `ActionId`, or was marked committed by a `Recover`/`Reconcile(Succeeded)` the model issued for that key, or is a dedupe reuse of a record that satisfies one of the first two. Deduplicated records share one original commit; that correspondence is many-to-one by design. |
+| `I5` | Every commit log entry corresponds, by its `ActionId`, to exactly one persisted record that is `Completed`, `Started`, `Uncertain`, or was resolved by `Recover`/`Reconcile`. Matching by `op` alone is not sufficient: with dedupe off, two executions of `A` can both commit, and the first record must not stand in for a second whose record was lost. |
+
+The join between a ledger entry and a persisted `ActionRecord` is the `ActionId`. Archived records
+do not carry a `RunId`, so the sequence makes `ActionId` unique on its own: the generator assigns
+every scripted tool call an id `call-<n>` from one counter that runs across the whole sequence,
+never repeating an id in any run. Provider call-id reuse is excluded from 4.1 (section 1.6), so
+this costs no coverage, and no core schema change is needed. The fixture still records `runId`
+from `ToolContext` for diagnostics.
 | `I6` | While a run is `Held`, no second run's handler entry occurs. |
 
 ### 2.6 Refusals
@@ -324,31 +331,40 @@ A `SessionStore` decorator around `InMemorySessionStore`, composable with `Barri
 
 ### 3.3 Barrier reachability
 
-A barrier targets one specific checkpoint, not a point in the abstract: a tool barrier targets
-the handler invocation for `(op, ordinal)`, and a store barrier targets the first persist whose
-new state satisfies a predicate the generator derives from the targeted checkpoint (for example,
-"the record for this attempt is `Started`"). `BarrierTool` wraps `LedgerTool` for the three
-tool-side points; `BarrierStore` wraps `CountingStore` for the two persistence points;
-`BarrierSink` for result delivery.
+A barrier targets one specific checkpoint, not a point in the abstract. The three tool-side
+points are hooks on `LedgerTool` itself, keyed by `(op, ordinal)`: `onEntry` (*write execution
+starts*, step 1 of 3.1), `afterCommit` (*domain write commits*, after step 3) and `beforeReturn`
+(*tool returns*, immediately before step 5, on the `Success` path only). The two persistence
+points are `BarrierStore` predicates over `CountingStore`, targeted at the first persist whose
+new state satisfies a predicate derived from the checkpoint (for example "the record for this
+attempt is `Started`"). *Result event delivered* is `BarrierSink`.
 
-Reachability is computed by the interpreter from the model state, the full script and its
-conditions, by walking the script turn by turn as the model would:
+Reachability is computed by the interpreter from the executed path: it walks the script turn by
+turn against the model state and the conditions, deciding for every fault slot whether it fires
+or is bypassed, exactly as section 2.2 will later decide from observations:
 
-- the walk stops at the first turn that pauses the run (a `Confirm` condition, a `Throw*` fault)
-  or ends it (`Text`, `Ask`, `ModelError`); turns after that are unreachable in this run;
+- the walk stops at the first turn that pauses the run (a `Confirm` condition, a fired `Throw*`
+  fault) or ends it (`Text`, `Ask`, `ModelError`); later turns are unreachable in this run;
 - a `Write` turn is executed only when policy is `Allow`, the model holds no `Unresolved` attempt
   for `op`, and not (dedupe on and a `Committed` attempt for `op` exists); otherwise the handler
-  is not entered and the three tool-side points for that turn are unreachable;
-- for an executed `Write`, *write execution starts* is reachable for any fault slot; *domain write
-  commits* and *tool returns* are reachable only for `NoFault` and `ThrowAfterCommit`
-  (`FailureBeforeCommit` and `ThrowBeforeCommit` leave before the commit);
-- *persistence begins* and *persistence commits* are reachable for any run, targeted at the
-  `Started` checkpoint of an executed `Write` when one exists, else at the run's first persist;
-- *result event delivered* is reachable for any run.
+  is not entered, the fault is bypassed, and the three tool-side points for that turn are
+  unreachable;
+- for an executed `Write`: *write execution starts* is reachable for any slot; *domain write
+  commits* only for `NoFault` and `ThrowAfterCommit`; *tool returns* only for `NoFault`, because
+  `FailureBeforeCommit` raises at step 2, `ThrowBeforeCommit` throws at step 2 and
+  `ThrowAfterCommit` throws at step 4, none of which reaches step 5;
+- *persistence begins* and *persistence commits* are targeted at the `Started` checkpoint of the
+  first executed `Write` when one exists, else at the run's first persist;
+- *result event delivered* is reachable for any run;
+- a `StoreRefusal` slot is never generated inside a `CancelRun`'s script, so a refusal cannot
+  remove the targeted persist or prevent handler entry under a barrier; refusals and cancellation
+  are exercised in separate runs of the same sequence.
 
-The generator selects among the reachable targets only. If the barrier nevertheless does not
-arrive, the watchdog in 4.3 reports it as an interpreter reachability defect, naming the target,
-and never as an engine defect.
+The generator selects among the reachable targets only. If the barrier does not arrive within
+the watchdog, the failure carries the target, the executed-path prediction, and the fixture trace
+observed up to the timeout. Classification is a diagnosis made from that evidence: an engine that
+took a path the public contract does not allow is an engine defect, a wrong prediction is an
+interpreter defect. Neither is assumed.
 
 ## 4. Generation, running and shrinking
 
@@ -407,9 +423,12 @@ hard requirement, not a report.
   the timeout converts the hang into an assertion error naming the target checkpoint. Its
   `finally` performs the same cleanup as above before the error propagates. The **wall-clock
   guard** is `runTest(timeout = 120.seconds)`, the test runner's real-time limit on the whole
-  property, which catches a genuinely busy loop that virtual time cannot. Nothing is inherited
-  from `SequenceTest`; its `withTimeout(30.seconds)` calls are virtual-time waits inside its own
-  `runTest` bodies, and this suite declares its own.
+  property. It catches a loop that suspends without ever idling the dispatcher, which virtual
+  time cannot. It relies on cooperative cancellation: a non-suspending loop that never checks
+  for cancellation is not terminated by it, and only the Gradle test executor's own timeout or
+  the CI job limit ends that process. That limitation is accepted; no hard termination is
+  claimed. Nothing is inherited from `SequenceTest`; its `withTimeout(30.seconds)` calls are
+  virtual-time waits inside its own `runTest` bodies, and this suite declares its own.
 - The seed is fixed in the test (`PropTestConfig(seed = 41)`) and overridable through
   `PIZCO_SEQUENCE_SEED` on JVM only, read via `System.getProperty`; other targets use the fixed
   seed.
