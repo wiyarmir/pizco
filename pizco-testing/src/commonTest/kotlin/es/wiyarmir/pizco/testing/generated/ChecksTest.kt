@@ -313,4 +313,19 @@ class ChecksTest {
       }
     assertEquals("I1", e.id)
   }
+
+  @Test
+  fun aSendAfterAFiredStoreRefusalIsRejectedAsMalformed() = runTest {
+    val e =
+      assertFailsWith<SequenceFailure> {
+        runSequence(
+          this,
+          Sequence(
+            dedupe = true,
+            listOf(Operation.Send(s(w("A", fault = Fault.StoreRefusal))), Operation.Send(s())),
+          ),
+        )
+      }
+    assertEquals("MALFORMED", e.id)
+  }
 }

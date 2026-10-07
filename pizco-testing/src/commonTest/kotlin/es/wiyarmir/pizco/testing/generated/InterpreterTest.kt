@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.testing.generated
 
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -83,4 +84,42 @@ class InterpreterTest {
         runSequence(this, interpret(xs))
       }
     }
+
+  /**
+   * A (non-denied) write a `CancelRun` attempted is settled by the interpreter as unresolved with
+   * no binding, so no later Recover or Reconcile can resolve it in the interpreter's model: once a
+   * cancel script has written `X`, no later `Send` may carry a `StoreRefusal` write on `X`.
+   */
+  @Test
+  fun neverDrawsAStoreRefusalOnACancelTouchedOp() {
+    val random = Random(7)
+    repeat(300) {
+      val xs = List(random.nextInt(1, 65)) { random.nextInt(0, 256) }
+      val seq = interpret(xs)
+      val cancelTouched = mutableSetOf<String>()
+      seq.operations.forEachIndexed { i, op ->
+        when (op) {
+          is Operation.CancelRun ->
+            // A denied write never becomes an attempt; a cancel script has no Confirm write.
+            cancelTouched +=
+              op.script.turns
+                .filterIsInstance<Turn.Write>()
+                .filter { it.policy != Policy.DENY }
+                .map { it.op }
+          is Operation.Send -> {
+            val refused =
+              op.script.turns.filterIsInstance<Turn.Write>().filter {
+                it.fault == Fault.StoreRefusal
+              }
+            val bad = refused.filter { it.op in cancelTouched }
+            assertTrue(
+              bad.isEmpty(),
+              "step ${i + 1} draws $bad after a cancel wrote it\n${seq.render()}",
+            )
+          }
+          else -> {}
+        }
+      }
+    }
+  }
 }

@@ -119,7 +119,7 @@ private fun build(
 ): Operation? =
   when (kind) {
     Kind.SEND -> {
-      val script = script(c, forCancel = false) ?: return null
+      val script = script(c, model, forCancel = false) ?: return null
       if (illegal && model.phase == Phase.IDLE) Operation.Approve(Binding.Unknown)
       else Operation.Send(script)
     }
@@ -151,7 +151,7 @@ private fun build(
     }
     Kind.CANCEL_RUN -> {
       if (model.phase != Phase.IDLE) return build(c, model, step, Kind.SEND, illegal)
-      val script = script(c, forCancel = true) ?: return null
+      val script = script(c, model, forCancel = true) ?: return null
       val reachable = reachable(model, script)
       val barrier = c.pick(reachable) ?: return null
       val overlap = if (illegal) overlap(c) else null
@@ -162,9 +162,13 @@ private fun build(
 
 /**
  * A `CancelRun` script ([forCancel]) never carries a `Confirm` write nor a `StoreRefusal` slot
- * (spec §3.3): either would stop the run before the selected barrier could be held.
+ * (spec §3.3): either would stop the run before the selected barrier could be held. Nor does a
+ * write whose `op` has a cancel-settled unresolved attempt in [model]: the interpreter settles a
+ * cancelled run's attempts conservatively (unresolved, no binding) while the harness may find them
+ * never executed, so the write can really run, fire the refusal, and require a `Reopen` the
+ * interpreter does not know to emit (spec §1.4).
  */
-private fun script(c: Choices, forCancel: Boolean): Script? {
+private fun script(c: Choices, model: ReferenceModel, forCancel: Boolean): Script? {
   val length = (c.pick(listOf(0, 1, 2)) ?: return null)
   val turns = ArrayList<Turn>()
   repeat(length) {
@@ -183,7 +187,7 @@ private fun script(c: Choices, forCancel: Boolean): Script? {
         add(Fault.Ledger(LedgerFault.THROW_AFTER_COMMIT))
         add(Fault.Ledger(LedgerFault.THROW_BEFORE_COMMIT))
         add(Fault.Ledger(LedgerFault.FAILURE_BEFORE_COMMIT))
-        if (!forCancel) add(Fault.StoreRefusal)
+        if (!forCancel && !cancelSettledUnresolved(model, op)) add(Fault.StoreRefusal)
       }
       val fault = c.pick(faults) { if (it == Fault.NoFault) 4 else 1 } ?: return null
       turns += Turn.Write(op, policy, fault)
@@ -195,6 +199,9 @@ private fun script(c: Choices, forCancel: Boolean): Script? {
   turns += terminal
   return Script(turns)
 }
+
+private fun cancelSettledUnresolved(model: ReferenceModel, op: String): Boolean =
+  model.attempts.any { it.op == op && it.status == AttemptStatus.UNRESOLVED && it.keyStep == null }
 
 private fun decisionBinding(c: Choices, model: ReferenceModel, illegal: Boolean): Binding? {
   val current = model.pausedAtStep

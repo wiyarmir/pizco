@@ -28,6 +28,12 @@ suspend fun runSequence(scope: CoroutineScope, seq: Sequence, coverage: Coverage
     var lastCancel: StepRecord? = null
     seq.operations.forEachIndexed { i, op ->
       val step = i + 1
+      if (h.model.legalKinds() == setOf(Kind.REOPEN) && op != Operation.Reopen)
+        throw SequenceFailure(
+          "MALFORMED",
+          "step $step must be Reopen: a fired store refusal requires Reopen next (spec §1.4)",
+          h.diagnostics(),
+        )
       val rec = h.execute(step, op)
       coverage?.record(h, rec)
       if (rec.prediction.refusal != null) Checks.refusal(h, rec) else Checks.afterStep(h, rec)
