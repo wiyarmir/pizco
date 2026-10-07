@@ -185,6 +185,12 @@ class Harness(private val scope: CoroutineScope, dedupe: Boolean) {
 
   fun snapshot(): SessionSnapshot? = session.snapshots.value
 
+  /**
+   * Opens the current session without recording a step: the spec §2.6 refusal baseline is taken
+   * after a preceding `open()`, so the session's creating write is not charged to step 1.
+   */
+  suspend fun open(): Either<StoreFailure, SessionSnapshot> = session.open()
+
   suspend fun durableState(): SessionState? = counting.durable(sessionId)?.value
 
   suspend fun execute(step: Int, op: Operation): StepRecord {
