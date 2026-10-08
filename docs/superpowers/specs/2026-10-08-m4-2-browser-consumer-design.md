@@ -123,7 +123,10 @@ One database `pizco`, schema version `1`, object stores:
 |---|---|---|---|
 | `sessions` | session id (string) | `{ revision: Long, state: String }`, state is `PizcoJson` of `SessionState` | none |
 | `plans` | plan id | `Plan` as JSON string | none |
-| `ledger` | `operationId` | `CommittedOperation` as JSON string | `idempotencyKey`, unique, non-null keys only |
+| `ledger` | `operationId` | envelope `{ operationId, idempotencyKey?, json }`; `json` is the `CommittedOperation` as a JSON string | `idempotencyKey` on the envelope property, unique; the property is omitted for a null key, so IndexedDB never indexes it |
+
+An index cannot reach inside a JSON string, which is why `ledger` stores an envelope object with
+the indexed key as its own property rather than the bare serialized operation.
 
 The IndexedDB schema version and `SessionState.formatVersion` are different namespaces. The
 schema version governs object stores and indexes; `formatVersion` governs the encoded state and
@@ -135,17 +138,22 @@ is checked on `load` exactly as `InMemorySessionStore` and the Android `FileSess
 
 - `suspend fun <T> request(block: () -> IDBRequest): T` resolves on `success`, fails on `error`
   with the request's `DOMException`.
-- `suspend fun <T> transaction(db, stores, mode, body: (IDBTransaction) -> T): T` runs `body`
-  synchronously inside the transaction (every request is issued before `body` returns, no
-  suspension inside), then suspends until the transaction's `complete` or `abort` event:
-  - `complete` → return `body`'s result.
-  - `abort` → fail with the transaction's error, or with the value `body` deliberately recorded
-    before calling `tx.abort()` (see below). A bubbling request `error` event is recorded for the
-    message but never resolves the suspension; only `complete` or `abort` does.
-  - A deliberate domain outcome (a `StoreFailure.Conflict`, a `SaveConflict`) is stored in a local
-    by `body`, then `tx.abort()` is called. The suspended caller raises it after `abort` fires.
-    No Arrow `raise` happens inside a JS callback; the Raise context is only used by the
-    suspended Kotlin caller.
+- `suspend fun <T> transaction(db, stores, mode, body: (IDBTransaction, Outcome<T>) -> Unit): T`
+  runs `body` synchronously inside the transaction to issue the first requests. Requests are
+  **callback-chained**: a `get`'s `onsuccess` callback decides whether to issue the following
+  `put` or `add`, all within the same transaction and with no suspension in between (a suspension
+  would let the transaction auto-commit). Callbacks populate an `Outcome<T>` holder with either
+  a result or a deliberate failure value; nothing is delivered to the suspended caller until the
+  transaction terminates:
+  - `complete` → return the result the callbacks recorded (a missing result is a programming
+    error and fails as `Io`).
+  - `abort` → fail with the deliberate value the callbacks recorded before calling `tx.abort()`,
+    or, if none was recorded, with the transaction's error. A bubbling request `error` event is
+    recorded for the message but never resolves the suspension; only `complete` or `abort` does.
+  - A deliberate domain outcome (a `StoreFailure.Conflict`, a `SaveConflict`) is written into
+    the holder by the callback that discovered it, then `tx.abort()` is called. The suspended
+    Kotlin caller raises it after `abort` fires. No Arrow `raise` happens inside a JS callback;
+    the Raise context is used only by the suspended caller.
   - Coroutine cancellation while suspended: the bridge calls `tx.abort()` best-effort (ignoring
     `InvalidStateError` when the transaction has already finished), then rethrows the
     `CancellationException`. Cancellation remains cancellation even when the commit won the race:
@@ -178,9 +186,10 @@ is checked on `load` exactly as `InMemorySessionStore` and the Android `FileSess
 - `load(id)`: one `readonly` transaction; decode; format-version check; return
   `Versioned(revision, state)` or null.
 - `compareAndSet(id, expectedRevision, state)`: one `readwrite` transaction on `sessions`: `get`
-  the current record; if `expectedRevision == null` and a record exists, or if the stored
-  revision differs from `expectedRevision`, record `Conflict(current)` and abort; otherwise `put`
-  `{ revision: expected + 1 or 1, state }` and return the new revision **only after** `complete`.
+  the current record; in its `onsuccess` callback, if `expectedRevision == null` and a record
+  exists, or if the stored revision differs from `expectedRevision`, record `Conflict(current)`
+  in the holder and abort; otherwise issue `put { revision: expected + 1 or 1, state }` and
+  record the new revision. The caller receives it **only after** `complete`.
   The transaction is the atomicity boundary across tabs: IndexedDB serialises overlapping
   `readwrite` transactions on the same store, so two tabs racing from the same revision see one
   success and one `Conflict`.
@@ -321,23 +330,32 @@ before anything is excluded or retried.
 
 ### 5.2 Playwright suite (`examples/browser/e2e`)
 
-Playwright pinned in `package.json`, `yarn.lock` committed, run with yarn. The bundled Chromium
-version is printed by `yarn playwright --version` and recorded. Configuration: no retries, no
+Playwright pinned in `package.json`, `yarn.lock` committed, run with yarn. `globalSetup` launches
+the browser once and writes `browser.version()` to the report directory; that is the recorded
+Chromium version (`playwright --version` reports Playwright's own version). Configuration: no retries, no
 sleeps (`waitForFunction`/`expect.poll` on DOM state only), `trace: 'retain-on-failure'`,
 `video: 'retain-on-failure'`, reporters `list` and `json` (the JSON is what `build.sh` counts).
 The `webServer` serves the production bundle; the fault server starts from `globalSetup`.
 
-Test hook: the page listens on `BroadcastChannel("pizco-test")` for `{ type: "go" }` and posts
-`{ type: "read", revision }` after loading a session, so the two-tab test can coordinate without
-exposing any Kotlin API.
+Test hook: the page listens on `BroadcastChannel("pizco-test")` and answers a small command set,
+so the tests coordinate without exposing any Kotlin API. Commands: `{ type: "go" }` (continue a
+held step), `{ type: "cas", marker }` (call `compareAndSet` directly on the page's
+`IndexedDbSessionStore` from the revision the page last loaded, writing a state tagged with
+`marker`), `{ type: "commit", key, op }` (call `PlanRepository.commit` directly). The page posts
+`{ type: "read", revision }` after loading a session and `{ type: "result", … }` after each
+command. The page also holds a test-only gate `afterCommit`: when enabled by `?gate=afterCommit`,
+`SavePlanTool` suspends after the domain commit's `complete` and before it returns to core, and
+the page sets `data-ready="committed"`; it is the browser equivalent of Android's
+`ToolHooks.afterCommit`.
 
 Scenarios, each with the domain-effect assertion named:
 
 | Scenario | Steps | Assertion |
 |---|---|---|
-| Two-tab CAS | Two pages in one context and origin share the database. Both open session `s`, each posts the revision it read; the test asserts both equal `r`; then posts `go`; each page runs a scripted save from base `r`. | Exactly one page shows `completed` with revision `r+1`; the other shows the `Conflict`-derived failure; `ledger` holds one new entry; plan revision is `r+1`. |
-| Two-tab same key | As above but both saves carry the same idempotency key and identical operation. | One ledger entry; both pages report the same `operationId`. |
-| Reload recovery | Scripted run saves a plan; the page sets `data-ready="checkpointed"` only after the ledger transaction's `complete` and the session checkpoint's `complete`; the test waits for it, then `page.reload()` with storage preserved. | After reload the DOM shows the reopened revision, `ledger` length and plan revision are unchanged from before the reload, and the fault server's request count for the scenario did not grow (observation retained outside the reloaded page). Labelled "reload persistence"; it is not an eviction or power-loss claim. |
+| Two-tab session CAS | Two pages in one context and origin share the database. Both load session `s`; each posts the revision it read; the test asserts both equal `r`; then posts `go`, and each page issues one direct `cas` with its own marker from revision `r`. This isolates `SessionStore.compareAndSet`; no run is involved. | Exactly one page reports success with revision `r+1`; the other reports `Conflict` carrying revision `r+1`; a third `load` from a fresh page returns revision `r+1` and the winner's marker in the stored state. |
+| Two-tab repository replay | Both pages receive the same `commit` command with the same key and identical operation after `go`. | One ledger entry; both pages report the same `operationId`; plan revision advanced once. |
+| Reload recovery | Scripted run with `?gate=afterCommit` saves a plan. The page sets `data-ready="committed"` after the ledger transaction's `complete` and before the tool returns, so the `Completed` checkpoint is never persisted; the test waits for it, then `page.reload()` with storage preserved. | After reload the reopened session reports `RECOVERY_REQUIRED` for the unresolved WRITE; the test clicks the recovery control with `Succeeded`; the run completes. The ledger holds exactly one entry for the operation and the plan revision advanced exactly once: one durable effect, no replay. Labelled "reload recovery"; it is not an eviction or power-loss claim. |
+| Reload persistence | Scripted run completes normally; the test waits for `phase` = completed, then reloads. | The DOM shows the reopened revision; ledger length and plan revision match the values read before the reload. |
 | Cancellation | `streaming` scenario held after the first delta; click `cancel`; the fault server releases nothing. | `phase` = cancelled; no new ledger entry; the next `send` is admitted (slot released after join). |
 | Session recreation | Run, click `recreate`, run again. | Second run starts from the persisted revision; ledger grows by one per completed save. |
 | CORS allowed / denied | §4.2. | Request log shapes as stated; `phase` = completed / failed. |
@@ -371,16 +389,23 @@ is on Android. Eviction of IndexedDB under storage pressure and power loss are n
 
 1. `mktemp -d` evidence repository; publish all four modules with
    `publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo=<repo>`.
-2. `./gradlew -PpizcoRepo=<repo> :verifyPizcoResolution :jsBrowserTest --rerun` in
-   `examples/browser`, tee'd to a log.
-3. Assert `:jsBrowserTest` executed (no `UP-TO-DATE`, `FROM-CACHE`, `SKIPPED`, `NO-SOURCE`) and
-   that its JUnit XML holds at least the expected number of cases with zero failures and zero
-   skips.
-4. `yarn install --frozen-lockfile` and `yarn playwright test` in `e2e/`; assert the JSON report
-   holds every scenario of §5.2 with status `passed` and that no scenario was skipped.
+2. Delete `examples/browser/build/dist` so no earlier bundle can supply the tested app, then
+   `./gradlew -PpizcoRepo=<repo> :verifyPizcoResolution :jsBrowserTest --rerun
+   :jsBrowserProductionWebpack --rerun` in `examples/browser`, tee'd to a log. The production
+   distribution under `build/dist/js/productionExecutable` is therefore built from the
+   evidence-resolved dependencies in this same invocation.
+3. Assert `:jsBrowserTest` and `:jsBrowserProductionWebpack` executed (no `UP-TO-DATE`,
+   `FROM-CACHE`, `SKIPPED`, `NO-SOURCE`), that the bundle file exists and is non-empty, and that
+   the test task's JUnit XML holds at least the expected number of cases with zero failures and
+   zero skips.
+4. `yarn install --frozen-lockfile` and `yarn playwright test` in `e2e/`, whose `webServer`
+   serves the distribution built in step 2; assert the JSON report holds every scenario of §5.2
+   with status `passed` and that no scenario was skipped.
 5. Print the evidence record: revision, working-tree state, resolved coordinates, Chrome version
-   (from the Chrome binary Karma used), Chromium version (from Playwright), per-module
-   `jsBrowserTest` durations, test counts per suite.
+   (from the Chrome binary Karma used), the launched Chromium's `browser.version()` (written by
+   Playwright's `globalSetup` to the report directory; `playwright --version` reports Playwright's
+   own version and is recorded as that), per-module `jsBrowserTest` durations, test counts per
+   suite.
 
 `yarn` must be on `PATH`; the script fails with an install instruction otherwise, and CI installs
 it the way it installs XcodeGen (`command -v yarn || brew install yarn`).
@@ -437,7 +462,7 @@ in the browser.
    composite-build substitution, proven by `verifyPizcoResolution`.
 2. The consumer builds and its unit tests run in Karma headless Chrome; the Playwright suite runs
    every scenario of §5.2 in bundled Chromium; both versions are recorded under separate labels.
-3. Two-tab CAS, reload persistence, cancellation, recreation, CORS and streaming each have a
+3. Two-tab session CAS, two-tab repository replay, reload recovery, reload persistence, cancellation, recreation, CORS and streaming each have a
    domain-effect assertion and pass without sleeps or retries.
 4. Real HTTP through `ktor-client-js` is exercised against a second origin; CORS behaviour is
    asserted from the fault server's request log.
