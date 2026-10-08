@@ -156,7 +156,7 @@ class IndexedDbBridgeTest {
         var n = 0
         fun next() {
           val put = tx.objectStore("kv").put(jsObject("k" to "k$n", "v" to n))
-          put.onsuccess = { if (++n < 5000) next() else out.succeed(Unit) }
+          put.onsuccess = { if (++n < 50) next() else out.succeed(Unit) }
         }
         next()
       }
@@ -164,6 +164,14 @@ class IndexedDbBridgeTest {
     yield()
     job.cancel()
     assertFailsWith<CancellationException> { job.await() }
+    // The abort is what keeps the cancelled chain from committing; the cancellation alone proves
+    // nothing. This readonly transaction waits for the aborted readwrite one to finish.
+    val read =
+      transaction<Nothing, Boolean>(db, arrayOf("kv"), "readonly") { tx, out ->
+        val get = tx.objectStore("kv").get("k0")
+        get.onsuccess = { out.succeed(get.result != undefined) }
+      }
+    assertEquals(Either.Right(false), read)
   }
 
   @Test
@@ -177,6 +185,12 @@ class IndexedDbBridgeTest {
     assertEquals(Either.Right(7), job.await())
     job.cancel()
     assertTrue(job.isCompleted)
+    val read =
+      transaction<Nothing, Boolean>(db, arrayOf("kv"), "readonly") { tx, out ->
+        val get = tx.objectStore("kv").get("a")
+        get.onsuccess = { out.succeed(get.result != undefined) }
+      }
+    assertEquals(Either.Right(true), read)
   }
 
   @Test

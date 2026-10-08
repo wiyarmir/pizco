@@ -104,7 +104,11 @@ suspend fun <F, T> transaction(
     if (!abortQuietly(tx) && cont.isActive) {
       // The transaction had already finished, so no abort event will come: deliver directly.
       cont.resumeWithException(
-        IndexedDbException("request could not be issued: ${e.message}", null, e)
+        IndexedDbException(
+          "request could not be issued: ${e.message}",
+          errorName(e.asDynamic()),
+          e,
+        )
       )
     }
   }
