@@ -21,6 +21,9 @@ for var in PIZCO_LIVE_BASE_URL PIZCO_LIVE_MODEL; do
   [[ -n "${!var:-}" ]] || { echo "PIZCO_LIVE=1 needs $var" >&2; exit 2; }
 done
 echo "== live run requested: $PIZCO_LIVE_MODEL at $PIZCO_LIVE_BASE_URL"
+# The key reaches only the Playwright test command, never Gradle or its daemon.
+api_key="${PIZCO_LIVE_API_KEY:-}"
+unset PIZCO_LIVE_API_KEY
 
 require_tools
 repo="$(mktemp -d)"; log="$(mktemp)"
@@ -29,11 +32,15 @@ build_consumer "$repo" "$log"
 
 echo "== Playwright (live)"
 status=0
-run_playwright live || status=$?
+if [[ -n "$api_key" ]]; then
+  run_playwright live "$api_key" || status=$?
+else
+  run_playwright live || status=$?
+fi
 # The key must not survive in anything the run leaves behind (spec §4.3). Searched for, never
 # printed; a hit deletes the results and fails the run.
-if [[ -n "${PIZCO_LIVE_API_KEY:-}" ]] \
-  && grep -rqF -- "$PIZCO_LIVE_API_KEY" "$here/e2e/test-results" "$here/e2e/playwright-report" 2>/dev/null; then
+if [[ -n "$api_key" ]] \
+  && grep -rqF -- "$api_key" "$here/e2e/test-results" "$here/e2e/playwright-report" 2>/dev/null; then
   rm -rf "$here/e2e/test-results" "$here/e2e/playwright-report"
   echo "the API key was found in the Playwright output; it has been deleted" >&2
   exit 1

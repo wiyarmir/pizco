@@ -12,17 +12,23 @@ chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 unit_floor=43
 
 # yarn: the one on PATH, else the yarn the Kotlin/JS Gradle plugin provisions under ~/.gradle/yarn
-# (the version directory is globbed, so a Kotlin upgrade that bumps it does not break this). The
-# Playwright webServer commands (`yarn static`, `yarn fault`) inherit this PATH.
+# (the version directory is globbed and the highest version taken, so a Kotlin upgrade that bumps
+# it does not break this). The Playwright webServer commands (`yarn static`, `yarn fault`) inherit
+# this PATH.
 if ! command -v yarn >/dev/null; then
-  for candidate in "$HOME"/.gradle/yarn/yarn-v*/bin; do
-    [[ -x "$candidate/yarn" ]] && PATH="$candidate:$PATH"
-  done
-  export PATH
+  provisioned="$(printf '%s\n' "$HOME"/.gradle/yarn/yarn-v*/bin | sort -V | tail -n 1)"
+  if [[ -x "$provisioned/yarn" ]]; then
+    PATH="$provisioned:$PATH"
+    export PATH
+  fi
 fi
 
 require_tools() {
-  command -v yarn >/dev/null || { echo "yarn is required (brew install yarn)" >&2; exit 2; }
+  command -v yarn >/dev/null || {
+    echo "yarn is required: none on PATH and no Gradle-provisioned one under ~/.gradle/yarn" \
+      "(running any Gradle JS task once, e.g. ./gradlew jsNodeTest, provisions it)" >&2
+    exit 2
+  }
   [[ -x "$chrome" ]] || { echo "Google Chrome is required at $chrome for Karma" >&2; exit 2; }
   echo "== yarn $(yarn --version) at $(command -v yarn)"
 }
@@ -35,14 +41,18 @@ build_consumer() {
   echo "== evidence repository: $repo"
   (cd "$root" && ./gradlew publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo" -q)
 
-  rm -rf "$here/build/dist" "$here/build/reports/profile"
+  # A clean build is the evidence: nothing the record or Playwright reads may survive from an
+  # earlier run, so the bundle's compile and webpack tasks are forced too.
+  rm -rf "$here/build/dist" "$here/build/reports/profile" "$here/build/pizco-resolution.txt"
   echo "== resolution check, unit tests in headless Chrome, production bundle"
   # --profile writes the per-task durations the record reads jsBrowserTest's from.
   (cd "$here" && ./gradlew -PpizcoRepo="$repo" --profile \
-    verifyPizcoResolution jsBrowserTest --rerun jsBrowserDistribution --rerun) | tee "$log"
+    verifyPizcoResolution jsBrowserTest --rerun compileProductionExecutableKotlinJs --rerun \
+    jsBrowserProductionWebpack --rerun jsBrowserDistribution --rerun) | tee "$log"
 
   local task
-  for task in :jsBrowserTest :jsBrowserDistribution; do
+  for task in :verifyPizcoResolution :jsBrowserTest :compileProductionExecutableKotlinJs \
+    :jsBrowserProductionWebpack :jsBrowserDistribution; do
     if grep -qE "^> Task $task (UP-TO-DATE|FROM-CACHE|SKIPPED|NO-SOURCE)" "$log"; then
       echo "$task did not execute" >&2; exit 1
     fi
@@ -94,8 +104,14 @@ PY
 }
 
 # Installs the e2e package and Playwright's bundled Chromium (both idempotent), then runs the
-# named Playwright project into a fresh test-results directory.
+# Playwright project $1 into a fresh test-results directory. An API key, if given as $2, is put in
+# the environment of the test command alone.
 run_playwright() {
   (cd "$here/e2e" && yarn install --frozen-lockfile && yarn playwright install chromium \
-    && rm -rf test-results && yarn playwright test --project "$1")
+    && rm -rf test-results \
+    && if (( $# > 1 )); then
+      PIZCO_LIVE_API_KEY="$2" yarn playwright test --project "$1"
+    else
+      yarn playwright test --project "$1"
+    fi)
 }
