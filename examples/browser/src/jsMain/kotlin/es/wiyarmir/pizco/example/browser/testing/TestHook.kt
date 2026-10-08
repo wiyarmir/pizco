@@ -12,8 +12,10 @@ import es.wiyarmir.pizco.session.StoreFailure
 import kotlin.js.Date
 import kotlinx.browser.document
 import kotlinx.browser.window
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
 import org.w3c.dom.MessageEvent
 
 /**
@@ -40,23 +42,54 @@ class TestHook(
         }
         val data = message.data.asDynamic()
         when (data?.type as? String) {
-          "cas" -> scope.launch { cas(data.marker as String) }
+          "cas" -> command { cas(string(data, "marker")) }
           "commit" ->
-            scope.launch {
-              val ids = (data.recipeIds as Array<String>).map(::RecipeId)
+            command {
               val op =
                 SaveOperation(
-                  data.planId as String,
-                  (data.baseRevision as Number).toInt(),
-                  (data.servings as Number).toInt(),
-                  ids,
+                  string(data, "planId"),
+                  int(data, "baseRevision"),
+                  int(data, "servings"),
+                  strings(data, "recipeIds").map(::RecipeId),
                 )
-              commit(op, data.key as String?)
+              val key = if (data.key == null) null else string(data, "key")
+              commit(op, key)
             }
           else -> {}
         }
       },
     )
+  }
+
+  /**
+   * Parses and runs one command. A malformed field or a failing store call writes
+   * `{"error":"<message>"}` to `hook-result`, so a test sees the failure instead of waiting for a
+   * result that never comes.
+   */
+  private fun command(block: suspend () -> Unit) {
+    scope.launch {
+      try {
+        block()
+      } catch (e: dynamic) {
+        if (e is CancellationException) throw e
+        val message = (e?.message as? String) ?: "$e"
+        result("""{"error":${JsonPrimitive(message)}}""")
+      }
+    }
+  }
+
+  private fun string(data: dynamic, name: String): String =
+    data[name] as? String ?: throw IllegalArgumentException("$name must be a string")
+
+  private fun int(data: dynamic, name: String): Int =
+    (data[name] as? Number)?.toInt() ?: throw IllegalArgumentException("$name must be a number")
+
+  private fun strings(data: dynamic, name: String): List<String> {
+    val value = data[name]
+    require(js("Array").isArray(value) as Boolean) { "$name must be an array of strings" }
+    return (value as Array<dynamic>).map {
+      it as? String ?: throw IllegalArgumentException("$name must be an array of strings")
+    }
   }
 
   /** Writes a trailing `marker:` user message against the last revision this page loaded. */

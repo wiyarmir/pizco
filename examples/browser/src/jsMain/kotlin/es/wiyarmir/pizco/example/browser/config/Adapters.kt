@@ -98,19 +98,36 @@ class LazyHttpAdapter(config: Config, private val apiKey: () -> String?) : Model
   override val capabilities: ModelCapabilities =
     ModelCapabilities(structuredActions = true, streaming = true)
   private var delegate: OpenAiChatAdapter? = null
+  private var client: HttpClient? = null
+  private var delegateKey: String? = null
 
+  /** How many times a delegate was built; a test seam. */
+  internal var builds: Int = 0
+    private set
+
+  /**
+   * Builds the delegate on first use and rebuilds it whenever the key in the field differs from the
+   * one it was built with (blank and absent are the same), so a key typed or corrected after the
+   * first request is used by the next one. Runs are admitted one at a time, so the replaced client
+   * is idle when it is closed.
+   */
   override fun generate(request: ModelRequest): Flow<ModelEvent> {
+    val key = apiKey()?.takeIf { it.isNotBlank() }
+    val current = delegate
     val adapter =
-      delegate
-        ?: OpenAiChatAdapter(
-            HttpClient(Js),
-            OpenAiChatConfig(
-              baseUrl = baseUrl,
-              model = model,
-              apiKey = apiKey()?.takeIf { it.isNotBlank() },
-            ),
-          )
-          .also { delegate = it }
+      if (current != null && key == delegateKey) {
+        current
+      } else {
+        client?.close()
+        val fresh = HttpClient(Js)
+        OpenAiChatAdapter(fresh, OpenAiChatConfig(baseUrl = baseUrl, model = model, apiKey = key))
+          .also {
+            client = fresh
+            delegate = it
+            delegateKey = key
+            builds++
+          }
+      }
     return adapter.generate(request)
   }
 }

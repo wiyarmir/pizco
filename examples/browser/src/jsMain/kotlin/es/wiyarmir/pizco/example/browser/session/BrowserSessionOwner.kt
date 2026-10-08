@@ -193,12 +193,15 @@ class BrowserSessionOwner(
 
   fun answer(text: String): Admission = admit { session.send(text, sink) }
 
+  /** Only a pending confirmation is answered; a recovery or reconcile key is never resumed. */
   fun approve(): Admission {
+    if (state.pendingKind != "confirm") return Admission.Busy
     val key = state.pendingActionKey ?: return Admission.Busy
     return admit { session.resume(ConfirmationDecision.Approve(key), sink) }
   }
 
   fun reject(): Admission {
+    if (state.pendingKind != "confirm") return Admission.Busy
     val key = state.pendingActionKey ?: return Admission.Busy
     return admit { session.resume(ConfirmationDecision.Reject(key), sink) }
   }

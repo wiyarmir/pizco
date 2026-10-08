@@ -82,4 +82,28 @@ class AdaptersTest {
       LazyHttpAdapter(Config("http", null, "http://x/v1", null, "s", null, "db")) { null }
     }
   }
+
+  @Test
+  fun aChangedKeyRebuildsTheDelegateAndAnUnchangedKeyDoesNot() {
+    var key: String? = null
+    val adapter =
+      LazyHttpAdapter(Config("http", null, "http://127.0.0.1:9/v1", "m", "s", null, "db")) { key }
+    val identity = adapter.identity
+    val request = ModelRequest("", emptyList(), emptyList(), GenerationLimits())
+    // generate() builds the flow only; nothing is sent until it is collected.
+    adapter.generate(request)
+    assertEquals(1, adapter.builds)
+    key = " "
+    adapter.generate(request)
+    assertEquals(1, adapter.builds, "a blank key is the same as no key")
+    key = "k1"
+    adapter.generate(request)
+    assertEquals(2, adapter.builds)
+    adapter.generate(request)
+    assertEquals(2, adapter.builds, "an unchanged key reuses the delegate")
+    key = "k2"
+    adapter.generate(request)
+    assertEquals(3, adapter.builds)
+    assertEquals(identity, adapter.identity)
+  }
 }

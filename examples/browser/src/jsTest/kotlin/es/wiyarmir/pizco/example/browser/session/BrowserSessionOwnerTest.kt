@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.example.browser.session
 
+import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.SessionId
@@ -188,6 +189,55 @@ class BrowserSessionOwnerTest {
     assertEquals(1, repository.ledger().size)
     assertEquals(1, repository.get("week-1")?.revision)
   }
+
+  @Test
+  fun approveAndRejectWithARecoveryPendingAreBusyAndNeverResume() = runTest {
+    // The same unresolved WRITE as above: the pending key names a recovery, not a confirmation,
+    // so neither decision may reach Session.resume.
+    val store = InMemorySessionStore()
+    val repository = InMemoryPlanRepository()
+    val held =
+      owner(
+        listOf(ScriptedStep.Respond(ModelResponse("", listOf(saveCall), FinishReason.TOOL_CALLS))),
+        repository,
+        store,
+        AfterCommitGate {},
+      )
+    held.open().join()
+    held.send("save it")
+    while (repository.ledger().isEmpty()) yield()
+    held.cancelWithoutJoin()
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(ScriptedStep.Respond(ModelResponse("Done.", emptyList(), FinishReason.STOP)))
+      )
+    val fresh =
+      BrowserSessionOwner(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        store,
+        repository,
+        adapter,
+        SessionId("t"),
+        PassThrough,
+      ) {}
+    fresh.open().join()
+    assertEquals("recover", fresh.state.pendingKind)
+    val revision = fresh.session.snapshots.value?.revision
+    assertEquals(Admission.Busy, fresh.approve())
+    assertEquals(Admission.Busy, fresh.reject())
+    repeat(10) { yield() }
+    assertEquals("recovery_required", fresh.state.phase)
+    assertEquals(0, adapter.requests.size)
+    assertEquals(revision, fresh.session.snapshots.value?.revision)
+    assertEquals(revision, store.revisionOf())
+    assertEquals(1, repository.ledger().size)
+  }
+
+  private suspend fun InMemorySessionStore.revisionOf(): Long? = either {
+    load(SessionId("t"))
+  }
+    .getOrNull()
+    ?.revision
 
   @Test
   fun cancellationOverIndexedDbStoresPublishesCancelledAndRefreshesTheDomain() = runTest {
