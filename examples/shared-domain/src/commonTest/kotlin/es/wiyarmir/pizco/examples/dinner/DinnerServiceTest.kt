@@ -98,4 +98,16 @@ class DinnerServiceTest {
       failure.conflict,
     )
   }
+
+  @Test
+  fun reusedKeyWithDifferentArgumentsIsKeyReuseConflict() = runTest {
+    val service = v1Service()
+    service.save(op(), idempotencyKey = "save_plan@1:week-1@1", nowMillis = 1L)
+    val result =
+      service.save(op(servings = 3), idempotencyKey = "save_plan@1:week-1@1", nowMillis = 2L)
+    val failure = assertIs<Either.Left<SaveFailure>>(result).value
+    val conflict = assertIs<SaveFailure.Conflict>(failure).conflict
+    assertIs<SaveConflict.IdempotencyKeyReused>(conflict)
+    assertEquals(1, service.repository.ledger().size)
+  }
 }
