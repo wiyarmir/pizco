@@ -8,6 +8,7 @@ type Logged = { method: string; path: string; headers: IncomingMessage['headers'
 
 /** Per `{script}/{instance}`: the request log, POST ordinal and the pending hold. */
 type Instance = { log: Logged[]; posts: number; released: Promise<void>; release: () => void };
+// A hold is one-shot per instance: once released, every later hold for that instance passes through.
 const instances = new Map<string, Instance>();
 
 function instanceFor(key: string): Instance {
@@ -62,14 +63,16 @@ async function chat(req: IncomingMessage, res: ServerResponse, mode: string, scr
     res.writeHead(500, { ...cors, 'Content-Type': 'text/plain' }).end(`unknown script ${scriptName}`);
     return;
   }
-  const frames = script.frames(inst.posts++);
+  const ordinal = inst.posts++;
+  const frames = script.frames(ordinal);
+  const holdAfter = script.holdAfter?.(ordinal);
   res.writeHead(200, { ...cors, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache' });
   res.flushHeaders();
   for (const [i, frame] of frames.entries()) {
-    if (i === script.holdAfter) await inst.released;
+    if (i === holdAfter) await inst.released;
     res.write(frame);
   }
-  if (script.holdAfter !== undefined && frames.length <= script.holdAfter) await inst.released;
+  if (holdAfter !== undefined && frames.length <= holdAfter) await inst.released;
   res.end();
 }
 

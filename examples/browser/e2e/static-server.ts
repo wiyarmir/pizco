@@ -19,7 +19,13 @@ const types: Record<string, string> = {
 };
 
 createServer(async (req, res) => {
-  const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+  let path: string;
+  try {
+    path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
+  } catch {
+    res.writeHead(400).end();
+    return;
+  }
   const file = normalize(join(root, path === '/' ? 'index.html' : path));
   const type = types[extname(file)];
   if (req.method !== 'GET' || !file.startsWith(root + sep) || type === undefined) {
