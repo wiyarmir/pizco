@@ -2,9 +2,10 @@
 
 Label: **Kotlin/JS browser consumer; Karma / headless Chrome 155.0.8059.40 for the unit suites,
 Playwright / bundled Chromium 156.0.8078.4 for the lifecycle and HTTP scenarios.** Operator: agent
-run on the maintainer's macOS host (the CI runner), pending maintainer acceptance (R-213).
-Revision `f1e390a027803fe6917a3eb70e560a4ef5db3a5d`, working tree clean (`git status --porcelain`
-empty, R-307). Design: [ADR 0012](../decisions/0012-browser-consumer-and-indexeddb-persistence.md).
+run on the maintainer's macOS host (the CI runner) at the build's head rather than the first green
+CI run spec §7 names (R-315), pending maintainer acceptance (R-213); the CI run URL is added once
+that run is green. Revision `dee192db3c470799c8db5ab3d14ff5498fcee98c`, working tree clean
+(`git status --porcelain` empty, R-307). Design: [ADR 0012](../decisions/0012-browser-consumer-and-indexeddb-persistence.md).
 
 ```sh
 examples/browser/build.sh
@@ -19,7 +20,7 @@ Exit 0. The script ran, in order:
    publication.
 4. In `examples/browser`, against that repository alone: `verifyPizcoResolution`, `jsBrowserTest`,
    `compileProductionExecutableKotlinJs`, `jsBrowserProductionWebpack` and `jsBrowserDistribution`,
-   each shown as executed in Gradle's output (none `UP-TO-DATE`, R-275). `BUILD SUCCESSFUL in 1m 3s`.
+   each shown as executed in Gradle's output (none `UP-TO-DATE`, R-275). `BUILD SUCCESSFUL in 1m 10s`.
 5. `yarn install --frozen-lockfile`, `yarn playwright install chromium`, then
    `yarn playwright test --project deterministic`, and the report check.
 
@@ -31,7 +32,7 @@ Exit 0. The script ran, in order:
 One line as printed:
 
 ```
-jsCompileClasspath -> es.wiyarmir.pizco:pizco-core-js:0.1.0 -> b13cfd87cd44d94d9e3dfec6a2745248596187275377eeddd96b7b1d8aeb4d2f -> /var/folders/pw/s5y6mzsx49x84g1s3pbn3p380000gn/T/tmp.N6ohEc11ek/es/wiyarmir/pizco/pizco-core-js/0.1.0/pizco-core-js-0.1.0.klib
+jsCompileClasspath -> es.wiyarmir.pizco:pizco-core-js:0.1.0 -> b13cfd87cd44d94d9e3dfec6a2745248596187275377eeddd96b7b1d8aeb4d2f -> /var/folders/pw/s5y6mzsx49x84g1s3pbn3p380000gn/T/tmp.cds7IBgm6x/es/wiyarmir/pizco/pizco-core-js/0.1.0/pizco-core-js-0.1.0.klib
 ```
 
 | Module | Artifact | SHA-256 |
@@ -43,26 +44,32 @@ jsCompileClasspath -> es.wiyarmir.pizco:pizco-core-js:0.1.0 -> b13cfd87cd44d94d9
 
 ## Consumer unit suite — Karma / headless Chrome 155.0.8059.40
 
-`unit (Karma): executed 43, skipped 0, failures 0` (floor 43, R-306). `jsBrowserTest` duration
-9.609 s, from Gradle's `--profile` report (R-308). The suite covers the IndexedDB bridge, the
+`unit (Karma): executed 45, skipped 0, failures 0` (floor 45, R-306). `jsBrowserTest` duration
+8.554 s, from Gradle's `--profile` report (R-308). The suite covers the IndexedDB bridge, the
 session store, the plan repository (including the replay contract), the session owner and the
 adapters.
 
 ## Lifecycle and HTTP scenarios — Playwright 1.64.0 / bundled Chromium 156.0.8078.4
 
-`9 passed (24.0s)`, one worker, no retries; every scenario's report status `expected`.
+`10 passed (18.3s)`, one worker, no retries; every scenario's report status `expected`.
 
 | Scenario | Time |
 |---|---:|
-| CORS allowed: preflight then POST, run completes | 1.8 s |
-| CORS denied: preflight rejected, zero POSTs, run fails as model_error | 1.3 s |
-| streaming: the first delta is visible before the server releases the rest | 1.5 s |
-| two-tab session CAS: one success, one conflict, winner stored | 2.6 s |
-| two-tab repository replay: same key commits once | 2.8 s |
-| reload recovery: committed-but-unpersisted write is recovered from the ledger once | 2.8 s |
-| reload persistence: completed run survives reload | 2.0 s |
-| cancellation after the first delta: no ledger entry, slot released | 2.2 s |
-| session recreation: the new session starts from the persisted revision | 1.8 s |
+| CORS allowed: preflight then POST, run completes | 1.3 s |
+| credentials over CORS: the bearer key reaches the server and follows the field | 1.6 s |
+| CORS denied: preflight rejected, zero POSTs, run fails as model_error | 1.1 s |
+| streaming: the first delta is visible before the server releases the rest | 1.2 s |
+| two-tab session CAS: one success, one conflict, winner stored | 1.8 s |
+| two-tab repository replay: same key commits once | 1.7 s |
+| reload recovery: committed-but-unpersisted write is recovered from the ledger once | 1.2 s |
+| reload persistence: completed run survives reload | 1.1 s |
+| cancellation after the first delta: no ledger entry, slot released | 1.7 s |
+| session recreation: the new session starts from the persisted revision | 1.7 s |
+
+**Credentials over CORS** sends only the fixed non-secret literals `dummy-key-1` and `dummy-key-2`
+(R-314): the fault server's log shows the preflight's `access-control-request-headers` naming
+`authorization`, the first `POST` carrying `Bearer dummy-key-1` and, after the field changed, the
+second carrying `Bearer dummy-key-2`.
 
 **Reload recovery** and **reload persistence** are distinct claims: the first is a WRITE committed
 to the domain but not checkpointed, recovered from the ledger once after `page.reload()`; the

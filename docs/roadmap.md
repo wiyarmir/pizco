@@ -334,8 +334,7 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   the cancelled-write test accepts either outcome; `createWhenPresentIsConflict` does not assert
   `conflict.current`, and no test covers a conflict whose current record has a newer format.
   `IndexedDbPlanRepository.ledger()` sorts by `committedAtMillis` with no tie-breaker; some tests
-  assert ledger size only; redundant `toList()` copies. The comment at `IndexedDb.kt` line ~130
-  says the stores map `VersionError` to `Io`; they do not (R-313); correct the comment.
+  assert ledger size only; redundant `toList()` copies.
 - **Consumer build.** `pizcoGroup` is defined twice in `examples/browser/build.gradle.kts`
   (faithful port of the Android file); `PizcoArtifactTest`'s `indexedDB` assertion is roundabout.
 - **Owner.** The `cancel()` fallback can mask a handler that never published `cancelled` (pin

@@ -76,7 +76,7 @@ nothing reaches the suspended caller until the transaction terminates:
 - **Cancellation remains cancellation.** A cancelled caller aborts the transaction best-effort
   (ignoring an already-finished transaction) and rethrows the `CancellationException`. It is never
   read as proof that nothing was written: if `complete` won the race the write stands, and the next
-  `load` establishes it (R-285).
+  `load` establishes it (R-285, R-316).
 
 State is encoded before the transaction opens and decoded only after it terminates.
 `IndexedDbSessionStore` maps an `IndexedDbException` to `StoreFailure.Io`; `compareAndSet` is one
@@ -139,8 +139,11 @@ active `RECOVERY_REQUIRED` run, `confirm` for a confirmation pause, `reconcile` 
 `Started`/`Uncertain` record (phase `reconcile_required`, R-291). `recoverFromLedger` takes the
 resolution from the ledger entry under the record's idempotency key (`Succeeded` with the saved
 plan, else `DidNotHappen`) and routes it to `session.recover` for `recover` and to
-`session.reconcile` for `reconcile`. `approve()` and `reject()` act only on `confirm`; a recovery
-key never receives a confirmation decision (R-294).
+`session.reconcile` for `reconcile`. A `recover` whose action record is missing has no
+idempotency key to look up and is refused as `recovery_record_missing` without calling core
+(R-318). With nothing pending, a last run archived as `AWAITING_INPUT` reopens as phase
+`awaiting_input` with its question (R-317). `approve()` and `reject()` act only on `confirm`; a
+recovery key never receives a confirmation decision (R-294).
 
 The `?gate=afterCommit` test gate wraps the tools so that `save_plan` suspends after the domain
 commit's `complete` and before it returns to core, and the page sets `data-ready="committed"`; it
@@ -163,7 +166,10 @@ claimed. MockEngine tests establish adapter behaviour, not browser networking.
 The base URL and model come from the query string. The API key is typed into a password field at
 runtime, read at each request (R-288), held in memory, and stored in `localStorage` only behind
 the explicit "remember key" opt-in (unchecking removes it, R-295). It never enters the bundle, a
-query string, a Gradle property or a retained Playwright artifact (R-310).
+query string, a Gradle property or a retained Playwright artifact (R-310). Delivery is evidenced by
+the deterministic suite with fixed non-secret literals only (R-314): the preflight names
+`authorization`, the `POST` carries `Bearer dummy-key-1`, and after the field changes the next
+`POST` carries `Bearer dummy-key-2`.
 
 ### Evidence labels
 
@@ -228,7 +234,7 @@ env -u PIZCO_LIVE examples/browser/live.sh
 ```
 
 A live model run has not been performed. The evidence record of the `build.sh` run at
-`f1e390a` is [2026-10-08-browser-consumer.md](../evidence/2026-10-08-browser-consumer.md).
+`dee192d` is [2026-10-08-browser-consumer.md](../evidence/2026-10-08-browser-consumer.md).
 
 ## Status
 
