@@ -23,6 +23,7 @@ import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.session.ActionRecord
 import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.RunOutcome
 import es.wiyarmir.pizco.session.RunPhase
 import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
@@ -152,6 +153,20 @@ class BrowserSessionOwner(
     return null
   }
 
+  /**
+   * The question an unanswered run asked. Core keeps no active run for it: the run is archived with
+   * outcome AWAITING_INPUT and the question as its summary message, and the next send starts a new
+   * run, so the archived summary is the question still waiting while no run is active.
+   */
+  private fun questionOf(state: SessionState): String? {
+    val last = state.lastRun
+    return if (state.activeRun == null && last?.outcome == RunOutcome.AWAITING_INPUT) {
+      last.message.orEmpty()
+    } else {
+      null
+    }
+  }
+
   private fun phaseOf(pending: Pending?): String =
     when (pending) {
       null -> "idle"
@@ -169,13 +184,15 @@ class BrowserSessionOwner(
       is Either.Right -> {
         val snapshot = opened.value
         val pending = pendingOf(snapshot.state)
+        val question = if (pending == null) questionOf(snapshot.state) else null
         refreshDomain()
         publish {
           copy(
-            phase = phaseOf(pending),
+            phase = if (question != null) "awaiting_input" else phaseOf(pending),
             revision = snapshot.revision,
             pendingActionKey = pending?.key,
             pendingKind = pending?.kind,
+            pendingQuestion = question,
             ready = "checkpointed",
           )
         }
@@ -210,16 +227,26 @@ class BrowserSessionOwner(
    * Resolves the pending WRITE from durable evidence: the ledger entry under the record's
    * idempotency key proves the commit; its absence proves nothing happened. An active run is
    * resolved with [Session.recover] and continues; an archived record is resolved with
-   * [Session.reconcile], which touches no transcript and starts no run.
+   * [Session.reconcile], which touches no transcript and starts no run. A recovery whose action
+   * record is missing has no idempotency key to look up, so there is no evidence either way: it is
+   * refused as `recovery_record_missing` and core is not touched.
    */
   fun recoverFromLedger(): Admission {
     val current = session.snapshots.value?.state ?: return Admission.Busy
     val pending = pendingOf(current) ?: return Admission.Busy
-    suspend fun resolution(): RecoveryResolution {
-      val record = pending.record
-      val entry = record?.let { r ->
-        repository.ledger().firstOrNull { it.idempotencyKey == r.idempotencyKey }
+    if (pending is Pending.Recover && pending.record == null) {
+      publish {
+        copy(
+          phase = "failed",
+          detail = "no action record for ${pending.key.value}",
+          lastResultCode = "recovery_record_missing",
+        )
       }
+      return Admission.Busy
+    }
+    suspend fun resolution(): RecoveryResolution {
+      val record = checkNotNull(pending.record)
+      val entry = repository.ledger().firstOrNull { it.idempotencyKey == record.idempotencyKey }
       return if (entry != null) {
         RecoveryResolution.Succeeded(
           PizcoJson.encodeToJsonElement(
@@ -228,7 +255,7 @@ class BrowserSessionOwner(
           )
         )
       } else {
-        RecoveryResolution.DidNotHappen("no ledger entry for ${record?.idempotencyKey}")
+        RecoveryResolution.DidNotHappen("no ledger entry for ${record.idempotencyKey}")
       }
     }
     return when (pending) {

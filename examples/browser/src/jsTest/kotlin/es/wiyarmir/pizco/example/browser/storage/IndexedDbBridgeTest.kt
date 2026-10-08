@@ -1,11 +1,16 @@
 package es.wiyarmir.pizco.example.browser.storage
 
 import arrow.core.Either
+import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
@@ -174,17 +179,64 @@ class IndexedDbBridgeTest {
     assertEquals(Either.Right(false), read)
   }
 
+  /** Queues dispatched tasks until [drain]: the test decides when a resumed coroutine runs. */
+  private class ManualDispatcher : CoroutineDispatcher() {
+    val queue = ArrayDeque<Runnable>()
+
+    override fun dispatch(context: CoroutineContext, block: Runnable) {
+      queue.addLast(block)
+    }
+
+    fun drain() {
+      while (queue.isNotEmpty()) queue.removeFirst().run()
+    }
+  }
+
   @Test
   fun cancellationAfterCompleteIsHarmless() = runTest {
+    // The race R-285 names: `complete` has fired and the bridge's `oncomplete` has resumed the
+    // continuation, but the caller has not run yet when the cancellation arrives. The caller runs
+    // on a dispatcher that only queues, so the resume from `oncomplete` cannot run until drained;
+    // a `complete` listener added after `oncomplete` was assigned runs after it in the same event
+    // dispatch and cancels the job there. (With a dispatcher that runs in a microtask, the
+    // continuation would run in the checkpoint between the two listeners and the cancel would
+    // arrive too late, which is why the queue is explicit.)
+    // Observed in Chrome (Karma, ChromeHeadless 155): the job ends cancelled; prompt cancellation
+    // discards the delivered Right(7). The contract allows that or Right(7), never an
+    // IndexedDbException, and in both cases the committed write stands.
     val db = fresh()
-    val job = async {
-      transaction<Nothing, Int>(db, arrayOf("kv"), "readwrite") { tx, out ->
-        tx.objectStore("kv").put(jsObject("k" to "a")).onsuccess = { out.succeed(7) }
+    val caller = ManualDispatcher()
+    val jobHandle = CompletableDeferred<Job>()
+    val completeSeen = CompletableDeferred<Int>()
+    val job =
+      async(caller) {
+        transaction<Nothing, Int>(db, arrayOf("kv"), "readwrite") { tx, out ->
+          tx.objectStore("kv").put(jsObject("k" to "a")).onsuccess = { out.succeed(7) }
+          tx.addEventListener(
+            "complete",
+            {
+              // The resume `oncomplete` dispatched is queued, not yet run.
+              val queued = caller.queue.size
+              jobHandle.getCompleted().cancel()
+              completeSeen.complete(queued)
+            },
+          )
+        }
       }
-    }
-    assertEquals(Either.Right(7), job.await())
-    job.cancel()
-    assertTrue(job.isCompleted)
+    jobHandle.complete(job)
+    caller.drain() // runs the body: the transaction is issued and the caller suspends
+    assertEquals(1, completeSeen.await(), "oncomplete had resumed the caller before the cancel")
+    caller.drain()
+    val outcome =
+      try {
+        job.await()
+      } catch (e: CancellationException) {
+        e
+      }
+    assertTrue(
+      outcome == Either.Right(7) || outcome is CancellationException,
+      "completed with Right(7) or cancelled, never an IndexedDbException; got $outcome",
+    )
     val read =
       transaction<Nothing, Boolean>(db, arrayOf("kv"), "readonly") { tx, out ->
         val get = tx.objectStore("kv").get("a")

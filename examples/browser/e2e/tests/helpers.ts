@@ -13,7 +13,7 @@ export async function requests(script: string, instance: string) {
   const ctx = await request.newContext();
   try {
     const r = await ctx.get(`${FAULT}/__requests/${script}/${instance}`);
-    return (await r.json()) as { method: string; path: string }[];
+    return (await r.json()) as { method: string; path: string; headers: Record<string, string | string[] | undefined> }[];
   } finally {
     await ctx.dispose();
   }

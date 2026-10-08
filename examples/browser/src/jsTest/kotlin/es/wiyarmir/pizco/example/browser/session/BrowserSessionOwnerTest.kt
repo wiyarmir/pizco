@@ -2,8 +2,12 @@ package es.wiyarmir.pizco.example.browser.session
 
 import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.example.browser.storage.IndexedDbPlanRepository
 import es.wiyarmir.pizco.example.browser.storage.IndexedDbSessionStore
 import es.wiyarmir.pizco.example.browser.storage.PizcoDatabase
@@ -17,6 +21,10 @@ import es.wiyarmir.pizco.examples.dinner.ToolDecorator
 import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.ModelResponse
 import es.wiyarmir.pizco.session.InMemorySessionStore
+import es.wiyarmir.pizco.session.RunOutcome
+import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.session.RunState
+import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
 import kotlin.test.Test
@@ -238,6 +246,92 @@ class BrowserSessionOwnerTest {
   }
     .getOrNull()
     ?.revision
+
+  private suspend fun InMemorySessionStore.stateOf(): SessionState? = either {
+    load(SessionId("t"))
+  }
+    .getOrNull()
+    ?.value
+
+  @Test
+  fun anUnansweredQuestionReopensAsAwaitingInput() = runTest {
+    // Core archives an ASK_USER run (no active run remains), so a reopen must read the question
+    // from the archived summary rather than report idle.
+    val store = InMemorySessionStore()
+    val asking =
+      owner(
+        listOf(
+          ScriptedStep.Respond(ModelResponse("Which day?", emptyList(), FinishReason.ASK_USER))
+        ),
+        store = store,
+      )
+    asking.open().join()
+    assertEquals(Admission.Started, asking.send("plan dinner"))
+    asking.awaitPhase("awaiting_input")
+    assertEquals("Which day?", asking.state.pendingQuestion)
+    val persisted = store.stateOf()
+    assertEquals(null, persisted?.activeRun)
+    assertEquals(RunOutcome.AWAITING_INPUT, persisted?.lastRun?.outcome)
+
+    val fresh = owner(emptyList(), store = store)
+    fresh.open().join()
+    assertEquals("awaiting_input", fresh.state.phase)
+    assertEquals("Which day?", fresh.state.pendingQuestion)
+    assertEquals(null, fresh.state.pendingKind)
+  }
+
+  @Test
+  fun recoveryWithoutAnActionRecordIsRefusedWithoutTouchingCore() = runTest {
+    // A recovery key with no matching action record: there is no idempotency key to look up in
+    // the ledger, so "nothing happened" would be asserted without evidence. The owner refuses.
+    val store = InMemorySessionStore()
+    either {
+      store.compareAndSet(
+        SessionId("t"),
+        null,
+        SessionState(
+          sessionId = SessionId("t"),
+          modelId = "scripted",
+          activeRun =
+            RunState(
+              runId = RunId("r-1"),
+              phase = RunPhase.RECOVERY_REQUIRED,
+              budgets = Budgets(),
+              usage = BudgetUsage(),
+              turn = 1,
+              recoveryActionKey = ActionKey("k-missing"),
+            ),
+        ),
+      )
+    }
+      .getOrNull()!!
+    val repository = InMemoryPlanRepository()
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(ScriptedStep.Respond(ModelResponse("Done.", emptyList(), FinishReason.STOP)))
+      )
+    val o =
+      BrowserSessionOwner(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        store,
+        repository,
+        adapter,
+        SessionId("t"),
+        PassThrough,
+      ) {}
+    o.open().join()
+    assertEquals("recovery_required", o.state.phase)
+    assertEquals("recover", o.state.pendingKind)
+    val revision = store.revisionOf()
+    assertEquals(Admission.Busy, o.recoverFromLedger())
+    assertEquals("failed", o.state.phase)
+    assertEquals("recovery_record_missing", o.state.lastResultCode)
+    repeat(10) { yield() }
+    assertEquals(0, adapter.requests.size)
+    assertEquals(revision, store.revisionOf())
+    assertEquals(RunPhase.RECOVERY_REQUIRED, store.stateOf()?.activeRun?.phase)
+    assertEquals(0, repository.ledger().size)
+  }
 
   @Test
   fun cancellationOverIndexedDbStoresPublishesCancelledAndRefreshesTheDomain() = runTest {

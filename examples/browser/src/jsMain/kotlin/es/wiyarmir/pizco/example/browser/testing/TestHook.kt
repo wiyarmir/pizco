@@ -100,7 +100,11 @@ class TestHook(
     result(
       r.fold(
         { f ->
-          """{"outcome":"conflict","current":${(f as? StoreFailure.Conflict)?.current?.revision}}"""
+          when (f) {
+            is StoreFailure.Conflict ->
+              """{"outcome":"conflict","current":${f.current?.revision}}"""
+            else -> """{"outcome":"error","kind":"${f::class.simpleName}"}"""
+          }
         },
         { rev -> """{"outcome":"ok","revision":$rev}""" },
       )

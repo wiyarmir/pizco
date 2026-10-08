@@ -127,8 +127,8 @@ private fun abortQuietly(tx: IDBTransaction): Boolean =
 /**
  * Opens [name] at [version]. `blocked` is logged and the open stays pending; the delivered
  * connection closes itself on `versionchange`; if the caller was cancelled before delivery the
- * connection is closed on arrival. A `VersionError` (stored schema newer than [version]) is an
- * [IndexedDbException] with that name, which the stores map to `Io` (spec §2.2).
+ * connection is closed on arrival. A `VersionError` (stored schema newer than [version]) surfaces
+ * from `PizcoDatabase.open` as `IndexedDbException(errorName = "VersionError")` (R-313).
  */
 suspend fun openDatabase(
   name: String,
