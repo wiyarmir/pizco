@@ -5,9 +5,29 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.android.kmp.library)
   alias(libs.plugins.ktfmt)
+  id("maven-publish")
 }
 
 ktfmt { googleStyle() }
+
+group = providers.gradleProperty("pizcoGroup").get()
+
+version = providers.gradleProperty("pizcoVersion").get()
+
+publishing {
+  repositories {
+    maven {
+      name = "evidence"
+      url =
+        uri(
+          providers
+            .gradleProperty("pizcoEvidenceRepo")
+            .orElse(layout.buildDirectory.dir("evidence-repo").map { it.asFile.path })
+            .get()
+        )
+    }
+  }
+}
 
 kotlin {
   explicitApi()
@@ -21,7 +41,10 @@ kotlin {
   }
   iosArm64()
   iosSimulatorArm64()
-  js(IR) { nodejs() }
+  js(IR) {
+    nodejs()
+    browser { testTask { useKarma { useChromeHeadless() } } }
+  }
 
   sourceSets {
     commonMain.dependencies { api(project(":pizco-core")) }
