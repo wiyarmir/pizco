@@ -791,6 +791,25 @@ class IndexedDbBridgeTest {
   }
 
   @Test
+  fun aThrowingBodyIsDeliveredAfterTheAbortEventAndWritesNothing() = runTest {
+    val db = fresh()
+    val e =
+      assertFailsWith<IndexedDbException> {
+        transaction<Nothing, Unit>(db, arrayOf("kv"), "readwrite") { tx, _ ->
+          tx.objectStore("kv").put(jsObject("k" to "a"))
+          tx.objectStore("missing") // NotFoundError thrown synchronously after a request was issued
+        }
+      }
+    assertEquals("NotFoundError", e.errorName)
+    val read =
+      transaction<Nothing, Boolean>(db, arrayOf("kv"), "readonly") { tx, out ->
+        val get = tx.objectStore("kv").get("a")
+        get.onsuccess = { out.succeed(get.result != undefined) }
+      }
+    assertEquals(Either.Right(false), read)
+  }
+
+  @Test
   fun missingResultOnCompleteIsIndexedDbException() = runTest {
     val db = fresh()
     assertFailsWith<IndexedDbException> {
@@ -937,6 +956,9 @@ suspend fun <F, T> transaction(
     }
   val outcome = Outcome<F, T>()
   var requestError: dynamic = null
+  // A synchronous throw from `body` (a request that could not be issued) is recorded here and
+  // delivered from `onabort`, so the caller still resumes only on a terminal transaction event.
+  var setupFailure: Throwable? = null
   tx.onerror = { event -> requestError = event.target.asDynamic().error }
   tx.oncomplete = {
     if (cont.isActive) {
@@ -951,8 +973,13 @@ suspend fun <F, T> transaction(
   }
   tx.onabort = {
     if (cont.isActive) {
+      val setup = setupFailure
       if (outcome.hasFailure) {
         @Suppress("UNCHECKED_CAST") cont.resume(Either.Left(outcome.failure as F))
+      } else if (setup != null) {
+        cont.resumeWithException(
+          IndexedDbException("request could not be issued: ${setup.message}", errorName(setup.asDynamic()), setup)
+        )
       } else {
         val error = tx.error ?: requestError
         cont.resumeWithException(
@@ -965,20 +992,23 @@ suspend fun <F, T> transaction(
   try {
     body(tx, outcome)
   } catch (e: Throwable) {
-    abortQuietly(tx)
-    if (cont.isActive) {
+    setupFailure = e
+    if (!abortQuietly(tx) && cont.isActive) {
+      // The transaction had already finished, so no abort event will come: deliver directly.
       cont.resumeWithException(IndexedDbException("request could not be issued: ${e.message}", null, e))
     }
   }
 }
 
-private fun abortQuietly(tx: IDBTransaction) {
+/** Aborts if the transaction is still live; false when it had already finished. */
+private fun abortQuietly(tx: IDBTransaction): Boolean =
   try {
     tx.abort()
+    true
   } catch (_: dynamic) {
-    // InvalidStateError: the transaction already finished. Nothing to do.
+    // InvalidStateError: the transaction already finished.
+    false
   }
-}
 
 /**
  * Opens [name] at [version]. `blocked` is logged and the open stays pending; the delivered
@@ -1718,6 +1748,34 @@ class BrowserSessionOwnerTest {
     assertEquals(1, repository.ledger().size)
     assertEquals(1, repository.get("week-1")?.revision)
   }
+
+  @Test
+  fun cancellationOverIndexedDbStoresPublishesCancelledAndRefreshesTheDomain() = runTest {
+    // The real browser stores: a suspension inside the cancelled coroutine would throw again, so
+    // the owner must publish "cancelled" before any store access and refresh under NonCancellable.
+    val name = "owner-cancel-${kotlin.random.Random.nextInt()}"
+    deleteDatabase(name)
+    val db = PizcoDatabase.open(name)
+    val repository = IndexedDbPlanRepository(db)
+    repository.commit(SaveOperation("week-1", 0, 2, listOf(RecipeId("veg-chickpea-curry"))), null, 1L)
+    val o =
+      BrowserSessionOwner(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        IndexedDbSessionStore(db),
+        repository,
+        ScriptedModelAdapter(listOf(ScriptedStep.Hang, ScriptedStep.Respond(ModelResponse("ok", emptyList(), FinishReason.STOP)))),
+        SessionId("t"),
+        PassThrough,
+      ) {}
+    o.open().join()
+    o.send("one")
+    o.awaitPhase("running")
+    o.cancel()
+    assertEquals("cancelled", o.state.phase)
+    assertEquals(1, o.state.ledgerSize)
+    assertEquals(Admission.Started, o.send("two"))
+    o.awaitPhase("completed")
+  }
 }
 ```
 
@@ -1742,6 +1800,8 @@ data class UiState(
   val planRevision: Int? = null,
   val busyRefusals: Int = 0,
   val pendingActionKey: ActionKey? = null,
+  /** "recover" (active run, `Session.recover`), "reconcile" (archived record, `Session.reconcile`) or "confirm". */
+  val pendingKind: String? = null,
   val pendingQuestion: String? = null,
   val lastResultCode: String? = null,
   /** Published to `data-ready`; "checkpointed" after open, "committed" from the afterCommit gate. */
@@ -1776,15 +1836,20 @@ import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
 import es.wiyarmir.pizco.runtime.Session
 import es.wiyarmir.pizco.runtime.SessionConfig
+import es.wiyarmir.pizco.session.ActionRecord
 import es.wiyarmir.pizco.session.ActionStatus
+import es.wiyarmir.pizco.session.RunPhase
+import es.wiyarmir.pizco.session.SessionState
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.PizcoJson
 import kotlin.js.Date
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * One admitted operation at a time (spec §3). The slot is a plain field: the browser's event loop
@@ -1838,18 +1903,63 @@ class BrowserSessionOwner(
 
   private var opening: Job? = null
 
+  /**
+   * What a reopened state is waiting for. An active run in RECOVERY_REQUIRED is resolved with
+   * [Session.recover]; an active run awaiting confirmation keeps that phase; an unresolved WRITE
+   * archived in `completedActions` (a run that already finished) is resolved with
+   * [Session.reconcile]. The three are different APIs and are never conflated.
+   */
+  private sealed interface Pending {
+    val key: ActionKey
+    val record: ActionRecord?
+
+    data class Recover(override val key: ActionKey, override val record: ActionRecord?) : Pending
+
+    data class Confirm(override val key: ActionKey) : Pending {
+      override val record: ActionRecord? get() = null
+    }
+
+    data class Reconcile(override val key: ActionKey, override val record: ActionRecord) : Pending
+  }
+
+  private fun pendingOf(state: SessionState): Pending? {
+    val run = state.activeRun
+    if (run != null) {
+      when (run.phase) {
+        RunPhase.RECOVERY_REQUIRED ->
+          run.recoveryActionKey?.let { key -> return Pending.Recover(key, run.actions.lastOrNull { it.key == key }) }
+        RunPhase.AWAITING_CONFIRMATION ->
+          run.pendingConfirmation?.let { return Pending.Confirm(it.actionKey) }
+        else -> {}
+      }
+    }
+    state.completedActions
+      .lastOrNull { it.status is ActionStatus.Started || it.status is ActionStatus.Uncertain }
+      ?.let { return Pending.Reconcile(it.key, it) }
+    return null
+  }
+
+  private fun phaseOf(pending: Pending?): String =
+    when (pending) {
+      null -> "idle"
+      is Pending.Recover -> "recovery_required"
+      is Pending.Confirm -> "awaiting_confirmation"
+      is Pending.Reconcile -> "reconcile_required"
+    }
+
   private suspend fun openSession() {
     when (val opened = session.open()) {
       is Either.Left -> publish { copy(phase = "failed", detail = "store: ${opened.value}", lastResultCode = "store_error") }
       is Either.Right -> {
         val snapshot = opened.value
-        val unresolved = snapshot.state.completedActions.lastOrNull { it.status == ActionStatus.Started || it.status == ActionStatus.Uncertain }
+        val pending = pendingOf(snapshot.state)
         refreshDomain()
         publish {
           copy(
-            phase = if (unresolved != null) "recovery_required" else "idle",
+            phase = phaseOf(pending),
             revision = snapshot.revision,
-            pendingActionKey = unresolved?.key,
+            pendingActionKey = pending?.key,
+            pendingKind = pending?.let { it::class.simpleName!!.lowercase() },
             ready = "checkpointed",
           )
         }
@@ -1879,20 +1989,35 @@ class BrowserSessionOwner(
 
   /**
    * Resolves the pending WRITE from durable evidence: the ledger entry under the record's
-   * idempotency key proves the commit; its absence proves nothing happened.
+   * idempotency key proves the commit; its absence proves nothing happened. An active run is
+   * resolved with [Session.recover] and continues; an archived record is resolved with
+   * [Session.reconcile], which touches no transcript and starts no run.
    */
   fun recoverFromLedger(): Admission {
-    val key = state.pendingActionKey ?: return Admission.Busy
-    return admit {
-      val record = session.snapshots.value?.state?.completedActions?.firstOrNull { it.key == key }
+    val state = session.snapshots.value?.state ?: return Admission.Busy
+    val pending = pendingOf(state) ?: return Admission.Busy
+    suspend fun resolution(): RecoveryResolution {
+      val record = pending.record
       val entry = record?.let { r -> repository.ledger().firstOrNull { it.idempotencyKey == r.idempotencyKey } }
-      val resolution =
-        if (entry != null) {
-          RecoveryResolution.Succeeded(PizcoJson.encodeToJsonElement(SavedPlan.serializer(), SavedPlan(entry.planId, entry.revision, entry.recipeIds.size)))
-        } else {
-          RecoveryResolution.DidNotHappen("no ledger entry for ${record?.idempotencyKey}")
+      return if (entry != null) {
+        RecoveryResolution.Succeeded(PizcoJson.encodeToJsonElement(SavedPlan.serializer(), SavedPlan(entry.planId, entry.revision, entry.recipeIds.size)))
+      } else {
+        RecoveryResolution.DidNotHappen("no ledger entry for ${record?.idempotencyKey}")
+      }
+    }
+    return when (pending) {
+      is Pending.Recover -> admit { session.recover(pending.key, resolution(), sink) }
+      is Pending.Reconcile ->
+        admitUnit {
+          when (val r = session.reconcile(pending.key, resolution())) {
+            is Either.Left -> publish { copy(phase = "failed", detail = "reconcile: ${r.value}", lastResultCode = "reconcile_failed") }
+            is Either.Right -> {
+              refreshDomain()
+              publish { copy(phase = "idle", revision = r.value.revision, pendingActionKey = null, pendingKind = null) }
+            }
+          }
         }
-      session.recover(key, resolution, sink)
+      is Pending.Confirm -> Admission.Busy
     }
   }
 
@@ -1932,18 +2057,28 @@ class BrowserSessionOwner(
       try {
         block()
       } catch (e: CancellationException) {
-        refreshDomain()
-        publish { copy(phase = "cancelled", revision = session.snapshots.value?.revision ?: revision) }
+        // Termination is published first and without suspending: the coroutine is already
+        // cancelled, so any suspension here (an IndexedDB read included) throws again and would
+        // leave the UI at "cancelling". The domain refresh is best-effort under NonCancellable.
+        publish { copy(phase = "cancelled", revision = session.snapshots.value?.revision ?: revision, lastResultCode = "cancelled") }
+        withContext(NonCancellable) {
+          try {
+            refreshDomain()
+          } catch (refresh: Throwable) {
+            if (refresh is CancellationException) throw refresh
+            console.warn("domain refresh after cancellation failed: $refresh")
+          }
+        }
         throw e
       }
     refreshDomain()
     val revision = session.snapshots.value?.revision
     publish {
       when (result) {
-        is RunResult.Completed -> copy(phase = "completed", detail = result.text, revision = revision, lastResultCode = "completed", pendingActionKey = null)
+        is RunResult.Completed -> copy(phase = "completed", detail = result.text, revision = revision, lastResultCode = "completed", pendingActionKey = null, pendingKind = null)
         is RunResult.AwaitingInput -> copy(phase = "awaiting_input", pendingQuestion = result.question, revision = revision, lastResultCode = "awaiting_input")
-        is RunResult.AwaitingConfirmation -> copy(phase = "awaiting_confirmation", pendingActionKey = result.pending.actionKey, revision = revision, lastResultCode = "awaiting_confirmation")
-        is RunResult.RecoveryRequired -> copy(phase = "recovery_required", pendingActionKey = result.action.key, revision = revision, lastResultCode = "recovery_required")
+        is RunResult.AwaitingConfirmation -> copy(phase = "awaiting_confirmation", pendingActionKey = result.pending.actionKey, pendingKind = "confirm", revision = revision, lastResultCode = "awaiting_confirmation")
+        is RunResult.RecoveryRequired -> copy(phase = "recovery_required", pendingActionKey = result.action.key, pendingKind = "recover", revision = revision, lastResultCode = "recovery_required")
         is RunResult.Exhausted -> copy(phase = "failed", detail = "exhausted: ${result.limit}", revision = revision, lastResultCode = "exhausted")
         is RunResult.Failed -> copy(phase = "failed", detail = result.failure.message, revision = revision, lastResultCode = result.failure.code)
         is RunResult.Busy -> copy(phase = "failed", detail = "another run owns the session", revision = revision, lastResultCode = "busy")
@@ -2113,6 +2248,7 @@ package es.wiyarmir.pizco.example.browser.config
 
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.ModelCapabilities
@@ -2146,15 +2282,42 @@ private val saveCall =
 private fun text(s: String, deltas: List<String> = listOf(s)) =
   ScriptedStep.Respond(ModelResponse(s, emptyList(), FinishReason.STOP), deltas = deltas)
 
-private val toolCall = ScriptedStep.Respond(ModelResponse("", listOf(saveCall), FinishReason.TOOL_CALLS))
+private fun saveCall(baseRevision: Int) =
+  ActionRequest(
+    ActionId("call-${baseRevision + 1}"),
+    "save_plan",
+    buildJsonObject {
+      put("planId", JsonPrimitive("week-1"))
+      put("baseRevision", JsonPrimitive(baseRevision))
+      put("servings", JsonPrimitive(2 + baseRevision))
+      put("recipeIds", JsonArray(listOf(JsonPrimitive("veg-chickpea-curry"))))
+    },
+  )
+
+/**
+ * Request-aware save: a request whose last message is the save tool's result is answered with
+ * text; any other request asks for the next save from the revision the transcript proves, counted
+ * from the save results already in it. A reload builds a fresh adapter, so the script cannot rely
+ * on a step counter: it reads the transcript core sends (spec §5.2 reload recovery, recreation).
+ */
+private val saveStep =
+  ScriptedStep.Dynamic { request ->
+    val last = request.messages.lastOrNull()
+    if (last is Message.ToolResult && last.toolName == "save_plan") {
+      text("Saved.", listOf("Sav", "ed."))
+    } else {
+      val saves = request.messages.count { it is Message.ToolResult && it.toolName == "save_plan" }
+      ScriptedStep.Respond(ModelResponse("", listOf(saveCall(saves)), FinishReason.TOOL_CALLS))
+    }
+  }
 
 /** Deterministic scripts selected by `?script=`. Unknown names fall back to `text`. */
 fun scriptedAdapter(name: String): ModelAdapter {
   val steps =
     when (name) {
-      "save" -> listOf(toolCall, text("Saved.", listOf("Sav", "ed.")), text("Nothing to do."), text("Nothing to do."))
+      "save" -> List(16) { saveStep }
       "hang" -> listOf(ScriptedStep.Hang)
-      "save-then-hang" -> listOf(toolCall, ScriptedStep.Hang)
+      "save-then-hang" -> listOf(saveStep, ScriptedStep.Hang)
       else -> listOf(text("Hello", listOf("Hel", "lo")), text("Hello again"))
     }
   return ScriptedModelAdapter(steps)
@@ -2512,7 +2675,7 @@ test('reload recovery: committed-but-unpersisted write is recovered from the led
 });
 ```
 
-After reload the page is opened without `gate` only if the URL changes; `page.reload()` keeps `gate=afterCommit`, which is fine: recovery does not call the tool again (that is the assertion), and the script's second step answers the recovered run.
+`page.reload()` keeps `gate=afterCommit`, which is fine: recovery does not call the tool again (that is the assertion). The reload constructs a fresh scripted adapter, so the script cannot be a step counter: the request-aware `save` script (Task 7) sees the recovered tool result as the last message and answers with text, which is what lets the recovered run complete without a second save.
 
 ```ts
 test('reload persistence: completed run survives reload', async ({ browser }) => {
@@ -2566,12 +2729,14 @@ test('session recreation: the new session starts from the persisted revision', a
   await page.getByTestId('prompt').fill('again');
   await page.getByTestId('send').click();
   await expect(phase(page)).toHaveText('completed');
-  await expect(page.getByTestId('ledger')).toHaveText('1');
+  // The request-aware `save` script asks for a second, distinct save from the persisted revision
+  // (baseRevision 1, servings 3): the recreated session performs another domain commit.
+  await expect(page.getByTestId('ledger')).toHaveText('2');
+  await expect(page.getByTestId('plan-revision')).toHaveText('2');
+  await expect(page.getByTestId('revision')).not.toHaveText(String(revision));
   await context.close();
 });
 ```
-
-The `save` script's third model call (after recreate) needs a step: extend `scripts["save"]` in `Adapters.kt` to answer any further request with "Saved." text. The recreation test asserts the ledger stays at 1 because the second prompt's model answer is text only.
 
 - [ ] **Step 2: Run the whole deterministic project**
 
