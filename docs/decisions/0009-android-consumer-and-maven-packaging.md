@@ -58,22 +58,22 @@ What was observed while building it:
 
 ### Publications: what is produced, and what is claimed
 
-`maven-publish` on `pizco-core` and `pizco-model-http` only, at `es.wiyarmir.pizco:<module>` and
+`maven-publish` on `pizco-core` and `pizco-model-http` (and, since milestone 4.2, `shared-domain` and `pizco-testing`; ADR 0012), at `es.wiyarmir.pizco:<module>` and
 version `pizcoVersion`. Each module publishes a root publication (Gradle module metadata over the
 targets) and one target publication per target — `jvm`, `android`, `iosArm64`, `iosSimulatorArm64`,
 `macosArm64`, `js` — so the root metadata is complete.
 
 Only the **root metadata and the `android` publication are consumed and tested**. The app's Android
 classpaths select the Android variants; the JVM unit tests run against the classpath Gradle selects
-for Android unit tests, which is the same Android variant, not the published `jvm` one. `jvm`,
-Apple and JS are **produced, not evidenced** — the Apple consumer of 3.1 is an XCFramework, not a
+for Android unit tests, which is the same Android variant, not the published `jvm` one. `jvm` and
+Apple are **produced, not evidenced** (JS is evidenced since ADR 0012) — the Apple consumer of 3.1 is an XCFramework, not a
 Maven artifact. A JVM artifact consumer is a roadmap follow-up.
 
 `shared-domain` and `pizco-testing` are published since milestone 4.2 (ADR 0012); their JS variants,
 and those of `pizco-core` and `pizco-model-http`, are consumed and checksum-verified by the browser
 consumer. `jvm` and Apple Maven artifacts remain produced, not evidenced.
 
-One version number governs all of it (R-127). The root `allprojects` block, the two published
+One version number governs all of it (R-127). The root `allprojects` block, the published
 modules and the consumer's `versionName` all read `pizcoVersion` from the library build's
 `gradle.properties`. `Pizco.VERSION` is not derived from it — it is a `const` literal — and two
 tests are what keep the two in step: core's own `PizcoSmokeTest`, and the consumer's

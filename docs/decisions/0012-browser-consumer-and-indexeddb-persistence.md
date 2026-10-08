@@ -15,7 +15,7 @@ built the Apple and Android consumers ([ADR 0008](0008-swift-facade-and-apple-pa
 
 Roadmap row 4.2 is "browser runner and consumer". The binding design is
 `docs/superpowers/specs/2026-10-08-m4-2-browser-consumer-design.md`; the rulings taken while
-building it are R-271…R-312 in [rulings.md](rulings.md).
+building it are R-271…R-313 in [rulings.md](rulings.md).
 
 ## Decision
 
@@ -69,9 +69,10 @@ nothing reaches the suspended caller until the transaction terminates:
   `SaveConflict`), else the transaction's or last request's error as an `IndexedDbException`.
   A bubbling request `error` is recorded for the message and never resumes the caller.
 - No Arrow `raise` happens inside a JS callback; the suspended caller raises.
-- A synchronous throw creating the transaction or issuing a request becomes an
-  `IndexedDbException` delivered from `abort` (or directly when the transaction had already
-  finished).
+- A synchronous throw from `db.transaction(...)` resumes the caller directly with an
+  `IndexedDbException`, because no transaction exists to abort. A synchronous throw while issuing
+  a request becomes an `IndexedDbException` delivered from `abort` (or directly when the
+  transaction had already finished).
 - **Cancellation remains cancellation.** A cancelled caller aborts the transaction best-effort
   (ignoring an already-finished transaction) and rethrows the `CancellationException`. It is never
   read as proof that nothing was written: if `complete` won the race the write stands, and the next
@@ -88,8 +89,10 @@ after `complete`.
 `openDatabase` logs `blocked` and keeps the open pending (not a failure); every delivered
 connection closes itself on `versionchange`, so another tab's upgrade can proceed; a connection
 delivered after the caller was cancelled is closed on arrival. A `VersionError` (the stored schema
-is newer than this build) is an `IndexedDbException` named `VersionError`, an `Io`-class storage
-failure. It never becomes `IncompatibleFormat`: the error carries no stored `formatVersion`, and
+is newer than this build) surfaces from `PizcoDatabase.open` as
+`IndexedDbException(errorName = "VersionError")`, not as `StoreFailure.Io` as spec §2.2 words it:
+the open precedes any store, so no store can map it, and rendering the open failure on the page is
+a roadmap follow-up (R-313). It never becomes `IncompatibleFormat`: the error carries no stored `formatVersion`, and
 inventing one would lie. `IncompatibleFormat(found, expected)` is raised only from a decoded
 `sessions` record whose `formatVersion` differs from `SESSION_FORMAT_VERSION` (absent means the
 default). Storage is never silently reset.
@@ -143,7 +146,8 @@ The `?gate=afterCommit` test gate wraps the tools so that `save_plan` suspends a
 commit's `complete` and before it returns to core, and the page sets `data-ready="committed"`; it
 is the browser equivalent of Android's `ToolHooks.afterCommit`. Playwright drives the page through
 the DOM (`data-testid` attributes) and a `window.postMessage` hook with `cas` and `commit`
-commands (R-271, R-272).
+commands (R-271, R-272). Spec §5.2's `go`, `read` and `result` messages were replaced by DOM
+read-back (`hook-read`, `hook-result`) and commands the Playwright test sequences itself.
 
 ### HTTP, CORS and credentials
 
@@ -202,7 +206,8 @@ examples/browser/tests/build-gate-test.sh
 examples/browser/build.sh
 ```
 
-The evidence-mode resolution by hand (what `build.sh` automates):
+The Task 3 resolution check in evidence mode (`--rerun` applies to the task it follows; `build.sh`
+reruns five tasks, R-275):
 
 ```
 repo=$(mktemp -d)
