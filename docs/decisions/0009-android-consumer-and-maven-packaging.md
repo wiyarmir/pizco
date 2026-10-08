@@ -69,9 +69,9 @@ for Android unit tests, which is the same Android variant, not the published `jv
 Apple and JS are **produced, not evidenced** — the Apple consumer of 3.1 is an XCFramework, not a
 Maven artifact. A JVM artifact consumer is a roadmap follow-up.
 
-`shared-domain` and `pizco-testing` are not published. The example carries its own domain and its
-own copy of the scripted-adapter vocabulary, which is also the point: nothing a host needs sits in
-an unpublished module.
+`shared-domain` and `pizco-testing` are published since milestone 4.2 (ADR 0012); their JS variants,
+and those of `pizco-core` and `pizco-model-http`, are consumed and checksum-verified by the browser
+consumer. `jvm` and Apple Maven artifacts remain produced, not evidenced.
 
 One version number governs all of it (R-127). The root `allprojects` block, the two published
 modules and the consumer's `versionName` all read `pizcoVersion` from the library build's

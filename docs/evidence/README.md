@@ -20,6 +20,7 @@ measurement of its own. Nothing here is a placeholder for a run that is planned.
 | [2026-09-30-iphone-13-mini-llama.md](2026-09-30-iphone-13-mini-llama.md) | iPhone spike (R-228), packaging fixes and both physical death cases; the embedded matrix was killed by jetsam that day (R-230) |
 | [2026-10-05-iphone-13-mini-llama.md](2026-10-05-iphone-13-mini-llama.md) | iPhone embedded matrix after R-235/R-236: 24 attempts, zero harness failures; closes iOS acceptance (R-237) |
 | [2026-10-05-macos-llama-jvm.md](2026-10-05-macos-llama-jvm.md) | Model-gated `pizco-model-llama` JVM suites at head on the macOS host (not device), agent run pending acceptance: grammars parsed by llama.cpp, real-shim smoke cases |
+| [2026-10-08-browser-consumer.md](2026-10-08-browser-consumer.md) | Milestone 4.2's `examples/browser/build.sh` run at `f1e390a`, agent run pending acceptance: published JS artifacts resolved and checksum-matched, consumer unit suite in Karma / headless Chrome, nine deterministic Playwright scenarios in bundled Chromium; no live model run |
 
 Milestone 3.3's acceptance rests on Pixel run4, the 2026-09-30 iPhone spike and death cases, the
 2026-10-05 iPhone matrix and the two desktop partitions (R-237); release-configuration device
