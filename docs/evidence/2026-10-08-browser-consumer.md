@@ -3,8 +3,9 @@
 Label: **Kotlin/JS browser consumer; Karma / headless Chrome 155.0.8059.40 for the unit suites,
 Playwright / bundled Chromium 156.0.8078.4 for the lifecycle and HTTP scenarios.** Operator: agent
 run on the maintainer's macOS host (the CI runner) at the build's head rather than the first green
-CI run spec §7 names (R-315), pending maintainer acceptance (R-213); the CI run URL is added once
-that run is green. Revision `dee192db3c470799c8db5ab3d14ff5498fcee98c`, working tree clean
+CI run spec §7 names (R-315), pending maintainer acceptance (R-213). The first green CI run on
+this branch is <https://github.com/wiyarmir/pizco/actions/runs/37798938241> at `103f0aa`, which
+differs from the record's revision only by the two documentation commits that followed it. Revision `dee192db3c470799c8db5ab3d14ff5498fcee98c`, working tree clean
 (`git status --porcelain` empty, R-307). Design: [ADR 0012](../decisions/0012-browser-consumer-and-indexeddb-persistence.md).
 
 ```sh
