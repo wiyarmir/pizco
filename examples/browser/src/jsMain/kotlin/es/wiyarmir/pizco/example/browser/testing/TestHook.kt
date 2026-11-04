@@ -92,7 +92,6 @@ class TestHook(
     }
   }
 
-  /** Writes a trailing `marker:` user message against the last revision this page loaded. */
   private suspend fun cas(marker: String) {
     val (revision, state) = lastLoaded() ?: return result("""{"error":"nothing loaded"}""")
     val marked = state.copy(transcript = state.transcript + Message.User("marker:$marker"))

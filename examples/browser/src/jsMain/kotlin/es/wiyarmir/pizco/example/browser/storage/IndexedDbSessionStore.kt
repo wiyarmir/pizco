@@ -55,8 +55,10 @@ class IndexedDbSessionStore(private val db: IDBDatabase) : SessionStore {
             tx.abort()
           } else {
             val newRevision = (currentRevision ?: 0L) + 1
+            // A Kotlin Long is an object in Kotlin/JS; the record holds a JS number, which is
+            // exact up to 2^53.
             store.put(
-              jsObject("id" to id.value, "revision" to newRevision.toInt(), "state" to encoded)
+              jsObject("id" to id.value, "revision" to newRevision.toDouble(), "state" to encoded)
             )
             out.succeed(newRevision)
           }

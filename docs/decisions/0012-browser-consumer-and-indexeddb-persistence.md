@@ -91,8 +91,8 @@ connection closes itself on `versionchange`, so another tab's upgrade can procee
 delivered after the caller was cancelled is closed on arrival. A `VersionError` (the stored schema
 is newer than this build) surfaces from `PizcoDatabase.open` as
 `IndexedDbException(errorName = "VersionError")`, not as `StoreFailure.Io` as spec §2.2 words it:
-the open precedes any store, so no store can map it, and rendering the open failure on the page is
-a roadmap follow-up (R-313). It never becomes `IncompatibleFormat`: the error carries no stored `formatVersion`, and
+the open precedes any store, so no store can map it (R-313). `Main.kt` renders any open failure as
+phase `failed` with code `store_error` and leaves the database untouched (R-320). It never becomes `IncompatibleFormat`: the error carries no stored `formatVersion`, and
 inventing one would lie. `IncompatibleFormat(found, expected)` is raised only from a decoded
 `sessions` record whose `formatVersion` differs from `SESSION_FORMAT_VERSION` (absent means the
 default). Storage is never silently reset.

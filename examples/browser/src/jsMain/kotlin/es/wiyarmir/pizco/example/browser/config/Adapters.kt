@@ -101,7 +101,6 @@ class LazyHttpAdapter(config: Config, private val apiKey: () -> String?) : Model
   private var client: HttpClient? = null
   private var delegateKey: String? = null
 
-  /** How many times a delegate was built; a test seam. */
   internal var builds: Int = 0
     private set
 

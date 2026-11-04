@@ -330,7 +330,7 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   delivery path can precede the abort event when `body` itself aborted and then threw (comment
   wording); callback and upgrade exceptions lose their cause (only `window.onerror` sees it);
   `deleteDatabase` does not catch a synchronous throw; bridge and repository tests leave
-  connections open. `IndexedDbSessionStore`: revision `toInt()` truncates above 2^31 (unreachable);
+  connections open. `IndexedDbSessionStore`:
   the cancelled-write test accepts either outcome; `createWhenPresentIsConflict` does not assert
   `conflict.current`, and no test covers a conflict whose current record has a newer format.
   `IndexedDbPlanRepository.ledger()` sorts by `committedAtMillis` with no tie-breaker; some tests
@@ -338,8 +338,8 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
 - **Consumer build.** `pizcoGroup` is defined twice in `examples/browser/build.gradle.kts`
   (faithful port of the Android file); `PizcoArtifactTest`'s `indexedDB` assertion is roundabout.
 - **Owner.** The `cancel()` fallback can mask a handler that never published `cancelled` (pin
-  `lastResultCode == "cancelled"`); a failing `refreshDomain`, `openSession` or
-  `PizcoDatabase.open` leaves the phase stuck (the page renders no failure for an open error);
+  `lastResultCode == "cancelled"`); a `session.open` that throws (rather than returning `Left`)
+  inside `openSession` still leaves the phase at `opening`;
   `approve`/`reject`/`recoverFromLedger` return `Busy` for "nothing pending"; cancel during the
   opening join or mid-recreate is untested; the `recoverFromLedger` test races the abandoned
   owner's cleanup; no owner test covers the `reconcile` path; `TestHook` has no automated test

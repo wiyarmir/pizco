@@ -22,8 +22,8 @@ examples/browser/build.sh
 It runs the build-gate self-test, publishes the four modules into a fresh evidence repository,
 then, against that repository alone, runs `verifyPizcoResolution`, the unit tests in headless
 Chrome and the production bundle (all forced to execute), installs the e2e package and Playwright's
-Chromium, runs the nine deterministic Playwright scenarios, and prints the evidence record. It
-fails if any scenario is missing, skipped, flaky or failed, or if fewer than 43 unit cases ran.
+Chromium, runs the eleven deterministic Playwright scenarios, and prints the evidence record. It
+fails if any scenario is missing, skipped, flaky or failed, or if fewer than 47 unit cases ran.
 
 The gate self-test alone, which builds nothing:
 

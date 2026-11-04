@@ -185,7 +185,7 @@ class BrowserSessionOwner(
         val snapshot = opened.value
         val pending = pendingOf(snapshot.state)
         val question = if (pending == null) questionOf(snapshot.state) else null
-        refreshDomain()
+        refreshDomainOrWarn("on open")
         publish {
           copy(
             phase = if (question != null) "awaiting_input" else phaseOf(pending),
@@ -204,6 +204,20 @@ class BrowserSessionOwner(
     val ledger = repository.ledger()
     val plan = repository.get(PLAN_ID)
     publish { copy(ledgerSize = ledger.size, planRevision = plan?.revision) }
+  }
+
+  /**
+   * Best-effort: the domain counters are informational, so a repository failure here (the IndexedDB
+   * connection closed under the page, say) is logged and the caller still publishes the phase it
+   * owes.
+   */
+  private suspend fun refreshDomainOrWarn(where: String) {
+    try {
+      refreshDomain()
+    } catch (e: Throwable) {
+      if (e is CancellationException) throw e
+      console.warn("domain refresh $where failed: $e")
+    }
   }
 
   fun send(text: String): Admission = admit { session.send(text, sink) }
@@ -272,7 +286,7 @@ class BrowserSessionOwner(
                 )
               }
             is Either.Right -> {
-              refreshDomain()
+              refreshDomainOrWarn("after reconcile")
               publish {
                 copy(
                   phase = "idle",
@@ -353,14 +367,7 @@ class BrowserSessionOwner(
             lastResultCode = "cancelled",
           )
         }
-        withContext(NonCancellable) {
-          try {
-            refreshDomain()
-          } catch (refresh: Throwable) {
-            if (refresh is CancellationException) throw refresh
-            console.warn("domain refresh after cancellation failed: $refresh")
-          }
-        }
+        withContext(NonCancellable) { refreshDomainOrWarn("after cancellation") }
         throw e
       } catch (e: Throwable) {
         // Core reports host failures as RunResult.Failed; anything still escaping is reported
@@ -374,7 +381,7 @@ class BrowserSessionOwner(
         }
         return
       }
-    refreshDomain()
+    refreshDomainOrWarn("after the run")
     val revision = session.snapshots.value?.revision
     publish {
       when (result) {

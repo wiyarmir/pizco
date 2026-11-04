@@ -7,6 +7,7 @@ import es.wiyarmir.pizco.example.browser.config.LazyHttpAdapter
 import es.wiyarmir.pizco.example.browser.config.scriptedAdapter
 import es.wiyarmir.pizco.example.browser.session.BrowserSessionOwner
 import es.wiyarmir.pizco.example.browser.session.UiState
+import es.wiyarmir.pizco.example.browser.storage.IndexedDbException
 import es.wiyarmir.pizco.example.browser.storage.IndexedDbPlanRepository
 import es.wiyarmir.pizco.example.browser.storage.IndexedDbSessionStore
 import es.wiyarmir.pizco.example.browser.storage.PizcoDatabase
@@ -18,6 +19,7 @@ import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.session.SessionState
 import kotlinx.browser.document
 import kotlinx.browser.window
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 
@@ -28,7 +30,22 @@ fun main() {
   var owner: BrowserSessionOwner? = null
   val renderer = Renderer(root, scope) { owner }
   scope.launch {
-    val db = PizcoDatabase.open(config.dbName)
+    val db =
+      try {
+        PizcoDatabase.open(config.dbName)
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Throwable) {
+        val name = (e as? IndexedDbException)?.errorName ?: e::class.simpleName
+        renderer.render(
+          UiState(
+            phase = "failed",
+            detail = "database '${config.dbName}' could not be opened: $name: ${e.message}",
+            lastResultCode = "store_error",
+          )
+        )
+        return@launch
+      }
     val store = IndexedDbSessionStore(db)
     val repository = IndexedDbPlanRepository(db)
     var lastLoaded: Pair<Long, SessionState>? = null

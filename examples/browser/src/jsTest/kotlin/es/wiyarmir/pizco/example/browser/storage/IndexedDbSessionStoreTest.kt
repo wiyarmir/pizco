@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.example.browser.storage
 
 import arrow.core.raise.either
 import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.session.SESSION_FORMAT_VERSION
 import es.wiyarmir.pizco.session.SessionState
@@ -25,7 +26,6 @@ class IndexedDbSessionStoreTest {
 
   private val id = SessionId("s-1")
 
-  // The same minimal state the Android FileSessionStoreTest uses.
   private fun state(marker: String): SessionState =
     SessionState(sessionId = id, modelId = "scripted", transcript = listOf(Message.User(marker)))
 
@@ -39,6 +39,27 @@ class IndexedDbSessionStoreTest {
     val loaded = either { store.load(id) }.getOrNull()
     assertEquals(2L, loaded?.revision)
     assertEquals(state("b"), loaded?.value)
+  }
+
+  @Test
+  fun revisionPastIntMaxIsStoredAndReadBackExactly() = runTest {
+    val db = fresh()
+    val encoded = PizcoJson.encodeToString(SessionState.serializer(), state("a"))
+    transaction<Nothing, Unit>(db, arrayOf(PizcoDatabase.SESSIONS), "readwrite") { tx, out ->
+      tx
+        .objectStore(PizcoDatabase.SESSIONS)
+        .put(jsObject("id" to id.value, "revision" to 2147483647, "state" to encoded))
+        .onsuccess =
+        {
+          out.succeed(Unit)
+        }
+    }
+    val store = IndexedDbSessionStore(db)
+    val r1 = either { store.compareAndSet(id, 2147483647L, state("b")) }
+    assertEquals(2147483648L, r1.getOrNull())
+    assertEquals(2147483648L, either { store.load(id) }.getOrNull()?.revision)
+    val r2 = either { store.compareAndSet(id, 2147483648L, state("c")) }
+    assertEquals(2147483649L, r2.getOrNull(), "second CAS: $r2")
   }
 
   @Test

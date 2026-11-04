@@ -10,7 +10,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
 deterministic=("CORS allowed" "credentials over CORS" "CORS denied" "streaming"
   "two-tab session CAS" "two-tab repository replay" "reload recovery" "reload persistence"
-  "cancellation after the first delta" "session recreation")
+  "cancellation after the first delta" "session recreation" "database open failure")
 
 echo "== build gate self-test"
 "$here/tests/build-gate-test.sh"

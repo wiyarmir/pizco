@@ -128,3 +128,30 @@ test('session recreation: the new session starts from the persisted revision', a
   await expect(page.getByTestId('revision')).not.toHaveText(String(revision));
   await context.close();
 });
+
+test('database open failure: a newer stored schema is reported, not deleted', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const id = instance();
+  const db = `db-${id}`;
+  await page.goto('/index.html');
+  // A schema newer than the app's (version 2 > PizcoDatabase.VERSION): the open must reject
+  // with VersionError (R-313) and the page must say so instead of staying blank.
+  await page.evaluate((name) => new Promise<void>((resolve, reject) => {
+    const r = indexedDB.open(name, 2);
+    r.onsuccess = () => { r.result.close(); resolve(); };
+    r.onerror = () => reject(r.error);
+  }), db);
+  await page.goto(`/index.html?${new URLSearchParams({ adapter: 'scripted', script: 'text', session: `s-${id}`, db }).toString()}`);
+  await expect(phase(page)).toHaveText('failed');
+  await expect(page.getByTestId('last-result')).toHaveText('store_error');
+  await expect(page.getByTestId('detail')).toContainText(`database '${db}' could not be opened: VersionError`);
+  await expect(page.locator('main')).not.toHaveAttribute('data-ready', /.+/);
+  const version = await page.evaluate((name) => new Promise<number>((resolve, reject) => {
+    const r = indexedDB.open(name);
+    r.onsuccess = () => { const v = r.result.version; r.result.close(); resolve(v); };
+    r.onerror = () => reject(r.error);
+  }), db);
+  expect(version).toBe(2);
+  await context.close();
+});

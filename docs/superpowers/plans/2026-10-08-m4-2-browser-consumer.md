@@ -2949,3 +2949,12 @@ spikes/swift-probe/run.sh && git diff --exit-code -- spikes/swift-probe/direct-p
 ```
 
 Then push, mark PR #13 ready, and let the required `build` check run.
+
+## Findings log
+
+- 2026-11-04 (maintainer review of PR #13 at `d120795`): the Task 4 code and the note at the
+  `IndexedDbSessionStore` step ("`toInt()` is fine below 2^31") were wrong: `compareAndSet`
+  returned 2147483648 while storing -2147483648. The revision is now stored with `toDouble()`
+  (R-319). Two further gaps the plan did not cover: a failed `PizcoDatabase.open` escaped `main`'s
+  launch with no rendered status (R-320), and a failed post-run domain refresh escaped
+  `runOperation` and left the phase at `running` (R-321).

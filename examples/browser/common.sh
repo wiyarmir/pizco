@@ -9,7 +9,7 @@ root="$(cd "$here/../.." && pwd)"
 chrome="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 
 # The consumer's JUnit cases in Karma at the time of writing; fewer means a suite went missing.
-unit_floor=45
+unit_floor=47
 
 # yarn: the one on PATH, else the yarn the Kotlin/JS Gradle plugin provisions under ~/.gradle/yarn
 # (the version directory is globbed and the highest version taken, so a Kotlin upgrade that bumps

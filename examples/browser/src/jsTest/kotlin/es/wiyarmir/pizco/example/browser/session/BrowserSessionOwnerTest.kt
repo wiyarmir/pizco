@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.example.browser.session
 
+import arrow.core.Either
 import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionKey
@@ -14,8 +15,12 @@ import es.wiyarmir.pizco.example.browser.storage.PizcoDatabase
 import es.wiyarmir.pizco.example.browser.storage.deleteDatabase
 import es.wiyarmir.pizco.example.browser.testing.AfterCommitGate
 import es.wiyarmir.pizco.example.browser.testing.PassThrough
+import es.wiyarmir.pizco.examples.dinner.CommittedOperation
 import es.wiyarmir.pizco.examples.dinner.InMemoryPlanRepository
+import es.wiyarmir.pizco.examples.dinner.Plan
+import es.wiyarmir.pizco.examples.dinner.PlanRepository
 import es.wiyarmir.pizco.examples.dinner.RecipeId
+import es.wiyarmir.pizco.examples.dinner.SaveConflict
 import es.wiyarmir.pizco.examples.dinner.SaveOperation
 import es.wiyarmir.pizco.examples.dinner.ToolDecorator
 import es.wiyarmir.pizco.model.FinishReason
@@ -331,6 +336,51 @@ class BrowserSessionOwnerTest {
     assertEquals(revision, store.revisionOf())
     assertEquals(RunPhase.RECOVERY_REQUIRED, store.stateOf()?.activeRun?.phase)
     assertEquals(0, repository.ledger().size)
+  }
+
+  /** Delegates to an in-memory repository until [failLedger] is set, then `ledger()` throws. */
+  private class ClosingRepository(private val delegate: InMemoryPlanRepository) : PlanRepository {
+    var failLedger = false
+
+    override suspend fun get(planId: String): Plan? = delegate.get(planId)
+
+    override suspend fun list(): List<Plan> = delegate.list()
+
+    override suspend fun commit(
+      op: SaveOperation,
+      idempotencyKey: String?,
+      nowMillis: Long,
+    ): Either<SaveConflict, CommittedOperation> = delegate.commit(op, idempotencyKey, nowMillis)
+
+    override suspend fun ledger(): List<CommittedOperation> {
+      check(!failLedger) { "connection is closing" }
+      return delegate.ledger()
+    }
+  }
+
+  @Test
+  fun aFailedDomainRefreshAfterTheRunStillPublishesTheRunResult() = runTest {
+    // The post-run refresh reads the repository; a failure there (the IndexedDB connection closed
+    // under the page) must not hide the run's own result behind a phase stuck at "running".
+    val repository = ClosingRepository(InMemoryPlanRepository())
+    val o =
+      BrowserSessionOwner(
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        InMemorySessionStore(),
+        repository,
+        ScriptedModelAdapter(
+          listOf(ScriptedStep.Respond(ModelResponse("hi", emptyList(), FinishReason.STOP)))
+        ),
+        SessionId("t"),
+        PassThrough,
+      ) {}
+    o.open().join()
+    repository.failLedger = true
+    assertEquals(Admission.Started, o.send("x"))
+    o.awaitPhase("completed", "failed")
+    assertEquals("completed", o.state.phase)
+    assertEquals("completed", o.state.lastResultCode)
+    assertEquals("hi", o.state.detail)
   }
 
   @Test
