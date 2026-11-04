@@ -61,6 +61,7 @@ public object DinnerErrorCodes {
   public const val PLAN_NOT_FOUND: String = "plan_not_found"
   public const val INVALID_PLAN: String = "invalid_plan"
   public const val REVISION_CONFLICT: String = "revision_conflict"
+  public const val IDEMPOTENCY_KEY_REUSED: String = "idempotency_key_reused"
 }
 
 private fun SavePlanInput.toOperation(): SaveOperation =
@@ -194,17 +195,27 @@ public class SavePlanTool(private val service: DinnerService, private val clock:
                 RetryHint.ADJUST_ARGUMENTS,
               )
             )
-          is SaveFailure.Conflict -> {
-            val conflict = failure.conflict as SaveConflict.RevisionMismatch
-            raise(
-              ToolFailure.Failure(
-                DinnerErrorCodes.REVISION_CONFLICT,
-                "plan '${conflict.planId}' is at revision ${conflict.current ?: 0}, " +
-                  "expected baseRevision ${conflict.current ?: 0}",
-                RetryHint.ADJUST_ARGUMENTS,
-              )
-            )
-          }
+          is SaveFailure.Conflict ->
+            when (val conflict = failure.conflict) {
+              is SaveConflict.RevisionMismatch ->
+                raise(
+                  ToolFailure.Failure(
+                    DinnerErrorCodes.REVISION_CONFLICT,
+                    "plan '${conflict.planId}' is at revision ${conflict.current ?: 0}, " +
+                      "expected baseRevision ${conflict.current ?: 0}",
+                    RetryHint.ADJUST_ARGUMENTS,
+                  )
+                )
+              is SaveConflict.IdempotencyKeyReused ->
+                raise(
+                  ToolFailure.Failure(
+                    DinnerErrorCodes.IDEMPOTENCY_KEY_REUSED,
+                    "idempotency key '${conflict.idempotencyKey}' already committed " +
+                      "${conflict.original.operationId} with different arguments",
+                    RetryHint.ADJUST_ARGUMENTS,
+                  )
+                )
+            }
         }
       is Either.Right -> SavedPlan(op.planId, result.value.revision, op.recipeIds.size)
     }

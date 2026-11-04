@@ -42,7 +42,26 @@ public data class CommittedOperation(
 public sealed interface SaveConflict {
   public data class RevisionMismatch(val planId: String, val current: Int?, val expected: Int) :
     SaveConflict
+
+  /**
+   * [idempotencyKey] already names a committed operation whose fields differ from the one offered.
+   * A key must always carry the same operation; nothing is written.
+   */
+  public data class IdempotencyKeyReused(
+    val idempotencyKey: String,
+    val original: CommittedOperation,
+  ) : SaveConflict
 }
+
+/**
+ * Replay equality: the operation fields a key binds. `committedAtMillis` and `operationId` are
+ * excluded — the first is the clock, the second is derived from planId and baseRevision.
+ */
+public fun CommittedOperation.matches(op: SaveOperation): Boolean =
+  planId == op.planId &&
+    revision == op.revision &&
+    servings == op.servings &&
+    recipeIds == op.recipeIds
 
 public interface PlanRepository {
   public suspend fun get(planId: String): Plan?

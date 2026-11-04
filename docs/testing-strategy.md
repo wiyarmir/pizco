@@ -181,7 +181,7 @@ The first native checks are:
 
 Process-kill recovery tests must actually discard in-process state. Recreating a Session object against an in-memory store proves a narrower contract. Keep separate labels for session recreation, application restart, and device process death.
 
-Run browser scenarios in an actual browser with browser-compatible transport and storage. Node tests do not establish browser behavior. Simulator tests do not establish physical-device latency or native inference memory use.
+Run browser scenarios in an actual browser with browser-compatible transport and storage. Node tests do not establish browser behavior. Simulator tests do not establish physical-device latency or native inference memory use. Milestone 4.2 runs the library suites in Karma headless Chrome and the consumer's lifecycle scenarios in Playwright's Chromium; the two are labelled separately (ADR 0012).
 
 ## CI and reporting
 

@@ -5,9 +5,29 @@ plugins {
   alias(libs.plugins.kotlin.serialization)
   alias(libs.plugins.android.kmp.library)
   alias(libs.plugins.ktfmt)
+  id("maven-publish")
 }
 
 ktfmt { googleStyle() }
+
+group = providers.gradleProperty("pizcoGroup").get()
+
+version = providers.gradleProperty("pizcoVersion").get()
+
+publishing {
+  repositories {
+    maven {
+      name = "evidence"
+      url =
+        uri(
+          providers
+            .gradleProperty("pizcoEvidenceRepo")
+            .orElse(layout.buildDirectory.dir("evidence-repo").map { it.asFile.path })
+            .get()
+        )
+    }
+  }
+}
 
 kotlin {
   explicitApi()
@@ -22,7 +42,11 @@ kotlin {
   iosArm64()
   iosSimulatorArm64()
   macosArm64()
-  js(IR) { nodejs() }
+  // The generated-sequence suite runs 200 cases, which overruns Mocha's 2 s default.
+  js(IR) {
+    nodejs { testTask { useMocha { timeout = "15s" } } }
+    browser { testTask { useKarma { useChromeHeadless() } } }
+  }
 
   sourceSets {
     commonMain.dependencies {
