@@ -101,6 +101,16 @@ private constructor(
     nowMillis: Long,
   ): Either<SaveConflict, CommittedOperation> = guarded {
     val document = readDocument()
+    if (idempotencyKey != null) {
+      val original = document.ledger.firstOrNull { it.idempotencyKey == idempotencyKey }
+      if (original != null) {
+        return@guarded if (original.matches(op)) {
+          Either.Right(original.copy(recipeIds = original.recipeIds.toList()))
+        } else {
+          Either.Left(SaveConflict.IdempotencyKeyReused(idempotencyKey, original))
+        }
+      }
+    }
     val current = document.plans.firstOrNull { it.planId == op.planId }?.revision
     if ((current ?: 0) != op.baseRevision) {
       return@guarded Either.Left(SaveConflict.RevisionMismatch(op.planId, current, op.baseRevision))

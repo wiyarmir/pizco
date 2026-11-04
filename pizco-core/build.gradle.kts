@@ -42,7 +42,10 @@ kotlin {
   iosArm64()
   iosSimulatorArm64()
   macosArm64()
-  js(IR) { nodejs() }
+  js(IR) {
+    nodejs()
+    browser { testTask { useKarma { useChromeHeadless() } } }
+  }
 
   sourceSets {
     commonMain.dependencies {

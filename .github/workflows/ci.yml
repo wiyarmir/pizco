@@ -64,6 +64,11 @@ jobs:
       - name: JS (Node) tests
         run: ./gradlew jsNodeTest
 
+      - name: JS (headless Chrome) tests
+        run: |
+          "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version
+          ./gradlew :pizco-core:jsBrowserTest :pizco-testing:jsBrowserTest :pizco-model-http:jsBrowserTest :examples:shared-domain:jsBrowserTest
+
       # The embedded engine on the JVM: the shim is built from source by CMake and the adapter
       # contract runs against it. The two model-gated suites (`LlamaSmokeTest`, `NativeGrammarTest`)
       # need the pinned GGUF, which CI never supplies; they must report themselves as *skipped*,
@@ -100,6 +105,22 @@ jobs:
       # managed emulator. Emulator evidence, never device evidence.
       - name: Android consumer
         run: examples/android/build.sh
+
+      # Publishes into a fresh evidence repository, verifies the four JS artifacts resolve from
+      # it alone, runs the consumer's unit tests in Karma (installed Chrome) and the Playwright
+      # suite (bundled Chromium). The two browsers are recorded separately (spec §7). yarn is the
+      # one the Kotlin/JS Gradle plugin provisions when none is on PATH; the script prints it.
+      - name: Browser consumer
+        run: examples/browser/build.sh
+
+      - name: Browser consumer reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-e2e
+          path: |
+            examples/browser/e2e/test-results
+            examples/browser/e2e/playwright-report
 
       # The iOS example and both XCUITest death cases, on the simulator (spec §7). The embedded
       # device subset is not in this scheme and is reported as a visible skip; physical devices

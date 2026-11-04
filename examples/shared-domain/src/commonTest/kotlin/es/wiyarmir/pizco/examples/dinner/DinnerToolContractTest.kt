@@ -291,6 +291,29 @@ class DinnerToolContractTest {
   }
 
   @Test
+  fun savePlanReusedKeyWithDifferentArgumentsFailsWithItsOwnCode() = runTest {
+    val repository = InMemoryPlanRepository()
+    val tool = SavePlanTool(DinnerService(RecipeCatalogues.V1, repository), EpochClock { 1L })
+    val context = toolContext("save_plan@1:week-1@1")
+    val first =
+      either<ToolFailure, SavedPlan> {
+        tool.execute(SavePlanInput("week-1", 0, 2, vegQuickValues), context)
+      }
+    assertIs<SavedPlan>(first.getOrNull())
+
+    val result =
+      either<ToolFailure, SavedPlan> {
+        tool.execute(SavePlanInput("week-1", 0, 3, vegQuickValues), context)
+      }
+
+    val failure = assertIs<ToolFailure.Failure>(result.leftOrNull())
+    assertEquals(DinnerErrorCodes.IDEMPOTENCY_KEY_REUSED, failure.code)
+    assertEquals(RetryHint.ADJUST_ARGUMENTS, failure.retry)
+    assertEquals(1, repository.ledger().size)
+    assertEquals(2, repository.get("week-1")!!.servings)
+  }
+
+  @Test
   fun savePlanExecuteSucceedsAndCommits() = runTest {
     val repository = InMemoryPlanRepository(seed = listOf(Plan("week-1", 2, vegQuick, 2)))
     val conflictService = DinnerService(RecipeCatalogues.V1, repository)

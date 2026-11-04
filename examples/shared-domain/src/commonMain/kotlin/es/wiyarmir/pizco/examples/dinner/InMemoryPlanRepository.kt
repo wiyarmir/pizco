@@ -31,6 +31,16 @@ public class InMemoryPlanRepository(seed: List<Plan> = emptyList()) : PlanReposi
     idempotencyKey: String?,
     nowMillis: Long,
   ): Either<SaveConflict, CommittedOperation> = mutex.withLock {
+    if (idempotencyKey != null) {
+      val original = committed.firstOrNull { it.idempotencyKey == idempotencyKey }
+      if (original != null) {
+        return@withLock if (original.matches(op)) {
+          Either.Right(original.detached())
+        } else {
+          Either.Left(SaveConflict.IdempotencyKeyReused(idempotencyKey, original.detached()))
+        }
+      }
+    }
     val current = plans[op.planId]?.revision
     if ((current ?: 0) != op.baseRevision) {
       return@withLock Either.Left(

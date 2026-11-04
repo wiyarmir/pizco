@@ -1,0 +1,15 @@
+{
+  "name": "pizco-browser-e2e",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "static": "node static-server.ts",
+    "fault": "node fault-server/server.ts",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.0",
+    "@types/node": "26.6.4",
+    "typescript": "7.0.2"
+  }
+}
