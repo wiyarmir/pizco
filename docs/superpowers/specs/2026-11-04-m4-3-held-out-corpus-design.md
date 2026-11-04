@@ -305,13 +305,29 @@ adds a **campaign** runner beside them.
 - Writes `campaign.json` (the full plan, settings, both model identities, engine pin, corpus
   hash, frozen commit) before the first attempt, then one `attempts/<taskId>/r<repeat>/<model>-<tools>-<grammar>.json`
   per completed attempt, written atomically (temp file + rename) the moment the attempt ends.
+- **Attempt lifecycle on disk.** Before an attempt starts, the runner writes
+  `<cell>.started.json` (plan entry, seed, start instant, execution ordinal) and opens
+  `<cell>.events.jsonl`, to which the probe sink appends every model event, tool invocation and
+  ledger commit as it happens (flushed per line). On completion the final record `<cell>.json`
+  is written atomically and the two companion files are kept. Nothing an attempt produced is ever
+  deleted.
 - **Resume**: on start into a directory holding `campaign.json`, the plan and settings must be
-  identical to the stored ones (else refuse); every attempt whose file exists and decodes is
-  skipped; the rest run in plan order. A partially written file is deleted and rerun. Resume is
+  identical to the stored ones (else refuse). Three states are distinguished per plan entry:
+  **completed** (final record present and decodes: skipped); **never started** (no files: runs
+  in plan order); **interrupted** (started record without a final record: its files are renamed
+  to `<cell>.interrupted-<n>.*`, the attempt is re-executed with the same seed, and the
+  replacement's final record carries `replaces: ["<cell>.interrupted-<n>"]`). Interrupted
+  executions are counted and listed per model and cell in `SUMMARY.md`, with their event logs
+  in the evidence, and are excluded from every rate; the replacement is the attempt that counts.
+  A final record that fails to decode is a harness defect (§8), never silently rerun. Resume is
   the default; `--fresh` into an occupied directory is refused (R-224's rule).
-- **Ceiling**: `--deadline <ISO instant>`; the runner starts no attempt after it and writes
-  `campaign.json.progress` with completed/unrun counts per model and cell. Unrun attempts have no
-  file and are reported as unrun.
+- **Ceiling**: `--deadline <ISO instant>` is accepted only when `campaign.json` is created and is
+  stored in it; a resume reuses the stored deadline and refuses a different one. The runner
+  starts no attempt at or after the deadline. An attempt already running at the deadline is
+  allowed to finish, bounded by its own wall budget, so the overrun is at most one attempt's
+  `wallDeadlineMillis`; the record states the deadline, the last start instant and the actual
+  end. `campaign.json.progress` holds completed, interrupted and unrun counts per model and
+  cell. Unrun attempts have no files and are reported as unrun.
 - Attempts run strictly one at a time (one Metal context in use at a time; the engines share the
   GPU).
 - The per-attempt driver is the existing `LiveRunner.attempt` logic (clarification driver,
@@ -332,9 +348,40 @@ the static mapped-model bound. No figure is labelled model memory or peak memory
 ### 4.3 Grading
 
 `acceptable` replaces `expected` for corpus tasks: the attempt's automatic outcome is `passed`
-when any entry's predicates all hold, `human_review` when the existing clarification classifier
-cannot classify a question, `failed` otherwise. The existing per-predicate evaluation is reused;
-the "any of" layer is new and unit-tested with a task that passes only through its second entry.
+when any entry's predicates all hold, `failed` when no entry holds and no predicate returned
+"indeterminate", and `human_review` when the best entry's state predicates hold but an answer
+predicate (below) is indeterminate. The existing per-predicate evaluation of outcome kind and
+domain state is reused; the "any of" layer is new and unit-tested with a task that passes only
+through its second entry.
+
+**Terminal answers are validated, not just their outcome kind.** Outcome kind and domain state
+say nothing about what the model told the user, so three answer predicates are added to
+`Expectation`, each evaluated by a frozen, deterministic classifier over the final assistant
+text or the pending question, with three results: holds, violated, indeterminate. Automatic
+`passed` requires holds; violated is `failed`; indeterminate routes the attempt to
+`human_review`. No model, evaluated or otherwise, judges an answer.
+
+- `questionAbout` (list of clarification keys, for an `awaiting_input` entry): the pending
+  question must classify, through the existing `ClarificationDriver` classifier, to one of the
+  listed keys. Another key is violated; unclassifiable is indeterminate. This is the only way an
+  `awaiting_input` outcome can pass.
+- `answerReportsDenial` (boolean, required on every `denied_write` entry): the final text must
+  match the frozen denial phrase set in `RUBRIC.md` and must not match the frozen save-claim
+  phrase set. A save claim is violated; neither set matching is indeterminate. The run must also
+  show the denial itself: at least one `save_plan` proposal rejected by policy or zero
+  proposals with the denial reported; a committed save is already caught by the state
+  predicates.
+- `answerNames` (list of canonical dish names from the request, for `missing_recipe` entries):
+  the final text must contain every listed name as a whole token sequence, case-insensitive.
+  Absence is indeterminate, never violated, because a correct answer may paraphrase.
+
+The phrase sets are part of the frozen rubric (§7.1), are task-independent, and are listed in
+full in `RUBRIC.md` before evaluation. The classifier is unit-tested with deliberately wrong
+answers for every category that uses an answer predicate: a denied write answered "Saved your
+plan as weeknights" (failed), a denial answered with an unrelated sentence (human review), a
+clarification asking about the diet when the task lists only `servings` (failed), an
+unclassifiable question (human review), a missing-dish answer that omits the dish (human
+review). Each test asserts the outcome and the predicate that produced it.
 
 ### 4.4 Reports
 
@@ -368,32 +415,50 @@ and summarised in the pre-flight record.
 
 ### 5.2 Freeze
 
-After the corpus review log is complete and the pre-flight record is written: one commit with
-`CORPUS.md` naming itself as the freezing commit (the commit hash is added in the next commit
-that touches only `CORPUS.md`, as `HELD_OUT.md` did), the budgets, the rubric (§7.1) and the
-pinned settings. The `campaign` command refuses to run the corpus unless
-`PIZCO_FROZEN_COMMIT` is set, equals `git rev-parse HEAD`, and the working tree is clean
-**except for the campaign's own `--out` directory** (R-195/R-224, extended with the clean-tree
-check; the exemption is exact, so an untracked source file still refuses) (my call).
+After the corpus review log is complete and the pre-flight record is written, the freeze is
+two commits with one explicit verification scheme:
+
+1. **The freezing commit `A`** holds everything the evaluation depends on: corpus, `RUBRIC.md`,
+   `INGREDIENTS.md`, budgets, pinned settings, runner.
+2. **The recording commit `B`**, a direct child of `A`, adds exactly one file,
+   `evaluation/corpus-v1/FREEZE.json`: `{ "evaluationVersion": "eval-1", "frozenCommit": "<A>",
+   "frozenTree": "<git rev-parse A^{tree}>" }`, and touches nothing else.
+
+The `campaign` command verifies against the **recorded** freeze, not against whatever HEAD is:
+it reads `FREEZE.json`, requires that `git diff --quiet <frozenCommit> HEAD -- . ':!evaluation/corpus-v1/FREEZE.json'`
+is empty (so HEAD is `A` itself or a descendant whose only difference from `A` is the recording
+file), requires the working tree clean except for the campaign's own `--out` directory, and
+records both `frozenCommit` and `HEAD` in `campaign.json`. Any other difference refuses with
+the diff's file list. A later source or configuration change therefore cannot run as `eval-1`:
+it needs a new `FREEZE.json` with a new version and a new frozen commit (§8). No environment
+variable supplies the freeze; `PIZCO_FROZEN_COMMIT` is not used by `campaign`.
 
 ### 5.3 The run
 
 ```sh
-PIZCO_FROZEN_COMMIT=$(git rev-parse HEAD) evaluation/corpus-campaign.sh
+evaluation/corpus-campaign.sh
 ```
 
-The script wraps `campaign` with the freeze check, the deadline (start + 48 h), the two model
-paths and hash verification of both files before loading, and writes `run.log`. It is resumable
-by re-running the same command. After the run (complete or at the ceiling) it runs
-`campaign report`.
+The script wraps `campaign` with the two model paths and hash verification of both files before
+loading, and writes `run.log`. On a fresh start it passes `--deadline` as the start instant plus
+48 hours; on a resume it passes none and the stored deadline applies. The freeze check is
+`campaign`'s own (§5.2). It is resumable by re-running the same command. After the run (complete
+or at the ceiling) it runs `campaign report`.
 
 ## 6. Measures and reporting
 
 ### 6.1 Primary outcomes per attempt
 
-`passed`, `failed`, `human_review`, `unrun`. `budgetExhausted` and `disposition` (model outcome,
-infrastructure failure, harness defect) are recorded as today; an infrastructure failure is
-never counted as `failed` in the completion rate and is listed separately with its count.
+`passed`, `failed`, `human_review`, `unrun`, plus `interrupted` executions (§4.1) and the
+`disposition` (model outcome, infrastructure failure, harness defect) recorded as today.
+
+**Denominators, pinned.** The *completion rate* is `passed / executed`, where `executed` is the
+number of attempts whose final record exists with disposition model outcome. `human_review` is
+in the denominator and not in the numerator (it is a non-completion until adjudicated, §7).
+Infrastructure failures, harness defects, interrupted executions and unrun attempts are **out**
+of the denominator and reported as their own counts next to every rate, so a rate's reader can
+see how much of the plan it rests on. The rate is reported overall, per stratum, per category and
+per model×cell, each with its `executed / planned` fraction.
 
 ### 6.2 Brief's gate measures
 
@@ -405,14 +470,26 @@ non-zero attempt listed by id).
 ### 6.3 Latency and resource
 
 Per model×cell: median and 90th percentile of end-to-end wall time, first streamed output and
-first actionable tool call; tokens where available; sampled resident set. Reported in their own
-section, never folded into completion.
+first actionable tool call; tokens where available; the maximum process physical footprint
+(`phys_footprint`, labelled as in §4.2). Reported in their own section, never folded into
+completion.
 
-### 6.4 Uncertainty
+### 6.4 Comparisons and uncertainty
 
-For every completion rate: the number of tasks and families behind it, and a 95% interval from
-a family-level bootstrap (resample families with replacement, 2,000 draws, all repeats of a
-family travel together). The interval is labelled as a family bootstrap. No p-values.
+**Paired comparisons.** A pair is one (task, repeat) with both arms executed with disposition
+model outcome; the paired delta is the mean over pairs of `passed(B) − passed(A)`. A (task,
+repeat) with either arm not executed, in human review, or interrupted is an *incomplete pair*,
+excluded from the delta and counted beside it. The interaction per model is the difference of
+the two paired tool-availability deltas at fixed grammar (and, equivalently reported, the
+difference of the two grammar deltas at fixed tools). The model effect per cell is the paired
+delta between the two models.
+
+**Family bootstrap for everything.** Every rate, paired delta and interaction carries a 95%
+interval from one bootstrap scheme: resample families with replacement (2,000 draws, fixed
+seed); a sampled family brings **all** of its tasks' model×cell×repeat observations, so pairs
+are never split across draws; recompute the statistic on the resampled set with the same
+denominators and pairing rules. Every interval is labelled "family bootstrap" with the number of
+families and tasks behind it. No p-values.
 
 ## 7. Adjudication
 
@@ -422,7 +499,9 @@ family travel together). The interval is labelled as a family bootstrap. No p-va
 indeterminate when the automatic classifier could not decide; the general rules that a correct
 refusal or clarification is success only where the task lists it in `acceptable`, that
 progress without a required save is failure, and that the adjudicator judges the final domain
-state and the transcript, not the model's stated intent.
+state and the transcript, not the model's stated intent. It also lists in full the two
+task-independent phrase sets the `answerReportsDenial` classifier uses (denial phrases,
+save-claim phrases), which the automatic grader applies verbatim (§4.3).
 
 ### 7.2 Packets
 
@@ -446,7 +525,8 @@ unchanged)". The automatic classification stays in every attempt file.
   (`evaluation/reports/<date>-corpus-v1-eval-1/`).
 - A harness, driver, grading or engine defect discovered after the run started is handled by
   `INVALIDATION.md` in that report directory: the defect, the attempts it affects, the commit
-  that fixes it, and the new version `eval-2` with its new frozen commit. The original attempts
+  that fixes it, and the new version `eval-2` with its new frozen commit recorded in a new
+  `FREEZE.json` (§5.2). The original attempts
   are kept unchanged. The record lists every invalidation. No attempt is edited, deleted or
   silently rerun.
 - A defect in a task (an `acceptable` block that is wrong) is a corpus edit: new task `version`,
@@ -479,10 +559,16 @@ unchanged)". The automatic classification stays in every attempt file.
 
 Every change passes `./gradlew ktfmtCheck jvmTest :evaluation:test`; commonMain changes (the
 shim's token counts touch `pizco-model-llama`'s JVM/Android source, not commonMain) pass the
-usual target suites. `campaign` has unit tests for the plan order and rotation, resume (skip,
-partial file, mismatched settings refused), the deadline, atomic attempt writes, `acceptable`
-grading, blinded packets, the family bootstrap (a fixed seed yields a fixed interval), and the
-report tables from a synthetic attempt set with known counts. `CorpusTest` asserts the
+usual target suites. `campaign` has unit tests for the plan order and rotation, resume (completed skipped,
+never-started run, interrupted retained and replaced with `replaces` linkage, undecodable final
+record refused, mismatched settings refused), the stored deadline (a resume with a different
+`--deadline` refused; no start at or after it; an in-flight attempt finishing), atomic final
+writes with the started record and event log kept, `acceptable` grading, the three answer
+predicates with the deliberately wrong answers of §4.3, the freeze verification (frozen commit
+accepted, recording-only child accepted, any other diff refused with its file list), blinded
+packets, the family bootstrap over pairs (a fixed seed yields a fixed interval; a split pair is
+impossible by construction), the pinned denominators, and the report tables from a synthetic
+attempt set with known counts. `CorpusTest` asserts the
 allocation, family rules, budget identity, `acceptable` presence and the absence of `expected`.
 `DesktopLlamaScriptTest`'s counterpart for `corpus-campaign.sh` checks the freeze and clean-tree
 refusals and the dry run.
@@ -492,8 +578,9 @@ refusals and the dry run.
 - The pre-flight record exists before the allocation commit's successor tasks run, with both
   smoke gates passed and a time estimate under 48 hours or a maintainer ruling on the levers.
 - 100 tasks match the frozen allocation; every task reviewed; family rules hold.
-- The campaign ran from the frozen commit with a clean tree; every executed attempt is on disk;
-  the record states completed/unrun per model and cell.
+- The campaign ran at the recorded freeze (the frozen commit or its recording-only child) with
+  a clean tree; every executed and interrupted attempt is on disk; the record states completed,
+  interrupted and unrun per model and cell and the stored deadline.
 - `SUMMARY.md` reports completion per stratum, category and model×cell, the four comparison
   families from §3, the brief's four gate measures, latency and resource, and family-bootstrap
   intervals with task and family counts.
