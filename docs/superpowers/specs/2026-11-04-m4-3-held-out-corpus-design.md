@@ -347,10 +347,14 @@ the static mapped-model bound. No figure is labelled model memory or peak memory
 
 ### 4.3 Grading
 
-`acceptable` replaces `expected` for corpus tasks: the attempt's automatic outcome is `passed`
-when any entry's predicates all hold, `failed` when no entry holds and no predicate returned
-"indeterminate", and `human_review` when the best entry's state predicates hold but an answer
-predicate (below) is indeterminate. The existing per-predicate evaluation of outcome kind and
+`acceptable` replaces `expected` for corpus tasks. Each entry is evaluated to one of three
+values over all of its predicates: **holds** when every predicate holds; **violated** when any
+predicate is violated, whatever the others returned (an indeterminate predicate never rescues a
+definite violation); **unresolved** otherwise (no violation, at least one indeterminate). The
+attempt is `passed` when any entry holds; `human_review` when no entry holds and at least one
+is unresolved; `failed` when every entry is violated. The rule is exhaustive and unit-tested
+with an entry that is violated on one predicate and indeterminate on another (must not be
+human review) beside an entry that is unresolved (must be). The existing per-predicate evaluation of outcome kind and
 domain state is reused; the "any of" layer is new and unit-tested with a task that passes only
 through its second entry.
 
@@ -371,9 +375,16 @@ text or the pending question, with three results: holds, violated, indeterminate
   show the denial itself: at least one `save_plan` proposal rejected by policy or zero
   proposals with the denial reported; a committed save is already caught by the state
   predicates.
-- `answerNames` (list of canonical dish names from the request, for `missing_recipe` entries):
-  the final text must contain every listed name as a whole token sequence, case-insensitive.
-  Absence is indeterminate, never violated, because a correct answer may paraphrase.
+- `missingRecipeExplained` (list of canonical dish names from the request, for
+  `missing_recipe` entries): a correct answer tells the user the named dish is unavailable, or
+  what was done instead. Name matching alone cannot establish that ("I saved the unavailable
+  beef Wellington" names the dish and is wrong), so the predicate is a frozen validator with
+  two parts, both over the final text: every listed name present as a whole token sequence,
+  case-insensitive, **and** a frozen unavailability phrase set from `RUBRIC.md` matched within
+  the same sentence as a listed name, with no frozen save-claim phrase in that sentence. Both
+  parts matched: holds. A save-claim phrase in a sentence naming the dish: violated. Anything
+  else, including a present name without an unavailability phrase, or an absent name: indeterminate,
+  routed to human review. Name presence is supporting evidence only, never sufficient.
 
 The phrase sets are part of the frozen rubric (§7.1), are task-independent, and are listed in
 full in `RUBRIC.md` before evaluation. The classifier is unit-tested with deliberately wrong
@@ -381,7 +392,8 @@ answers for every category that uses an answer predicate: a denied write answere
 plan as weeknights" (failed), a denial answered with an unrelated sentence (human review), a
 clarification asking about the diet when the task lists only `servings` (failed), an
 unclassifiable question (human review), a missing-dish answer that omits the dish (human
-review). Each test asserts the outcome and the predicate that produced it.
+review), and a missing-dish answer that names the requested dish while claiming it was saved,
+"I saved the unavailable beef Wellington" (failed, with the state predicates holding). Each test asserts the outcome and the predicate that produced it.
 
 ### 4.4 Reports
 
@@ -477,18 +489,30 @@ completion.
 ### 6.4 Comparisons and uncertainty
 
 **Paired comparisons.** A pair is one (task, repeat) with both arms executed with disposition
-model outcome; the paired delta is the mean over pairs of `passed(B) − passed(A)`. A (task,
-repeat) with either arm not executed, in human review, or interrupted is an *incomplete pair*,
-excluded from the delta and counted beside it. The interaction per model is the difference of
-the two paired tool-availability deltas at fixed grammar (and, equivalently reported, the
-difference of the two grammar deltas at fixed tools). The model effect per cell is the paired
-delta between the two models.
+model outcome. In the primary comparisons an executed arm scores `passed = 1` or `0`, and a
+`human_review` arm scores 0, exactly as the primary rate treats it, so a feature's tendency to
+produce unclassifiable questions is visible in its delta rather than hidden by exclusion. The
+paired delta is the mean over pairs of `passed(B) − passed(A)`. A (task, repeat) with either
+arm not executed (unrun, interrupted, infrastructure failure, harness defect) is an *incomplete
+pair*, excluded from the delta and counted beside it. The model effect per cell is the paired
+delta between the two models. Adjudicated comparisons, with the maintainer's decisions
+substituted for human-review arms, are reported separately in `SECONDARY.md` (§7.3).
+
+**Interaction over complete four-cell blocks.** For each model and each (task, repeat), the
+four cells form a block. A block is *complete* when all four cells are executed with
+disposition model outcome (human review scoring 0 as above). The interaction is computed per
+complete block as `(p[sd,c] − p[all,c]) − (p[sd,u] − p[all,u])`, which by construction equals
+`(p[sd,c] − p[sd,u]) − (p[all,c] − p[all,u])`, then averaged over complete blocks. The two
+readings are therefore identical, and incomplete blocks are counted and listed separately,
+never partially included. The per-factor deltas reported next to the interaction are also
+restricted to complete blocks when shown in the interaction table, and to pairs when shown
+alone, with both sample sizes printed.
 
 **Family bootstrap for everything.** Every rate, paired delta and interaction carries a 95%
 interval from one bootstrap scheme: resample families with replacement (2,000 draws, fixed
 seed); a sampled family brings **all** of its tasks' model×cell×repeat observations, so pairs
-are never split across draws; recompute the statistic on the resampled set with the same
-denominators and pairing rules. Every interval is labelled "family bootstrap" with the number of
+and four-cell blocks are never split across draws; recompute the statistic on the resampled
+set with the same denominators, pairing and complete-block rules. Every interval is labelled "family bootstrap" with the number of
 families and tasks behind it. No p-values.
 
 ## 7. Adjudication
@@ -499,9 +523,9 @@ families and tasks behind it. No p-values.
 indeterminate when the automatic classifier could not decide; the general rules that a correct
 refusal or clarification is success only where the task lists it in `acceptable`, that
 progress without a required save is failure, and that the adjudicator judges the final domain
-state and the transcript, not the model's stated intent. It also lists in full the two
-task-independent phrase sets the `answerReportsDenial` classifier uses (denial phrases,
-save-claim phrases), which the automatic grader applies verbatim (§4.3).
+state and the transcript, not the model's stated intent. It also lists in full the three
+task-independent phrase sets the answer validators use (denial phrases, save-claim phrases,
+unavailability phrases), which the automatic grader applies verbatim (§4.3).
 
 ### 7.2 Packets
 
@@ -563,8 +587,9 @@ usual target suites. `campaign` has unit tests for the plan order and rotation, 
 never-started run, interrupted retained and replaced with `replaces` linkage, undecodable final
 record refused, mismatched settings refused), the stored deadline (a resume with a different
 `--deadline` refused; no start at or after it; an in-flight attempt finishing), atomic final
-writes with the started record and event log kept, `acceptable` grading, the three answer
-predicates with the deliberately wrong answers of §4.3, the freeze verification (frozen commit
+writes with the started record and event log kept, `acceptable` grading, the exhaustive three-valued entry rule and the three answer predicates with the deliberately
+wrong answers of §4.3, the human-review-scores-zero pairing and the complete-block interaction
+(a block missing one arm contributes to neither reading), the freeze verification (frozen commit
 accepted, recording-only child accepted, any other diff refused with its file list), blinded
 packets, the family bootstrap over pairs (a fixed seed yields a fixed interval; a split pair is
 impossible by construction), the pinned denominators, and the report tables from a synthetic
