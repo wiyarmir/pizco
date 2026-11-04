@@ -1,12 +1,13 @@
 # Browser consumer — `examples/browser/build.sh` evidence run
 
-Label: **Kotlin/JS browser consumer; Karma / headless Chrome 155.0.8059.40 for the unit suites,
+Label: **Kotlin/JS browser consumer; Karma / headless Chrome 156.0.8078.81 for the unit suites,
 Playwright / bundled Chromium 156.0.8078.4 for the lifecycle and HTTP scenarios.** Operator: agent
 run on the maintainer's macOS host (the CI runner) at the build's head rather than the first green
 CI run spec §7 names (R-315), pending maintainer acceptance (R-213). The first green CI run on
-this branch is <https://github.com/wiyarmir/pizco/actions/runs/37798938241> at `103f0aa`, which
-differs from the record's revision only by the two documentation commits that followed it. Revision `dee192db3c470799c8db5ab3d14ff5498fcee98c`, working tree clean
-(`git status --porcelain` empty, R-307). Design: [ADR 0012](../decisions/0012-browser-consumer-and-indexeddb-persistence.md).
+this branch is <https://github.com/wiyarmir/pizco/actions/runs/37798938241> at `103f0aa`; this
+record was re-run on 2026-11-04 after the maintainer-review fixes (R-319 to R-321). Revision
+`d55a24ab72499819cace53e8b7a9a11b9c03b657`, working tree clean (`git status --porcelain` empty,
+R-307). Design: [ADR 0012](../decisions/0012-browser-consumer-and-indexeddb-persistence.md).
 
 ```sh
 examples/browser/build.sh
@@ -21,7 +22,7 @@ Exit 0. The script ran, in order:
    publication.
 4. In `examples/browser`, against that repository alone: `verifyPizcoResolution`, `jsBrowserTest`,
    `compileProductionExecutableKotlinJs`, `jsBrowserProductionWebpack` and `jsBrowserDistribution`,
-   each shown as executed in Gradle's output (none `UP-TO-DATE`, R-275). `BUILD SUCCESSFUL in 1m 10s`.
+   each shown as executed in Gradle's output (none `UP-TO-DATE`, R-275). `BUILD SUCCESSFUL in 13s`.
 5. `yarn install --frozen-lockfile`, `yarn playwright install chromium`, then
    `yarn playwright test --project deterministic`, and the report check.
 
@@ -33,7 +34,7 @@ Exit 0. The script ran, in order:
 One line as printed:
 
 ```
-jsCompileClasspath -> es.wiyarmir.pizco:pizco-core-js:0.1.0 -> b13cfd87cd44d94d9e3dfec6a2745248596187275377eeddd96b7b1d8aeb4d2f -> /var/folders/pw/s5y6mzsx49x84g1s3pbn3p380000gn/T/tmp.cds7IBgm6x/es/wiyarmir/pizco/pizco-core-js/0.1.0/pizco-core-js-0.1.0.klib
+jsCompileClasspath -> es.wiyarmir.pizco:pizco-core-js:0.1.0 -> b13cfd87cd44d94d9e3dfec6a2745248596187275377eeddd96b7b1d8aeb4d2f -> /var/folders/pw/s5y6mzsx49x84g1s3pbn3p380000gn/T/tmp.LOpOmxZssU/es/wiyarmir/pizco/pizco-core-js/0.1.0/pizco-core-js-0.1.0.klib
 ```
 
 | Module | Artifact | SHA-256 |
@@ -43,29 +44,31 @@ jsCompileClasspath -> es.wiyarmir.pizco:pizco-core-js:0.1.0 -> b13cfd87cd44d94d9
 | `pizco-testing-js` | `pizco-testing-js-0.1.0.klib` | `75888daa15143c397d9e0b03098ac3b72188441d715cb657c57cbbae9de7ab95` |
 | `shared-domain-js` | `shared-domain-js-0.1.0.klib` | `fc35261a86e484475ab9791755945e38df5213178b09613db708dde57aa9177c` |
 
-## Consumer unit suite — Karma / headless Chrome 155.0.8059.40
+## Consumer unit suite — Karma / headless Chrome 156.0.8078.81
 
-`unit (Karma): executed 45, skipped 0, failures 0` (floor 45, R-306). `jsBrowserTest` duration
-8.554 s, from Gradle's `--profile` report (R-308). The suite covers the IndexedDB bridge, the
-session store, the plan repository (including the replay contract), the session owner and the
-adapters.
+`unit (Karma): executed 47, skipped 0, failures 0` (floor 47, R-306). `jsBrowserTest` duration
+6.456 s, from Gradle's `--profile` report (R-308). The suite covers the IndexedDB bridge, the
+session store (including the revision boundary past 2^31, R-319), the plan repository (including
+the replay contract), the session owner (including a failing post-run domain refresh, R-321) and
+the adapters.
 
 ## Lifecycle and HTTP scenarios — Playwright 1.64.0 / bundled Chromium 156.0.8078.4
 
-`10 passed (18.3s)`, one worker, no retries; every scenario's report status `expected`.
+`11 passed (6.1s)`, one worker, no retries; every scenario's report status `expected`.
 
 | Scenario | Time |
 |---|---:|
-| CORS allowed: preflight then POST, run completes | 1.3 s |
-| credentials over CORS: the bearer key reaches the server and follows the field | 1.6 s |
-| CORS denied: preflight rejected, zero POSTs, run fails as model_error | 1.1 s |
-| streaming: the first delta is visible before the server releases the rest | 1.2 s |
-| two-tab session CAS: one success, one conflict, winner stored | 1.8 s |
-| two-tab repository replay: same key commits once | 1.7 s |
-| reload recovery: committed-but-unpersisted write is recovered from the ledger once | 1.2 s |
-| reload persistence: completed run survives reload | 1.1 s |
-| cancellation after the first delta: no ledger entry, slot released | 1.7 s |
-| session recreation: the new session starts from the persisted revision | 1.7 s |
+| CORS allowed: preflight then POST, run completes | 0.45 s |
+| credentials over CORS: the bearer key reaches the server and follows the field | 0.43 s |
+| CORS denied: preflight rejected, zero POSTs, run fails as model_error | 0.28 s |
+| streaming: the first delta is visible before the server releases the rest | 0.34 s |
+| two-tab session CAS: one success, one conflict, winner stored | 0.45 s |
+| two-tab repository replay: same key commits once | 0.46 s |
+| reload recovery: committed-but-unpersisted write is recovered from the ledger once | 0.42 s |
+| reload persistence: completed run survives reload | 0.34 s |
+| cancellation after the first delta: no ledger entry, slot released | 0.43 s |
+| session recreation: the new session starts from the persisted revision | 0.43 s |
+| database open failure: a newer stored schema is reported, not deleted | 0.18 s |
 
 **Credentials over CORS** sends only the fixed non-secret literals `dummy-key-1` and `dummy-key-2`
 (R-314): the fault server's log shows the preflight's `access-control-request-headers` naming
@@ -75,6 +78,10 @@ second carrying `Bearer dummy-key-2`.
 **Reload recovery** and **reload persistence** are distinct claims: the first is a WRITE committed
 to the domain but not checkpointed, recovered from the ledger once after `page.reload()`; the
 second is a completed run whose state survives `page.reload()`.
+
+**Database open failure** seeds a version-2 database under the page's `db` name, loads the page,
+asserts phase `failed` with code `store_error` and a detail naming the database and `VersionError`,
+then reopens the database without a version and asserts it is still version 2 (R-320).
 
 ## Library suites — Karma / headless Chrome
 
