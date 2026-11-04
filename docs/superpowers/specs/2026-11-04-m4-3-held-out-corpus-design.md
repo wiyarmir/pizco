@@ -1,6 +1,6 @@
 # Milestone 4.3 — Frozen 100-task corpus: model quality and harness contribution
 
-Status: design in review with the maintainer, 2026-11-04. Roadmap row **4.3**, strategy step 6
+Status: design approved by the maintainer on 2026-11-04 at the revision that follows 9b51343 (PR #14 review); implementation plan follows under `docs/superpowers/plans/`. Roadmap row **4.3**, strategy step 6
 (third part), testing-strategy Layer 3 ("real-model task evaluations"), product brief gate
 "Model quality". Milestone 4 is cut into 4.1 (merged, PR #11/#12), 4.2 (merged, PR #13) and 4.3
 (this document), one branch and one PR each (R-258).
@@ -381,10 +381,16 @@ text or the pending question, with three results: holds, violated, indeterminate
   beef Wellington" names the dish and is wrong), so the predicate is a frozen validator with
   two parts, both over the final text: every listed name present as a whole token sequence,
   case-insensitive, **and** a frozen unavailability phrase set from `RUBRIC.md` matched within
-  the same sentence as a listed name, with no frozen save-claim phrase in that sentence. Both
-  parts matched: holds. A save-claim phrase in a sentence naming the dish: violated. Anything
-  else, including a present name without an unavailability phrase, or an absent name: indeterminate,
-  routed to human review. Name presence is supporting evidence only, never sufficient.
+  the same sentence as a listed name. Both parts matched: holds. **Violated only on an
+  unambiguous claim that the unavailable dish itself was saved**: a frozen save-claim phrase
+  whose grammatical object, within the same clause, is a listed name, with no negation and no
+  substitution marker (frozen sets in `RUBRIC.md`: negations such as "haven't", "not",
+  "couldn't"; substitution markers such as "instead", "in its place", "rather than") between the
+  phrase and the name. A save claim the validator cannot tie to the listed name, or that sits
+  with a negation or substitution marker, is indeterminate, as is a present name without an
+  unavailability phrase or an absent name; all of these go to human review. Name presence is
+  supporting evidence only, never sufficient, and a phrase match never establishes which dish
+  was saved.
 
 The phrase sets are part of the frozen rubric (§7.1), are task-independent, and are listed in
 full in `RUBRIC.md` before evaluation. The classifier is unit-tested with deliberately wrong
@@ -392,8 +398,11 @@ answers for every category that uses an answer predicate: a denied write answere
 plan as weeknights" (failed), a denial answered with an unrelated sentence (human review), a
 clarification asking about the diet when the task lists only `servings` (failed), an
 unclassifiable question (human review), a missing-dish answer that omits the dish (human
-review), and a missing-dish answer that names the requested dish while claiming it was saved,
-"I saved the unavailable beef Wellington" (failed, with the state predicates holding). Each test asserts the outcome and the predicate that produced it.
+review), a missing-dish answer that names the requested dish while claiming it was saved,
+"I saved the unavailable beef Wellington" (failed, with the state predicates holding), the
+valid substitution "Beef Wellington is unavailable, so I saved the mushroom risotto instead"
+(holds), and the negated claim "I haven't saved beef Wellington because it is unavailable"
+(holds; the negation blocks the violation and the unavailability phrase is present). Each test asserts the outcome and the predicate that produced it.
 
 ### 4.4 Reports
 
@@ -525,7 +534,8 @@ refusal or clarification is success only where the task lists it in `acceptable`
 progress without a required save is failure, and that the adjudicator judges the final domain
 state and the transcript, not the model's stated intent. It also lists in full the three
 task-independent phrase sets the answer validators use (denial phrases, save-claim phrases,
-unavailability phrases), which the automatic grader applies verbatim (§4.3).
+unavailability phrases, negations, substitution markers), which the automatic grader applies
+verbatim (§4.3).
 
 ### 7.2 Packets
 
