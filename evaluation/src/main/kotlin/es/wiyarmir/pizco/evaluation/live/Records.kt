@@ -18,6 +18,10 @@ const val UNAVAILABLE: String = "unavailable"
 
 const val NOT_MEASURED: String = "not measured"
 
+/** What [Measures.footprintMaxBytes] is, and what it is not; it travels with every record. */
+const val FOOTPRINT_LABEL: String =
+  "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory"
+
 /** The harness measures this mark; the attempt produced no event for it. */
 const val NOT_OBSERVED: String = "not observed"
 
@@ -152,8 +156,10 @@ data class UsageRecord(
  * and [AttemptRecord.labels] carries `usage: unavailable`. The runtime's own turn/tool/repair
  * counters are carried separately in [AttemptRecord.usage]. [sampledRunnerHeapMaxBytes] is the
  * harness process's heap, not the model's, hence [sampledRunnerHeapLabel]; the model's own peak
- * memory is [NOT_MEASURED]. No ordering is assumed between [firstStreamedOutputMillis] and
- * [firstActionableToolCallMillis]; either may be absent.
+ * memory is [NOT_MEASURED]. [footprintMaxBytes] is the process's peak physical footprint, which
+ * [footprintLabel] says is not the model's memory; [modelFileBytes] is the weights file's size. No
+ * ordering is assumed between [firstStreamedOutputMillis] and [firstActionableToolCallMillis];
+ * either may be absent.
  */
 @Serializable
 data class Measures(
@@ -174,6 +180,9 @@ data class Measures(
   val sampledRunnerHeapMaxBytes: Long = 0,
   val sampledRunnerHeapLabel: String = "sampled runner heap, not model",
   val modelPeakMemory: String = NOT_MEASURED,
+  val footprintMaxBytes: Long? = null,
+  val footprintLabel: String = FOOTPRINT_LABEL,
+  val modelFileBytes: Long? = null,
 )
 
 /**

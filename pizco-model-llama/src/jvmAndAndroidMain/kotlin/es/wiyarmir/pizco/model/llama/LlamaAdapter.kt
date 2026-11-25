@@ -9,6 +9,7 @@ import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.model.ModelIdentity
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.ModelResponse
+import es.wiyarmir.pizco.model.Usage
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicLong
@@ -84,6 +85,7 @@ public class LlamaDiagnostics {
    * - [decodeNanos]: that first step's return to the loop's exit — decode wall time, excluding
    *   prompt processing, which is what a decode rate divides [tokensGenerated] by.
    * - [stop]: why the loop left, the shim's own verdict.
+   * - [constrained]: whether the adapter that ran it was grammar-constrained.
    */
   public data class GenerationStats(
     val promptTokens: Int,
@@ -91,6 +93,7 @@ public class LlamaDiagnostics {
     val firstTokenNanos: Long?,
     val decodeNanos: Long?,
     val stop: StopCause,
+    val constrained: Boolean,
   ) {
     /**
      * The loop left because a cancellation was **asked for**, so the figures describe a partial
@@ -322,6 +325,7 @@ internal constructor(
           firstTokenNanos = if (firstTokenAt == 0L) null else firstTokenAt - startedAt,
           decodeNanos = if (firstTokenAt == 0L) null else System.nanoTime() - firstTokenAt,
           stop = LlamaDiagnostics.StopCause.of(native.genStopReason(handle)),
+          constrained = constrained,
         )
       )
     }
@@ -356,16 +360,20 @@ internal constructor(
     stoppedOnLength: Boolean,
   ): ModelEvent =
     when (val decoded = LlamaProtocol.decode(output, request, stoppedOnLength, ::mintActionId)) {
-      is DecodeResult.Response -> ModelEvent.Complete(decoded.response)
+      is DecodeResult.Response -> ModelEvent.Complete(decoded.response.copy(usage = usage()))
       is DecodeResult.Truncated -> {
         diagnostics.record(decoded.reason, output)
-        ModelEvent.Complete(ModelResponse("", finishReason = FinishReason.LENGTH))
+        ModelEvent.Complete(ModelResponse("", finishReason = FinishReason.LENGTH, usage = usage()))
       }
       is DecodeResult.Invalid -> {
         diagnostics.record(decoded.reason, output)
-        ModelEvent.Complete(ModelResponse("", finishReason = FinishReason.ERROR))
+        ModelEvent.Complete(ModelResponse("", finishReason = FinishReason.ERROR, usage = usage()))
       }
     }
+
+  /** The token counts of the generation just recorded, which is the one being completed. */
+  private fun usage(): Usage? =
+    diagnostics.lastGeneration?.let { Usage(it.promptTokens, it.tokensGenerated) }
 
   private fun startFailure(code: Int): ModelEvent =
     when (code) {

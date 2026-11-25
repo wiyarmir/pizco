@@ -4,7 +4,11 @@ import es.wiyarmir.pizco.model.llama.LlamaConfig
 import es.wiyarmir.pizco.model.llama.LlamaEngine
 import es.wiyarmir.pizco.model.llama.LlamaPinned
 import es.wiyarmir.pizco.model.llama.LlamaSampling
+import java.nio.file.Files
 import java.nio.file.Path
+import java.security.MessageDigest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -68,6 +72,14 @@ fun stableHash(text: String): Int {
 fun llamaSeed(seedBase: Int, taskId: String, attemptIndex: Int): Int =
   seedBase + stableHash(taskId) + attemptIndex
 
+/** A model file as the run set saw it: where, its digest and size, and what its header says. */
+data class LlamaModelIdentity(
+  val path: Path,
+  val sha256: String,
+  val bytes: Long,
+  val metadata: GgufMetadata,
+)
+
 /**
  * One loaded model for one run set.
  *
@@ -75,31 +87,19 @@ fun llamaSeed(seedBase: Int, taskId: String, attemptIndex: Int): Int =
  * every latency measure a measure of the filesystem — and each attempt gets its own adapter, in the
  * one mode the invocation is about, with its own seed (R-168).
  */
-class LlamaLive(private val engine: LlamaEngine, val mode: LlamaMode, private val seedBase: Int) {
+class LlamaLive(
+  private val engine: LlamaEngine,
+  val identity: LlamaModelIdentity,
+  val mode: LlamaMode,
+  private val seedBase: Int,
+) {
 
   /** The stable half of the serving observation: what answered, and how it was configured. */
-  val servingConfig: String =
-    JsonObject(
-        sortedMapOf(
-          "engine" to JsonPrimitive(LLAMA_ENGINE),
-          "engineBuild" to JsonPrimitive(LlamaPinned.ENGINE_BUILD),
-          "modelSha256" to JsonPrimitive(engine.modelDigest),
-          "templateFamily" to JsonPrimitive(LlamaPinned.TEMPLATE_FAMILY),
-          "templateSha256" to JsonPrimitive(LlamaPinned.TEMPLATE_SHA256),
-          "temperature" to JsonPrimitive(engine.config.sampling.temperature),
-          "topP" to JsonPrimitive(engine.config.sampling.topP),
-          "seedBase" to JsonPrimitive(seedBase),
-          "nCtx" to JsonPrimitive(engine.config.nCtx),
-          "nBatch" to JsonPrimitive(engine.config.nBatch),
-          "backend" to JsonPrimitive(backend(engine.config)),
-          "mode" to JsonPrimitive(mode.label),
-        )
-      )
-      .toString()
+  val servingConfig: String = servingConfigFor(identity, engine.config, mode, seedBase)
 
   fun modelUnderTest(modelPath: Path): ModelUnderTest =
     ModelUnderTest(
-      name = modelPath.fileName.toString(),
+      name = modelName(modelPath),
       adapterFactory = { attempt, _ ->
         engine.adapter(
           constrained = mode.constrained,
@@ -111,13 +111,18 @@ class LlamaLive(private val engine: LlamaEngine, val mode: LlamaMode, private va
       infoProbe = {
         ModelProbe(
           ModelRecord(
-            name = modelPath.fileName.toString(),
-            digest = engine.modelDigest,
+            name = modelName(modelPath),
+            digest = identity.sha256,
+            quantization = quantizationName(identity.metadata.fileType),
+            parameterSize = identity.metadata.sizeLabel ?: UNAVAILABLE,
             servingConfig = servingConfig,
           )
         )
       },
     )
+
+  private fun modelName(modelPath: Path): String =
+    identity.metadata.name ?: modelPath.fileName.toString()
 
   suspend fun close() {
     engine.close()
@@ -130,8 +135,66 @@ class LlamaLive(private val engine: LlamaEngine, val mode: LlamaMode, private va
      * [LlamaSampling], never a literal copied out of `pinned.properties`. The per-attempt seed
      * replaces the pinned one; every other sampling value is the pinned one.
      */
-    suspend fun open(modelPath: Path, mode: LlamaMode, seedBase: Int): LlamaLive =
-      LlamaLive(LlamaEngine.load(LlamaConfig(modelPath = modelPath.toString())), mode, seedBase)
+    suspend fun open(modelPath: Path, mode: LlamaMode, seedBase: Int): LlamaLive {
+      val identity =
+        withContext(Dispatchers.IO) {
+          LlamaModelIdentity(
+            path = modelPath,
+            sha256 = sha256Of(modelPath),
+            bytes = Files.size(modelPath),
+            metadata = GgufHeader.read(modelPath),
+          )
+        }
+      val engine = LlamaEngine.load(LlamaConfig(modelPath = modelPath.toString()))
+      return LlamaLive(engine, identity, mode, seedBase)
+    }
+
+    /**
+     * The serving configuration of [identity] under [config]. Everything about the model comes from
+     * the file's own header: the pinned template hash describes the pinned 1.7B only, and a record
+     * of the 2B that carried it would be a wrong record that looked right.
+     */
+    fun servingConfigFor(
+      identity: LlamaModelIdentity,
+      config: LlamaConfig,
+      mode: LlamaMode,
+      seedBase: Int,
+    ): String =
+      JsonObject(
+          sortedMapOf(
+            "engine" to JsonPrimitive(LLAMA_ENGINE),
+            "engineBuild" to JsonPrimitive(LlamaPinned.ENGINE_BUILD),
+            "modelSha256" to JsonPrimitive(identity.sha256),
+            "modelBytes" to JsonPrimitive(identity.bytes),
+            "modelName" to JsonPrimitive(identity.metadata.name ?: UNAVAILABLE),
+            "architecture" to JsonPrimitive(identity.metadata.architecture),
+            "fileType" to JsonPrimitive(identity.metadata.fileType),
+            "finetune" to JsonPrimitive(identity.metadata.finetune ?: "none"),
+            "templateFamily" to JsonPrimitive(LlamaPinned.TEMPLATE_FAMILY),
+            "templateSha256" to JsonPrimitive(identity.metadata.chatTemplateSha256 ?: UNAVAILABLE),
+            "temperature" to JsonPrimitive(config.sampling.temperature),
+            "topP" to JsonPrimitive(config.sampling.topP),
+            "seedBase" to JsonPrimitive(seedBase),
+            "nCtx" to JsonPrimitive(config.nCtx),
+            "nBatch" to JsonPrimitive(config.nBatch),
+            "backend" to JsonPrimitive(backend(config)),
+            "mode" to JsonPrimitive(mode.label),
+          )
+        )
+        .toString()
+
+    private fun sha256Of(path: Path): String {
+      val digest = MessageDigest.getInstance("SHA-256")
+      Files.newInputStream(path).use { input ->
+        val buffer = ByteArray(1 shl 20)
+        while (true) {
+          val read = input.read(buffer)
+          if (read < 0) break
+          digest.update(buffer, 0, read)
+        }
+      }
+      return digest.digest().joinToString("") { "%02x".format(it) }
+    }
 
     /** The pinned temperature, recorded as the run set's requested temperature. */
     fun temperature(): Double = LlamaSampling().temperature.toDouble()
