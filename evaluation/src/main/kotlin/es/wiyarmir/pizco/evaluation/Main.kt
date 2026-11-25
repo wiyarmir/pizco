@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.evaluation
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.evaluation.drivers.ScriptedDrivers
 import es.wiyarmir.pizco.evaluation.live.runCompare
+import es.wiyarmir.pizco.evaluation.live.runIdentity
 import es.wiyarmir.pizco.evaluation.live.runLive
 import es.wiyarmir.pizco.model.http.OpenAiChatAdapter
 import es.wiyarmir.pizco.model.http.OpenAiChatConfig
@@ -25,6 +26,7 @@ internal const val USAGE =
     "[--partition all|development|held-out] [--only <task id>]...\n" +
     "       evaluation compare --dimension model|variant|mode --sets <dir> <dir>... " +
     "--out <file> [--allow-incompatible]\n" +
+    "       evaluation identity --model <gguf>\n" +
     "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +
     "PIZCO_HTTP_API_KEY.\n" +
     "  live reads the same variables, and PIZCO_HTTP_MODEL must equal --model; " +
@@ -151,6 +153,7 @@ fun main(argv: Array<String>) {
   when (argv.firstOrNull()) {
     "live" -> exitProcess(runLive(argv.drop(1), System.getenv()))
     "compare" -> exitProcess(runCompare(argv.drop(1)))
+    "identity" -> exitProcess(runIdentity(argv.drop(1)))
   }
 
   val args =

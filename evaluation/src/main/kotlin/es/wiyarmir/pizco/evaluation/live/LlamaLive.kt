@@ -183,7 +183,7 @@ class LlamaLive(
         )
         .toString()
 
-    private fun sha256Of(path: Path): String {
+    internal fun sha256Of(path: Path): String {
       val digest = MessageDigest.getInstance("SHA-256")
       Files.newInputStream(path).use { input ->
         val buffer = ByteArray(1 shl 20)

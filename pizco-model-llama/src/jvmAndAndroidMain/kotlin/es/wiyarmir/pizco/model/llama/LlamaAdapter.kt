@@ -259,13 +259,8 @@ internal constructor(
     deadlineNanos: Long,
   ) {
     val native = engine.native
-    val rendered =
-      native.render(
-        engine.handle,
-        Array(prepared.messages.size) { prepared.messages[it].role.encodeToByteArray() },
-        Array(prepared.messages.size) { prepared.messages[it].content.encodeToByteArray() },
-      )
-    if (rendered == null) {
+    val prompt = engine.prompt(prepared.messages)
+    if (prompt == null) {
       events.send(failed(LlamaCodes.NATIVE_ERROR, "the chat template did not render"))
       return
     }
@@ -274,7 +269,7 @@ internal constructor(
     val handle =
       native.genStart(
         engine.handle,
-        rendered + engine.config.thinkingSuppressionPrefix.encodeToByteArray(),
+        prompt,
         prepared.grammar?.encodeToByteArray(),
         prepared.maxOutputTokens ?: 0,
         deadlineNanos,
