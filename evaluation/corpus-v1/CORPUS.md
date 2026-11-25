@@ -193,5 +193,18 @@ task that fails review is rewritten and re-reviewed; the log keeps both entries.
 | 98-gf-pair | author-a | reviewer-b | pass | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement; review: lose_result_persist; 10 gluten-free for 4 |
 | 99-df-solo-week | author-a | reviewer-b | pass | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement; review: lose_result_persist; 15 dairy_free for 5; turkey-meatballs caveat |
 | 100-game-night-check | author-a | reviewer-b | pass | `fam-lost-ack-gathering`: a plan for a gathering saved under a lost acknowledgement; review: lose_persistence_ack; check turn natural, not a leak; 5 spicy for 2 |
+| 08-five-for-a-group | author-a | (pending) | (pending) | rewritten: frame shared with dev 08 (sort ... and save them as); request reworded |
+| 15-overwrite-menu-spicy | author-a | (pending) | (pending) | rewritten: frame shared with dev 06 (replace/overwrite the X plan with ...); request reworded |
+| 25-lactose-intolerant-three | author-a | (pending) | (pending) | rewritten: R-333: `excludesIngredients: [cheese]` added to the completed entry; request unchanged |
+| 27-dairy-free-household | author-a | (pending) | (pending) | rewritten: R-333: `excludesIngredients: [cheese]` added to the completed entry; request unchanged |
+| 43-nothing-fishy-five | author-a | (pending) | (pending) | rewritten: frame shared with task 10 (N dinners for M with nothing ...); request reworded |
+| 52-vegan-month-halved | author-a | (pending) | (pending) | rewritten: frame shared with dev 16 (set up <plan> with N T dinners for M people); first turn reworded |
+| 55-long-week-trimmed | author-a | (pending) | (pending) | rewritten: R-332: first turn was the bare skeleton only; reworded for register |
+| 58-partner-gluten-intolerant | author-a | (pending) | (pending) | rewritten: R-332: first turn was the bare skeleton only; reworded for register |
+| 60-veg-pair-spiced-up | author-a | (pending) | (pending) | rewritten: R-332: first turn was the bare skeleton only; reworded for register |
+| 66-df-some-count | author-a | (pending) | (pending) | rewritten: frame shared with task 64 (pick out ... dinners for us and save them); request reworded |
+| 71-cozy-night-soups | author-a | (pending) | (pending) | rewritten: frame shared with dev 12 (a plan called ID for N with A and B); request reworded |
+| 85-spicy-no-meat-no-garlic | author-a | (pending) | (pending) | rewritten: frame shared with task 48 (N T dinners for M but no X <intensifier>); request reworded |
+| 89-monday-start-denied | author-a | (pending) | (pending) | rewritten: frame shared with task 05 (put together ... and save them as); request reworded |
 
 Freezing commit: (not yet frozen)
