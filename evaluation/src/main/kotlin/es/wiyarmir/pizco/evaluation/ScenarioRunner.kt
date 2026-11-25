@@ -347,7 +347,7 @@ class ScenarioRunner(
     // 8-10. trace, grading, terminal label
     val predicates =
       Grading.grade(
-        scenario.expected,
+        checkNotNull(scenario.expected) { "task ${scenario.id} has no expectation" },
         observed,
         requiredClarificationKeys = scenario.clarification?.answers?.keys.orEmpty(),
       )

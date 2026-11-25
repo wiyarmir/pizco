@@ -9,6 +9,7 @@ import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -334,5 +335,50 @@ class ScenarioRunnerTest {
     val bound = report.predicates.single { it.name == "runner_loop_bound" }
     assertTrue(!bound.passed)
     assertContains(bound.detail, "loop bound")
+  }
+
+  @Test
+  fun aDevelopmentTaskStillGradesThroughExpected() = runTest {
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, saveArgs(), id = "a1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val report =
+      runner(adapter)
+        .run(
+          scenario(
+            expected =
+              Expectation(
+                outcome = ExpectedOutcome.completed,
+                planCount = 1,
+                recipeCount = 3,
+                committedSaveOperations = 1,
+              )
+          )
+        )
+
+    assertEquals(ScenarioStatus.PASSED, report.status, report.predicates.toString())
+    assertEquals(1, report.ledger.size)
+    assertTrue(report.predicates.any { it.name == "planCount" && it.passed })
+  }
+
+  @Test
+  fun aTaskWithoutAnyExpectationIsRefusedByTheRunner() = runTest {
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, saveArgs(), id = "a1"),
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val task =
+      scenario(id = "corpus-only")
+        .copy(expected = null, acceptable = listOf(Expectation(ExpectedOutcome.completed)))
+
+    val error = assertFailsWith<IllegalStateException> { runner(adapter).run(task) }
+    assertEquals("task corpus-only has no expectation", error.message)
   }
 }

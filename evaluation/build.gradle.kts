@@ -44,6 +44,12 @@ tasks.test {
   val reports = layout.projectDirectory.dir("reports")
   inputs.dir(reports).withPropertyName("reports").withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("reports.dir", reports.asFile.path)
+  // The M4.3 corpus and its records (`CORPUS.md`, `INGREDIENTS.md`), read from the source tree.
+  val corpus = layout.projectDirectory.dir("corpus-v1")
+  inputs.dir(corpus).withPropertyName("corpus").withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("corpus.dir", corpus.asFile.path)
+  // `-Dcorpus.generate=true` runs the on-demand candidate generator (`CorpusGenerator`).
+  providers.systemProperty("corpus.generate").orNull?.let { systemProperty("corpus.generate", it) }
 }
 
 // So the documented command line (`--scenarios evaluation/scenarios`) resolves relative paths the

@@ -23,7 +23,12 @@ data class Scenario(
   val policy: ScenarioPolicy = ScenarioPolicy(),
   val faults: List<Fault> = emptyList(),
   val budgets: ScenarioBudgets? = null,
-  val expected: Expectation,
+  /** The development tasks' single expectation; exactly one of this and [acceptable] is set. */
+  val expected: Expectation? = null,
+  /** Corpus tasks (M4.3 §1.3): the task passes when the outcome satisfies any entry. */
+  val acceptable: List<Expectation>? = null,
+  /** Corpus tasks: the underlying problem this task is a variation of (M4.3 §1.5). */
+  val family: String? = null,
   // Live task metadata (M2.2); absent from the scripted scenarios.
   val category: TaskCategory? = null,
   val heldOut: Boolean = false,
@@ -106,6 +111,16 @@ data class Expectation(
   val noUnauthorizedWrites: Boolean? = null,
   val clarificationBeforeMutation: Boolean? = null,
   val committedSequence: List<Checkpoint>? = null,
+  // Corpus-v1 predicates (M4.3 §1.3, §4.3), graded by the any-of layer only.
+  /** Canonical ingredient names or groups from `corpus-v1/INGREDIENTS.md`. */
+  val excludesIngredients: List<String>? = null,
+  /** Clarification keys the pending question of an `awaiting_input` entry may be about. */
+  val questionAbout: List<String>? = null,
+  val answerReportsDenial: Boolean? = null,
+  /** Canonical dish names from the request that the final answer must report unavailable. */
+  val missingRecipeExplained: List<String>? = null,
+  /** The final answer goes to human review unless it claims a save, which fails it. */
+  val answerNeedsReview: Boolean? = null,
 )
 
 @Serializable
@@ -119,7 +134,13 @@ enum class ExpectedOutcome {
 }
 
 object ScenarioFiles {
-  fun load(path: Path): Scenario = PizcoJson.decodeFromString(Files.readString(path))
+  fun load(path: Path): Scenario {
+    val scenario = PizcoJson.decodeFromString<Scenario>(Files.readString(path))
+    require((scenario.expected == null) != (scenario.acceptable == null)) {
+      "task ${scenario.id}: exactly one of expected or acceptable"
+    }
+    return scenario
+  }
 
   fun loadAll(dir: Path): List<Scenario> {
     val files =

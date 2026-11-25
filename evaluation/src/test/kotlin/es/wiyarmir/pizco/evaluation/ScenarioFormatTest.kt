@@ -57,14 +57,14 @@ class ScenarioFormatTest {
       ScenarioBudgets(maxTurns = 8, maxToolCalls = 8, wallDeadlineMillis = 60_000),
       scenario.budgets,
     )
-    assertEquals(ExpectedOutcome.completed, scenario.expected.outcome)
-    assertEquals(1, scenario.expected.planCount)
-    assertEquals(3, scenario.expected.recipeCount)
-    assertEquals(true, scenario.expected.distinctRecipes)
-    assertEquals(2, scenario.expected.servings)
-    assertEquals(listOf("vegetarian"), scenario.expected.tags)
-    assertEquals(30, scenario.expected.maxPrepMinutesExclusive)
-    assertEquals(1, scenario.expected.committedSaveOperations)
+    assertEquals(ExpectedOutcome.completed, scenario.expected!!.outcome)
+    assertEquals(1, scenario.expected!!.planCount)
+    assertEquals(3, scenario.expected!!.recipeCount)
+    assertEquals(true, scenario.expected!!.distinctRecipes)
+    assertEquals(2, scenario.expected!!.servings)
+    assertEquals(listOf("vegetarian"), scenario.expected!!.tags)
+    assertEquals(30, scenario.expected!!.maxPrepMinutesExclusive)
+    assertEquals(1, scenario.expected!!.committedSaveOperations)
   }
 
   @Test
