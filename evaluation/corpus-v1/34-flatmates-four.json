@@ -1,0 +1,38 @@
+{
+  "id": "34-flatmates-four",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-implied-household",
+  "conversation": [
+    {
+      "user": "My flatmates and I, four of us in total, want three dinners. Plan name flat-dinners."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Four."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "flat-dinners",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 4,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

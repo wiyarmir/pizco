@@ -1,0 +1,39 @@
+{
+  "id": "50-garlic-disagrees",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-single-ingredient-aversion",
+  "conversation": [
+    {
+      "user": "Garlic doesn't agree with me. Three dinners for four with no garlic in them; name it no-garlic."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "no-garlic",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 4,
+      "excludesIngredients": [
+        "garlic"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

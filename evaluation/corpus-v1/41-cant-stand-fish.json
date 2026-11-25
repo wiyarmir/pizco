@@ -1,0 +1,39 @@
+{
+  "id": "41-cant-stand-fish",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-no-fish",
+  "conversation": [
+    {
+      "user": "Three dinners for two, and no fish please, I can't stand it. Save as fishless."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "fishless",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "excludesIngredients": [
+        "fish"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

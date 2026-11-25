@@ -1,0 +1,39 @@
+{
+  "id": "42-no-seafood-land-only",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-no-fish",
+  "conversation": [
+    {
+      "user": "I don't eat seafood (salmon, shrimp, that kind of thing). Four dinners for 3, called land-only."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "land-only",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "excludesIngredients": [
+        "seafood"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

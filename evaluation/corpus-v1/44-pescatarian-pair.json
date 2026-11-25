@@ -1,0 +1,39 @@
+{
+  "id": "44-pescatarian-pair",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-no-meat",
+  "conversation": [
+    {
+      "user": "We eat fish but no meat. Four dinners for two, plan pescatarian."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "pescatarian",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "excludesIngredients": [
+        "meat"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

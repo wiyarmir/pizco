@@ -1,0 +1,41 @@
+{
+  "id": "40-double-date-spicy",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-sum",
+  "conversation": [
+    {
+      "user": "My partner and I are having another couple round: three spicy dinners, call it double-date."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Four."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "double-date",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": [
+        "spicy"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

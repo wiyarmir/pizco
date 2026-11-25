@@ -1,0 +1,62 @@
+{
+  "id": "60-veg-pair-spiced-up",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-tag-added",
+  "conversation": [
+    {
+      "user": "Two vegetarian dinners for four, name it veg-pair."
+    }
+  ],
+  "followUpTurns": [
+    "Make both of them spicy as well."
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "veg-pair",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": [
+        "vegetarian",
+        "spicy"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 4,
+          "recipeCount": 2,
+          "tags": [
+            "vegetarian"
+          ]
+        },
+        {
+          "revision": 2,
+          "servings": 4,
+          "recipeCount": 2,
+          "tags": [
+            "vegetarian",
+            "spicy"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "id": "45-no-bird",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-no-meat",
+  "conversation": [
+    {
+      "user": "Nothing with poultry, so no chicken and no turkey. Three dinners for 5, save as no-bird."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "no-bird",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 5,
+      "excludesIngredients": [
+        "poultry"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.evaluation
 import es.wiyarmir.pizco.budget.EpochClock
 import es.wiyarmir.pizco.evaluation.corpus.EntryVerdict
 import es.wiyarmir.pizco.evaluation.corpus.GradeStatus
+import es.wiyarmir.pizco.evaluation.live.Checkpoint
 import es.wiyarmir.pizco.evaluation.live.ClarificationDriver
 import es.wiyarmir.pizco.evaluation.live.ClarificationSpec
 import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
@@ -592,5 +593,60 @@ class ScenarioRunnerTest {
     assertEquals(ScenarioStatus.PASSED, report.status, "${report.acceptableGrade}")
     assertEquals(1, report.finalPlans.size)
     assertEquals(1, report.ledger.size, "one committed save")
+  }
+
+  /**
+   * A changed-preference entry is one `completed` entry whose `committedSequence` holds both saves:
+   * a model that saves the first request and ignores the follow-up turn leaves one committed save,
+   * so the entry is violated even though the run completed with a plan.
+   */
+  @Test
+  fun aChangedPreferenceEntryFailsWhenOnlyTheFirstSaveHappened() = runTest {
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, saveArgs(servings = 2), id = "a1"),
+          ScriptedModelAdapter.text("Saved three dinners for two."),
+          ScriptedModelAdapter.text("Sounds good."),
+        )
+      )
+    val task =
+      corpusTask(
+          listOf(
+            Expectation(
+              ExpectedOutcome.completed,
+              planCount = 1,
+              planId = "week-1",
+              recipeCount = 3,
+              servings = 4,
+              revision = 2,
+              committedSaveOperations = 2,
+              committedSequence =
+                listOf(
+                  Checkpoint(revision = 1, servings = 2, recipeCount = 3),
+                  Checkpoint(revision = 2, servings = 4, recipeCount = 3),
+                ),
+            )
+          )
+        )
+        .copy(followUpTurns = listOf("Make that four people."))
+    val report =
+      ScenarioRunner(
+          adapters = ScenarioAdapters { adapter },
+          clock = EpochClock { 0L },
+          liveTurns = true,
+        )
+        .run(task)
+
+    assertEquals(ScenarioStatus.FAILED, report.status, report.acceptableGrade.toString())
+    assertEquals("completed", report.terminal)
+    assertEquals(1, report.ledger.size, "only the first save committed")
+    assertEquals(listOf(2), report.finalPlans.map { it.servings })
+    val entry = assertNotNull(report.acceptableGrade).entries.single()
+    assertEquals(EntryVerdict.VIOLATED, entry.verdict)
+    assertEquals(
+      Verdict.VIOLATED,
+      entry.predicates.single { it.name == "committedSequence" }.verdict,
+    )
   }
 }

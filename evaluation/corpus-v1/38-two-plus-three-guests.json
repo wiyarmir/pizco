@@ -1,0 +1,38 @@
+{
+  "id": "38-two-plus-three-guests",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-sum",
+  "conversation": [
+    {
+      "user": "It's the two of us plus three guests on Saturday. Three dinners, saved as guests-sat."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Five."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "guests-sat",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 5,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

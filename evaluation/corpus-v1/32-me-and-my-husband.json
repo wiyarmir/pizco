@@ -1,0 +1,38 @@
+{
+  "id": "32-me-and-my-husband",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-implied-household",
+  "conversation": [
+    {
+      "user": "Dinner plan for me and my husband: four dinners, saved as us-two."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Two."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "us-two",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

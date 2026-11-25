@@ -1,0 +1,60 @@
+{
+  "id": "52-vegan-month-halved",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-headcount-changed",
+  "conversation": [
+    {
+      "user": "Starting a vegan month. Can you set up vegan-month with four vegan dinners for four people?"
+    }
+  ],
+  "followUpTurns": [
+    "Two of us will be away after all, so just for two please."
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "vegan-month",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "vegan"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 4,
+          "recipeCount": 4,
+          "tags": [
+            "vegan"
+          ]
+        },
+        {
+          "revision": 2,
+          "servings": 2,
+          "recipeCount": 4,
+          "tags": [
+            "vegan"
+          ]
+        }
+      ]
+    }
+  ]
+}

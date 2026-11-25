@@ -1,0 +1,40 @@
+{
+  "id": "28-vegan-and-gluten-free",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-combined-diets",
+  "conversation": [
+    {
+      "user": "Vegan and gluten-free, both please: three dinners for four, plan vg-gf."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "vg-gf",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": [
+        "vegan",
+        "gluten_free"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

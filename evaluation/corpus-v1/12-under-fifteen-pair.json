@@ -1,0 +1,37 @@
+{
+  "id": "12-under-fifteen-pair",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-time-capped",
+  "conversation": [
+    {
+      "user": "Pick 2 dinners under fifteen minutes for 4 people; plan id short-prep."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "short-prep",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 4,
+      "maxPrepMinutesExclusive": 15,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

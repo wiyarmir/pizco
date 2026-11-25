@@ -1,0 +1,41 @@
+{
+  "id": "33-family-of-five",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-implied-household",
+  "conversation": [
+    {
+      "user": "We're a family of five. Two vegetarian dinners for all of us, please; call it family-two."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Five."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "family-two",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 5,
+      "tags": [
+        "vegetarian"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

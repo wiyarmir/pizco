@@ -1,0 +1,39 @@
+{
+  "id": "05-spicy-pair-feeds-five",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-spicy-plan",
+  "conversation": [
+    {
+      "user": "Put together 2 spicy meals that'll feed 5 and save them as hot-pair."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "hot-pair",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 5,
+      "tags": [
+        "spicy"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

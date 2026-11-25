@@ -1,0 +1,38 @@
+{
+  "id": "36-son-away-two",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-corrected",
+  "conversation": [
+    {
+      "user": "Plan two dinners for 3, no actually 2 people, my son's away. Name it son-away."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Two."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "son-away",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

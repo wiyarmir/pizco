@@ -1,0 +1,36 @@
+{
+  "id": "07-anything-goes-four",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-any-dinners",
+  "conversation": [
+    {
+      "user": "Any four dinners for three people is fine by me, just save them as anything-goes."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "anything-goes",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

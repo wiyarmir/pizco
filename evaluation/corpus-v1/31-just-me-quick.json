@@ -1,0 +1,41 @@
+{
+  "id": "31-just-me-quick",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-implied-household",
+  "conversation": [
+    {
+      "user": "Just me this week. Three quick dinners, save as me-only."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Just one, it's only me."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "me-only",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 1,
+      "tags": [
+        "quick"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}
