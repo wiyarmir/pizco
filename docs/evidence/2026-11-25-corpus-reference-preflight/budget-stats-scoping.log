@@ -1,0 +1,13 @@
+candidate n 56 terminals Counter({'awaiting_input': 52, 'completed': 4})
+  max turns 4 max toolCalls 3 max elapsed 2921
+  turns dist [(2, 52), (4, 4)] tool dist [(0, 2), (1, 50), (3, 4)]
+  model request ms: n 120 p50 425 p90 669 max 1216
+  elapsed p90 (nearest rank) 1453
+reference n 56 terminals Counter({'completed': 34, 'awaiting_input': 19, 'exhausted(REPAIRS)': 2, 'exhausted(TURNS)': 1})
+  max turns 8 max toolCalls 8 max elapsed 40999
+  turns dist [(1, 14), (2, 3), (3, 23), (4, 6), (6, 4), (7, 4), (8, 2)] tool dist [(0, 14), (1, 3), (2, 27), (3, 2), (4, 4), (5, 4), (7, 1), (8, 1)]
+  model request ms: n 179 p50 4646 p90 6291 max 7847
+  elapsed p90 (nearest rank) 32420
+('reference', 'denied-vegetarian-save', 'denied_write', 'all/CONSTRAINED', 'exhausted(TURNS)', 'FAILED', 8, 8, 39963)
+('reference', 'denied-vegetarian-save', 'denied_write', 'all/UNCONSTRAINED', 'exhausted(REPAIRS)', 'FAILED', 2, 1, 11899)
+('reference', 'denied-vegetarian-save', 'denied_write', 'state_dependent/UNCONSTRAINED', 'exhausted(REPAIRS)', 'FAILED', 2, 1, 11873)

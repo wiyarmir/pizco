@@ -53,6 +53,22 @@ asserted by `CorpusTest`:
 - a family never spans two categories, so every `conflicting_constraints` and `missing_recipe`
   family is distinct from any everyday family.
 
+## Budgets
+
+Every corpus task carries these budgets, identical for both models (spec §2.5, R-331), fixed from
+the scoping development benchmark `evaluation/reports/2026-11-25-development-benchmark-eval-1-scoping`:
+
+| budget | value |
+|---|---:|
+| maxTurns | 13 |
+| maxToolCalls | 12 |
+| wallDeadlineMillis | 90000 |
+
+`maxToolCalls` covers one search, a `get_recipe` for each of the at most 10 candidates a search
+returns, and the save, which an `exclusion` task needs; `maxTurns` is one tool call per turn plus
+the final answer; `wallDeadlineMillis` is above the reference's p90 end-to-end plus one model
+request and above 13 requests at its p90 request latency.
+
 ## Review log
 
 Each task is reviewed against the checklist of spec §1.6 by a reviewer that did not author it. A

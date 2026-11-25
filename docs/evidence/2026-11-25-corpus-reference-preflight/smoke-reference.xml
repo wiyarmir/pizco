@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="LlamaSmokeTest[jvm]" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-11-25T14:22:50.369Z" hostname="MacStudio.office.wiyarmir.es" time="108.908">
+  <properties/>
+  <testcase name="anUnconstrainedRoundTripCallsTheToolAndThenAnswersWithoutThinkingContent[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="12.437"/>
+  <testcase name="cancellingMidDecodeStopsWithinTheBoundAndTheEngineAnswersAgain[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="13.347"/>
+  <testcase name="closingReleasesWhatTheGenerationHeld[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="9.992"/>
+  <testcase name="aConstrainedRoundTripAnswersAfterTheToolResult[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="11.827"/>
+  <testcase name="theRenderedPromptEndsWithTheAssistantOpenerAndTheSuppressionPrefix[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="8.698"/>
+  <testcase name="theIdentityNamesTheModelFileThatAnswered[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="8.679"/>
+  <testcase name="theOutputOfAnUnconstrainedPlainAnswerContainsNoThinkTags[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="9.688"/>
+  <testcase name="cancellingMidDecodeStopsTheNativeLoopAndReleasesTheSlot[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="10.9"/>
+  <testcase name="aGenerationStoppedByTheRunsWallDeadlineLeavesTheEngineReusable[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="12.8"/>
+  <testcase name="aConstrainedRoundTripCallsTheToolWithTheArgumentsTheUserGave[jvm]" classname="es.wiyarmir.pizco.model.llama.LlamaSmokeTest" time="10.538"/>
+  <system-out><![CDATA[constrained: cancel to join() in 55.591ms (bound 5000 ms)
+unconstrained: cancel to join() in 31.638ms (bound 5000 ms)
+footprint: peak=1134 MiB, after close=685 MiB (whole process; on Apple hosts phys_footprint excludes the mmapped weights)
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
