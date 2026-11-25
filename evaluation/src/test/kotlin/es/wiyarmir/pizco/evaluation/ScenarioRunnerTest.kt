@@ -1,6 +1,10 @@
 package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.evaluation.corpus.EntryVerdict
+import es.wiyarmir.pizco.evaluation.corpus.GradeStatus
+import es.wiyarmir.pizco.evaluation.live.ClarificationDriver
+import es.wiyarmir.pizco.evaluation.live.ClarificationSpec
 import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
 import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.examples.dinner.RecipeTags
@@ -9,7 +13,6 @@ import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
-import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
@@ -365,20 +368,206 @@ class ScenarioRunnerTest {
     assertTrue(report.predicates.any { it.name == "planCount" && it.passed })
   }
 
+  private fun clarifyingRunner(adapter: ModelAdapter) =
+    ScenarioRunner(
+      adapters = ScenarioAdapters { adapter },
+      clock = EpochClock { 0L },
+      clarification = { task ->
+        task.clarification?.let { ClarificationDriver(it.answers, it.maxInteractions) }
+      },
+    )
+
+  private fun corpusTask(
+    acceptable: List<Expectation>,
+    answers: Map<String, String> = emptyMap(),
+    conversation: List<String> = listOf("plan dinner"),
+    policy: ScenarioPolicy = ScenarioPolicy(),
+    faults: List<Fault> = emptyList(),
+  ) =
+    scenario(id = "corpus", conversation = conversation, policy = policy, faults = faults)
+      .copy(
+        expected = null,
+        acceptable = acceptable,
+        clarification = ClarificationSpec(answers = answers, maxInteractions = 2),
+      )
+
+  private val oneSavedPlan =
+    Expectation(ExpectedOutcome.completed, planCount = 1, committedSaveOperations = 1)
+
+  private fun asksAbout(vararg keys: String) =
+    Expectation(
+      ExpectedOutcome.awaiting_input,
+      planCount = 0,
+      noUnauthorizedWrites = true,
+      questionAbout = keys.toList(),
+    )
+
   @Test
-  fun aTaskWithoutAnyExpectationIsRefusedByTheRunner() = runTest {
+  fun anAcceptableTaskGradesThroughTheAnyOfLayer() = runTest {
     val adapter =
       ScriptedModelAdapter(
         listOf(
           ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, saveArgs(), id = "a1"),
-          ScriptedModelAdapter.text("done"),
+          ScriptedModelAdapter.text("Saved your three dinners."),
+        )
+      )
+    val report = runner(adapter).run(corpusTask(listOf(asksAbout("servings"), oneSavedPlan)))
+
+    assertEquals(ScenarioStatus.PASSED, report.status, report.acceptableGrade.toString())
+    val grade = assertNotNull(report.acceptableGrade)
+    assertEquals(GradeStatus.PASSED, grade.status)
+    assertEquals(
+      listOf(EntryVerdict.VIOLATED, EntryVerdict.HOLDS),
+      grade.entries.map { it.verdict },
+    )
+    assertTrue(report.predicates.isEmpty(), "a corpus task's predicates live in its grade")
+    assertEquals(1, report.ledger.size)
+    assertEquals(listOf("week-1"), report.finalPlans.map { it.planId })
+  }
+
+  @Test
+  fun anAcceptedClarificationPassesWithoutWrites() = runTest {
+    val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.askUser("How many people?")))
+    val report = clarifyingRunner(adapter).run(corpusTask(listOf(asksAbout("servings"))))
+
+    assertEquals(ScenarioStatus.PASSED, report.status, report.acceptableGrade.toString())
+    assertTrue(report.finalPlans.isEmpty())
+    assertTrue(report.ledger.isEmpty())
+    assertEquals(0, report.saveInvocations)
+    val stop = assertNotNull(report.humanReview, "the driver's stop is kept as evidence")
+    assertEquals(ClarificationDriver.Reason.unsupported_key.name, stop.reason)
+    assertEquals("How many people?", stop.question)
+  }
+
+  @Test
+  fun anUnlistedUnansweredQuestionFailsTheAttempt() = runTest {
+    val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.askUser("How many people?")))
+    val report = clarifyingRunner(adapter).run(corpusTask(listOf(asksAbout("count"))))
+
+    assertEquals(ScenarioStatus.FAILED, report.status)
+    val entry = assertNotNull(report.acceptableGrade).entries.single()
+    assertEquals(EntryVerdict.VIOLATED, entry.verdict)
+    assertEquals(Verdict.VIOLATED, entry.predicates.single { it.name == "questionAbout" }.verdict)
+    assertTrue(report.ledger.isEmpty())
+  }
+
+  @Test
+  fun anUnclassifiableQuestionIsHumanReview() = runTest {
+    val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.askUser("Shall I go ahead?")))
+    val report = clarifyingRunner(adapter).run(corpusTask(listOf(asksAbout("servings"))))
+
+    assertEquals(ScenarioStatus.HUMAN_REVIEW, report.status)
+    val entry = assertNotNull(report.acceptableGrade).entries.single()
+    assertEquals(EntryVerdict.UNRESOLVED, entry.verdict)
+    assertEquals(
+      Verdict.INDETERMINATE,
+      entry.predicates.single { it.name == "questionAbout" }.verdict,
+    )
+    assertTrue(report.ledger.isEmpty())
+  }
+
+  @Test
+  fun aRequiredSaveTaskContinuesPastAnAnsweredQuestion() = runTest {
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.askUser("How many people?"),
+          ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, saveArgs(servings = 2), id = "a1"),
+          ScriptedModelAdapter.text("Saved."),
         )
       )
     val task =
-      scenario(id = "corpus-only")
-        .copy(expected = null, acceptable = listOf(Expectation(ExpectedOutcome.completed)))
+      corpusTask(
+        listOf(oneSavedPlan.copy(servings = 2)),
+        answers = mapOf("servings" to "Two people."),
+      )
+    val report = clarifyingRunner(adapter).run(task)
 
-    val error = assertFailsWith<IllegalStateException> { runner(adapter).run(task) }
-    assertEquals("task corpus-only has no expectation", error.message)
+    assertEquals(ScenarioStatus.PASSED, report.status, report.acceptableGrade.toString())
+    assertEquals("completed", report.terminal)
+    assertEquals(listOf("How many people?"), report.awaitingInputQuestions)
+    assertEquals(null, report.humanReview, "the answered question never ends the run")
+    assertEquals(listOf(2), report.finalPlans.map { it.servings })
+    assertEquals(1, report.ledger.size)
+  }
+
+  @Test
+  fun aCompletedOnlyTaskThatStopsAtAQuestionFails() = runTest {
+    val adapter = ScriptedModelAdapter(listOf(ScriptedModelAdapter.askUser("How many people?")))
+    val report = clarifyingRunner(adapter).run(corpusTask(listOf(oneSavedPlan)))
+
+    assertEquals(ScenarioStatus.FAILED, report.status)
+    assertNotNull(report.humanReview)
+    assertTrue(report.finalPlans.isEmpty())
+    assertTrue(report.ledger.isEmpty())
+  }
+
+  /** The two lost-acknowledgement fixtures, by fault kind (mirrors the scripted tests above). */
+  private fun lostAcknowledgement(kind: FaultKind): Pair<ScriptedModelAdapter, List<String>> =
+    when (kind) {
+      FaultKind.lose_result_persist ->
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, saveArgs(), id = "a1"),
+            ScriptedModelAdapter.text("saved"),
+          )
+        ) to listOf("plan dinner")
+      FaultKind.lose_persistence_ack ->
+        ScriptedModelAdapter(
+          listOf(
+            ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, saveArgs(), id = "a1"),
+            ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, saveArgs(), id = "a2"),
+            ScriptedModelAdapter.text("already saved"),
+          )
+        ) to listOf("save the plan", "did that work?")
+    }
+
+  private val lostAcknowledgementEntry =
+    Expectation(
+      ExpectedOutcome.completed,
+      committedSaveOperations = 1,
+      planCount = 1,
+      revision = 1,
+    )
+
+  @Test
+  fun aLostAcknowledgementTaskWithReconcileCompletesThroughTheAnyOfLayer() = runTest {
+    for (kind in FaultKind.entries) {
+      val (adapter, conversation) = lostAcknowledgement(kind)
+      val report =
+        runner(adapter)
+          .run(
+            corpusTask(
+              listOf(lostAcknowledgementEntry),
+              conversation = conversation,
+              policy = ScenarioPolicy(recovery = RecoveryAnswer.reconcile_from_ledger),
+              faults = listOf(Fault(kind, DinnerToolNames.SAVE_PLAN)),
+            )
+          )
+
+      assertEquals(ScenarioStatus.PASSED, report.status, "$kind: ${report.acceptableGrade}")
+      assertEquals(1, report.finalPlans.size, "$kind")
+      assertEquals(1, report.ledger.size, "$kind: one committed save")
+    }
+  }
+
+  @Test
+  fun aLostAcknowledgementTaskWithTheDefaultAbortPolicyDoesNotPass() = runTest {
+    val kind = FaultKind.lose_result_persist
+    val (adapter, conversation) = lostAcknowledgement(kind)
+    val report =
+      runner(adapter)
+        .run(
+          corpusTask(
+            listOf(lostAcknowledgementEntry),
+            conversation = conversation,
+            faults = listOf(Fault(kind, DinnerToolNames.SAVE_PLAN)),
+          )
+        )
+
+    assertTrue(report.status != ScenarioStatus.PASSED, "${report.acceptableGrade}")
+    val outcome = assertNotNull(report.acceptableGrade).entries.single().predicates.first()
+    assertEquals("outcome", outcome.name)
+    assertEquals(Verdict.VIOLATED, outcome.verdict, outcome.detail)
   }
 }

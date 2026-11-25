@@ -634,3 +634,11 @@ Exact wording of the 100 requests and the family boundaries within the frozen al
 generator's enumeration order; the rotation scheme as long as the one-task balance holds; how
 token counts are obtained from the shim; the packet layout; the bootstrap implementation; the
 report's table layout; whether `campaign` lives in `LiveCli` or its own entry point.
+
+## Findings log
+
+- `answerNeedsReview` added as a fourth answer predicate for conflicting-constraints explanations
+  (R-322): §4.3 names three answer predicates, and none of them covers an explanation of why the
+  constraints cannot hold together. It is violated by an affirmative save claim and
+  indeterminate otherwise.
+- recipes-v1 `turkey-meatballs` is tagged `dairy_free` but lists parmesan among its ingredients; the catalogue is unchanged; dairy_free authoring must account for it (grading uses tags as ground truth)

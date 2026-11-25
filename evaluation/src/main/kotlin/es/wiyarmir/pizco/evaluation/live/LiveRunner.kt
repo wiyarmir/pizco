@@ -12,6 +12,7 @@ import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.ScenarioReport
 import es.wiyarmir.pizco.evaluation.ScenarioRunner
 import es.wiyarmir.pizco.evaluation.ScenarioStatus
+import es.wiyarmir.pizco.evaluation.corpus.GradeStatus
 import es.wiyarmir.pizco.evaluation.saveMode
 import es.wiyarmir.pizco.examples.dinner.DinnerInstructions
 import es.wiyarmir.pizco.examples.dinner.DinnerPolicy
@@ -408,6 +409,13 @@ class LiveRunner(
       when {
         disposition.first != Disposition.MODEL_OUTCOME -> null
         report == null -> null
+        // A corpus task: the any-of grade alone decides; a driver stop is evidence, not a status.
+        report.acceptableGrade != null ->
+          when (report.acceptableGrade.status) {
+            GradeStatus.PASSED -> AttemptStatus.PASSED
+            GradeStatus.FAILED -> AttemptStatus.FAILED
+            GradeStatus.HUMAN_REVIEW -> AttemptStatus.HUMAN_REVIEW
+          }
         report.humanReview != null -> AttemptStatus.HUMAN_REVIEW
         report.status == ScenarioStatus.PASSED -> AttemptStatus.PASSED
         else -> AttemptStatus.FAILED
@@ -463,7 +471,9 @@ class LiveRunner(
           toolCalls = report?.totalUsage?.toolCalls ?: 0,
           repairs = report?.totalUsage?.repairs ?: 0,
           clarifications = report?.awaitingInputQuestions?.size ?: 0,
-          humanReview = report?.humanReview != null,
+          humanReview =
+            if (report?.acceptableGrade != null) status == AttemptStatus.HUMAN_REVIEW
+            else report?.humanReview != null,
           humanReviewQuestion = report?.humanReview?.question,
           budgetExhausted = exhaustedLimit(report?.terminal),
           firstStreamedOutputMillis = probe.firstStreamedOutputMillis,

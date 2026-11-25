@@ -2,8 +2,10 @@ package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.Pizco
 import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.evaluation.corpus.AcceptableGrade
 import es.wiyarmir.pizco.evaluation.live.HumanReviewRecord
 import es.wiyarmir.pizco.examples.dinner.CommittedOperation
+import es.wiyarmir.pizco.examples.dinner.Plan
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
@@ -25,6 +27,8 @@ enum class ScenarioStatus {
   PASSED,
   FAILED,
   SKIPPED,
+  /** A corpus task no `acceptable` entry holds and one is unresolved (M4.3 spec §4.3). */
+  HUMAN_REVIEW,
 }
 
 @Serializable data class RunUsage(val runId: String, val usage: BudgetUsage)
@@ -39,9 +43,14 @@ data class ScenarioReport(
   val skipReason: String? = null,
   /** e.g. "completed", "failed(store_error)", "awaiting_confirmation". */
   val terminal: String? = null,
+  /** The development task's `expected` predicates; empty for a corpus task. */
   val predicates: List<PredicateResult> = emptyList(),
+  /** A corpus task's any-of grade; its status is this report's [status]. */
+  val acceptableGrade: AcceptableGrade? = null,
   val trace: List<TraceEntry> = emptyList(),
   val ledger: List<CommittedOperation> = emptyList(),
+  /** The repository's plans after the run, in id order: the final domain state. */
+  val finalPlans: List<Plan> = emptyList(),
   val saveInvocations: Int = 0,
   val driverViolations: List<String> = emptyList(),
   val usageByRun: List<RunUsage> = emptyList(),
@@ -49,7 +58,10 @@ data class ScenarioReport(
   val wallMillis: Long = 0,
   /** Every `AwaitingInput` question of the run, in order. */
   val awaitingInputQuestions: List<String> = emptyList(),
-  /** Set when the clarification driver refused to answer a question and ended the attempt. */
+  /**
+   * Set when the clarification driver refused to answer a question and ended the attempt. Evidence
+   * only for a corpus task, whose status comes from [acceptableGrade].
+   */
   val humanReview: HumanReviewRecord? = null,
   /** Event ordinals of the `AwaitingInput` results, and of the first dispatched `save_plan`. */
   val askOrdinals: List<Int> = emptyList(),

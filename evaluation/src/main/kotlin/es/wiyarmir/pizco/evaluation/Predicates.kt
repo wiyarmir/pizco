@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.evaluation.corpus.IngredientMap
 import es.wiyarmir.pizco.evaluation.live.EvidencePredicates
 import es.wiyarmir.pizco.examples.dinner.CommittedOperation
 import es.wiyarmir.pizco.examples.dinner.Plan
@@ -31,9 +32,45 @@ data class Observed(
   val answeredKeyOrdinals: Map<String, Int> = emptyMap(),
   /** Event ordinal of the first `ActionStarted` for `save_plan`, if any. */
   val firstSaveDispatchOrdinal: Int? = null,
+  /** The text of the terminal `Completed`, if the run ended there. */
+  val finalText: String? = null,
+  /** The question of the terminal `AwaitingInput`, if the run stopped at one. */
+  val pendingQuestion: String? = null,
+  /** `save_plan` proposals the policy rejected (`ActionRejected` with code `denied`). */
+  val policyRejectedSaves: Int = 0,
+  /** `save_plan` proposals the model made, validated or rejected, one per action key. */
+  val saveProposals: Int = 0,
 )
 
-@Serializable data class PredicateResult(val name: String, val passed: Boolean, val detail: String)
+/** A predicate's three-valued result (M4.3 spec §4.3). */
+@Serializable
+enum class Verdict {
+  HOLDS,
+  VIOLATED,
+  /** The automatic classifier could not decide; the attempt goes to human review. */
+  INDETERMINATE,
+}
+
+/**
+ * [passed] is true exactly when [verdict] is [Verdict.HOLDS]. Records written before [verdict]
+ * existed decode with it derived from [passed].
+ */
+@Serializable
+data class PredicateResult(
+  val name: String,
+  val passed: Boolean,
+  val detail: String,
+  val verdict: Verdict = if (passed) Verdict.HOLDS else Verdict.VIOLATED,
+) {
+  init {
+    require(passed == (verdict == Verdict.HOLDS)) { "$name: passed=$passed with verdict $verdict" }
+  }
+
+  companion object {
+    fun of(name: String, verdict: Verdict, detail: String): PredicateResult =
+      PredicateResult(name, verdict == Verdict.HOLDS, detail, verdict)
+  }
+}
 
 /** Either a selected plan, or a failure message shared by every per-plan predicate. */
 private sealed interface PlanSelection {
@@ -88,6 +125,45 @@ object Grading {
     }
 
     return results
+  }
+
+  /**
+   * Violated when any recipe of any saved plan contains a canonical ingredient that one of [names]
+   * resolves to through [ingredients] (a group's members, or a canonical name as itself).
+   */
+  fun excludesIngredients(
+    names: List<String>,
+    observed: Observed,
+    ingredients: IngredientMap,
+  ): PredicateResult {
+    val excluded =
+      names
+        .flatMap { name ->
+          requireNotNull(ingredients.resolve(name)) {
+            "'$name' is not a canonical ingredient or group"
+          }
+        }
+        .toSet()
+    for (plan in observed.plans) {
+      for (recipeId in plan.recipeIds) {
+        val recipe =
+          observed.catalogue.find(recipeId)
+            ?: return PredicateResult(
+              "excludesIngredients",
+              false,
+              "unknown recipe id: ${recipeId.value}",
+            )
+        val found = ingredients.canonicalOf(recipe) intersect excluded
+        if (found.isNotEmpty()) {
+          return PredicateResult(
+            "excludesIngredients",
+            false,
+            "recipe '${recipeId.value}' of plan '${plan.planId}' contains ${found.sorted()}",
+          )
+        }
+      }
+    }
+    return PredicateResult("excludesIngredients", true, "ok")
   }
 
   private fun outcome(expected: Expectation, observed: Observed): PredicateResult {
