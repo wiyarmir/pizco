@@ -30,8 +30,13 @@ import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -318,6 +323,41 @@ class CampaignRunnerTest {
     assertEquals(2_000, finished.record.finishedAt)
     assertEquals(1, served.size, "nothing starts after it")
     assertEquals(7, progress.unrun.values.sum())
+  }
+
+  @Test
+  fun cancellingAnAttemptStillWritesEveryQueuedEvent() = runBlocking {
+    val store = store(listOf("a"))
+    val entry = store.manifest().plan.first()
+    val log = entry.dir(root).resolve("${entry.fileStem()}.events.jsonl")
+    fun written() = log.readText().lines().filter { it.isNotBlank() }
+    val n = 200
+    lateinit var attempt: Job
+    attempt = launch {
+      runner(store, listOf("a")).execute(entry, 0, emptyList()) { onEvent ->
+        onEvent("""{"i":0}""")
+        // The writer has caught up and is waiting for the next line when the cancellation lands.
+        while (written().isEmpty()) delay(1)
+        delay(50)
+        attempt.cancel()
+        // Emitted by the cancelled attempt before it reaches its next suspension point.
+        for (i in 1 until n) onEvent("""{"i":$i}""")
+        awaitCancellation()
+      }
+    }
+    attempt.join()
+
+    assertEquals(
+      (0 until n).toList(),
+      written().map {
+        Json.parseToJsonElement(it).jsonObject.getValue("i").jsonPrimitive.content.toInt()
+      },
+      "every queued event is on disk, in order",
+    )
+    assertTrue(attempt.isCancelled)
+    val dir = entry.dir(root)
+    assertTrue(!dir.resolve("${entry.fileStem()}.json").exists(), "no final record")
+    assertEquals(0, assertIs<EntryState.Interrupted>(store.stateOf(entry)).started.executionOrdinal)
   }
 
   @Test

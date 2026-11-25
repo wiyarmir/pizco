@@ -334,6 +334,54 @@ class CampaignStatsTest {
   }
 
   @Test
+  fun pairedDeltaCountsBothArmsUnrunAsIncomplete() {
+    val planned =
+      listOf("t1", "t2", "t3").flatMap { taskId ->
+        listOf(SD_C, ALL_C).map { cell -> obs(disposition = null, taskId = taskId, cell = cell) }
+      }
+
+    val none = CampaignStats.pairedDelta(planned, a, b, byTaskRepeat)
+
+    assertEquals(0, none.pairs)
+    assertEquals(3, none.incomplete, "every planned pair lacks an executed arm")
+    assertNull(none.value)
+
+    // One pair executed, one with a single executed arm, one with neither arm executed.
+    val mixed =
+      CampaignStats.pairedDelta(
+        listOf(
+          obs(AttemptStatus.PASSED, taskId = "t1", cell = SD_C),
+          obs(AttemptStatus.FAILED, taskId = "t1", cell = ALL_C),
+          obs(AttemptStatus.PASSED, taskId = "t2", cell = SD_C),
+          obs(disposition = null, taskId = "t2", cell = ALL_C),
+          obs(disposition = Disposition.INFRASTRUCTURE_FAILURE, taskId = "t3", cell = SD_C),
+          obs(disposition = null, taskId = "t3", cell = ALL_C),
+        ),
+        a,
+        b,
+        byTaskRepeat,
+      )
+    assertEquals(1, mixed.pairs)
+    assertEquals(2, mixed.incomplete)
+    assertEquals(1.0, mixed.value)
+  }
+
+  @Test
+  fun interactionCountsFullyUnrunBlocksAsIncomplete() {
+    val unrunBlocks =
+      listOf("t1", "t2").flatMap { taskId ->
+        ALL_CELLS.map { cell -> obs(disposition = null, taskId = taskId, cell = cell) }
+      }
+    val complete = ALL_CELLS.map { cell -> obs(AttemptStatus.PASSED, taskId = "t3", cell = cell) }
+
+    val none = CampaignStats.interaction(unrunBlocks, ModelRole.candidate)
+    assertEquals(Interaction(completeBlocks = 0, incompleteBlocks = 2, value = null), none)
+
+    val some = CampaignStats.interaction(unrunBlocks + complete, ModelRole.candidate)
+    assertEquals(Interaction(completeBlocks = 1, incompleteBlocks = 2, value = 0.0), some)
+  }
+
+  @Test
   fun interactionUsesOnlyCompleteBlocksAndBothReadingsAgree() {
     fun block(
       taskId: String,

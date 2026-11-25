@@ -28,7 +28,9 @@ object FreezeCheck {
   /**
    * [git] receives every argument after `git`, with `-C <repoRoot>` first. The freeze file is
    * excluded from the diff (it is the one file `B` adds) and, while it is still untracked at `A`
-   * itself, from the cleanliness check; [outDir] is excluded from the cleanliness check only.
+   * itself, from the cleanliness check; [outDir] is excluded from the cleanliness check only, and
+   * only once it is shown to hold no frozen input: it must lie below the repository root (or
+   * outside the repository) and contain no tracked file.
    */
   fun verify(
     repoRoot: Path,
@@ -47,9 +49,21 @@ object FreezeCheck {
       }
     val freezeRelative = relative(repoRoot, freezeFile)
     val outRelative = relative(repoRoot, outDir)
+    if (repoRoot.toAbsolutePath().normalize().startsWith(outDir.toAbsolutePath().normalize())) {
+      return Result.Refused(
+        "out directory is the repository or above it: excluding it would hide every frozen input",
+        listOf(outDir.toString()),
+      )
+    }
     fun run(vararg args: String): String = git(listOf("-C", repoRoot.toString()) + args)
 
     return try {
+      if (outRelative != null) {
+        val tracked = lines(run("ls-files", "--", outRelative))
+        if (tracked.isNotEmpty()) {
+          return Result.Refused("out directory overlaps tracked files", tracked)
+        }
+      }
       val head = run("rev-parse", "HEAD").trim()
       val changed =
         lines(

@@ -90,6 +90,35 @@ object Adjudication {
             }
           }
         }
+    // Every planned entry of the campaign, carrying its adjudicated outcome as the status the
+    // paired statistic scores (success as passed), so a pair with no executed arm still counts.
+    val attemptByEntry = attempts.associateBy { it.entry }
+    val adjudicatedByEntry = adjudicated.associateBy { it.entry }
+    val planned =
+      manifest.plan.map { entry ->
+        val record = attemptByEntry[entry]?.record
+        val outcome = adjudicatedByEntry[entry]
+        val task = requireNotNull(tasks[entry.taskId]) { "no task ${entry.taskId}" }
+        Obs(
+          taskId = entry.taskId,
+          family = task.family ?: task.id,
+          category = requireNotNull(task.category) { "task ${task.id} has no category" },
+          repeat = entry.repeat,
+          model = entry.model,
+          cell = entry.cell,
+          disposition = record?.disposition,
+          status =
+            outcome?.let { if (it.score == 1) AttemptStatus.PASSED else AttemptStatus.FAILED },
+          interruptions = 0,
+          budgetExhausted = null,
+          endToEndMillis = null,
+          firstStreamedOutputMillis = null,
+          firstActionableToolCallMillis = null,
+          inputTokens = null,
+          outputTokens = null,
+          footprintMaxBytes = null,
+        )
+      }
     return buildString {
       appendLine("# Secondary results")
       appendLine()
@@ -137,7 +166,7 @@ object Adjudication {
           appendDelta(
             "${model.name} / ${grammar.label}",
             "state_dependent − all",
-            adjudicated,
+            planned,
             { it.model == model && it.cell == Cell(Tools.state_dependent, grammar) },
             { it.model == model && it.cell == Cell(Tools.all, grammar) },
           )
@@ -146,7 +175,7 @@ object Adjudication {
           appendDelta(
             "${model.name} / ${tools.name}",
             "constrained − unconstrained",
-            adjudicated,
+            planned,
             { it.model == model && it.cell == Cell(tools, LlamaMode.CONSTRAINED) },
             { it.model == model && it.cell == Cell(tools, LlamaMode.UNCONSTRAINED) },
           )
@@ -156,7 +185,7 @@ object Adjudication {
         appendDelta(
           "${cell.tools.name} / ${cell.grammar.label}",
           "candidate − reference",
-          adjudicated,
+          planned,
           { it.model == ModelRole.candidate && it.cell == cell },
           { it.model == ModelRole.reference && it.cell == cell },
         )
@@ -175,24 +204,17 @@ object Adjudication {
     )
   }
 
-  /** Both arms executed is a pair; only an executed arm in one of them is an incomplete pair. */
+  /** [CampaignStats.pairedDelta] over the planned entries, paired by (task, repeat). */
   private fun StringBuilder.appendDelta(
     fixed: String,
     comparison: String,
-    adjudicated: List<Adjudicated>,
-    a: (PlanEntry) -> Boolean,
-    b: (PlanEntry) -> Boolean,
+    planned: List<Obs>,
+    a: (Obs) -> Boolean,
+    b: (Obs) -> Boolean,
   ) {
-    val armA = adjudicated.filter { a(it.entry) }.associateBy { it.entry.taskId to it.entry.repeat }
-    val armB = adjudicated.filter { b(it.entry) }.associateBy { it.entry.taskId to it.entry.repeat }
-    val pairs = armA.keys.intersect(armB.keys)
-    val incomplete = (armA.keys + armB.keys).size - pairs.size
+    val delta = CampaignStats.pairedDelta(planned, a, b) { it.taskId to it.repeat }
     val value =
-      pairs
-        .takeIf { it.isNotEmpty() }
-        ?.map { armA.getValue(it).score - armB.getValue(it).score }
-        ?.average()
-        ?.let { String.format(Locale.ROOT, "%+.3f", it) } ?: "undefined (no complete pair)"
-    appendLine("| $fixed | $comparison | ${pairs.size} | $incomplete | $value |")
+      delta.value?.let { String.format(Locale.ROOT, "%+.3f", it) } ?: "undefined (no complete pair)"
+    appendLine("| $fixed | $comparison | ${delta.pairs} | ${delta.incomplete} | $value |")
   }
 }

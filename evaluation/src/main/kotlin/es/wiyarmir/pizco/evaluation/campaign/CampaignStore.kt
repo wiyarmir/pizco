@@ -33,7 +33,16 @@ class CampaignStore(val root: Path) {
   fun create(manifest: CampaignManifest) {
     check(!manifestPath.exists()) { "campaign.json already exists in $root" }
     Files.createDirectories(root)
-    manifestPath.writeText(ReportJson.encodeToString(CampaignManifest.serializer(), manifest))
+    // Published whole or not at all, and never over an existing manifest: a hard link to the
+    // complete temporary file fails if campaign.json appeared meanwhile, where a rename would
+    // silently replace it.
+    val temp = root.resolve("campaign.json.tmp")
+    temp.writeText(ReportJson.encodeToString(CampaignManifest.serializer(), manifest))
+    try {
+      Files.createLink(manifestPath, temp)
+    } finally {
+      Files.delete(temp)
+    }
   }
 
   fun manifest(): CampaignManifest =
@@ -55,7 +64,7 @@ class CampaignStore(val root: Path) {
     val started = dir.resolve("$stem.started.json")
     if (!started.exists()) return EntryState.NeverStarted
     val record = ReportJson.decodeFromString(StartedRecord.serializer(), started.readText())
-    return EntryState.Interrupted(record, priorInterruptions(entry).size + 1)
+    return EntryState.Interrupted(record, quarantineIndex(entry))
   }
 
   fun begin(entry: PlanEntry, executionOrdinal: Int): AttemptHandle {
@@ -65,9 +74,14 @@ class CampaignStore(val root: Path) {
     Files.createDirectories(dir)
     val stem = entry.fileStem()
     val started = StartedRecord(entry, System.currentTimeMillis(), executionOrdinal)
-    dir
-      .resolve("$stem.started.json")
-      .writeText(ReportJson.encodeToString(StartedRecord.serializer(), started))
+    val temp = dir.resolve("$stem.started.json.tmp")
+    temp.writeText(ReportJson.encodeToString(StartedRecord.serializer(), started))
+    Files.move(
+      temp,
+      dir.resolve("$stem.started.json"),
+      StandardCopyOption.ATOMIC_MOVE,
+      StandardCopyOption.REPLACE_EXISTING,
+    )
     val events =
       Files.newBufferedWriter(
         dir.resolve("$stem.events.jsonl"),
@@ -82,7 +96,9 @@ class CampaignStore(val root: Path) {
     check(state is EntryState.Interrupted) { "cannot quarantine ${entry.fileStem()}: it is $state" }
     val dir = entry.dir(root)
     val stem = entry.fileStem()
-    val quarantined = "$stem.interrupted-${nextIndex(entry)}"
+    val quarantined = "$stem.interrupted-${quarantineIndex(entry)}"
+    // The events log moves first, so a stop between the two moves always leaves the same shape: a
+    // quarantined events log beside a live started record, which [quarantineIndex] completes.
     for (suffix in listOf("events.jsonl", "started.json")) {
       val source = dir.resolve("$stem.$suffix")
       if (source.exists()) Files.move(source, dir.resolve("$quarantined.$suffix"))
@@ -151,6 +167,8 @@ class CampaignStore(val root: Path) {
     val stored = manifest()
     val checks =
       listOf<Triple<String, Any?, Any?>>(
+        Triple("evaluationVersion", stored.evaluationVersion, manifest.evaluationVersion),
+        Triple("frozenCommit", stored.frozenCommit, manifest.frozenCommit),
         Triple("plan", stored.plan, manifest.plan),
         Triple("seedBase", stored.seedBase, manifest.seedBase),
         Triple("repeats", stored.repeats, manifest.repeats),
@@ -159,6 +177,17 @@ class CampaignStore(val root: Path) {
         Triple("budgets", stored.budgets, manifest.budgets),
         Triple("candidate.digest", stored.candidate.digest, manifest.candidate.digest),
         Triple("reference.digest", stored.reference.digest, manifest.reference.digest),
+        Triple(
+          "candidate.servingConfig",
+          stored.candidate.servingConfig,
+          manifest.candidate.servingConfig,
+        ),
+        Triple(
+          "reference.servingConfig",
+          stored.reference.servingConfig,
+          manifest.reference.servingConfig,
+        ),
+        Triple("engineBuild", stored.engineBuild, manifest.engineBuild),
         Triple(
           "deadlineEpochMillis",
           stored.deadlineEpochMillis,
@@ -172,8 +201,24 @@ class CampaignStore(val root: Path) {
       }
   }
 
-  private fun nextIndex(entry: PlanEntry): Int =
-    (priorInterruptions(entry).maxOfOrNull { it.substringAfterLast('-').toInt() } ?: 0) + 1
+  /**
+   * The `n` the live attempt is quarantined under: that of a quarantine a stop cut short (an
+   * `interrupted-<n>.events.jsonl` without its `interrupted-<n>.started.json`), otherwise one past
+   * the highest retained. A quarantined started record without events is complete: its attempt
+   * stopped before opening the log.
+   */
+  private fun quarantineIndex(entry: PlanEntry): Int {
+    val dir = entry.dir(root)
+    val prior = priorInterruptions(entry)
+    prior
+      .firstOrNull {
+        dir.resolve("$it.events.jsonl").exists() && !dir.resolve("$it.started.json").exists()
+      }
+      ?.let {
+        return it.substringAfterLast('-').toInt()
+      }
+    return (prior.maxOfOrNull { it.substringAfterLast('-').toInt() } ?: 0) + 1
+  }
 }
 
 private fun PlanEntry.progressKey(): String =

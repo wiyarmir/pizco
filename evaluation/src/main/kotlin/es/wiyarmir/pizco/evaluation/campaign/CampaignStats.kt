@@ -167,7 +167,8 @@ object CampaignStats {
 
   /**
    * The mean over pairs of `score(a) − score(b)`, a pair being one [key] with both arms executed;
-   * passed scores 1, failed and human review 0. A key with exactly one executed arm is incomplete.
+   * passed scores 1, failed and human review 0. Every other planned key is incomplete, whether one
+   * arm or neither executed, so [obs] must hold every planned entry of both arms.
    */
   fun pairedDelta(
     obs: List<Obs>,
@@ -184,7 +185,7 @@ object CampaignStats {
       val right = armB[k]?.takeIf { it.executed }
       when {
         left != null && right != null -> differences += score(left) - score(right)
-        left != null || right != null -> incomplete++
+        else -> incomplete++
       }
     }
     return Delta(differences.size, incomplete, differences.takeIf { it.isNotEmpty() }?.average())

@@ -124,6 +124,41 @@ class FreezeCheckTest {
   }
 
   @Test
+  fun anOutDirectoryContainingTrackedFilesIsRefused() {
+    writeFreeze()
+    commitAll("B: record the freeze")
+    // The harness source is modified, and the chosen output directory would hide it.
+    write("evaluation/src/Runner.kt", "fun main() { println() }\n")
+
+    val refused =
+      assertIs<FreezeCheck.Result.Refused>(
+        FreezeCheck.verify(repo, freezeFile, repo.resolve("evaluation"))
+      )
+
+    assertEquals("out directory overlaps tracked files", refused.reason)
+    assertEquals(
+      listOf(
+        "evaluation/corpus-v1/001-task.json",
+        "evaluation/corpus-v1/FREEZE.json",
+        "evaluation/src/Runner.kt",
+      ),
+      refused.files,
+    )
+  }
+
+  @Test
+  fun anOutDirectoryAboveTheRepoIsRefused() {
+    writeFreeze()
+    commitAll("B: record the freeze")
+
+    for (out in listOf(repo, repo.parent)) {
+      val refused = assertIs<FreezeCheck.Result.Refused>(FreezeCheck.verify(repo, freezeFile, out))
+      assertContains(refused.reason, "repository")
+      assertEquals(listOf(out.toString()), refused.files)
+    }
+  }
+
+  @Test
   fun aMissingFreezeFileIsRefused() {
     val refused = assertIs<FreezeCheck.Result.Refused>(verify())
 

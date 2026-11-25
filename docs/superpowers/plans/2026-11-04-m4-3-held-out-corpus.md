@@ -308,3 +308,15 @@ Each line names an input the spec implies but no task's tests would otherwise ex
 ```
 
 Then whole-branch review, push, mark PR #14 ready, let the required `build` check run.
+
+## Findings log
+
+- 2026-11-25, pre-freeze review (before the tree is frozen for the 2,400-attempt campaign) found six
+  harness defects, fixed in `fix(evaluation): pre-freeze hardening of the campaign store, runner,
+  statistics and freeze check`: `CampaignStore.verifySame` ignored `evaluationVersion`,
+  `frozenCommit`, `engineBuild` and both serving configurations; `<stem>.started.json` and
+  `campaign.json` were written in place (R-335); cancelling an attempt cancelled its event writer
+  and dropped queued lines; a stop between the two quarantine moves split one execution over two
+  interruption indices (R-336); `pairedDelta` and `SECONDARY.md` left pairs with neither arm
+  executed out of the incomplete count, contrary to spec §6.4 (`interaction` already counted them);
+  the freeze check excluded `--out` without checking it held no tracked file (R-334).

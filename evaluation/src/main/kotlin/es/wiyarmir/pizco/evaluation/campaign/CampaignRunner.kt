@@ -6,9 +6,9 @@ import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -23,7 +23,8 @@ import kotlinx.coroutines.withContext
  *
  * The store is plain synchronous file I/O; every call to it runs on `Dispatchers.IO`. An attempt's
  * events reach its log through a channel drained by one writer on `Dispatchers.IO`, so the attempt
- * itself never blocks on the disk.
+ * itself never blocks on the disk; the writer is not cancelled with the attempt, so a cancelled
+ * attempt's log still holds every line it produced.
  */
 class CampaignRunner(
   val store: CampaignStore,
@@ -81,7 +82,7 @@ class CampaignRunner(
     }
   }
 
-  private suspend fun execute(
+  internal suspend fun execute(
     entry: PlanEntry,
     ordinal: Int,
     replaces: List<String>,
@@ -89,15 +90,19 @@ class CampaignRunner(
   ) = coroutineScope {
     val handle = io { store.begin(entry, ordinal) }
     val lines = Channel<String>(Channel.UNLIMITED)
-    val writer = launch(Dispatchers.IO) { for (line in lines) handle.event(line) }
+    // The writer is deliberately outside this scope's job tree: cancelling the attempt must not
+    // cancel it, or the lines still queued (or handed to it as the cancellation lands) are lost.
+    // It ends when the channel closes and is drained, and its own failure surfaces from `await`.
+    val writer = async(NonCancellable + Dispatchers.IO) { for (line in lines) handle.event(line) }
     try {
       val record =
         try {
           attempt { line -> lines.trySend(line) }
         } finally {
-          // Every line the attempt produced is on disk before the record that seals it.
+          // Every line the attempt produced is on disk before the record that seals it, and before
+          // a cancelled attempt's files are left for quarantine.
           lines.close()
-          withContext(NonCancellable) { writer.join() }
+          withContext(NonCancellable) { writer.await() }
         }
       io { handle.complete(record, replaces) }
     } finally {

@@ -158,6 +158,33 @@ class AdjudicationTest {
   }
 
   @Test
+  fun adjudicatedDeltasCountPairsWithBothArmsUnrunAsIncomplete() {
+    // `a` ran everywhere and passed; nothing of `b` ever started.
+    val store =
+      writeCampaign(root, plan) { entry ->
+        if (entry.taskId == "a") Planned.Done(recordFor(entry, AttemptStatus.PASSED))
+        else Planned.NeverStarted
+      }
+
+    val markdown =
+      Adjudication.secondaryMarkdown(
+        store.manifest(),
+        store.attempts(),
+        tasks,
+        emptyMap(),
+        emptyList(),
+      )
+
+    val lines = markdown.lines()
+    assertContains(lines, "| all / constrained | candidate − reference | 1 | 1 | +0.000 |")
+    assertContains(lines, "| candidate / constrained | state_dependent − all | 1 | 1 | +0.000 |")
+    assertContains(
+      lines,
+      "| reference / all | constrained − unconstrained | 1 | 1 | +0.000 |",
+    )
+  }
+
+  @Test
   fun anUnknownDecisionValueIsRefused() {
     val dir = Files.createDirectories(root.resolve("adjudication"))
     dir
