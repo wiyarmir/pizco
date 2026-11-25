@@ -642,3 +642,10 @@ report's table layout; whether `campaign` lives in `LiveCli` or its own entry po
   constraints cannot hold together. It is violated by an affirmative save claim and
   indeterminate otherwise.
 - recipes-v1 `turkey-meatballs` is tagged `dairy_free` but lists parmesan among its ingredients; the catalogue is unchanged; dairy_free authoring must account for it (grading uses tags as ground truth)
+- `policy.recovery = reconcile_from_ledger` is required only for `lose_result_persist`: under the
+  default `abort` the recovery barrier is aborted and the run does not pass.
+  `lose_persistence_ack` passes under `abort`, because the reopened session finds the completed
+  save and raises no recovery barrier (pinned by
+  `ScenarioRunnerTest.aLostPersistenceAckTaskPassesUnderTheDefaultAbortPolicy`). The corpus still
+  sets `reconcile_from_ledger` on every `lost_acknowledgement` task, for a uniform fixture, and
+  `CorpusTest` asserts it.

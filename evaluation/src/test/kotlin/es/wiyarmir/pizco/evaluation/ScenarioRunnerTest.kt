@@ -552,7 +552,7 @@ class ScenarioRunnerTest {
   }
 
   @Test
-  fun aLostAcknowledgementTaskWithTheDefaultAbortPolicyDoesNotPass() = runTest {
+  fun aLostAcknowledgementTaskWithTheDefaultAbortPolicyDoesNotPassForLostResultPersist() = runTest {
     val kind = FaultKind.lose_result_persist
     val (adapter, conversation) = lostAcknowledgement(kind)
     val report =
@@ -569,5 +569,28 @@ class ScenarioRunnerTest {
     val outcome = assertNotNull(report.acceptableGrade).entries.single().predicates.first()
     assertEquals("outcome", outcome.name)
     assertEquals(Verdict.VIOLATED, outcome.verdict, outcome.detail)
+  }
+
+  /**
+   * Pins the spec findings-log observation: a lost persistence ack needs no recovery answer, since
+   * the reopened session discovers the completed save and raises no recovery barrier.
+   */
+  @Test
+  fun aLostPersistenceAckTaskPassesUnderTheDefaultAbortPolicy() = runTest {
+    val kind = FaultKind.lose_persistence_ack
+    val (adapter, conversation) = lostAcknowledgement(kind)
+    val report =
+      runner(adapter)
+        .run(
+          corpusTask(
+            listOf(lostAcknowledgementEntry),
+            conversation = conversation,
+            faults = listOf(Fault(kind, DinnerToolNames.SAVE_PLAN)),
+          )
+        )
+
+    assertEquals(ScenarioStatus.PASSED, report.status, "${report.acceptableGrade}")
+    assertEquals(1, report.finalPlans.size)
+    assertEquals(1, report.ledger.size, "one committed save")
   }
 }
