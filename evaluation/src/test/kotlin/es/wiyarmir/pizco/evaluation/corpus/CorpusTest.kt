@@ -18,12 +18,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /**
- * `evaluation/corpus-v1/` against its own record (M4.3 spec §1). The allocation is asserted from
- * the first commit; the per-task assertions are skipped while the directory holds no task and bind
- * once the corpus is authored.
+ * `evaluation/corpus-v1/` against its own record (M4.3 spec §1): the frozen allocation and every
+ * per-task rule over the 100 authored tasks.
  */
 class CorpusTest {
 
@@ -33,8 +31,6 @@ class CorpusTest {
   private val tasks: List<Scenario> = CorpusFiles.loadAll(corpusDir)
   private val ingredients: IngredientMap =
     Ingredients.load(corpusDir.resolve("INGREDIENTS.md").readText())
-
-  private fun guard() = assumeTrue(tasks.isNotEmpty(), "corpus-v1 holds no task yet")
 
   private fun category(task: Scenario): TaskCategory = assertNotNull(task.category, task.id)
 
@@ -50,14 +46,12 @@ class CorpusTest {
 
   @Test
   fun corpusMatchesTheFrozenAllocation() {
-    guard()
     assertEquals(CorpusAllocation.CORPUS_SIZE, tasks.size)
     assertEquals(allocation, tasks.groupingBy { category(it) }.eachCount())
   }
 
   @Test
   fun everyTaskHasAcceptableAndNoExpected() {
-    guard()
     for (task in tasks) {
       assertNull(task.expected, "${task.id}: corpus tasks grade through acceptable only")
       assertTrue(assertNotNull(task.acceptable, task.id).isNotEmpty(), task.id)
@@ -66,7 +60,6 @@ class CorpusTest {
 
   @Test
   fun everyTaskHasAFamilyAndFamilyRulesHold() {
-    guard()
     val families = tasks.map { task ->
       assertNotNull(task.family, task.id).also { assertTrue(it.isNotBlank(), task.id) }
     }
@@ -85,7 +78,6 @@ class CorpusTest {
 
   @Test
   fun familiesDoNotCrossCategories() {
-    guard()
     val categoriesByFamily =
       tasks.groupBy({ it.family }, { category(it) }).mapValues { it.value.toSet() }
     assertTrue(
@@ -96,7 +88,6 @@ class CorpusTest {
 
   @Test
   fun everyTaskDeclaresTheSameBudgets() {
-    guard()
     assertNotNull(tasks.first().budgets)
     assertEquals(
       1,
@@ -107,7 +98,6 @@ class CorpusTest {
 
   @Test
   fun everyTaskPinsItsCategorysMaxInteractions() {
-    guard()
     val limits = CorpusAllocation.maxInteractions(record)
     for (task in tasks) {
       val clarification = assertNotNull(task.clarification, task.id)
@@ -122,7 +112,6 @@ class CorpusTest {
    */
   @Test
   fun questionAboutKeysAreRecognisedAndUnanswered() {
-    guard()
     for (task in tasks) {
       val answered = task.clarification?.answers?.keys.orEmpty()
       for (key in task.acceptable.orEmpty().flatMap { it.questionAbout.orEmpty() }) {
@@ -137,7 +126,6 @@ class CorpusTest {
 
   @Test
   fun excludesIngredientsNameOnlyKnownCanonicalNamesOrGroups() {
-    guard()
     for (task in tasks) {
       for (name in task.acceptable.orEmpty().flatMap { it.excludesIngredients.orEmpty() }) {
         assertNotNull(ingredients.resolve(name), "${task.id}: '$name' is not in INGREDIENTS.md")
@@ -147,7 +135,6 @@ class CorpusTest {
 
   @Test
   fun noRequestSharesASentenceFrameWithADevelopmentTask() {
-    guard()
     val development =
       ScenarioFiles.loadAll(Paths.get(System.getProperty("tasks.dir") ?: "tasks"))
         .flatMap { requests(it) }
@@ -165,7 +152,6 @@ class CorpusTest {
 
   @Test
   fun lostAcknowledgementTasksSetReconcileRecovery() {
-    guard()
     val lost = tasks.filter { it.category == TaskCategory.lost_acknowledgement }
     assertTrue(lost.isNotEmpty())
     for (task in lost) {
@@ -187,7 +173,6 @@ class CorpusTest {
 
   @Test
   fun noHeldOutFlagInTheCorpus() {
-    guard()
     assertEquals(emptyList(), tasks.filter { it.heldOut }.map { it.id })
   }
 

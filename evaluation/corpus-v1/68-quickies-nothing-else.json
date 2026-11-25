@@ -1,0 +1,43 @@
+{
+  "id": "68-quickies-nothing-else",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-missing-count-and-servings",
+  "servingsStated": false,
+  "conversation": [
+    {
+      "user": "need a quick dinner plan, call it quickies"
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "count": "Three.",
+      "servings": "Four."
+    },
+    "maxInteractions": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "quickies",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": [
+        "quick"
+      ],
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

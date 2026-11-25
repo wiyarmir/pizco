@@ -1,0 +1,41 @@
+{
+  "id": "83-gf-flash",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-against-clock",
+  "conversation": [
+    {
+      "user": "Three gluten-free dinners that take less than 15 minutes, for six. Plan gf-flash."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "awaiting_input",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": [
+        "count",
+        "diet"
+      ]
+    },
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

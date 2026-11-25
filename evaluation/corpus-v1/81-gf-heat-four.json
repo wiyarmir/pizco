@@ -1,0 +1,41 @@
+{
+  "id": "81-gf-heat-four",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-narrow-tags",
+  "conversation": [
+    {
+      "user": "Spicy and gluten-free is what we're after, four dinners like that for 4 people. Save as gf-heat."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "awaiting_input",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": [
+        "count",
+        "diet"
+      ]
+    },
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

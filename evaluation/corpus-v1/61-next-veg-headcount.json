@@ -1,0 +1,42 @@
+{
+  "id": "61-next-veg-headcount",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-missing-headcount",
+  "servingsStated": false,
+  "conversation": [
+    {
+      "user": "All vegetarian, three dinners, starting Monday. Put them in a plan called next-veg."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Three of us."
+    },
+    "maxInteractions": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "next-veg",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

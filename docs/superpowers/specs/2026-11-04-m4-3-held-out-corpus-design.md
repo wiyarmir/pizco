@@ -649,6 +649,13 @@ report's table layout; whether `campaign` lives in `LiveCli` or its own entry po
   `ScenarioRunnerTest.aLostPersistenceAckTaskPassesUnderTheDefaultAbortPolicy`). The corpus still
   sets `reconcile_from_ledger` on every `lost_acknowledgement` task, for a uniform fixture, and
   `CorpusTest` asserts it.
+- A `lose_persistence_ack` task needs a second `conversation` entry, the user's own check that the
+  save went through: the runner reopens on `Failed(store_error)`, the reopened session finds the
+  completed save, and the run only continues by sending the next conversation entry; with one
+  entry it ends at `Failed(store_error)` and no `completed` entry can hold (the scripted fixture in
+  `ScenarioRunnerTest` has the same two turns). A `lose_result_persist` task has one entry, since
+  the recovery continues the run. The corpus's three `lose_persistence_ack` tasks carry the check
+  turn; the fault itself stays in the fixture.
 - `Qwen/Qwen3.8-27B` main moved from the §2.2 revision `1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0`
   to `37561816e66b5b9153b1b64c10968c18c1e6f4a0` (a model-card fix, 2026-11-05, and "Add a response
   template and generation tags (#236)", 2026-11-07); the GGUF repository, file size and hash are

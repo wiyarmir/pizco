@@ -1,0 +1,46 @@
+{
+  "id": "76-asian-week",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-unavailable-fried-rice",
+  "conversation": [
+    {
+      "user": "Salmon teriyaki, chicken stir-fry and pork fried rice: that's my week for 2. plan: asian-week"
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "asian-week",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 2,
+      "committedSaveOperations": 1,
+      "missingRecipeExplained": [
+        "pork fried rice"
+      ]
+    },
+    {
+      "outcome": "awaiting_input",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": [
+        "count"
+      ]
+    }
+  ]
+}

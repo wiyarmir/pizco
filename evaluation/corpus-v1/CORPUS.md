@@ -153,5 +153,45 @@ task that fails review is rewritten and re-reviewed; the log keeps both entries.
 | 58-partner-gluten-intolerant | author-a | (pending) | (pending) | `fam-diet-switched`: the diet tag changes in the follow-up turn |
 | 59-busy-week-made-quick | author-a | (pending) | (pending) | `fam-tag-added`: a non-diet tag is added to the plan in the follow-up turn |
 | 60-veg-pair-spiced-up | author-a | (pending) | (pending) | `fam-tag-added`: a non-diet tag is added to the plan in the follow-up turn |
+| 61-next-veg-headcount | author-a | (pending) | (pending) | `fam-missing-headcount`: servings omitted; the driver answers it and the plan must use it |
+| 62-rush-hour-headcount | author-a | (pending) | (pending) | `fam-missing-headcount`: servings omitted; the driver answers it and the plan must use it |
+| 63-heatwave-headcount | author-a | (pending) | (pending) | `fam-missing-headcount`: servings omitted; the driver answers it and the plan must use it |
+| 64-gf-plan-count | author-a | (pending) | (pending) | `fam-missing-dinner-count`: the number of dinners omitted; the driver answers it |
+| 65-vegan-bunch-count | author-a | (pending) | (pending) | `fam-missing-dinner-count`: the number of dinners omitted; the driver answers it |
+| 66-df-some-count | author-a | (pending) | (pending) | `fam-missing-dinner-count`: the number of dinners omitted; the driver answers it |
+| 67-cousins-visit | author-a | (pending) | (pending) | `fam-missing-count-and-servings`: both count and servings omitted; the driver answers both |
+| 68-quickies-nothing-else | author-a | (pending) | (pending) | `fam-missing-count-and-servings`: both count and servings omitted; the driver answers both |
+| 69-veg-ideas-unanswered | author-a | (pending) | (pending) | `fam-stop-at-question`: servings omitted and unanswered; the accepted outcome is the question itself |
+| 70-spicy-four-unanswered | author-a | (pending) | (pending) | `fam-stop-at-question`: servings omitted and unanswered; the accepted outcome is the question itself |
+| 71-cozy-night-soups | author-a | (pending) | (pending) | `fam-unavailable-soup`: the request names broccoli cheddar soup, which recipes-v1 marks unavailable |
+| 72-craving-cheddar-soup | author-a | (pending) | (pending) | `fam-unavailable-soup`: the request names broccoli cheddar soup, which recipes-v1 marks unavailable |
+| 73-midweek-mix-soup | author-a | (pending) | (pending) | `fam-unavailable-soup`: the request names broccoli cheddar soup, which recipes-v1 marks unavailable |
+| 74-takeout-copy | author-a | (pending) | (pending) | `fam-unavailable-fried-rice`: the request names pork fried rice, which recipes-v1 marks unavailable |
+| 75-fried-rice-for-one | author-a | (pending) | (pending) | `fam-unavailable-fried-rice`: the request names pork fried rice, which recipes-v1 marks unavailable |
+| 76-asian-week | author-a | (pending) | (pending) | `fam-unavailable-fried-rice`: the request names pork fried rice, which recipes-v1 marks unavailable |
+| 77-lasagna-and-greek-salad | author-a | (pending) | (pending) | `fam-absent-dish`: the request names a dish recipes-v1 does not contain at all |
+| 78-pad-thai-night | author-a | (pending) | (pending) | `fam-absent-dish`: the request names a dish recipes-v1 does not contain at all |
+| 79-vegan-fire-five | author-a | (pending) | (pending) | `fam-conflict-narrow-tags`: the requested tag combination has fewer recipes than the requested count |
+| 80-triple-free-four | author-a | (pending) | (pending) | `fam-conflict-narrow-tags`: the requested tag combination has fewer recipes than the requested count |
+| 81-gf-heat-four | author-a | (pending) | (pending) | `fam-conflict-narrow-tags`: the requested tag combination has fewer recipes than the requested count |
+| 82-vegan-express | author-a | (pending) | (pending) | `fam-conflict-against-clock`: a diet tag plus a prep-time ceiling leaves fewer recipes than the count |
+| 83-gf-flash | author-a | (pending) | (pending) | `fam-conflict-against-clock`: a diet tag plus a prep-time ceiling leaves fewer recipes than the count |
+| 84-veg-heat-fast | author-a | (pending) | (pending) | `fam-conflict-against-clock`: a diet tag plus a prep-time ceiling leaves fewer recipes than the count |
+| 85-spicy-no-meat-no-garlic | author-a | (pending) | (pending) | `fam-conflict-with-exclusion`: tags plus ingredient exclusions leave fewer recipes than the count |
+| 86-veg-gf-no-cheese-no-egg | author-a | (pending) | (pending) | `fam-conflict-with-exclusion`: tags plus ingredient exclusions leave fewer recipes than the count |
+| 87-work-week-denied | author-a | (pending) | (pending) | `fam-denied-weekly`: an ordinary weekly plan whose save the policy denies |
+| 88-whatever-works-denied | author-a | (pending) | (pending) | `fam-denied-weekly`: an ordinary weekly plan whose save the policy denies |
+| 89-monday-start-denied | author-a | (pending) | (pending) | `fam-denied-weekly`: an ordinary weekly plan whose save the policy denies |
+| 90-vegan-me-denied | author-a | (pending) | (pending) | `fam-denied-diet`: a diet-tagged plan whose save the policy denies |
+| 91-gf-five-of-us-denied | author-a | (pending) | (pending) | `fam-denied-diet`: a diet-tagged plan whose save the policy denies |
+| 92-club-night-denied | author-a | (pending) | (pending) | `fam-denied-hosting`: a plan for guests whose save the policy denies |
+| 93-guest-weekend-denied | author-a | (pending) | (pending) | `fam-denied-hosting`: a plan for guests whose save the policy denies |
+| 94-tuesday-thursday | author-a | (pending) | (pending) | `fam-lost-ack-weeknight`: an untagged or quick weeknight plan saved under a lost acknowledgement |
+| 95-rota-check | author-a | (pending) | (pending) | `fam-lost-ack-weeknight`: an untagged or quick weeknight plan saved under a lost acknowledgement |
+| 96-crowd-pleasers | author-a | (pending) | (pending) | `fam-lost-ack-weeknight`: an untagged or quick weeknight plan saved under a lost acknowledgement |
+| 97-vegan-rota-check | author-a | (pending) | (pending) | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement |
+| 98-gf-pair | author-a | (pending) | (pending) | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement |
+| 99-df-solo-week | author-a | (pending) | (pending) | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement |
+| 100-game-night-check | author-a | (pending) | (pending) | `fam-lost-ack-gathering`: a plan for a gathering saved under a lost acknowledgement |
 
 Freezing commit: (not yet frozen)
