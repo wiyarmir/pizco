@@ -1,0 +1,194 @@
+package es.wiyarmir.pizco.evaluation.campaign
+
+import es.wiyarmir.pizco.evaluation.live.BudgetRecord
+import es.wiyarmir.pizco.evaluation.live.ModelRecord
+import es.wiyarmir.pizco.evaluation.live.testAttempt
+import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import org.junit.jupiter.api.io.TempDir
+
+class CampaignStoreTest {
+  @TempDir lateinit var root: Path
+
+  private fun manifest(
+    seedBase: Int = 1,
+    deadline: Long? = null,
+    plan: List<PlanEntry> = CampaignPlan.build(listOf("a", "b"), 1, seedBase),
+  ) =
+    CampaignManifest(
+      evaluationVersion = "1",
+      corpusVersion = "corpus-v1",
+      corpusHash = "hash",
+      frozenCommit = null,
+      headCommit = "head",
+      createdAt = 1_000,
+      deadlineEpochMillis = deadline,
+      repeats = 1,
+      seedBase = seedBase,
+      cells = ALL_CELLS.map { "${it.tools.name}/${it.grammar.label}" },
+      candidate = ModelRecord("c", digest = "dc"),
+      reference = ModelRecord("r", digest = "dr"),
+      engineBuild = "engine",
+      budgets = BudgetRecord(8, 12, 60_000),
+      plan = plan,
+    )
+
+  private fun store(m: CampaignManifest = manifest()) = CampaignStore(root).also { it.create(m) }
+
+  private val entry
+    get() = manifest().plan.first()
+
+  private fun names(e: PlanEntry) = e.dir(root).listDirectoryEntries().map { it.name }.toSet()
+
+  @Test
+  fun createThenManifestRoundTrips() {
+    val m = manifest()
+    assertEquals(m, store(m).manifest())
+  }
+
+  @Test
+  fun createIntoAnOccupiedRootIsRefused() {
+    store()
+    assertFailsWith<IllegalStateException> { CampaignStore(root).create(manifest()) }
+  }
+
+  @Test
+  fun aNeverStartedEntryHasNoFiles() {
+    val s = store()
+    assertEquals(EntryState.NeverStarted, s.stateOf(entry))
+    assertFalse(entry.dir(root).exists())
+  }
+
+  @Test
+  fun beginWritesStartedAndEventsBeforeAnyRecord() {
+    val s = store()
+    s.begin(entry, 7).event("""{"k":1}""")
+    val stem = entry.fileStem()
+    assertEquals(setOf("$stem.started.json", "$stem.events.jsonl"), names(entry))
+    assertEquals(
+      """{"k":1}""",
+      entry.dir(root).resolve("$stem.events.jsonl").toFile().readText().trim(),
+    )
+    assertEquals(7, assertIs<EntryState.Interrupted>(s.stateOf(entry)).started.executionOrdinal)
+  }
+
+  @Test
+  fun completeWritesTheFinalRecordAtomicallyAndKeepsCompanions() {
+    val s = store()
+    val record = testAttempt(taskId = entry.taskId)
+    s.begin(entry, 0).complete(record, emptyList())
+    val stem = entry.fileStem()
+    assertEquals(setOf("$stem.json", "$stem.started.json", "$stem.events.jsonl"), names(entry))
+    assertEquals(record, assertIs<EntryState.Completed>(s.stateOf(entry)).attempt.record)
+    assertEquals(1, s.attempts().size)
+  }
+
+  @Test
+  fun anInterruptedEntryIsDetectedAndQuarantinedWithIndexOne() {
+    val s = store()
+    s.begin(entry, 0)
+    assertEquals(1, assertIs<EntryState.Interrupted>(s.stateOf(entry)).n)
+    val stem = entry.fileStem()
+    assertEquals("$stem.interrupted-1", s.quarantineInterrupted(entry))
+    assertEquals(
+      setOf("$stem.interrupted-1.started.json", "$stem.interrupted-1.events.jsonl"),
+      names(entry),
+    )
+    assertEquals(EntryState.NeverStarted, s.stateOf(entry))
+  }
+
+  @Test
+  fun aSecondInterruptionGetsIndexTwo() {
+    val s = store()
+    s.begin(entry, 0)
+    s.quarantineInterrupted(entry)
+    s.begin(entry, 1)
+    assertEquals(2, assertIs<EntryState.Interrupted>(s.stateOf(entry)).n)
+    assertEquals("${entry.fileStem()}.interrupted-2", s.quarantineInterrupted(entry))
+  }
+
+  @Test
+  fun aRestartAfterQuarantineStillListsEveryPriorInterruption() {
+    val s = store()
+    repeat(2) {
+      s.begin(entry, it)
+      s.quarantineInterrupted(entry)
+    }
+    val fresh = CampaignStore(root)
+    val stem = entry.fileStem()
+    assertEquals(EntryState.NeverStarted, fresh.stateOf(entry))
+    assertEquals(
+      listOf("$stem.interrupted-1", "$stem.interrupted-2"),
+      fresh.priorInterruptions(entry),
+    )
+  }
+
+  @Test
+  fun aReplacementRecordsWhatItReplaces() {
+    val s = store()
+    s.begin(entry, 0)
+    val gone = s.quarantineInterrupted(entry)
+    s.begin(entry, 1).complete(testAttempt(taskId = entry.taskId), listOf(gone))
+    assertEquals(listOf(gone), s.attempts().single().replaces)
+    assertTrue(entry.dir(root).resolve("$gone.started.json").exists())
+  }
+
+  @Test
+  fun anUndecodableFinalRecordThrowsHarnessDefect() {
+    val s = store()
+    Files.createDirectories(entry.dir(root))
+    entry.dir(root).resolve("${entry.fileStem()}.json").writeText("{not json")
+    val e = assertFailsWith<IllegalStateException> { s.stateOf(entry) }
+    assertContains(e.message!!, "harness defect")
+  }
+
+  @Test
+  fun progressCountsCompletedInterruptedAndUnrunPerModelAndCell() {
+    val s = store()
+    val plan = s.manifest().plan
+    s.begin(plan[0], 0).complete(testAttempt(taskId = plan[0].taskId), emptyList())
+    s.begin(plan[1], 1)
+    val p = s.progress()
+    assertEquals(1, p.completed.getValue(plan[0].progressKeyForTest()))
+    assertEquals(1, p.interrupted.getValue(plan[1].progressKeyForTest()))
+    assertEquals(16 - 2, p.unrun.values.sum())
+    assertEquals(1, p.completed.values.sum())
+    assertEquals(null, p.finishedAt)
+    assertContains(p.completed.keys, "candidate/all/constrained")
+    s.writeProgress()
+    assertTrue(root.resolve("progress.json").exists())
+  }
+
+  @Test
+  fun verifySameAcceptsTheSameManifest() {
+    store().verifySame(manifest())
+  }
+
+  @Test
+  fun resumeWithDifferentSeedBaseIsRefused() {
+    val s = store()
+    assertFailsWith<IllegalArgumentException> { s.verifySame(manifest().copy(seedBase = 2)) }
+      .also { assertContains(it.message!!, "seedBase") }
+  }
+
+  @Test
+  fun resumeWithADifferentDeadlineIsRefused() {
+    val s = store()
+    assertFailsWith<IllegalArgumentException> { s.verifySame(manifest(deadline = 5)) }
+      .also { assertContains(it.message!!, "deadlineEpochMillis") }
+  }
+
+  private fun PlanEntry.progressKeyForTest() =
+    "${model.name}/${cell.tools.name}/${cell.grammar.label}"
+}
