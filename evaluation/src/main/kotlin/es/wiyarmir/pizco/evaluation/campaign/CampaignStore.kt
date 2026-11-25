@@ -59,9 +59,8 @@ class CampaignStore(val root: Path) {
   }
 
   fun begin(entry: PlanEntry, executionOrdinal: Int): AttemptHandle {
-    check(stateOf(entry) !is EntryState.Interrupted) {
-      "${entry.fileStem()} is interrupted; quarantine it before beginning again"
-    }
+    val state = stateOf(entry)
+    check(state == EntryState.NeverStarted) { "cannot begin ${entry.fileStem()}: it is $state" }
     val dir = entry.dir(root)
     Files.createDirectories(dir)
     val stem = entry.fileStem()
@@ -72,18 +71,19 @@ class CampaignStore(val root: Path) {
     val events =
       Files.newBufferedWriter(
         dir.resolve("$stem.events.jsonl"),
-        StandardOpenOption.CREATE,
-        StandardOpenOption.TRUNCATE_EXISTING,
+        StandardOpenOption.CREATE_NEW,
         StandardOpenOption.WRITE,
       )
     return AttemptHandle(entry, dir, events)
   }
 
   fun quarantineInterrupted(entry: PlanEntry): String {
+    val state = stateOf(entry)
+    check(state is EntryState.Interrupted) { "cannot quarantine ${entry.fileStem()}: it is $state" }
     val dir = entry.dir(root)
     val stem = entry.fileStem()
     val quarantined = "$stem.interrupted-${nextIndex(entry)}"
-    for (suffix in listOf("started.json", "events.jsonl")) {
+    for (suffix in listOf("events.jsonl", "started.json")) {
       val source = dir.resolve("$stem.$suffix")
       if (source.exists()) Files.move(source, dir.resolve("$quarantined.$suffix"))
     }

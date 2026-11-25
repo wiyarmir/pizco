@@ -109,6 +109,34 @@ class CampaignStoreTest {
   }
 
   @Test
+  fun beginRefusesACompletedEntryAndLeavesItsFilesUntouched() {
+    val s = store()
+    s.begin(entry, 0).complete(testAttempt(taskId = entry.taskId), emptyList())
+    val final = entry.dir(root).resolve("${entry.fileStem()}.json")
+    val before = names(entry)
+    val bytes = Files.readAllBytes(final)
+    assertFailsWith<IllegalStateException> { s.begin(entry, 1) }
+    assertEquals(before, names(entry))
+    assertTrue(bytes.contentEquals(Files.readAllBytes(final)))
+  }
+
+  @Test
+  fun quarantineRefusesACompletedEntry() {
+    val s = store()
+    s.begin(entry, 0).complete(testAttempt(taskId = entry.taskId), emptyList())
+    val before = names(entry)
+    assertFailsWith<IllegalStateException> { s.quarantineInterrupted(entry) }
+    assertEquals(before, names(entry))
+  }
+
+  @Test
+  fun quarantineRefusesANeverStartedEntry() {
+    val s = store()
+    assertFailsWith<IllegalStateException> { s.quarantineInterrupted(entry) }
+    assertFalse(entry.dir(root).exists())
+  }
+
+  @Test
   fun aSecondInterruptionGetsIndexTwo() {
     val s = store()
     s.begin(entry, 0)
