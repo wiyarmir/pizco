@@ -1,0 +1,428 @@
+{
+    "entry": {
+        "taskId": "49-eggless-veg",
+        "repeat": 1,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 8794493,
+        "ordinal": 217
+    },
+    "record": {
+        "taskId": "49-eggless-veg",
+        "taskVersion": 1,
+        "category": "exclusion",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 8794493
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000
+        },
+        "disposition": "MODEL_OUTCOME",
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "5a1fc8a12bb6dd5ecf4bf587e7739d16",
+                "actionId": "act_4a16c70e_1",
+                "actionKey": "fb7fdc37cb16339308a04e990a3c0fad",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "5a1fc8a12bb6dd5ecf4bf587e7739d16",
+                "actionId": "act_4a16c70e_2",
+                "actionKey": "d63f77df7f8444847fe2ca62f3594f7e",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-avocado-toast"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "5a1fc8a12bb6dd5ecf4bf587e7739d16",
+                "actionId": "act_4a16c70e_3",
+                "actionKey": "8312075affd9b5a9dd3a9c1862c878e6",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-caprese-salad"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "5a1fc8a12bb6dd5ecf4bf587e7739d16",
+                "actionId": "act_4a16c70e_4",
+                "actionKey": "4819cbc6f6efbf8b79c6dc19298fc04f",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-hummus-wrap"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "5a1fc8a12bb6dd5ecf4bf587e7739d16",
+                "actionId": "act_4a16c70e_5",
+                "actionKey": "63403b19e854da072e9c7501a88ddaf4",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-caprese-panini"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "5a1fc8a12bb6dd5ecf4bf587e7739d16",
+                "actionId": "act_4a16c70e_6",
+                "actionKey": "9585aad1d8cac20f8860be9a8a339d72",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "eggless",
+                    "baseRevision": 0,
+                    "servings": 2,
+                    "recipeIds": [
+                        "veg-avocado-toast",
+                        "veg-caprese-salad",
+                        "veg-hummus-wrap",
+                        "veg-caprese-panini"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "eggless",
+                    "servings": 2,
+                    "recipeIds": [
+                        "veg-avocado-toast",
+                        "veg-caprese-salad",
+                        "veg-hummus-wrap",
+                        "veg-caprese-panini"
+                    ],
+                    "revision": 1
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "eggless@1",
+                    "planId": "eggless",
+                    "revision": 1,
+                    "servings": 2,
+                    "recipeIds": [
+                        "veg-avocado-toast",
+                        "veg-caprese-salad",
+                        "veg-hummus-wrap",
+                        "veg-caprese-panini"
+                    ],
+                    "idempotencyKey": "save_plan@1:eggless@1",
+                    "committedAtMillis": 1795631050167
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 7
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 6
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Eggs are off the menu for me. Could you find four vegetarian dinners for two without any egg in them? Save it as eggless."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"],\"prepMinutes\":10,\"baseServings\":2,\"ingredients\":[{\"name\":\"sourdough bread\",\"quantity\":\"4 slices\"},{\"name\":\"avocado\",\"quantity\":\"2\"},{\"name\":\"lemon\",\"quantity\":\"1/2\"},{\"name\":\"chili flakes\",\"quantity\":\"1 pinch\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"],\"prepMinutes\":10,\"baseServings\":2,\"ingredients\":[{\"name\":\"tomatoes\",\"quantity\":\"3\"},{\"name\":\"mozzarella\",\"quantity\":\"150 g\"},{\"name\":\"basil\",\"quantity\":\"1 handful\"},{\"name\":\"olive oil\",\"quantity\":\"2 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"],\"prepMinutes\":12,\"baseServings\":2,\"ingredients\":[{\"name\":\"tortilla wraps\",\"quantity\":\"2\"},{\"name\":\"hummus\",\"quantity\":\"150 g\"},{\"name\":\"cucumber\",\"quantity\":\"1/2\"},{\"name\":\"carrot\",\"quantity\":\"1\"},{\"name\":\"spinach\",\"quantity\":\"1 handful\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"tags\":[\"vegetarian\",\"quick\"],\"prepMinutes\":15,\"baseServings\":2,\"ingredients\":[{\"name\":\"ciabatta\",\"quantity\":\"2\"},{\"name\":\"mozzarella\",\"quantity\":\"100 g\"},{\"name\":\"tomato\",\"quantity\":\"1\"},{\"name\":\"basil pesto\",\"quantity\":\"2 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"eggless\",\"revision\":1,\"recipeCount\":4}"
+            },
+            {
+                "role": "assistant",
+                "text": "Saved plan \"eggless\" for 2 people with 4 egg-free vegetarian dinners: Avocado toast, Caprese salad, Hummus veggie wrap, and Caprese panini."
+            }
+        ],
+        "usage": {
+            "turns": 7,
+            "toolCalls": 6,
+            "repairs": 0,
+            "elapsedMillis": 38771
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 6,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 36729,
+            "firstActionableToolCallMillis": 3304,
+            "endToEndMillis": 38771,
+            "usage": {
+                "inputTokens": 11052,
+                "outputTokens": 231,
+                "responses": 7
+            },
+            "sampledRunnerHeapMaxBytes": 964566864,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3042000352,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795631018821,
+        "finishedAt": 1795631057594
+    },
+    "replaces": []
+}

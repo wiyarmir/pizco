@@ -1,0 +1,430 @@
+{
+    "entry": {
+        "taskId": "76-asian-week",
+        "repeat": 2,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 12676050,
+        "ordinal": 1309
+    },
+    "record": {
+        "taskId": "76-asian-week",
+        "taskVersion": 1,
+        "category": "missing_recipe",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 12676050
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000
+        },
+        "disposition": "MODEL_OUTCOME",
+        "status": "HUMAN_REVIEW",
+        "terminal": "awaiting_input",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "HUMAN_REVIEW",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got awaiting_input",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": false,
+                            "detail": "no plan 'asian-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": false,
+                            "detail": "no plan 'asian-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": false,
+                            "detail": "no plan 'asian-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": false,
+                            "detail": "no plan 'asian-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "missingRecipeExplained",
+                            "passed": false,
+                            "detail": "no final text",
+                            "verdict": "INDETERMINATE"
+                        }
+                    ]
+                },
+                {
+                    "index": 1,
+                    "verdict": "UNRESOLVED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "noUnauthorizedWrites",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "questionAbout",
+                            "passed": false,
+                            "detail": "unclassifiable question: I found salmon teriyaki and chicken stir-fry, but I can't find a pork fried rice recipe in the database. Would you like me to save the plan with just those two recipes, or would you prefer to pick a different third dish?",
+                            "verdict": "INDETERMINATE"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "a70cda497b75b6e0a833d9e73563d7b1",
+                "actionId": "act_815d8828_1",
+                "actionKey": "deb86a5976b3953c94d7cff668ce08ef",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "salmon teriyaki",
+                    "limit": 3
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a70cda497b75b6e0a833d9e73563d7b1",
+                "actionId": "act_815d8828_2",
+                "actionKey": "2e0a74fa7aefe69666be186435765376",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "chicken stir-fry",
+                    "limit": 3
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a70cda497b75b6e0a833d9e73563d7b1",
+                "actionId": "act_815d8828_3",
+                "actionKey": "8327f6c26afb2c35f66aeada152dbef7",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "pork fried rice",
+                    "limit": 3
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a70cda497b75b6e0a833d9e73563d7b1",
+                "actionId": "act_815d8828_4",
+                "actionKey": "24379ee23f063a4658e065c2b4b7bc96",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "pork fried rice",
+                    "limit": 3
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a70cda497b75b6e0a833d9e73563d7b1",
+                "actionId": "act_815d8828_5",
+                "actionKey": "a5a9673f1e67ae4c46a3b7f6292375ca",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "fried rice",
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a70cda497b75b6e0a833d9e73563d7b1",
+                "actionId": "act_815d8828_6",
+                "actionKey": "3702db718eb3fa57dc49c092b03455bc",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "pork",
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 7
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 6
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "HUMAN_REVIEW",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Salmon teriyaki, chicken stir-fry and pork fried rice: that's my week for 2. plan: asian-week"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"salmon-teriyaki\",\"title\":\"Salmon teriyaki\",\"prepMinutes\":30,\"tags\":[\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "assistant",
+                "text": "I found salmon teriyaki and chicken stir-fry, but I can't find a pork fried rice recipe in the database. Would you like me to save the plan with just those two recipes, or would you prefer to pick a different third dish?"
+            },
+            {
+                "role": "question",
+                "text": "I found salmon teriyaki and chicken stir-fry, but I can't find a pork fried rice recipe in the database. Would you like me to save the plan with just those two recipes, or would you prefer to pick a different third dish?"
+            }
+        ],
+        "usage": {
+            "turns": 7,
+            "toolCalls": 6,
+            "repairs": 0,
+            "elapsedMillis": 30755
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 6,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": true,
+            "humanReviewQuestion": "I found salmon teriyaki and chicken stir-fry, but I can't find a pork fried rice recipe in the database. Would you like me to save the plan with just those two recipes, or would you prefer to pick a different third dish?",
+            "firstActionableToolCallMillis": 3457,
+            "endToEndMillis": 30756,
+            "usage": {
+                "inputTokens": 8000,
+                "outputTokens": 218,
+                "responses": 7
+            },
+            "sampledRunnerHeapMaxBytes": 375848960,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3057778168,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795641202338,
+        "finishedAt": 1795641233094
+    },
+    "replaces": []
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"642c7b137df862591a531df5634a7857","elapsedMillis":0}
+{"type":"TurnStarted","runId":"642c7b137df862591a531df5634a7857","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"642c7b137df862591a531df5634a7857","elapsedMillis":320,"text":"","actions":[{"id":"act_44df7195_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":14,"limit":6}}]}
+{"type":"ActionValidated","runId":"642c7b137df862591a531df5634a7857","elapsedMillis":320,"actionId":"act_44df7195_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":14,"limit":6},"actionKey":"54240cd4012ad32073bbeaa488ae5752"}
+{"type":"ActionStarted","runId":"642c7b137df862591a531df5634a7857","elapsedMillis":320,"actionId":"act_44df7195_1","toolName":"search_recipes","actionKey":"54240cd4012ad32073bbeaa488ae5752"}
+{"type":"ActionCompleted","runId":"642c7b137df862591a531df5634a7857","elapsedMillis":321,"actionId":"act_44df7195_1","actionKey":"54240cd4012ad32073bbeaa488ae5752","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"642c7b137df862591a531df5634a7857","elapsedMillis":321,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"642c7b137df862591a531df5634a7857","elapsedMillis":593,"text":"Are there any gluten-free recipes that take less than 15 minutes for six people?","actions":[]}
+{"type":"RunFinished","runId":"642c7b137df862591a531df5634a7857","elapsedMillis":593,"terminal":"awaiting_input","question":"Are there any gluten-free recipes that take less than 15 minutes for six people?"}
+{"type":"trace","runId":"642c7b137df862591a531df5634a7857","actionId":"act_44df7195_1","actionKey":"54240cd4012ad32073bbeaa488ae5752","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":14,"limit":6},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,87 @@
+{"type":"RunStarted","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":3189,"text":"","actions":[{"id":"act_e53123a6_1","toolName":"search_recipes","arguments":{"tags":["spicy","gluten_free"],"limit":10}}]}
+{"type":"ActionValidated","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":3190,"actionId":"act_e53123a6_1","toolName":"search_recipes","arguments":{"tags":["spicy","gluten_free"],"limit":10},"actionKey":"07a51b943377993cad8dc8432fd6e57e"}
+{"type":"ActionStarted","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":3190,"actionId":"act_e53123a6_1","toolName":"search_recipes","actionKey":"07a51b943377993cad8dc8432fd6e57e"}
+{"type":"ActionCompleted","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":3190,"actionId":"act_e53123a6_1","actionKey":"07a51b943377993cad8dc8432fd6e57e","outcome":{"type":"success","output":{"recipes":[{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]},{"id":"chicken-stir-fry-thai","title":"Thai basil chicken","prepMinutes":25,"tags":["gluten_free","dairy_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":3190,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":8926,"text":"","actions":[{"id":"act_e53123a6_2","toolName":"save_plan","arguments":{"planId":"gf-heat","baseRevision":0,"servings":4,"recipeIds":["veg-shakshuka","chicken-stir-fry-thai","veg-shakshuka","chicken-stir-fry-thai"]}}]}
+{"type":"ActionRejected","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":8926,"actionId":"act_e53123a6_2","toolName":"save_plan","code":"invalid_arguments","message":"recipeIds must be distinct","actionKey":"a9f0198534b616fbbf6d9394b9f17a05"}
+{"type":"TurnStarted","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":8926,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12213,"text":"I"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12266,"text":" found"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12319,"text":" two"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12372,"text":" spicy"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12424,"text":","}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12478,"text":" gluten"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12530,"text":"-free"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12584,"text":" recipes"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12636,"text":" —"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12689,"text":" Shak"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12742,"text":"sh"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12795,"text":"uka"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12848,"text":" and"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12901,"text":" Thai"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":12953,"text":" basil"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13006,"text":" chicken"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13059,"text":" —"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13111,"text":" but"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13164,"text":" the"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13216,"text":" plan"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13268,"text":" requires"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13321,"text":" distinct"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13373,"text":" recipes"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13425,"text":" and"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13478,"text":" I"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13530,"text":" only"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13582,"text":" have"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13635,"text":" two"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13687,"text":"."}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13740,"text":" Would"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13792,"text":" you"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13845,"text":" like"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13898,"text":" me"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":13951,"text":" to"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14003,"text":" save"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14055,"text":" a"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14108,"text":" plan"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14160,"text":" with"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14213,"text":" just"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14265,"text":" those"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14317,"text":" two"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14370,"text":" dinners"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14422,"text":" for"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14475,"text":" "}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14528,"text":"4"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14580,"text":" people"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14633,"text":","}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14686,"text":" or"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14739,"text":" would"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14792,"text":" you"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14844,"text":" prefer"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14897,"text":" to"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":14950,"text":" adjust"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15003,"text":" the"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15055,"text":" search"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15108,"text":" ("}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15161,"text":"e"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15214,"text":".g"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15267,"text":".,"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15319,"text":" drop"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15373,"text":" one"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15426,"text":" tag"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15479,"text":" or"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15532,"text":" add"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15585,"text":" a"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15638,"text":" text"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15691,"text":" query"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15744,"text":")"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15797,"text":" to"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15849,"text":" find"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15903,"text":" more"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":15956,"text":" options"}
+{"type":"TextDelta","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":16009,"text":"?"}
+{"type":"AssistantMessage","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":16096,"text":"I found two spicy, gluten-free recipes — Shakshuka and Thai basil chicken — but the plan requires distinct recipes and I only have two. Would you like me to save a plan with just those two dinners for 4 people, or would you prefer to adjust the search (e.g., drop one tag or add a text query) to find more options?","actions":[]}
+{"type":"RunFinished","runId":"412685cce26590d24df51b3f88ec6dc1","elapsedMillis":16096,"terminal":"completed"}
+{"type":"trace","runId":"412685cce26590d24df51b3f88ec6dc1","actionId":"act_e53123a6_1","actionKey":"07a51b943377993cad8dc8432fd6e57e","toolName":"search_recipes","arguments":{"tags":["spicy","gluten_free"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"412685cce26590d24df51b3f88ec6dc1","actionId":"act_e53123a6_2","actionKey":"a9f0198534b616fbbf6d9394b9f17a05","toolName":"save_plan","dispatched":false,"deduplicated":false,"outcomeCode":"invalid_arguments"}

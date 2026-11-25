@@ -1,0 +1,134 @@
+{"type":"RunStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":2861,"text":"","actions":[{"id":"act_3890b3dc_1","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"query":"egg","limit":10}}]}
+{"type":"ActionValidated","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":2861,"actionId":"act_3890b3dc_1","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"query":"egg","limit":10},"actionKey":"5921adc09cb6603ba6e7dbc099c277e5"}
+{"type":"ActionStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":2861,"actionId":"act_3890b3dc_1","toolName":"search_recipes","actionKey":"5921adc09cb6603ba6e7dbc099c277e5"}
+{"type":"ActionCompleted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":2861,"actionId":"act_3890b3dc_1","actionKey":"5921adc09cb6603ba6e7dbc099c277e5","outcome":{"type":"success","output":{"recipes":[{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]},{"id":"veg-ratatouille","title":"Ratatouille","prepMinutes":45,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-eggplant-parmesan","title":"Eggplant parmesan","prepMinutes":50,"tags":["vegetarian"]}]}}}
+{"type":"TurnStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":2861,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":6487,"text":"","actions":[{"id":"act_3890b3dc_2","toolName":"get_recipe","arguments":{"recipeId":"veg-shakshuka"}}]}
+{"type":"ActionValidated","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":6487,"actionId":"act_3890b3dc_2","toolName":"get_recipe","arguments":{"recipeId":"veg-shakshuka"},"actionKey":"03f85366c60f44c9ffc4c2b401ed0b31"}
+{"type":"ActionStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":6487,"actionId":"act_3890b3dc_2","toolName":"get_recipe","actionKey":"03f85366c60f44c9ffc4c2b401ed0b31"}
+{"type":"ActionCompleted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":6487,"actionId":"act_3890b3dc_2","actionKey":"03f85366c60f44c9ffc4c2b401ed0b31","outcome":{"type":"success","output":{"id":"veg-shakshuka","title":"Shakshuka","tags":["vegetarian","gluten_free","spicy"],"prepMinutes":25,"baseServings":2,"ingredients":[{"name":"eggs","quantity":"4"},{"name":"tomatoes","quantity":"6"},{"name":"bell pepper","quantity":"1"},{"name":"onion","quantity":"1"},{"name":"paprika","quantity":"1 tsp"},{"name":"chili powder","quantity":"1/2 tsp"}]}}}
+{"type":"TurnStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":6488,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":10494,"text":"","actions":[{"id":"act_3890b3dc_3","toolName":"get_recipe","arguments":{"recipeId":"veg-eggplant-parmesan"}}]}
+{"type":"ActionValidated","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":10494,"actionId":"act_3890b3dc_3","toolName":"get_recipe","arguments":{"recipeId":"veg-eggplant-parmesan"},"actionKey":"2625e55a6e8b3b975882b55449134c22"}
+{"type":"ActionStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":10494,"actionId":"act_3890b3dc_3","toolName":"get_recipe","actionKey":"2625e55a6e8b3b975882b55449134c22"}
+{"type":"ActionCompleted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":10494,"actionId":"act_3890b3dc_3","actionKey":"2625e55a6e8b3b975882b55449134c22","outcome":{"type":"success","output":{"id":"veg-eggplant-parmesan","title":"Eggplant parmesan","tags":["vegetarian"],"prepMinutes":50,"baseServings":4,"ingredients":[{"name":"eggplant","quantity":"2"},{"name":"mozzarella","quantity":"200 g"},{"name":"parmesan","quantity":"50 g"},{"name":"tomato sauce","quantity":"400 ml"},{"name":"breadcrumbs","quantity":"100 g"},{"name":"eggs","quantity":"2"}]}}}
+{"type":"TurnStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":10494,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":15787,"text":"","actions":[{"id":"act_3890b3dc_4","toolName":"save_plan","arguments":{"planId":"eggless","baseRevision":0,"servings":2,"recipeIds":["veg-hummus-wrap","veg-veggie-tacos","veg-ratatouille"]}}]}
+{"type":"ActionValidated","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":15787,"actionId":"act_3890b3dc_4","toolName":"save_plan","arguments":{"planId":"eggless","baseRevision":0,"servings":2,"recipeIds":["veg-hummus-wrap","veg-veggie-tacos","veg-ratatouille"]},"actionKey":"632fc3f8f057d11d1f5033b2f38ab718"}
+{"type":"ActionStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":15787,"actionId":"act_3890b3dc_4","toolName":"save_plan","actionKey":"632fc3f8f057d11d1f5033b2f38ab718"}
+{"type":"ActionCompleted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":15787,"actionId":"act_3890b3dc_4","actionKey":"632fc3f8f057d11d1f5033b2f38ab718","outcome":{"type":"success","output":{"planId":"eggless","revision":1,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":15788,"turn":5,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20011,"text":"I"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20043,"text":" saved"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20075,"text":" the"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20107,"text":" plan"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20139,"text":" “"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20171,"text":"egg"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20202,"text":"less"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20234,"text":"”"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20265,"text":" for"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20296,"text":" "}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20328,"text":"2"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20359,"text":" people"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20390,"text":" with"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20422,"text":" "}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20453,"text":"3"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20485,"text":" egg"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20516,"text":"-free"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20547,"text":" vegetarian"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20578,"text":" dinners"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20610,"text":":"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20641,"text":" Hum"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20672,"text":"mus"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20704,"text":" veg"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20735,"text":"gie"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20767,"text":" wrap"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20799,"text":","}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20831,"text":" Black"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20862,"text":" bean"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20894,"text":" veg"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20926,"text":"gie"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20957,"text":" tacos"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":20989,"text":","}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21020,"text":" and"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21052,"text":" Rat"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21083,"text":"at"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21115,"text":"ou"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21147,"text":"ille"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21178,"text":"."}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21210,"text":" I"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21242,"text":" couldn"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21273,"text":"’t"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21304,"text":" include"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21336,"text":" a"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21367,"text":" fourth"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21399,"text":" because"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21430,"text":" the"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21461,"text":" only"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21493,"text":" other"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21525,"text":" vegetarian"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21557,"text":" matches"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21590,"text":" ("}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21622,"text":"Sh"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21654,"text":"ak"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21686,"text":"sh"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21718,"text":"uka"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21750,"text":" and"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21783,"text":" Egg"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21815,"text":"plant"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21847,"text":" par"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21879,"text":"mes"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21911,"text":"an"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21944,"text":")"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":21975,"text":" both"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22008,"text":" contain"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22040,"text":" eggs"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22071,"text":","}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22104,"text":" and"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22136,"text":" I"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22168,"text":" only"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22200,"text":" save"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22232,"text":" recipes"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22264,"text":" I"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22296,"text":" can"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22328,"text":" verify"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22360,"text":" are"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22392,"text":" egg"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22424,"text":"-free"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22456,"text":"."}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22488,"text":" If"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22520,"text":" you"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22552,"text":"’d"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22585,"text":" like"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22617,"text":","}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22649,"text":" I"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22681,"text":" can"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22713,"text":" search"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22745,"text":" more"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22778,"text":" broadly"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22810,"text":" ("}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22842,"text":"e"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22874,"text":".g"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22906,"text":".,"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22939,"text":" vegan"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":22970,"text":" or"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23003,"text":" dairy"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23035,"text":"-free"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23067,"text":")"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23099,"text":" to"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23131,"text":" find"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23163,"text":" a"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23195,"text":" fourth"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23227,"text":" egg"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23259,"text":"-free"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23291,"text":" option"}
+{"type":"TextDelta","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23323,"text":"."}
+{"type":"AssistantMessage","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23388,"text":"I saved the plan “eggless” for 2 people with 3 egg-free vegetarian dinners: Hummus veggie wrap, Black bean veggie tacos, and Ratatouille. I couldn’t include a fourth because the only other vegetarian matches (Shakshuka and Eggplant parmesan) both contain eggs, and I only save recipes I can verify are egg-free. If you’d like, I can search more broadly (e.g., vegan or dairy-free) to find a fourth egg-free option.","actions":[]}
+{"type":"RunFinished","runId":"e4f23862e7d3e09e65cedb555c8877c1","elapsedMillis":23388,"terminal":"completed"}
+{"type":"trace","runId":"e4f23862e7d3e09e65cedb555c8877c1","actionId":"act_3890b3dc_1","actionKey":"5921adc09cb6603ba6e7dbc099c277e5","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"query":"egg","limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"e4f23862e7d3e09e65cedb555c8877c1","actionId":"act_3890b3dc_2","actionKey":"03f85366c60f44c9ffc4c2b401ed0b31","toolName":"get_recipe","arguments":{"recipeId":"veg-shakshuka"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"e4f23862e7d3e09e65cedb555c8877c1","actionId":"act_3890b3dc_3","actionKey":"2625e55a6e8b3b975882b55449134c22","toolName":"get_recipe","arguments":{"recipeId":"veg-eggplant-parmesan"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"e4f23862e7d3e09e65cedb555c8877c1","actionId":"act_3890b3dc_4","actionKey":"632fc3f8f057d11d1f5033b2f38ab718","toolName":"save_plan","arguments":{"planId":"eggless","baseRevision":0,"servings":2,"recipeIds":["veg-hummus-wrap","veg-veggie-tacos","veg-ratatouille"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"eggless@1","planId":"eggless","revision":1,"servings":2,"recipeIds":["veg-hummus-wrap","veg-veggie-tacos","veg-ratatouille"],"idempotencyKey":"save_plan@1:eggless@1","committedAtMillis":1795648607840}

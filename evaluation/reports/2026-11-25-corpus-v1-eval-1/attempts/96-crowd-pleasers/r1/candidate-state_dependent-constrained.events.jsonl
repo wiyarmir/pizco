@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","elapsedMillis":576,"text":"","actions":[{"id":"act_f797ec79_1","toolName":"search_recipes","arguments":{"query":"six","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","elapsedMillis":576,"actionId":"act_f797ec79_1","toolName":"search_recipes","arguments":{"query":"six","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"333c03b25905726346e79f02e9ef094f"}
+{"type":"ActionStarted","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","elapsedMillis":577,"actionId":"act_f797ec79_1","toolName":"search_recipes","actionKey":"333c03b25905726346e79f02e9ef094f"}
+{"type":"ActionCompleted","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","elapsedMillis":577,"actionId":"act_f797ec79_1","actionKey":"333c03b25905726346e79f02e9ef094f","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","elapsedMillis":577,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","elapsedMillis":1244,"text":"Do you have any vegetarian recipes that take 30 minutes or less to prepare for two dinners for six people?","actions":[]}
+{"type":"RunFinished","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","elapsedMillis":1244,"terminal":"awaiting_input","question":"Do you have any vegetarian recipes that take 30 minutes or less to prepare for two dinners for six people?"}
+{"type":"trace","runId":"f9fe993ad68ef6c0c9e6ec7669125f30","actionId":"act_f797ec79_1","actionKey":"333c03b25905726346e79f02e9ef094f","toolName":"search_recipes","arguments":{"query":"six","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

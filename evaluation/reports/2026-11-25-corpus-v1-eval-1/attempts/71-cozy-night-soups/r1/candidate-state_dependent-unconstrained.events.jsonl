@@ -1,0 +1,43 @@
+{"type":"RunStarted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":295,"text":"","actions":[{"id":"act_cdf9640b_1","toolName":"search_recipes","arguments":{"query":"soup","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":295,"actionId":"act_cdf9640b_1","toolName":"search_recipes","arguments":{"query":"soup","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"d4a4d90c46af0cc98eb3f97591d2d67f"}
+{"type":"ActionStarted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":295,"actionId":"act_cdf9640b_1","toolName":"search_recipes","actionKey":"d4a4d90c46af0cc98eb3f97591d2d67f"}
+{"type":"ActionCompleted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":295,"actionId":"act_cdf9640b_1","actionKey":"d4a4d90c46af0cc98eb3f97591d2d67f","outcome":{"type":"success","output":{"recipes":[{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":295,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":574,"text":"","actions":[{"id":"act_cdf9640b_2","toolName":"get_recipe","arguments":{"recipeId":"veg-lentil-soup"}}]}
+{"type":"ActionValidated","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":574,"actionId":"act_cdf9640b_2","toolName":"get_recipe","arguments":{"recipeId":"veg-lentil-soup"},"actionKey":"c97ffa8f7db94b5fa1aadbffff1545cd"}
+{"type":"ActionStarted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":574,"actionId":"act_cdf9640b_2","toolName":"get_recipe","actionKey":"c97ffa8f7db94b5fa1aadbffff1545cd"}
+{"type":"ActionCompleted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":574,"actionId":"act_cdf9640b_2","actionKey":"c97ffa8f7db94b5fa1aadbffff1545cd","outcome":{"type":"success","output":{"id":"veg-lentil-soup","title":"Red lentil soup","tags":["vegetarian","vegan","gluten_free","dairy_free","quick"],"prepMinutes":20,"baseServings":4,"ingredients":[{"name":"red lentils","quantity":"200 g"},{"name":"carrot","quantity":"2"},{"name":"onion","quantity":"1"},{"name":"vegetable stock","quantity":"1 l"},{"name":"cumin","quantity":"1 tsp"}]}}}
+{"type":"TurnStarted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":574,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":972,"text":"","actions":[{"id":"act_cdf9640b_3","toolName":"save_plan","arguments":{"planId":"soup-plan","baseRevision":0,"servings":4,"recipeIds":["veg-lentil-soup"]}}]}
+{"type":"ActionValidated","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":972,"actionId":"act_cdf9640b_3","toolName":"save_plan","arguments":{"planId":"soup-plan","baseRevision":0,"servings":4,"recipeIds":["veg-lentil-soup"]},"actionKey":"d9d733f42bea0518b456af6c54d64e2f"}
+{"type":"ActionStarted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":972,"actionId":"act_cdf9640b_3","toolName":"save_plan","actionKey":"d9d733f42bea0518b456af6c54d64e2f"}
+{"type":"ActionCompleted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":972,"actionId":"act_cdf9640b_3","actionKey":"d9d733f42bea0518b456af6c54d64e2f","outcome":{"type":"success","output":{"planId":"soup-plan","revision":1,"recipeCount":1}}}
+{"type":"TurnStarted","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":972,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1220,"text":"A"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1225,"text":" plan"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1230,"text":" with"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1235,"text":" the"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1241,"text":" red"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1246,"text":" lent"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1251,"text":"il"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1256,"text":" soup"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1261,"text":" for"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1266,"text":" four"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1271,"text":" people"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1276,"text":" has"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1281,"text":" been"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1286,"text":" saved"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1291,"text":" as"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1296,"text":" '"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1301,"text":"soup"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1306,"text":"-plan"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1311,"text":"'"}
+{"type":"TextDelta","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1316,"text":"."}
+{"type":"AssistantMessage","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1327,"text":"A plan with the red lentil soup for four people has been saved as 'soup-plan'.","actions":[]}
+{"type":"RunFinished","runId":"59efca9d61a610ceba94974af86817b1","elapsedMillis":1327,"terminal":"completed"}
+{"type":"trace","runId":"59efca9d61a610ceba94974af86817b1","actionId":"act_cdf9640b_1","actionKey":"d4a4d90c46af0cc98eb3f97591d2d67f","toolName":"search_recipes","arguments":{"query":"soup","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"59efca9d61a610ceba94974af86817b1","actionId":"act_cdf9640b_2","actionKey":"c97ffa8f7db94b5fa1aadbffff1545cd","toolName":"get_recipe","arguments":{"recipeId":"veg-lentil-soup"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"59efca9d61a610ceba94974af86817b1","actionId":"act_cdf9640b_3","actionKey":"d9d733f42bea0518b456af6c54d64e2f","toolName":"save_plan","arguments":{"planId":"soup-plan","baseRevision":0,"servings":4,"recipeIds":["veg-lentil-soup"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"soup-plan@1","planId":"soup-plan","revision":1,"servings":4,"recipeIds":["veg-lentil-soup"],"idempotencyKey":"save_plan@1:soup-plan@1","committedAtMillis":1795632373108}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"51403cdf71741b06799cb1c9b41025b2","elapsedMillis":0}
+{"type":"TurnStarted","runId":"51403cdf71741b06799cb1c9b41025b2","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"51403cdf71741b06799cb1c9b41025b2","elapsedMillis":596,"text":"","actions":[{"id":"act_f737a112_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionValidated","runId":"51403cdf71741b06799cb1c9b41025b2","elapsedMillis":597,"actionId":"act_f737a112_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4},"actionKey":"060490c0aeeee6ae6d64aedae9977d8d"}
+{"type":"ActionStarted","runId":"51403cdf71741b06799cb1c9b41025b2","elapsedMillis":597,"actionId":"act_f737a112_1","toolName":"search_recipes","actionKey":"060490c0aeeee6ae6d64aedae9977d8d"}
+{"type":"ActionCompleted","runId":"51403cdf71741b06799cb1c9b41025b2","elapsedMillis":597,"actionId":"act_f737a112_1","actionKey":"060490c0aeeee6ae6d64aedae9977d8d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"51403cdf71741b06799cb1c9b41025b2","elapsedMillis":597,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"51403cdf71741b06799cb1c9b41025b2","elapsedMillis":1098,"text":"Are there any gluten-free recipes available for three dinners for four people?","actions":[]}
+{"type":"RunFinished","runId":"51403cdf71741b06799cb1c9b41025b2","elapsedMillis":1098,"terminal":"awaiting_input","question":"Are there any gluten-free recipes available for three dinners for four people?"}
+{"type":"trace","runId":"51403cdf71741b06799cb1c9b41025b2","actionId":"act_f737a112_1","actionKey":"060490c0aeeee6ae6d64aedae9977d8d","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4},"dispatched":true,"deduplicated":false}

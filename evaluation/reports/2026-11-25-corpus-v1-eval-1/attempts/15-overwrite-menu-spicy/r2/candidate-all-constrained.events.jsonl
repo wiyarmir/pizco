@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"48b146f44a8b52194a6788347e06a8c0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"48b146f44a8b52194a6788347e06a8c0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"48b146f44a8b52194a6788347e06a8c0","elapsedMillis":591,"text":"","actions":[{"id":"act_f65c2385_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"48b146f44a8b52194a6788347e06a8c0","elapsedMillis":591,"actionId":"act_f65c2385_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"actionKey":"d6465b827796c628501926ec3cb48ad5"}
+{"type":"ActionStarted","runId":"48b146f44a8b52194a6788347e06a8c0","elapsedMillis":591,"actionId":"act_f65c2385_1","toolName":"search_recipes","actionKey":"d6465b827796c628501926ec3cb48ad5"}
+{"type":"ActionCompleted","runId":"48b146f44a8b52194a6788347e06a8c0","elapsedMillis":591,"actionId":"act_f65c2385_1","actionKey":"d6465b827796c628501926ec3cb48ad5","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"48b146f44a8b52194a6788347e06a8c0","elapsedMillis":591,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"48b146f44a8b52194a6788347e06a8c0","elapsedMillis":1043,"text":"Do you want to save the found recipes?","actions":[]}
+{"type":"RunFinished","runId":"48b146f44a8b52194a6788347e06a8c0","elapsedMillis":1043,"terminal":"awaiting_input","question":"Do you want to save the found recipes?"}
+{"type":"trace","runId":"48b146f44a8b52194a6788347e06a8c0","actionId":"act_f65c2385_1","actionKey":"d6465b827796c628501926ec3cb48ad5","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

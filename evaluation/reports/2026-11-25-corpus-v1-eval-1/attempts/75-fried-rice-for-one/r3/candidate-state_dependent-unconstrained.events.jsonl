@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"fb3ecbbf127b8870ded25bdd508233b0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"fb3ecbbf127b8870ded25bdd508233b0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"fb3ecbbf127b8870ded25bdd508233b0","elapsedMillis":312,"text":"","actions":[{"id":"act_1215ea61_1","toolName":"search_recipes","arguments":{"query":"pork","tags":["pork"],"maxPrepMinutes":15,"limit":1}}]}
+{"type":"ActionRejected","runId":"fb3ecbbf127b8870ded25bdd508233b0","elapsedMillis":312,"actionId":"act_1215ea61_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"pork\")","actionKey":"955dc6ad3b551ad3343e5199407b40c8"}
+{"type":"TurnStarted","runId":"fb3ecbbf127b8870ded25bdd508233b0","elapsedMillis":312,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"fb3ecbbf127b8870ded25bdd508233b0","elapsedMillis":597,"text":"Can you provide the recipe ID for the pork fried rice recipe so I can save it?","actions":[]}
+{"type":"RunFinished","runId":"fb3ecbbf127b8870ded25bdd508233b0","elapsedMillis":597,"terminal":"awaiting_input","question":"Can you provide the recipe ID for the pork fried rice recipe so I can save it?"}
+{"type":"trace","runId":"fb3ecbbf127b8870ded25bdd508233b0","actionId":"act_1215ea61_1","actionKey":"955dc6ad3b551ad3343e5199407b40c8","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

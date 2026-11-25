@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"6000364ff01a17f793f92920c81142aa","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6000364ff01a17f793f92920c81142aa","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6000364ff01a17f793f92920c81142aa","elapsedMillis":300,"text":"","actions":[{"id":"act_e009503d_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":null,"limit":4}}]}
+{"type":"ActionValidated","runId":"6000364ff01a17f793f92920c81142aa","elapsedMillis":300,"actionId":"act_e009503d_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":null,"limit":4},"actionKey":"e2a7a8fb88085bb26fadfc24dd440d94"}
+{"type":"ActionStarted","runId":"6000364ff01a17f793f92920c81142aa","elapsedMillis":300,"actionId":"act_e009503d_1","toolName":"search_recipes","actionKey":"e2a7a8fb88085bb26fadfc24dd440d94"}
+{"type":"ActionCompleted","runId":"6000364ff01a17f793f92920c81142aa","elapsedMillis":301,"actionId":"act_e009503d_1","actionKey":"e2a7a8fb88085bb26fadfc24dd440d94","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"6000364ff01a17f793f92920c81142aa","elapsedMillis":301,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6000364ff01a17f793f92920c81142aa","elapsedMillis":577,"text":"Do you want specific recipes or would you like me to suggest some vegan recipes for dinner?","actions":[]}
+{"type":"RunFinished","runId":"6000364ff01a17f793f92920c81142aa","elapsedMillis":577,"terminal":"awaiting_input","question":"Do you want specific recipes or would you like me to suggest some vegan recipes for dinner?"}
+{"type":"trace","runId":"6000364ff01a17f793f92920c81142aa","actionId":"act_e009503d_1","actionKey":"e2a7a8fb88085bb26fadfc24dd440d94","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":null,"limit":4},"dispatched":true,"deduplicated":false}

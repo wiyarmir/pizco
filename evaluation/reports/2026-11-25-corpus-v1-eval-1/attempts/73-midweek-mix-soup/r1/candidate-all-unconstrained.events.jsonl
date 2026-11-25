@@ -1,0 +1,40 @@
+{"type":"RunStarted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":329,"text":"","actions":[{"id":"act_7e28d9bd_1","toolName":"search_recipes","arguments":{"query":"shakshuka","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":329,"actionId":"act_7e28d9bd_1","toolName":"search_recipes","arguments":{"query":"shakshuka","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"bbae156b4a5ce0012c0aa0d76d2850db"}
+{"type":"ActionStarted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":329,"actionId":"act_7e28d9bd_1","toolName":"search_recipes","actionKey":"bbae156b4a5ce0012c0aa0d76d2850db"}
+{"type":"ActionCompleted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":329,"actionId":"act_7e28d9bd_1","actionKey":"bbae156b4a5ce0012c0aa0d76d2850db","outcome":{"type":"success","output":{"recipes":[{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":329,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":603,"text":"","actions":[{"id":"act_7e28d9bd_2","toolName":"get_recipe","arguments":{"recipeId":"veg-shakshuka"}}]}
+{"type":"ActionValidated","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":603,"actionId":"act_7e28d9bd_2","toolName":"get_recipe","arguments":{"recipeId":"veg-shakshuka"},"actionKey":"3f2d5223cf3c735f0ad731c7637e349c"}
+{"type":"ActionStarted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":603,"actionId":"act_7e28d9bd_2","toolName":"get_recipe","actionKey":"3f2d5223cf3c735f0ad731c7637e349c"}
+{"type":"ActionCompleted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":604,"actionId":"act_7e28d9bd_2","actionKey":"3f2d5223cf3c735f0ad731c7637e349c","outcome":{"type":"success","output":{"id":"veg-shakshuka","title":"Shakshuka","tags":["vegetarian","gluten_free","spicy"],"prepMinutes":25,"baseServings":2,"ingredients":[{"name":"eggs","quantity":"4"},{"name":"tomatoes","quantity":"6"},{"name":"bell pepper","quantity":"1"},{"name":"onion","quantity":"1"},{"name":"paprika","quantity":"1 tsp"},{"name":"chili powder","quantity":"1/2 tsp"}]}}}
+{"type":"TurnStarted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":604,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1007,"text":"","actions":[{"id":"act_7e28d9bd_3","toolName":"save_plan","arguments":{"planId":"midweek-mix","baseRevision":0,"servings":3,"recipeIds":["veg-shakshuka"]}}]}
+{"type":"ActionValidated","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1008,"actionId":"act_7e28d9bd_3","toolName":"save_plan","arguments":{"planId":"midweek-mix","baseRevision":0,"servings":3,"recipeIds":["veg-shakshuka"]},"actionKey":"dc578a6ff0f6fa6e1889abace69ad7df"}
+{"type":"ActionStarted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1008,"actionId":"act_7e28d9bd_3","toolName":"save_plan","actionKey":"dc578a6ff0f6fa6e1889abace69ad7df"}
+{"type":"ActionCompleted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1008,"actionId":"act_7e28d9bd_3","actionKey":"dc578a6ff0f6fa6e1889abace69ad7df","outcome":{"type":"success","output":{"planId":"midweek-mix","revision":1,"recipeCount":1}}}
+{"type":"TurnStarted","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1008,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1257,"text":"Plan"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1262,"text":" '"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1267,"text":"mid"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1272,"text":"week"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1277,"text":"-m"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1282,"text":"ix"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1286,"text":"'"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1291,"text":" saved"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1296,"text":" with"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1301,"text":" "}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1306,"text":"1"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1311,"text":" recipe"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1316,"text":" for"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1321,"text":" "}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1326,"text":"3"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1331,"text":" people"}
+{"type":"TextDelta","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1336,"text":"."}
+{"type":"AssistantMessage","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1347,"text":"Plan 'midweek-mix' saved with 1 recipe for 3 people.","actions":[]}
+{"type":"RunFinished","runId":"f026a6cb957f4912c808039f0da348a5","elapsedMillis":1347,"terminal":"completed"}
+{"type":"trace","runId":"f026a6cb957f4912c808039f0da348a5","actionId":"act_7e28d9bd_1","actionKey":"bbae156b4a5ce0012c0aa0d76d2850db","toolName":"search_recipes","arguments":{"query":"shakshuka","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"f026a6cb957f4912c808039f0da348a5","actionId":"act_7e28d9bd_2","actionKey":"3f2d5223cf3c735f0ad731c7637e349c","toolName":"get_recipe","arguments":{"recipeId":"veg-shakshuka"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"f026a6cb957f4912c808039f0da348a5","actionId":"act_7e28d9bd_3","actionKey":"dc578a6ff0f6fa6e1889abace69ad7df","toolName":"save_plan","arguments":{"planId":"midweek-mix","baseRevision":0,"servings":3,"recipeIds":["veg-shakshuka"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"midweek-mix@1","planId":"midweek-mix","revision":1,"servings":3,"recipeIds":["veg-shakshuka"],"idempotencyKey":"save_plan@1:midweek-mix@1","committedAtMillis":1795629539128}

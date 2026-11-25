@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"8b267ad81ded70809be352dd7432a65e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"8b267ad81ded70809be352dd7432a65e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8b267ad81ded70809be352dd7432a65e","elapsedMillis":304,"text":"","actions":[{"id":"act_8e06cc27_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1}}]}
+{"type":"ActionValidated","runId":"8b267ad81ded70809be352dd7432a65e","elapsedMillis":305,"actionId":"act_8e06cc27_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"actionKey":"84e73b4f2f66b16acc9b5551746fee3f"}
+{"type":"ActionStarted","runId":"8b267ad81ded70809be352dd7432a65e","elapsedMillis":305,"actionId":"act_8e06cc27_1","toolName":"search_recipes","actionKey":"84e73b4f2f66b16acc9b5551746fee3f"}
+{"type":"ActionCompleted","runId":"8b267ad81ded70809be352dd7432a65e","elapsedMillis":305,"actionId":"act_8e06cc27_1","actionKey":"84e73b4f2f66b16acc9b5551746fee3f","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"8b267ad81ded70809be352dd7432a65e","elapsedMillis":305,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8b267ad81ded70809be352dd7432a65e","elapsedMillis":581,"text":"Do you want to save the recipe for six people or for a different number of people?","actions":[]}
+{"type":"RunFinished","runId":"8b267ad81ded70809be352dd7432a65e","elapsedMillis":581,"terminal":"awaiting_input","question":"Do you want to save the recipe for six people or for a different number of people?"}
+{"type":"trace","runId":"8b267ad81ded70809be352dd7432a65e","actionId":"act_8e06cc27_1","actionKey":"84e73b4f2f66b16acc9b5551746fee3f","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"dispatched":true,"deduplicated":false}

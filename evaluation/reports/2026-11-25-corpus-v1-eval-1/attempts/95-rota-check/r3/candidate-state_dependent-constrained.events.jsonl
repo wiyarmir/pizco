@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","elapsedMillis":600,"text":"","actions":[{"id":"act_01712d6f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","elapsedMillis":600,"actionId":"act_01712d6f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"actionKey":"08d83b9d6e928c2393c5171ce59689bf"}
+{"type":"ActionStarted","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","elapsedMillis":600,"actionId":"act_01712d6f_1","toolName":"search_recipes","actionKey":"08d83b9d6e928c2393c5171ce59689bf"}
+{"type":"ActionCompleted","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","elapsedMillis":600,"actionId":"act_01712d6f_1","actionKey":"08d83b9d6e928c2393c5171ce59689bf","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","elapsedMillis":600,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","elapsedMillis":1192,"text":"Do you want to try a different set of recipes or would you like to refine the search?","actions":[]}
+{"type":"RunFinished","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","elapsedMillis":1192,"terminal":"awaiting_input","question":"Do you want to try a different set of recipes or would you like to refine the search?"}
+{"type":"trace","runId":"6f0bfe7f6f91f965eae87c5ac715efdd","actionId":"act_01712d6f_1","actionKey":"08d83b9d6e928c2393c5171ce59689bf","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

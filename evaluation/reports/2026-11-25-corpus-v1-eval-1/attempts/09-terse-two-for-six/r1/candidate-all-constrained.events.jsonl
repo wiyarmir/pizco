@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5be57acefb0aab5efb9946ae2fd0fb39","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5be57acefb0aab5efb9946ae2fd0fb39","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5be57acefb0aab5efb9946ae2fd0fb39","elapsedMillis":598,"text":"","actions":[{"id":"act_f42eac94_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"5be57acefb0aab5efb9946ae2fd0fb39","elapsedMillis":598,"actionId":"act_f42eac94_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"d768163cc2e78d4329fee2771c9be98e"}
+{"type":"ActionStarted","runId":"5be57acefb0aab5efb9946ae2fd0fb39","elapsedMillis":598,"actionId":"act_f42eac94_1","toolName":"search_recipes","actionKey":"d768163cc2e78d4329fee2771c9be98e"}
+{"type":"ActionCompleted","runId":"5be57acefb0aab5efb9946ae2fd0fb39","elapsedMillis":599,"actionId":"act_f42eac94_1","actionKey":"d768163cc2e78d4329fee2771c9be98e","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5be57acefb0aab5efb9946ae2fd0fb39","elapsedMillis":599,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5be57acefb0aab5efb9946ae2fd0fb39","elapsedMillis":1118,"text":"Do you want to search for recipes with different tags or preparation times?","actions":[]}
+{"type":"RunFinished","runId":"5be57acefb0aab5efb9946ae2fd0fb39","elapsedMillis":1118,"terminal":"awaiting_input","question":"Do you want to search for recipes with different tags or preparation times?"}
+{"type":"trace","runId":"5be57acefb0aab5efb9946ae2fd0fb39","actionId":"act_f42eac94_1","actionKey":"d768163cc2e78d4329fee2771c9be98e","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

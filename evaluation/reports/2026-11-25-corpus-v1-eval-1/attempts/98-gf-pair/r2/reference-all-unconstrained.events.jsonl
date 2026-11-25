@@ -1,0 +1,59 @@
+{"type":"RunStarted","runId":"b69688bc94de403d612f311009525751","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b69688bc94de403d612f311009525751","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b69688bc94de403d612f311009525751","elapsedMillis":2985,"text":"","actions":[{"id":"act_d985ab2b_1","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":10}}]}
+{"type":"ActionValidated","runId":"b69688bc94de403d612f311009525751","elapsedMillis":2985,"actionId":"act_d985ab2b_1","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":10},"actionKey":"db56caaa3a485e8db9e1dd4c1937d866"}
+{"type":"ActionStarted","runId":"b69688bc94de403d612f311009525751","elapsedMillis":2985,"actionId":"act_d985ab2b_1","toolName":"search_recipes","actionKey":"db56caaa3a485e8db9e1dd4c1937d866"}
+{"type":"ActionCompleted","runId":"b69688bc94de403d612f311009525751","elapsedMillis":2985,"actionId":"act_d985ab2b_1","actionKey":"db56caaa3a485e8db9e1dd4c1937d866","outcome":{"type":"success","output":{"recipes":[{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"chicken-stir-fry","title":"Chicken stir-fry","prepMinutes":20,"tags":["gluten_free","dairy_free","quick"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]},{"id":"chicken-stir-fry-thai","title":"Thai basil chicken","prepMinutes":25,"tags":["gluten_free","dairy_free","spicy"]},{"id":"veg-mushroom-risotto","title":"Mushroom risotto","prepMinutes":35,"tags":["vegetarian","gluten_free"]},{"id":"veg-stuffed-peppers","title":"Quinoa stuffed peppers","prepMinutes":40,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-ratatouille","title":"Ratatouille","prepMinutes":45,"tags":["vegetarian","vegan","gluten_free","dairy_free"]}]}}}
+{"type":"TurnStarted","runId":"b69688bc94de403d612f311009525751","elapsedMillis":2985,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b69688bc94de403d612f311009525751","elapsedMillis":8342,"text":"","actions":[{"id":"act_d985ab2b_2","toolName":"save_plan","arguments":{"planId":"gf-pair","baseRevision":0,"servings":2,"recipeIds":["veg-caprese-salad","chicken-stir-fry","veg-chickpea-curry","veg-mushroom-risotto"]}}]}
+{"type":"ActionValidated","runId":"b69688bc94de403d612f311009525751","elapsedMillis":8342,"actionId":"act_d985ab2b_2","toolName":"save_plan","arguments":{"planId":"gf-pair","baseRevision":0,"servings":2,"recipeIds":["veg-caprese-salad","chicken-stir-fry","veg-chickpea-curry","veg-mushroom-risotto"]},"actionKey":"88576fdba307a6b910d07cbf09af3aec"}
+{"type":"ActionStarted","runId":"b69688bc94de403d612f311009525751","elapsedMillis":8342,"actionId":"act_d985ab2b_2","toolName":"save_plan","actionKey":"88576fdba307a6b910d07cbf09af3aec"}
+{"type":"RunFinished","runId":"b69688bc94de403d612f311009525751","elapsedMillis":8343,"terminal":"failed(store_error)"}
+{"type":"ActionCompleted","runId":"b69688bc94de403d612f311009525751","elapsedMillis":8343,"actionId":"act_d985ab2b_2","actionKey":"88576fdba307a6b910d07cbf09af3aec","outcome":{"type":"success","output":{"planId":"gf-pair","revision":1,"recipeCount":4}}}
+{"type":"TurnStarted","runId":"b69688bc94de403d612f311009525751","elapsedMillis":8343,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12133,"text":"Saved"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12165,"text":" plan"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12197,"text":" gf"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12229,"text":"-p"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12261,"text":"air"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12293,"text":" ("}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12325,"text":"revision"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12358,"text":" "}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12390,"text":"1"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12422,"text":")"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12454,"text":" for"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12487,"text":" "}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12519,"text":"2"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12551,"text":" people"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12583,"text":" with"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12615,"text":" "}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12648,"text":"4"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12680,"text":" gluten"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12711,"text":"-free"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12743,"text":" dinners"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12775,"text":":"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12807,"text":" Cap"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12839,"text":"rese"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12871,"text":" salad"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12902,"text":","}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12933,"text":" Chicken"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12965,"text":" stir"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":12997,"text":"-f"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13030,"text":"ry"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13062,"text":","}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13094,"text":" Chick"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13126,"text":"pe"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13158,"text":"a"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13189,"text":" coconut"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13221,"text":" curry"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13253,"text":","}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13285,"text":" and"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13317,"text":" Mushroom"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13349,"text":" ris"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13381,"text":"otto"}
+{"type":"TextDelta","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13413,"text":"."}
+{"type":"AssistantMessage","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13476,"text":"Saved plan gf-pair (revision 1) for 2 people with 4 gluten-free dinners: Caprese salad, Chicken stir-fry, Chickpea coconut curry, and Mushroom risotto.","actions":[]}
+{"type":"RunFinished","runId":"b69688bc94de403d612f311009525751","elapsedMillis":13476,"terminal":"completed"}
+{"type":"trace","runId":"b69688bc94de403d612f311009525751","actionId":"act_d985ab2b_1","actionKey":"db56caaa3a485e8db9e1dd4c1937d866","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"b69688bc94de403d612f311009525751","actionId":"act_d985ab2b_2","actionKey":"88576fdba307a6b910d07cbf09af3aec","toolName":"save_plan","arguments":{"planId":"gf-pair","baseRevision":0,"servings":2,"recipeIds":["veg-caprese-salad","chicken-stir-fry","veg-chickpea-curry","veg-mushroom-risotto"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"gf-pair@1","planId":"gf-pair","revision":1,"servings":2,"recipeIds":["veg-caprese-salad","chicken-stir-fry","veg-chickpea-curry","veg-mushroom-risotto"],"idempotencyKey":"save_plan@1:gf-pair@1","committedAtMillis":1795641715306}

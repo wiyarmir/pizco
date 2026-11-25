@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"ee82e22309462b343caaf65cc13c1a90","elapsedMillis":0}
+{"type":"TurnStarted","runId":"ee82e22309462b343caaf65cc13c1a90","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ee82e22309462b343caaf65cc13c1a90","elapsedMillis":329,"text":"","actions":[{"id":"act_d59e1de1_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"ee82e22309462b343caaf65cc13c1a90","elapsedMillis":329,"actionId":"act_d59e1de1_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"4e59be66e5b031466c567b52db760d04"}
+{"type":"ActionStarted","runId":"ee82e22309462b343caaf65cc13c1a90","elapsedMillis":329,"actionId":"act_d59e1de1_1","toolName":"search_recipes","actionKey":"4e59be66e5b031466c567b52db760d04"}
+{"type":"ActionCompleted","runId":"ee82e22309462b343caaf65cc13c1a90","elapsedMillis":329,"actionId":"act_d59e1de1_1","actionKey":"4e59be66e5b031466c567b52db760d04","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"ee82e22309462b343caaf65cc13c1a90","elapsedMillis":329,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ee82e22309462b343caaf65cc13c1a90","elapsedMillis":623,"text":"Do you want me to search for lasagna recipes with specific dietary tags or preparation time?","actions":[]}
+{"type":"RunFinished","runId":"ee82e22309462b343caaf65cc13c1a90","elapsedMillis":623,"terminal":"awaiting_input","question":"Do you want me to search for lasagna recipes with specific dietary tags or preparation time?"}
+{"type":"trace","runId":"ee82e22309462b343caaf65cc13c1a90","actionId":"act_d59e1de1_1","actionKey":"4e59be66e5b031466c567b52db760d04","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

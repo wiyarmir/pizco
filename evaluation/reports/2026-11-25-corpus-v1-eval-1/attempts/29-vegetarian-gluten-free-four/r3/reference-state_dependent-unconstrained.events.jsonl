@@ -1,0 +1,62 @@
+{"type":"RunStarted","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":2871,"text":"","actions":[{"id":"act_512dfa4d_1","toolName":"search_recipes","arguments":{"tags":["vegetarian","gluten_free"],"limit":10}}]}
+{"type":"ActionValidated","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":2871,"actionId":"act_512dfa4d_1","toolName":"search_recipes","arguments":{"tags":["vegetarian","gluten_free"],"limit":10},"actionKey":"e2ecdba122771885adebc26a0a14cdd6"}
+{"type":"ActionStarted","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":2871,"actionId":"act_512dfa4d_1","toolName":"search_recipes","actionKey":"e2ecdba122771885adebc26a0a14cdd6"}
+{"type":"ActionCompleted","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":2871,"actionId":"act_512dfa4d_1","actionKey":"e2ecdba122771885adebc26a0a14cdd6","outcome":{"type":"success","output":{"recipes":[{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]},{"id":"veg-mushroom-risotto","title":"Mushroom risotto","prepMinutes":35,"tags":["vegetarian","gluten_free"]},{"id":"veg-stuffed-peppers","title":"Quinoa stuffed peppers","prepMinutes":40,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-ratatouille","title":"Ratatouille","prepMinutes":45,"tags":["vegetarian","vegan","gluten_free","dairy_free"]}]}}}
+{"type":"TurnStarted","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":2871,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":8080,"text":"","actions":[{"id":"act_512dfa4d_2","toolName":"save_plan","arguments":{"planId":"veg-gf-four","baseRevision":0,"servings":2,"recipeIds":["veg-caprese-salad","veg-greek-salad","veg-lentil-soup","veg-chickpea-curry"]}}]}
+{"type":"ActionValidated","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":8080,"actionId":"act_512dfa4d_2","toolName":"save_plan","arguments":{"planId":"veg-gf-four","baseRevision":0,"servings":2,"recipeIds":["veg-caprese-salad","veg-greek-salad","veg-lentil-soup","veg-chickpea-curry"]},"actionKey":"31b9528fc158fa571e2057026255488a"}
+{"type":"ActionStarted","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":8080,"actionId":"act_512dfa4d_2","toolName":"save_plan","actionKey":"31b9528fc158fa571e2057026255488a"}
+{"type":"ActionCompleted","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":8080,"actionId":"act_512dfa4d_2","actionKey":"31b9528fc158fa571e2057026255488a","outcome":{"type":"success","output":{"planId":"veg-gf-four","revision":1,"recipeCount":4}}}
+{"type":"TurnStarted","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":8080,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11717,"text":"Saved"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11748,"text":" plan"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11780,"text":" “"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11811,"text":"veg"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11842,"text":"-g"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11874,"text":"f"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11905,"text":"-four"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11936,"text":"”"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11968,"text":" ("}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":11999,"text":"revision"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12030,"text":" "}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12062,"text":"1"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12093,"text":")"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12124,"text":" for"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12156,"text":" "}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12187,"text":"2"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12218,"text":" people"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12250,"text":" with"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12281,"text":" "}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12312,"text":"4"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12344,"text":" vegetarian"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12375,"text":","}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12406,"text":" gluten"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12438,"text":"-free"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12469,"text":" dinners"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12501,"text":":"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12533,"text":" Cap"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12564,"text":"rese"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12595,"text":" salad"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12626,"text":","}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12658,"text":" Greek"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12689,"text":" salad"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12720,"text":","}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12751,"text":" Red"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12783,"text":" lent"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12814,"text":"il"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12845,"text":" soup"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12877,"text":","}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12909,"text":" and"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12941,"text":" Chick"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":12972,"text":"pe"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":13003,"text":"a"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":13035,"text":" coconut"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":13066,"text":" curry"}
+{"type":"TextDelta","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":13097,"text":"."}
+{"type":"AssistantMessage","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":13160,"text":"Saved plan “veg-gf-four” (revision 1) for 2 people with 4 vegetarian, gluten-free dinners: Caprese salad, Greek salad, Red lentil soup, and Chickpea coconut curry.","actions":[]}
+{"type":"RunFinished","runId":"e3c09c1d82b6e53e3f594c6894ead07a","elapsedMillis":13160,"terminal":"completed"}
+{"type":"trace","runId":"e3c09c1d82b6e53e3f594c6894ead07a","actionId":"act_512dfa4d_1","actionKey":"e2ecdba122771885adebc26a0a14cdd6","toolName":"search_recipes","arguments":{"tags":["vegetarian","gluten_free"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"e3c09c1d82b6e53e3f594c6894ead07a","actionId":"act_512dfa4d_2","actionKey":"31b9528fc158fa571e2057026255488a","toolName":"save_plan","arguments":{"planId":"veg-gf-four","baseRevision":0,"servings":2,"recipeIds":["veg-caprese-salad","veg-greek-salad","veg-lentil-soup","veg-chickpea-curry"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"veg-gf-four@1","planId":"veg-gf-four","revision":1,"servings":2,"recipeIds":["veg-caprese-salad","veg-greek-salad","veg-lentil-soup","veg-chickpea-curry"],"idempotencyKey":"save_plan@1:veg-gf-four@1","committedAtMillis":1795644897204}

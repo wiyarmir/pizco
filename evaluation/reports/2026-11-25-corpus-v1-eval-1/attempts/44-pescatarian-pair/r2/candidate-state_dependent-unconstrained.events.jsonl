@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"548505e0aa1db1f21e2fefed7a0eeda5","elapsedMillis":0}
+{"type":"TurnStarted","runId":"548505e0aa1db1f21e2fefed7a0eeda5","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"548505e0aa1db1f21e2fefed7a0eeda5","elapsedMillis":311,"text":"","actions":[{"id":"act_77e83814_1","toolName":"search_recipes","arguments":{"query":"fish","tags":["pescatarian"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"548505e0aa1db1f21e2fefed7a0eeda5","elapsedMillis":311,"actionId":"act_77e83814_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"pescatarian\")","actionKey":"6b1a67fa5912e74098441d4514045702"}
+{"type":"TurnStarted","runId":"548505e0aa1db1f21e2fefed7a0eeda5","elapsedMillis":311,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"548505e0aa1db1f21e2fefed7a0eeda5","elapsedMillis":609,"text":"Can you please specify if the pescatarian tag refers to a dietary restriction or a recipe type?","actions":[]}
+{"type":"RunFinished","runId":"548505e0aa1db1f21e2fefed7a0eeda5","elapsedMillis":610,"terminal":"awaiting_input","question":"Can you please specify if the pescatarian tag refers to a dietary restriction or a recipe type?"}
+{"type":"trace","runId":"548505e0aa1db1f21e2fefed7a0eeda5","actionId":"act_77e83814_1","actionKey":"6b1a67fa5912e74098441d4514045702","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

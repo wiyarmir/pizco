@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"7407ca0fa694d0bf111701f1d997b672","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7407ca0fa694d0bf111701f1d997b672","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7407ca0fa694d0bf111701f1d997b672","elapsedMillis":599,"text":"","actions":[{"id":"act_33196631_1","toolName":"search_recipes","arguments":{"query":"no dairy","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"7407ca0fa694d0bf111701f1d997b672","elapsedMillis":599,"actionId":"act_33196631_1","toolName":"search_recipes","arguments":{"query":"no dairy","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"actionKey":"8c396d4e1c17f861233affb995611ea5"}
+{"type":"ActionStarted","runId":"7407ca0fa694d0bf111701f1d997b672","elapsedMillis":599,"actionId":"act_33196631_1","toolName":"search_recipes","actionKey":"8c396d4e1c17f861233affb995611ea5"}
+{"type":"ActionCompleted","runId":"7407ca0fa694d0bf111701f1d997b672","elapsedMillis":599,"actionId":"act_33196631_1","actionKey":"8c396d4e1c17f861233affb995611ea5","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"7407ca0fa694d0bf111701f1d997b672","elapsedMillis":600,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7407ca0fa694d0bf111701f1d997b672","elapsedMillis":1234,"text":"Do you want to search for recipes with no dairy and preparation time of 30 minutes or less?","actions":[]}
+{"type":"RunFinished","runId":"7407ca0fa694d0bf111701f1d997b672","elapsedMillis":1234,"terminal":"awaiting_input","question":"Do you want to search for recipes with no dairy and preparation time of 30 minutes or less?"}
+{"type":"trace","runId":"7407ca0fa694d0bf111701f1d997b672","actionId":"act_33196631_1","actionKey":"8c396d4e1c17f861233affb995611ea5","toolName":"search_recipes","arguments":{"query":"no dairy","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

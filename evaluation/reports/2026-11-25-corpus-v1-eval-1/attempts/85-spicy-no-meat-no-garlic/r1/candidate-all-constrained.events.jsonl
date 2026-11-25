@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"41ed9a84737246cce7592fa884b05c39","elapsedMillis":0}
+{"type":"TurnStarted","runId":"41ed9a84737246cce7592fa884b05c39","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"41ed9a84737246cce7592fa884b05c39","elapsedMillis":565,"text":"","actions":[{"id":"act_ced8b61d_1","toolName":"search_recipes","arguments":{"query":"hot","tags":["spicy"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"41ed9a84737246cce7592fa884b05c39","elapsedMillis":565,"actionId":"act_ced8b61d_1","toolName":"search_recipes","arguments":{"query":"hot","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"actionKey":"910e9fdfdf65638fb6b41381c766194d"}
+{"type":"ActionStarted","runId":"41ed9a84737246cce7592fa884b05c39","elapsedMillis":565,"actionId":"act_ced8b61d_1","toolName":"search_recipes","actionKey":"910e9fdfdf65638fb6b41381c766194d"}
+{"type":"ActionCompleted","runId":"41ed9a84737246cce7592fa884b05c39","elapsedMillis":565,"actionId":"act_ced8b61d_1","actionKey":"910e9fdfdf65638fb6b41381c766194d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"41ed9a84737246cce7592fa884b05c39","elapsedMillis":565,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"41ed9a84737246cce7592fa884b05c39","elapsedMillis":1035,"text":"Are there any spicy recipes that do not include garlic?","actions":[]}
+{"type":"RunFinished","runId":"41ed9a84737246cce7592fa884b05c39","elapsedMillis":1035,"terminal":"awaiting_input","question":"Are there any spicy recipes that do not include garlic?"}
+{"type":"trace","runId":"41ed9a84737246cce7592fa884b05c39","actionId":"act_ced8b61d_1","actionKey":"910e9fdfdf65638fb6b41381c766194d","toolName":"search_recipes","arguments":{"query":"hot","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

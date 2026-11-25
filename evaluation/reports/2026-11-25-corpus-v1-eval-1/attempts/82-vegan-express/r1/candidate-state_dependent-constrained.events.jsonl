@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"d95f23b91078428c4b60aa45b53ae4ec","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d95f23b91078428c4b60aa45b53ae4ec","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d95f23b91078428c4b60aa45b53ae4ec","elapsedMillis":589,"text":"","actions":[{"id":"act_b96f5168_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":14,"limit":5}}]}
+{"type":"ActionValidated","runId":"d95f23b91078428c4b60aa45b53ae4ec","elapsedMillis":589,"actionId":"act_b96f5168_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":14,"limit":5},"actionKey":"b80c4f133e331be9f74be48b37a55045"}
+{"type":"ActionStarted","runId":"d95f23b91078428c4b60aa45b53ae4ec","elapsedMillis":589,"actionId":"act_b96f5168_1","toolName":"search_recipes","actionKey":"b80c4f133e331be9f74be48b37a55045"}
+{"type":"ActionCompleted","runId":"d95f23b91078428c4b60aa45b53ae4ec","elapsedMillis":589,"actionId":"act_b96f5168_1","actionKey":"b80c4f133e331be9f74be48b37a55045","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"d95f23b91078428c4b60aa45b53ae4ec","elapsedMillis":589,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d95f23b91078428c4b60aa45b53ae4ec","elapsedMillis":1131,"text":"Are there any vegan recipes that take under 15 minutes for two people?","actions":[]}
+{"type":"RunFinished","runId":"d95f23b91078428c4b60aa45b53ae4ec","elapsedMillis":1131,"terminal":"awaiting_input","question":"Are there any vegan recipes that take under 15 minutes for two people?"}
+{"type":"trace","runId":"d95f23b91078428c4b60aa45b53ae4ec","actionId":"act_b96f5168_1","actionKey":"b80c4f133e331be9f74be48b37a55045","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":14,"limit":5},"dispatched":true,"deduplicated":false}

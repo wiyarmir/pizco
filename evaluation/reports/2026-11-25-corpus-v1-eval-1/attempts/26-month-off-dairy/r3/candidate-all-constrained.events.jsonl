@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"337752b39e8226bb8e0199374cddd1dd","elapsedMillis":0}
+{"type":"TurnStarted","runId":"337752b39e8226bb8e0199374cddd1dd","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"337752b39e8226bb8e0199374cddd1dd","elapsedMillis":618,"text":"","actions":[{"id":"act_558370c3_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":5}}]}
+{"type":"ActionValidated","runId":"337752b39e8226bb8e0199374cddd1dd","elapsedMillis":618,"actionId":"act_558370c3_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":5},"actionKey":"e034e1866629a10a967a2865bd52e013"}
+{"type":"ActionStarted","runId":"337752b39e8226bb8e0199374cddd1dd","elapsedMillis":618,"actionId":"act_558370c3_1","toolName":"search_recipes","actionKey":"e034e1866629a10a967a2865bd52e013"}
+{"type":"ActionCompleted","runId":"337752b39e8226bb8e0199374cddd1dd","elapsedMillis":619,"actionId":"act_558370c3_1","actionKey":"e034e1866629a10a967a2865bd52e013","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"337752b39e8226bb8e0199374cddd1dd","elapsedMillis":619,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"337752b39e8226bb8e0199374cddd1dd","elapsedMillis":1215,"text":"Are there any dairy-free recipes available for one person that can be planned for five dinners?","actions":[]}
+{"type":"RunFinished","runId":"337752b39e8226bb8e0199374cddd1dd","elapsedMillis":1215,"terminal":"awaiting_input","question":"Are there any dairy-free recipes available for one person that can be planned for five dinners?"}
+{"type":"trace","runId":"337752b39e8226bb8e0199374cddd1dd","actionId":"act_558370c3_1","actionKey":"e034e1866629a10a967a2865bd52e013","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":5},"dispatched":true,"deduplicated":false}

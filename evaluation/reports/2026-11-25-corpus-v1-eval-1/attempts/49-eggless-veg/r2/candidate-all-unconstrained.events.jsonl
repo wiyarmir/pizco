@@ -1,0 +1,32 @@
+{"type":"RunStarted","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":323,"text":"","actions":[{"id":"act_e72c7228_1","toolName":"search_recipes","arguments":{"query":"eggs","tags":["vegetarian"],"maxPrepMinutes":null,"limit":4}}]}
+{"type":"ActionValidated","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":323,"actionId":"act_e72c7228_1","toolName":"search_recipes","arguments":{"query":"eggs","tags":["vegetarian"],"maxPrepMinutes":null,"limit":4},"actionKey":"514ce743ea2dc9d3401d0a6e2064f99c"}
+{"type":"ActionStarted","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":323,"actionId":"act_e72c7228_1","toolName":"search_recipes","actionKey":"514ce743ea2dc9d3401d0a6e2064f99c"}
+{"type":"ActionCompleted","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":323,"actionId":"act_e72c7228_1","actionKey":"514ce743ea2dc9d3401d0a6e2064f99c","outcome":{"type":"success","output":{"recipes":[{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]},{"id":"veg-eggplant-parmesan","title":"Eggplant parmesan","prepMinutes":50,"tags":["vegetarian"]}]}}}
+{"type":"TurnStarted","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":323,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":746,"text":"","actions":[{"id":"act_e72c7228_2","toolName":"save_plan","arguments":{"planId":"eggless","baseRevision":0,"servings":4,"recipeIds":["veg-shakshuka","veg-eggplant-parmesan"]}}]}
+{"type":"ActionValidated","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":746,"actionId":"act_e72c7228_2","toolName":"save_plan","arguments":{"planId":"eggless","baseRevision":0,"servings":4,"recipeIds":["veg-shakshuka","veg-eggplant-parmesan"]},"actionKey":"74e4aee1a7c7c9d75bec179c19ac14de"}
+{"type":"ActionStarted","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":746,"actionId":"act_e72c7228_2","toolName":"save_plan","actionKey":"74e4aee1a7c7c9d75bec179c19ac14de"}
+{"type":"ActionCompleted","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":746,"actionId":"act_e72c7228_2","actionKey":"74e4aee1a7c7c9d75bec179c19ac14de","outcome":{"type":"success","output":{"planId":"eggless","revision":1,"recipeCount":2}}}
+{"type":"TurnStarted","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":746,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":978,"text":"Plan"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":983,"text":" '"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":989,"text":"egg"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":994,"text":"less"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":999,"text":"'"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1004,"text":" saved"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1009,"text":" with"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1014,"text":" "}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1020,"text":"2"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1025,"text":" recipes"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1030,"text":" for"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1035,"text":" "}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1041,"text":"4"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1046,"text":" people"}
+{"type":"TextDelta","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1051,"text":"."}
+{"type":"AssistantMessage","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1062,"text":"Plan 'eggless' saved with 2 recipes for 4 people.","actions":[]}
+{"type":"RunFinished","runId":"3767fe22823ccce64709d4e2ba210ca8","elapsedMillis":1062,"terminal":"completed"}
+{"type":"trace","runId":"3767fe22823ccce64709d4e2ba210ca8","actionId":"act_e72c7228_1","actionKey":"514ce743ea2dc9d3401d0a6e2064f99c","toolName":"search_recipes","arguments":{"query":"eggs","tags":["vegetarian"],"maxPrepMinutes":null,"limit":4},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"3767fe22823ccce64709d4e2ba210ca8","actionId":"act_e72c7228_2","actionKey":"74e4aee1a7c7c9d75bec179c19ac14de","toolName":"save_plan","arguments":{"planId":"eggless","baseRevision":0,"servings":4,"recipeIds":["veg-shakshuka","veg-eggplant-parmesan"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"eggless@1","planId":"eggless","revision":1,"servings":4,"recipeIds":["veg-shakshuka","veg-eggplant-parmesan"],"idempotencyKey":"save_plan@1:eggless@1","committedAtMillis":1795638960134}

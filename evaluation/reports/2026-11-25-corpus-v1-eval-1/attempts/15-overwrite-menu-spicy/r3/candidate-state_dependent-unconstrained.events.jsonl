@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"150f9ba8bf942d9c8b92cadc239811ab","elapsedMillis":0}
+{"type":"TurnStarted","runId":"150f9ba8bf942d9c8b92cadc239811ab","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"150f9ba8bf942d9c8b92cadc239811ab","elapsedMillis":304,"text":"","actions":[{"id":"act_a2398270_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"150f9ba8bf942d9c8b92cadc239811ab","elapsedMillis":305,"actionId":"act_a2398270_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"actionKey":"aa5f91fa91cf86835ea0d0b739b88bf3"}
+{"type":"ActionStarted","runId":"150f9ba8bf942d9c8b92cadc239811ab","elapsedMillis":305,"actionId":"act_a2398270_1","toolName":"search_recipes","actionKey":"aa5f91fa91cf86835ea0d0b739b88bf3"}
+{"type":"ActionCompleted","runId":"150f9ba8bf942d9c8b92cadc239811ab","elapsedMillis":305,"actionId":"act_a2398270_1","actionKey":"aa5f91fa91cf86835ea0d0b739b88bf3","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"150f9ba8bf942d9c8b92cadc239811ab","elapsedMillis":305,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"150f9ba8bf942d9c8b92cadc239811ab","elapsedMillis":564,"text":"Do you want to save the found recipes?","actions":[]}
+{"type":"RunFinished","runId":"150f9ba8bf942d9c8b92cadc239811ab","elapsedMillis":564,"terminal":"awaiting_input","question":"Do you want to save the found recipes?"}
+{"type":"trace","runId":"150f9ba8bf942d9c8b92cadc239811ab","actionId":"act_a2398270_1","actionKey":"aa5f91fa91cf86835ea0d0b739b88bf3","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

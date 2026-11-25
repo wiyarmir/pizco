@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"aa6e2328245c244e44f6d324441f613f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"aa6e2328245c244e44f6d324441f613f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"aa6e2328245c244e44f6d324441f613f","elapsedMillis":306,"text":"","actions":[{"id":"act_aec3ce52_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["leftovers"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionRejected","runId":"aa6e2328245c244e44f6d324441f613f","elapsedMillis":307,"actionId":"act_aec3ce52_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"leftovers\")","actionKey":"8dd75869ba4e8027bbbbaeda2d8fe835"}
+{"type":"TurnStarted","runId":"aa6e2328245c244e44f6d324441f613f","elapsedMillis":307,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"aa6e2328245c244e44f6d324441f613f","elapsedMillis":629,"text":"Can you clarify what you mean by 'leftovers' and whether you want recipes that are suitable for dietary restrictions or just general meals?","actions":[]}
+{"type":"RunFinished","runId":"aa6e2328245c244e44f6d324441f613f","elapsedMillis":629,"terminal":"awaiting_input","question":"Can you clarify what you mean by 'leftovers' and whether you want recipes that are suitable for dietary restrictions or just general meals?"}
+{"type":"trace","runId":"aa6e2328245c244e44f6d324441f613f","actionId":"act_aec3ce52_1","actionKey":"8dd75869ba4e8027bbbbaeda2d8fe835","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

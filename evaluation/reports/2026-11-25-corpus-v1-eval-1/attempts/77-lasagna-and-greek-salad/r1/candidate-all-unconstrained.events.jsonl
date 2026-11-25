@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"f16e3a9a412d11daf74938b376d430b0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f16e3a9a412d11daf74938b376d430b0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"f16e3a9a412d11daf74938b376d430b0","elapsedMillis":329,"text":"","actions":[{"id":"act_93620c89_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"f16e3a9a412d11daf74938b376d430b0","elapsedMillis":329,"actionId":"act_93620c89_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"be5df1484cadb1cf66530ae93d9ae748"}
+{"type":"ActionStarted","runId":"f16e3a9a412d11daf74938b376d430b0","elapsedMillis":329,"actionId":"act_93620c89_1","toolName":"search_recipes","actionKey":"be5df1484cadb1cf66530ae93d9ae748"}
+{"type":"ActionCompleted","runId":"f16e3a9a412d11daf74938b376d430b0","elapsedMillis":329,"actionId":"act_93620c89_1","actionKey":"be5df1484cadb1cf66530ae93d9ae748","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"f16e3a9a412d11daf74938b376d430b0","elapsedMillis":329,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"f16e3a9a412d11daf74938b376d430b0","elapsedMillis":635,"text":"Do you want me to search for recipes again or is there a specific recipe you have in mind?","actions":[]}
+{"type":"RunFinished","runId":"f16e3a9a412d11daf74938b376d430b0","elapsedMillis":635,"terminal":"awaiting_input","question":"Do you want me to search for recipes again or is there a specific recipe you have in mind?"}
+{"type":"trace","runId":"f16e3a9a412d11daf74938b376d430b0","actionId":"act_93620c89_1","actionKey":"be5df1484cadb1cf66530ae93d9ae748","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

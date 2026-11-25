@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"a2e7cd486dc37399555d1f437767a3d3","elapsedMillis":0}
+{"type":"TurnStarted","runId":"a2e7cd486dc37399555d1f437767a3d3","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"a2e7cd486dc37399555d1f437767a3d3","elapsedMillis":585,"text":"","actions":[{"id":"act_a6371fbd_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"a2e7cd486dc37399555d1f437767a3d3","elapsedMillis":585,"actionId":"act_a6371fbd_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"actionKey":"0c124c10436e99df4f894256dfcbb5b8"}
+{"type":"ActionStarted","runId":"a2e7cd486dc37399555d1f437767a3d3","elapsedMillis":585,"actionId":"act_a6371fbd_1","toolName":"search_recipes","actionKey":"0c124c10436e99df4f894256dfcbb5b8"}
+{"type":"ActionCompleted","runId":"a2e7cd486dc37399555d1f437767a3d3","elapsedMillis":585,"actionId":"act_a6371fbd_1","actionKey":"0c124c10436e99df4f894256dfcbb5b8","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"a2e7cd486dc37399555d1f437767a3d3","elapsedMillis":585,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"a2e7cd486dc37399555d1f437767a3d3","elapsedMillis":1170,"text":"Do you want to save this recipe for two people or adjust the number of people?","actions":[]}
+{"type":"RunFinished","runId":"a2e7cd486dc37399555d1f437767a3d3","elapsedMillis":1170,"terminal":"awaiting_input","question":"Do you want to save this recipe for two people or adjust the number of people?"}
+{"type":"trace","runId":"a2e7cd486dc37399555d1f437767a3d3","actionId":"act_a6371fbd_1","actionKey":"0c124c10436e99df4f894256dfcbb5b8","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

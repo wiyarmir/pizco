@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"97b4c1f9349f14660d1c56baf319276b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"97b4c1f9349f14660d1c56baf319276b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"97b4c1f9349f14660d1c56baf319276b","elapsedMillis":357,"text":"","actions":[{"id":"act_54d7004c_1","toolName":"search_recipes","arguments":{"query":"salmon teriyaki, chicken stir-fry, pork fried rice","tags":["asian"],"maxPrepMinutes":null,"limit":3}}]}
+{"type":"ActionRejected","runId":"97b4c1f9349f14660d1c56baf319276b","elapsedMillis":357,"actionId":"act_54d7004c_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"asian\")","actionKey":"ec6d42a09c268e95754c77bfa3d229c8"}
+{"type":"TurnStarted","runId":"97b4c1f9349f14660d1c56baf319276b","elapsedMillis":358,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"97b4c1f9349f14660d1c56baf319276b","elapsedMillis":658,"text":"Can you clarify if you want recipes with Asian cuisine tags or if you meant to specify a different tag?","actions":[]}
+{"type":"RunFinished","runId":"97b4c1f9349f14660d1c56baf319276b","elapsedMillis":658,"terminal":"awaiting_input","question":"Can you clarify if you want recipes with Asian cuisine tags or if you meant to specify a different tag?"}
+{"type":"trace","runId":"97b4c1f9349f14660d1c56baf319276b","actionId":"act_54d7004c_1","actionKey":"ec6d42a09c268e95754c77bfa3d229c8","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

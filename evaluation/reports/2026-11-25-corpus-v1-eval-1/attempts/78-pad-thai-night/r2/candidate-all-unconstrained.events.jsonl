@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"d19cd7668417a2ae00e6eb25b115051e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d19cd7668417a2ae00e6eb25b115051e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d19cd7668417a2ae00e6eb25b115051e","elapsedMillis":329,"text":"","actions":[{"id":"act_62763204_1","toolName":"search_recipes","arguments":{"query":"pad thai","tags":["vegetarian"],"maxPrepMinutes":10,"limit":1}}]}
+{"type":"ActionValidated","runId":"d19cd7668417a2ae00e6eb25b115051e","elapsedMillis":329,"actionId":"act_62763204_1","toolName":"search_recipes","arguments":{"query":"pad thai","tags":["vegetarian"],"maxPrepMinutes":10,"limit":1},"actionKey":"1e18cab91bf93bc8aabc744caea3ab9f"}
+{"type":"ActionStarted","runId":"d19cd7668417a2ae00e6eb25b115051e","elapsedMillis":329,"actionId":"act_62763204_1","toolName":"search_recipes","actionKey":"1e18cab91bf93bc8aabc744caea3ab9f"}
+{"type":"ActionCompleted","runId":"d19cd7668417a2ae00e6eb25b115051e","elapsedMillis":329,"actionId":"act_62763204_1","actionKey":"1e18cab91bf93bc8aabc744caea3ab9f","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"d19cd7668417a2ae00e6eb25b115051e","elapsedMillis":329,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d19cd7668417a2ae00e6eb25b115051e","elapsedMillis":630,"text":"Could you provide the recipe details for pad thai so that I can save it as a plan?","actions":[]}
+{"type":"RunFinished","runId":"d19cd7668417a2ae00e6eb25b115051e","elapsedMillis":630,"terminal":"awaiting_input","question":"Could you provide the recipe details for pad thai so that I can save it as a plan?"}
+{"type":"trace","runId":"d19cd7668417a2ae00e6eb25b115051e","actionId":"act_62763204_1","actionKey":"1e18cab91bf93bc8aabc744caea3ab9f","toolName":"search_recipes","arguments":{"query":"pad thai","tags":["vegetarian"],"maxPrepMinutes":10,"limit":1},"dispatched":true,"deduplicated":false}

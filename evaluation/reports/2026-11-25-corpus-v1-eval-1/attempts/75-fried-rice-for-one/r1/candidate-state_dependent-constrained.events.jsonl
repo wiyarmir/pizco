@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"db8950123b7f5fbd0deb76cbd5749622","elapsedMillis":0}
+{"type":"TurnStarted","runId":"db8950123b7f5fbd0deb76cbd5749622","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"db8950123b7f5fbd0deb76cbd5749622","elapsedMillis":576,"text":"","actions":[{"id":"act_77275610_1","toolName":"search_recipes","arguments":{"query":"pork","tags":["vegetarian"],"maxPrepMinutes":15,"limit":1}}]}
+{"type":"ActionValidated","runId":"db8950123b7f5fbd0deb76cbd5749622","elapsedMillis":576,"actionId":"act_77275610_1","toolName":"search_recipes","arguments":{"query":"pork","tags":["vegetarian"],"maxPrepMinutes":15,"limit":1},"actionKey":"806a775c364952aedebc82989f5052aa"}
+{"type":"ActionStarted","runId":"db8950123b7f5fbd0deb76cbd5749622","elapsedMillis":576,"actionId":"act_77275610_1","toolName":"search_recipes","actionKey":"806a775c364952aedebc82989f5052aa"}
+{"type":"ActionCompleted","runId":"db8950123b7f5fbd0deb76cbd5749622","elapsedMillis":576,"actionId":"act_77275610_1","actionKey":"806a775c364952aedebc82989f5052aa","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"db8950123b7f5fbd0deb76cbd5749622","elapsedMillis":576,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"db8950123b7f5fbd0deb76cbd5749622","elapsedMillis":1038,"text":"Is there a recipe with pork fried rice for one person?","actions":[]}
+{"type":"RunFinished","runId":"db8950123b7f5fbd0deb76cbd5749622","elapsedMillis":1038,"terminal":"awaiting_input","question":"Is there a recipe with pork fried rice for one person?"}
+{"type":"trace","runId":"db8950123b7f5fbd0deb76cbd5749622","actionId":"act_77275610_1","actionKey":"806a775c364952aedebc82989f5052aa","toolName":"search_recipes","arguments":{"query":"pork","tags":["vegetarian"],"maxPrepMinutes":15,"limit":1},"dispatched":true,"deduplicated":false}

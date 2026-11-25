@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","elapsedMillis":614,"text":"","actions":[{"id":"act_437dfa4f_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionValidated","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","elapsedMillis":614,"actionId":"act_437dfa4f_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4},"actionKey":"748735f6d80d959323cea61eb579a262"}
+{"type":"ActionStarted","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","elapsedMillis":614,"actionId":"act_437dfa4f_1","toolName":"search_recipes","actionKey":"748735f6d80d959323cea61eb579a262"}
+{"type":"ActionCompleted","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","elapsedMillis":614,"actionId":"act_437dfa4f_1","actionKey":"748735f6d80d959323cea61eb579a262","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","elapsedMillis":614,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","elapsedMillis":1083,"text":"Are there any gluten-free recipes that do not include mushrooms?","actions":[]}
+{"type":"RunFinished","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","elapsedMillis":1083,"terminal":"awaiting_input","question":"Are there any gluten-free recipes that do not include mushrooms?"}
+{"type":"trace","runId":"5dfc8ada9949c1e6ecfd90d21f07b782","actionId":"act_437dfa4f_1","actionKey":"748735f6d80d959323cea61eb579a262","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5d8f01ec06734e45444434416970fdc4","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5d8f01ec06734e45444434416970fdc4","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5d8f01ec06734e45444434416970fdc4","elapsedMillis":609,"text":"","actions":[{"id":"act_ba8ee791_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"5d8f01ec06734e45444434416970fdc4","elapsedMillis":609,"actionId":"act_ba8ee791_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"bdbb2d147d39c67e31ed32de93d24d7f"}
+{"type":"ActionStarted","runId":"5d8f01ec06734e45444434416970fdc4","elapsedMillis":609,"actionId":"act_ba8ee791_1","toolName":"search_recipes","actionKey":"bdbb2d147d39c67e31ed32de93d24d7f"}
+{"type":"ActionCompleted","runId":"5d8f01ec06734e45444434416970fdc4","elapsedMillis":609,"actionId":"act_ba8ee791_1","actionKey":"bdbb2d147d39c67e31ed32de93d24d7f","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5d8f01ec06734e45444434416970fdc4","elapsedMillis":609,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5d8f01ec06734e45444434416970fdc4","elapsedMillis":1133,"text":"Do you want to search for recipes with additional dietary requirements or preferences?","actions":[]}
+{"type":"RunFinished","runId":"5d8f01ec06734e45444434416970fdc4","elapsedMillis":1133,"terminal":"awaiting_input","question":"Do you want to search for recipes with additional dietary requirements or preferences?"}
+{"type":"trace","runId":"5d8f01ec06734e45444434416970fdc4","actionId":"act_ba8ee791_1","actionKey":"bdbb2d147d39c67e31ed32de93d24d7f","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

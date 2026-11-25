@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"85f6ec3145061d64b7a2ef8e7596694a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"85f6ec3145061d64b7a2ef8e7596694a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"85f6ec3145061d64b7a2ef8e7596694a","elapsedMillis":597,"text":"","actions":[{"id":"act_fafbd9ca_1","toolName":"search_recipes","arguments":{"query":"red meat","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"85f6ec3145061d64b7a2ef8e7596694a","elapsedMillis":597,"actionId":"act_fafbd9ca_1","toolName":"search_recipes","arguments":{"query":"red meat","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"faaa3e735ac07c23c13df6aaac4b6246"}
+{"type":"ActionStarted","runId":"85f6ec3145061d64b7a2ef8e7596694a","elapsedMillis":597,"actionId":"act_fafbd9ca_1","toolName":"search_recipes","actionKey":"faaa3e735ac07c23c13df6aaac4b6246"}
+{"type":"ActionCompleted","runId":"85f6ec3145061d64b7a2ef8e7596694a","elapsedMillis":597,"actionId":"act_fafbd9ca_1","actionKey":"faaa3e735ac07c23c13df6aaac4b6246","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"85f6ec3145061d64b7a2ef8e7596694a","elapsedMillis":598,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"85f6ec3145061d64b7a2ef8e7596694a","elapsedMillis":1303,"text":"Are there any recipes that meet the criteria of being dairy-free and having a preparation time of 30 minutes or less?","actions":[]}
+{"type":"RunFinished","runId":"85f6ec3145061d64b7a2ef8e7596694a","elapsedMillis":1303,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being dairy-free and having a preparation time of 30 minutes or less?"}
+{"type":"trace","runId":"85f6ec3145061d64b7a2ef8e7596694a","actionId":"act_fafbd9ca_1","actionKey":"faaa3e735ac07c23c13df6aaac4b6246","toolName":"search_recipes","arguments":{"query":"red meat","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

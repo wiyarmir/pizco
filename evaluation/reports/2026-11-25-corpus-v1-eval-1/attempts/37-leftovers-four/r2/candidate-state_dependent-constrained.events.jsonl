@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"bc4d339a6cd7758ece39c1acc40179bc","elapsedMillis":0}
+{"type":"TurnStarted","runId":"bc4d339a6cd7758ece39c1acc40179bc","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"bc4d339a6cd7758ece39c1acc40179bc","elapsedMillis":588,"text":"","actions":[{"id":"act_efc29b96_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"bc4d339a6cd7758ece39c1acc40179bc","elapsedMillis":588,"actionId":"act_efc29b96_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"actionKey":"bfba481b23932784407b6093ea545976"}
+{"type":"ActionStarted","runId":"bc4d339a6cd7758ece39c1acc40179bc","elapsedMillis":588,"actionId":"act_efc29b96_1","toolName":"search_recipes","actionKey":"bfba481b23932784407b6093ea545976"}
+{"type":"ActionCompleted","runId":"bc4d339a6cd7758ece39c1acc40179bc","elapsedMillis":588,"actionId":"act_efc29b96_1","actionKey":"bfba481b23932784407b6093ea545976","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"bc4d339a6cd7758ece39c1acc40179bc","elapsedMillis":588,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"bc4d339a6cd7758ece39c1acc40179bc","elapsedMillis":1201,"text":"Did the search for vegetarian dinners with a maximum preparation time of 30 minutes return any recipes?","actions":[]}
+{"type":"RunFinished","runId":"bc4d339a6cd7758ece39c1acc40179bc","elapsedMillis":1201,"terminal":"awaiting_input","question":"Did the search for vegetarian dinners with a maximum preparation time of 30 minutes return any recipes?"}
+{"type":"trace","runId":"bc4d339a6cd7758ece39c1acc40179bc","actionId":"act_efc29b96_1","actionKey":"bfba481b23932784407b6093ea545976","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}
