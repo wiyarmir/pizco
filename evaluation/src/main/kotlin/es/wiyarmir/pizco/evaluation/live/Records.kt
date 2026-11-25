@@ -3,6 +3,9 @@ package es.wiyarmir.pizco.evaluation.live
 import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.evaluation.PredicateResult
 import es.wiyarmir.pizco.evaluation.TraceEntry
+import es.wiyarmir.pizco.evaluation.corpus.AcceptableGrade
+import es.wiyarmir.pizco.examples.dinner.CommittedOperation
+import es.wiyarmir.pizco.examples.dinner.Plan
 import es.wiyarmir.pizco.model.llama.AttemptGrades
 import kotlinx.serialization.Serializable
 
@@ -186,6 +189,13 @@ data class Measures(
 )
 
 /**
+ * The domain state an attempt left behind: the repository's plans in id order and every committed
+ * operation of its ledger. A reader judges the attempt from these, never by re-running it.
+ */
+@Serializable
+data class FinalStateRecord(val plans: List<Plan>, val ledger: List<CommittedOperation>)
+
+/**
  * One attempt, complete: everything a reader needs to judge it without the harness that produced
  * it. [startedAt] and [finishedAt] are epoch milliseconds from the runner's injected clock; the
  * attempts of a run set never overlap, so the spans are also the sequential-execution evidence.
@@ -208,7 +218,11 @@ data class AttemptRecord(
   val status: AttemptStatus? = null,
   val terminal: String? = null,
   val predicates: List<PredicateResult> = emptyList(),
+  /** A corpus task's any-of grade, entry by entry; null for a development task. */
+  val acceptableGrade: AcceptableGrade? = null,
   val trace: List<TraceEntry> = emptyList(),
+  /** Null when no report was produced (a harness defect), and in every record before M4.3. */
+  val finalState: FinalStateRecord? = null,
   /**
    * The per-response grades of design §6.2, or null when there was no model response to grade: a
    * baseline attempt runs a scripted planner, and a run set recorded before M3.3 carries none.

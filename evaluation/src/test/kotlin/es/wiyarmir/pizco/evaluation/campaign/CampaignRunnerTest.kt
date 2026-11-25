@@ -1,0 +1,341 @@
+package es.wiyarmir.pizco.evaluation.campaign
+
+import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.evaluation.ConversationEntry
+import es.wiyarmir.pizco.evaluation.Expectation
+import es.wiyarmir.pizco.evaluation.ExpectedOutcome
+import es.wiyarmir.pizco.evaluation.ReportJson
+import es.wiyarmir.pizco.evaluation.Scenario
+import es.wiyarmir.pizco.evaluation.corpus.IngredientMap
+import es.wiyarmir.pizco.evaluation.drivers.saveArgs
+import es.wiyarmir.pizco.evaluation.drivers.searchArgs
+import es.wiyarmir.pizco.evaluation.live.AttemptSpec
+import es.wiyarmir.pizco.evaluation.live.BudgetRecord
+import es.wiyarmir.pizco.evaluation.live.Hardware
+import es.wiyarmir.pizco.evaluation.live.LlamaMode
+import es.wiyarmir.pizco.evaluation.live.ModelProbe
+import es.wiyarmir.pizco.evaluation.live.ModelRecord
+import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
+import es.wiyarmir.pizco.evaluation.live.TaskCategory
+import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
+import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
+import es.wiyarmir.pizco.examples.dinner.RecipeTags
+import es.wiyarmir.pizco.testing.ScriptedModelAdapter
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.io.path.exists
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.time.TimeSource
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.jupiter.api.io.TempDir
+
+/**
+ * The campaign runner over scripted models, one per (role, grammar), each recording the attempts it
+ * served. `runBlocking`, not `runTest`: the store's file I/O runs on `Dispatchers.IO`, and the
+ * sessions' wall deadlines must see the same clock the I/O does.
+ */
+class CampaignRunnerTest {
+  @TempDir lateinit var root: Path
+
+  private data class Served(val role: ModelRole, val mode: LlamaMode, val spec: AttemptSpec)
+
+  private val served = CopyOnWriteArrayList<Served>()
+
+  private val vegQuick =
+    RecipeCatalogues.V1.recipes
+      .filter { it.available && RecipeTags.VEGETARIAN in it.tags && it.prepMinutes < 30 }
+      .take(2)
+      .map { it.id.value }
+
+  private fun task(id: String) =
+    Scenario(
+      id = id,
+      version = 1,
+      catalogue = RecipeCatalogues.V1_ID,
+      conversation = listOf(ConversationEntry("plan two vegetarian dinners")),
+      expected = Expectation(ExpectedOutcome.completed),
+      category = TaskCategory.straightforward,
+    )
+
+  private fun steps() =
+    listOf(
+      ScriptedModelAdapter.call(
+        DinnerToolNames.SEARCH,
+        searchArgs(listOf(RecipeTags.VEGETARIAN), maxPrepMinutes = 29),
+      ),
+      ScriptedModelAdapter.call(
+        DinnerToolNames.SAVE_PLAN,
+        saveArgs("week-1", base = 0, servings = 2, ids = vegQuick),
+      ),
+      ScriptedModelAdapter.text("Done."),
+    )
+
+  /** Four scripted models; [onServe] runs inside the attempt, before the adapter exists. */
+  private fun models(onServe: () -> Unit = {}): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
+    ModelRole.entries
+      .flatMap { role -> LlamaMode.entries.map { role to it } }
+      .associateWith { (role, mode) ->
+        ModelUnderTest(
+          name = role.name,
+          adapterFactory = { spec, _ ->
+            served += Served(role, mode, spec)
+            onServe()
+            ScriptedModelAdapter(steps())
+          },
+          infoProbe = {
+            ModelProbe(
+              ModelRecord(
+                name = role.name,
+                digest = "digest-${role.name}",
+                servingConfig = """{"engine":"llama.cpp","mode":"${mode.label}"}""",
+              )
+            )
+          },
+        )
+      }
+
+  private fun store(
+    taskIds: List<String>,
+    repeats: Int = 1,
+    deadline: Long? = null,
+  ): CampaignStore {
+    val plan = CampaignPlan.build(taskIds, repeats, seedBase = 1)
+    return CampaignStore(root).also {
+      it.create(
+        CampaignManifest(
+          evaluationVersion = "eval-test",
+          corpusVersion = "test",
+          corpusHash = "hash",
+          frozenCommit = null,
+          headCommit = "head",
+          createdAt = 0,
+          deadlineEpochMillis = deadline,
+          repeats = repeats,
+          seedBase = 1,
+          cells = ALL_CELLS.map { cell -> "${cell.tools.name}/${cell.grammar.label}" },
+          candidate = ModelRecord("candidate", digest = "digest-candidate"),
+          reference = ModelRecord("reference", digest = "digest-reference"),
+          engineBuild = "test",
+          budgets = BudgetRecord(8, 8, 60_000),
+          plan = plan,
+        )
+      )
+    }
+  }
+
+  private fun runner(
+    store: CampaignStore,
+    taskIds: List<String>,
+    models: Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> = models(),
+    now: () -> Long = { 0 },
+    epochClock: EpochClock = EpochClock { System.currentTimeMillis() },
+  ) =
+    CampaignRunner(
+      store = store,
+      tasks = taskIds.associateWith { task(it) },
+      models = models,
+      executor =
+        AttemptExecutor(
+          clock = TimeSource.Monotonic,
+          epochClock = epochClock,
+          hardware = Hardware(),
+          ingredients = IngredientMap(emptyMap(), emptyMap()),
+          onEvent = {},
+        ),
+      now = now,
+    )
+
+  @Test
+  fun runsEveryEntryInPlanOrderAndWritesOneRecordEach() = runBlocking {
+    val ids = listOf("a", "b")
+    val store = store(ids)
+    val plan = store.manifest().plan
+
+    val progress = runner(store, ids).run()
+
+    assertEquals(
+      plan.map {
+        Served(it.model, it.cell.grammar, AttemptSpec(it.taskId, it.repeat - 1, it.seed))
+      },
+      served.toList(),
+      "every entry, in plan order, with its own seed",
+    )
+    val attempts = store.attempts()
+    assertEquals(plan, attempts.map { it.entry })
+    for (attempt in attempts) {
+      assertEquals(attempt.entry.taskId, attempt.record.taskId)
+      assertEquals(attempt.entry.repeat - 1, attempt.record.attemptIndex)
+      assertEquals(attempt.entry.seed, attempt.record.sampling.requested.seed)
+      assertEquals(emptyList(), attempt.replaces)
+      val stem = attempt.entry.fileStem()
+      val dir = attempt.entry.dir(root)
+      assertTrue(dir.resolve("$stem.started.json").exists(), "the started record is kept")
+      val events = dir.resolve("$stem.events.jsonl").readText().lines().filter { it.isNotBlank() }
+      assertTrue(events.isNotEmpty(), "the events log holds the attempt's events")
+      events.forEach { Json.parseToJsonElement(it) }
+    }
+    assertEquals(plan.size, progress.completed.values.sum())
+    assertEquals(0, progress.unrun.values.sum())
+    assertTrue(progress.finishedAt != null, "a complete campaign records when it finished")
+    assertEquals(0, campaignExitCode(progress))
+  }
+
+  @Test
+  fun everyCombinationUsesTheModelOfItsRoleAndGrammarAndTheVariantOfItsTools() = runBlocking {
+    val store = store(listOf("a"))
+
+    runner(store, listOf("a")).run()
+
+    assertEquals(
+      ModelRole.entries.flatMap { role -> LlamaMode.entries.map { role to it } }.toSet(),
+      served.map { it.role to it.mode }.toSet(),
+    )
+    for ((key, count) in served.groupingBy { it.role to it.mode }.eachCount()) {
+      assertEquals(2, count, "$key serves one attempt per tools value")
+    }
+    val attempts = store.attempts()
+    assertEquals(8, attempts.size)
+    for (attempt in attempts) {
+      val cell = attempt.entry.cell
+      assertEquals(cell.tools.variant(), attempt.record.variant)
+      assertEquals(attempt.entry.model.name, attempt.record.model.name)
+      val mode =
+        Json.parseToJsonElement(attempt.record.model.servingConfig)
+          .jsonObject
+          .getValue("mode")
+          .jsonPrimitive
+          .content
+      assertEquals(cell.grammar.label, mode, "the record names the grammar its cell ran under")
+      assertTrue("constrainedGeneration: ${cell.grammar.label}" in attempt.record.labels)
+    }
+  }
+
+  @Test
+  fun resumeSkipsCompletedEntries() = runBlocking {
+    val store = store(listOf("a"))
+    runner(store, listOf("a")).run()
+    val first = store.attempts()
+    served.clear()
+
+    val progress = runner(CampaignStore(root), listOf("a")).run()
+
+    assertEquals(emptyList(), served.toList(), "a resumed complete campaign executes nothing")
+    assertEquals(first, CampaignStore(root).attempts())
+    assertEquals(8, progress.completed.values.sum())
+  }
+
+  @Test
+  fun resumeReexecutesAnInterruptedEntryWithReplaces() = runBlocking {
+    val store = store(listOf("a"))
+    val interrupted = store.manifest().plan.first()
+    store.begin(interrupted, 0).use { it.event("""{"type":"RunStarted"}""") }
+
+    runner(CampaignStore(root), listOf("a")).run()
+
+    val stem = interrupted.fileStem()
+    val dir = interrupted.dir(root)
+    val attempts = store.attempts()
+    val replacement = attempts.single { it.entry == interrupted }
+    assertEquals(listOf("$stem.interrupted-1"), replacement.replaces)
+    assertEquals(interrupted.seed, replacement.record.sampling.requested.seed, "the same seed")
+    assertTrue(dir.resolve("$stem.interrupted-1.started.json").exists())
+    assertEquals(
+      """{"type":"RunStarted"}""",
+      dir.resolve("$stem.interrupted-1.events.jsonl").readText().trim(),
+      "the interrupted execution's events are retained",
+    )
+    assertTrue(attempts.filter { it.entry != interrupted }.all { it.replaces.isEmpty() })
+    assertEquals(8, served.size)
+  }
+
+  @Test
+  fun resumeAfterAStopBetweenQuarantineAndReexecutionRecordsAllPriorInterruptions() = runBlocking {
+    val store = store(listOf("a"))
+    val entry = store.manifest().plan.first()
+    val dir = entry.dir(root)
+    val stem = entry.fileStem()
+    Files.createDirectories(dir)
+    for (n in 1..2) {
+      dir
+        .resolve("$stem.interrupted-$n.started.json")
+        .writeText(
+          ReportJson.encodeToString(StartedRecord.serializer(), StartedRecord(entry, 0, n - 1))
+        )
+      dir.resolve("$stem.interrupted-$n.events.jsonl").writeText("")
+    }
+    assertEquals(EntryState.NeverStarted, store.stateOf(entry), "no in-flight files remain")
+
+    runner(CampaignStore(root), listOf("a")).run()
+
+    val replacement = store.attempts().single { it.entry == entry }
+    assertEquals(listOf("$stem.interrupted-1", "$stem.interrupted-2"), replacement.replaces)
+  }
+
+  @Test
+  fun noEntryStartsAtOrAfterTheDeadline() = runBlocking {
+    val store = store(listOf("a", "b"), deadline = 1_000)
+    val plan = store.manifest().plan
+
+    val progress =
+      runner(store, listOf("a", "b"), now = { if (served.size >= 2) 1_000 else 999 }).run()
+
+    assertEquals(2, served.size, "the clock reached the deadline after two attempts")
+    assertEquals(plan.take(2), store.attempts().map { it.entry })
+    assertEquals(plan.size - 2, progress.unrun.values.sum())
+    assertEquals(0, progress.interrupted.values.sum())
+    assertEquals(null, progress.finishedAt)
+    assertEquals(3, campaignExitCode(progress), "a campaign stopped at its deadline exits 3")
+    assertTrue(plan.drop(2).none { it.dir(root).resolve("${it.fileStem()}.started.json").exists() })
+  }
+
+  @Test
+  fun anInFlightAttemptFinishesPastTheDeadline() = runBlocking {
+    val store = store(listOf("a"), deadline = 1_000)
+    val time = AtomicLong(999)
+
+    val progress =
+      runner(
+          store,
+          listOf("a"),
+          // The deadline passes while the first attempt is running.
+          models = models(onServe = { time.set(2_000) }),
+          now = { time.get() },
+          epochClock = EpochClock { time.get() },
+        )
+        .run()
+
+    val finished = store.attempts().single()
+    assertEquals("completed", finished.record.terminal, "the running attempt is not cut short")
+    assertEquals(2_000, finished.record.finishedAt)
+    assertEquals(1, served.size, "nothing starts after it")
+    assertEquals(7, progress.unrun.values.sum())
+  }
+
+  @Test
+  fun progressIsWrittenAfterEveryAttempt() = runBlocking {
+    val store = store(listOf("a"))
+    val seen = mutableListOf<Int?>()
+    val progressFile = root.resolve("progress.json")
+    fun completedOnDisk(): Int? =
+      if (!progressFile.exists()) null
+      else
+        ReportJson.decodeFromString(Progress.serializer(), progressFile.readText())
+          .completed
+          .values
+          .sum()
+
+    runner(store, listOf("a"), models = models(onServe = { seen += completedOnDisk() })).run()
+
+    assertEquals(listOf(null, 1, 2, 3, 4, 5, 6, 7), seen, "each attempt sees its predecessors")
+    assertEquals(8, completedOnDisk())
+  }
+}

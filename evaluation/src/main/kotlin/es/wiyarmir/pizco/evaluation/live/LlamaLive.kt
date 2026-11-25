@@ -7,6 +7,7 @@ import es.wiyarmir.pizco.model.llama.LlamaSampling
 import java.nio.file.Files
 import java.nio.file.Path
 import java.security.MessageDigest
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
@@ -87,12 +88,21 @@ data class LlamaModelIdentity(
  * every latency measure a measure of the filesystem — and each attempt gets its own adapter, in the
  * one mode the invocation is about, with its own seed (R-168).
  */
-class LlamaLive(
+class LlamaLive
+internal constructor(
   private val engine: LlamaEngine,
   val identity: LlamaModelIdentity,
   val mode: LlamaMode,
   private val seedBase: Int,
+  /** Shared by every instance over [engine], so the engine is closed once whichever closes it. */
+  private val closed: AtomicBoolean,
 ) {
+  constructor(
+    engine: LlamaEngine,
+    identity: LlamaModelIdentity,
+    mode: LlamaMode,
+    seedBase: Int,
+  ) : this(engine, identity, mode, seedBase, AtomicBoolean(false))
 
   /** The stable half of the serving observation: what answered, and how it was configured. */
   val servingConfig: String = servingConfigFor(identity, engine.config, mode, seedBase)
@@ -108,6 +118,9 @@ class LlamaLive(
       },
       seedPolicy = ::llamaSeed,
       inferenceMode = DESKTOP_LLAMA_MODE,
+      // `rssCurrentBytes` is `phys_footprint` on Apple hosts; -1 where the host has no reading.
+      footprint = { engine.footprint().rssCurrentBytes.takeIf { it >= 0 } },
+      modelFileBytes = identity.bytes,
       infoProbe = {
         ModelProbe(
           ModelRecord(
@@ -124,8 +137,16 @@ class LlamaLive(
   private fun modelName(modelPath: Path): String =
     identity.metadata.name ?: modelPath.fileName.toString()
 
+  /** Closes the engine this instance shares; a second close, on either instance, does nothing. */
   suspend fun close() {
-    engine.close()
+    if (!closed.compareAndSet(false, true)) return
+    try {
+      engine.close()
+    } catch (e: IllegalStateException) {
+      // A generation is still admitted: the engine is open, and a later close must still free it.
+      closed.set(false)
+      throw e
+    }
   }
 
   companion object {
@@ -136,6 +157,26 @@ class LlamaLive(
      * replaces the pinned one; every other sampling value is the pinned one.
      */
     suspend fun open(modelPath: Path, mode: LlamaMode, seedBase: Int): LlamaLive {
+      val (engine, identity) = load(modelPath)
+      return LlamaLive(engine, identity, mode, seedBase)
+    }
+
+    /**
+     * One engine, both modes: [LlamaLive] fixes its mode at construction and an attempt names no
+     * grammar, so a campaign picks a cell's grammar by picking the instance. Both share one load of
+     * the weights and one close.
+     */
+    suspend fun openBoth(modelPath: Path, seedBase: Int): Map<LlamaMode, LlamaLive> {
+      val (engine, identity) = load(modelPath)
+      val closed = AtomicBoolean(false)
+      return LlamaMode.entries.associateWith { LlamaLive(engine, identity, it, seedBase, closed) }
+    }
+
+    /**
+     * The file is digested twice, once here for the identity and once by [LlamaEngine.load] for the
+     * adapter's: the two must agree, or the record would name weights other than those that answer.
+     */
+    private suspend fun load(modelPath: Path): Pair<LlamaEngine, LlamaModelIdentity> {
       val identity =
         withContext(Dispatchers.IO) {
           LlamaModelIdentity(
@@ -146,7 +187,14 @@ class LlamaLive(
           )
         }
       val engine = LlamaEngine.load(LlamaConfig(modelPath = modelPath.toString()))
-      return LlamaLive(engine, identity, mode, seedBase)
+      if (identity.sha256 != engine.modelDigest) {
+        engine.close()
+        throw IllegalStateException(
+          "model digest mismatch for $modelPath: identity ${identity.sha256}, " +
+            "engine ${engine.modelDigest}; the file changed while it was loaded"
+        )
+      }
+      return engine to identity
     }
 
     /**
