@@ -23,7 +23,8 @@ Host paths in the saved logs are sanitised: the home directory is `~`, the repos
   printed nothing (via [`waitidle.sh`](2026-11-25-corpus-reference-preflight/waitidle.sh), a
   bounded wait of 60 s × 60); no wait was needed: candidate smoke 14:22:21Z, reference smoke
   14:22:49Z, open-both candidate 14:24:53Z, reference 14:25:01Z, scoping benchmark 14:25:45Z,
-  final benchmark 14:43:22Z, each "waited 0 min".
+  final benchmark 14:43:22Z, each "waited 0 min". The script's output for each run is
+  [`waitidle.log`](2026-11-25-corpus-reference-preflight/waitidle.log).
 - The machine was free of CI jobs but **not otherwise idle**: after the runs, `ps -Ao
   pcpu,pid,etime,comm -r` showed a Gradle daemon and a Kotlin compile daemon from other work
   (started 13:04 and 13:39 local, before these runs) at about 2 cores each, plus Firefox, Xcode
@@ -36,11 +37,12 @@ Host paths in the saved logs are sanitised: the home directory is `~`, the repos
 ```sh
 curl -s https://huggingface.co/api/models/Qwen/Qwen3.8-27B -o base.json
 curl -s 'https://huggingface.co/api/models/lmstudio-community/Qwen3.8-27B-GGUF?blobs=true' -o gguf.json
-curl -s "https://huggingface.co/api/models/Qwen/Qwen3.8-27B/commits/main"
+curl -s "https://huggingface.co/api/models/Qwen/Qwen3.8-27B/commits/main" -o commits.json
 ```
 
-Responses saved as `hub-Qwen-Qwen3.8-27B.json`, `hub-lmstudio-community-Qwen3.8-27B-GGUF.json` and
-`hub-Qwen-Qwen3.8-27B-commits-main.json`.
+The three responses were then copied unchanged and renamed: `base.json` →
+`hub-Qwen-Qwen3.8-27B.json`, `gguf.json` → `hub-lmstudio-community-Qwen3.8-27B-GGUF.json`,
+`commits.json` → `hub-Qwen-Qwen3.8-27B-commits-main.json`.
 
 | value | spec §2.2 | read 2026-11-25 | |
 |---|---|---|---|
@@ -70,7 +72,8 @@ b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897  Qwen3-1.7B-Q4_
 ```
 
 Both match (reference: spec §2.2; candidate: the pinned `b139949c…`). The reference was
-downloaded by the controller from the revision above on 2026-11-25; it was not re-downloaded.
+downloaded by the controller from `lmstudio-community/Qwen3.8-27B-GGUF` at revision
+`5a7da681f60570ab5b439a587e912d2e5eddb582` on 2026-11-25; it was not re-downloaded.
 
 ## 2. Identity
 
@@ -94,7 +97,47 @@ Candidate:
 
 The reference satisfies spec §2.2: `architecture == qwen35`, `fileType == 15`, `finetune == null`,
 name `Qwen_Qwen3.8 27B` / size label `27B`, `templateContainsImStart == true`.
-`general.quantized_by` is not present in its header; `identity` does not print `general.source.*`.
+`identity` does not print `general.source.*` or the other conversion keys (a finding in the spec's
+findings log; follow-up in `docs/roadmap.md`), so every `general.*` key of both headers was read
+with [`gguf-general-keys.py`](2026-11-25-corpus-reference-preflight/gguf-general-keys.py):
+
+```sh
+python3 -I docs/evidence/2026-11-25-corpus-reference-preflight/gguf-general-keys.py ~/models/Qwen3.8-27B-Q4_K_M.gguf
+python3 -I docs/evidence/2026-11-25-corpus-reference-preflight/gguf-general-keys.py ~/models/Qwen3-1.7B-Q4_K_M.gguf
+```
+```
+== Qwen3.8-27B-Q4_K_M
+gguf version 3 kv count 39
+general.architecture = 'qwen35'
+general.type = 'model'
+general.sampling.top_k = 20
+general.sampling.top_p = 0.949999988079071
+general.sampling.temp = 1.0
+general.name = 'Qwen_Qwen3.8 27B'
+general.basename = 'Qwen_Qwen3.8'
+general.size_label = '27B'
+general.quantization_version = 2
+general.file_type = 15
+== Qwen3-1.7B-Q4_K_M
+gguf version 3 kv count 32
+general.architecture = 'qwen3'
+general.type = 'model'
+general.name = 'Qwen3-1.7B'
+general.basename = 'Qwen3-1.7B'
+general.quantized_by = 'Unsloth'
+general.size_label = '1.7B'
+general.repo_url = 'https://huggingface.co/unsloth'
+general.quantization_version = 2
+general.file_type = 15
+```
+
+(Output saved as `gguf-general-keys.log`; the `== <name>` lines come from the loop that ran the
+two commands.) Conversion details: reference — `general.source.*` **not present in header**,
+`general.quantized_by` **not present in header**, `general.quantization_version` 2, and
+`general.sampling.*` hints (top-k 20, top-p 0.95, temperature 1.0) which the campaign does not
+use: it runs the pinned temperature 0.2 and top-p 0.95 (§2.5, `servingConfig`). Candidate —
+`general.source.*` **not present in header**, `general.quantized_by` `Unsloth`,
+`general.repo_url` `https://huggingface.co/unsloth`, `general.quantization_version` 2.
 The two models' templates differ (`c3cf9e34…1041` vs `8428c815…cab`), as expected: each model keeps
 its own embedded template (§2.5); both are ChatML (`templateFamily: chatml` in `servingConfig`).
 
@@ -205,7 +248,12 @@ temperature 0.2, top-p 0.95, Metal, seed base 1).
 
 Completion (passed / executed): overall 0.277 (31 / 112); candidate 0.000 in all four cells
 (9 failed, 5 human review each, as in the September desktop development run
-`evaluation/reports/2026-09-18-desktop-llama`); reference 0.571 all/constrained, 0.571
+`evaluation/reports/2026-09-18-desktop-llama`). The mechanism, read from the attempt records:
+the candidate's first `search_recipes` adds a free-text `query` (for example `"query":
+"vegetarian"` with `tags` and `maxPrepMinutes`) that matches no recipe, the tool returns
+`{"recipes":[]}`, and the candidate then asks a question and the run stops `awaiting_input`
+(50 of 56 attempts; 2 more ask a question without searching, and the 4 that complete still fail
+their predicates); reference 0.571 all/constrained, 0.571
 all/unconstrained, 0.500 state_dependent/constrained, 0.571 state_dependent/unconstrained.
 
 Latency, end-to-end, mean / p50 / p90 / max ms (n 14 each):

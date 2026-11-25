@@ -366,6 +366,12 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
 - **A live browser model run** through `examples/browser/live.sh` — the path exists and its
   argument checks were run; no run against a real model has been performed or recorded.
 
+## Milestone 4.3 follow-ups (recorded 2026-11-25, from the M4.3 build)
+
+- **`identity` prints the conversion keys**: extend `evaluation identity` to print
+  `general.source.*`, `general.repo_url` and `general.sampling.*` (or "not present in header"),
+  so spec §2.2's conversion details come from the command rather than a separate script.
+
 ## Decisions taken for this roadmap
 
 - **Scenario format is JSON, not YAML** (R-38): kotlinx.serialization is already a core dependency; adding a YAML parser buys nothing. The strategy's YAML example is illustrative and maps one-to-one.

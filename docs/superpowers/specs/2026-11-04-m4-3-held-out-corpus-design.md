@@ -649,3 +649,11 @@ report's table layout; whether `campaign` lives in `LiveCli` or its own entry po
   `ScenarioRunnerTest.aLostPersistenceAckTaskPassesUnderTheDefaultAbortPolicy`). The corpus still
   sets `reconcile_from_ledger` on every `lost_acknowledgement` task, for a uniform fixture, and
   `CorpusTest` asserts it.
+- `Qwen/Qwen3.8-27B` main moved from the §2.2 revision `1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0`
+  to `37561816e66b5b9153b1b64c10968c18c1e6f4a0` (a model-card fix, 2026-11-05, and "Add a response
+  template and generation tags (#236)", 2026-11-07); the GGUF repository, file size and hash are
+  unchanged, so the run proceeds on the GGUF (R-330,
+  `docs/evidence/2026-11-25-corpus-reference-preflight.md`).
+- `identity` does not surface `general.source.*` or the other conversion keys §2.2 asks to record;
+  they were read with a separate header script for the pre-flight record (no `general.source.*`
+  key in either GGUF). Follow-up in `docs/roadmap.md`.
