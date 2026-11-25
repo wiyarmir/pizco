@@ -22,6 +22,7 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
@@ -234,6 +235,22 @@ class CampaignCliTest {
     assertEquals(2, run.code)
     assertContains(run.stderr, corpus.resolve("FREEZE.json").toString())
     assertTrue(planned(run.stdout).isEmpty())
+    assertFalse(out.exists())
+  }
+
+  @Test
+  fun aCorpusWithoutIngredientsMdIsRefused() {
+    val corpus = Files.createDirectories(temp.resolve("corpus-v9"))
+    tasksDir.resolve("01-quick-vegetarian-week.json").copyTo(corpus.resolve("001-quick.json"))
+    corpus
+      .resolve("FREEZE.json")
+      .writeText("""{"evaluationVersion":"eval-1","frozenCommit":"a","frozenTree":"t"}""")
+
+    val run = run(*common(corpus), "--dry-run")
+
+    assertEquals(2, run.code)
+    assertContains(run.stderr, "no ${corpus.resolve("INGREDIENTS.md")}")
+    assertTrue(planned(run.stdout).isEmpty(), "no plan without the map its grading reads")
     assertFalse(out.exists())
   }
 

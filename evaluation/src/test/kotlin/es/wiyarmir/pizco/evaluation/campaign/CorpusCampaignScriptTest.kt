@@ -8,6 +8,7 @@ import java.time.Duration
 import java.time.Instant
 import java.time.temporal.ChronoUnit
 import kotlin.io.path.exists
+import kotlin.io.path.readText
 import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.Test
@@ -54,13 +55,15 @@ class CorpusCampaignScriptTest {
       "PIZCO_REFERENCE_SHA256" to sha256(reference),
     )
 
-  private fun dryRun(env: Map<String, String> = valid()): Run {
+  private fun dryRun(env: Map<String, String> = valid()): Run =
+    script(env + ("PIZCO_DRY_RUN" to "1"))
+
+  private fun script(env: Map<String, String>): Run {
     val process =
       ProcessBuilder("bash", "evaluation/corpus-campaign.sh")
         .directory(repo)
         .apply {
           environment().keys.removeAll { it.startsWith("PIZCO_") }
-          environment()["PIZCO_DRY_RUN"] = "1"
           environment().putAll(env)
         }
         .start()
@@ -80,7 +83,10 @@ class CorpusCampaignScriptTest {
 
     assertEquals(0, run.code, run.stderr)
     val campaign = run.stdout.first()
-    assertTrue(campaign.startsWith("campaign --corpus evaluation/corpus-v1 --out $out "), campaign)
+    assertTrue(
+      campaign.startsWith("$LAUNCHER campaign --corpus evaluation/corpus-v1 --out $out "),
+      campaign,
+    )
     assertContains(campaign, "--candidate $candidate --reference $reference")
     val deadline = assertNotNull(deadlineOf(campaign), campaign)
     val hours48 = Duration.ofHours(48)
@@ -135,7 +141,64 @@ class CorpusCampaignScriptTest {
 
     assertEquals(0, run.code, run.stderr)
     assertEquals(2, run.stdout.size, run.stdout.toString())
-    assertTrue(run.stdout[0].startsWith("campaign --corpus "))
-    assertEquals("campaign report --out $out", run.stdout[1])
+    assertTrue(run.stdout[0].startsWith("$LAUNCHER campaign --corpus "), run.stdout[0])
+    assertEquals("$LAUNCHER campaign report --out $out", run.stdout[1])
+    assertTrue(run.stdout.none { "gradlew" in it }, "the launcher, not `gradlew :evaluation:run`")
+  }
+
+  /**
+   * A stand-in for the installed launcher: it logs every invocation and exits [status] for the
+   * campaign itself and 0 for the report, so the script's status contract is exercised for real.
+   */
+  private fun launcher(status: Int): Pair<Path, Path> {
+    val log = temp.resolve("launcher.log")
+    val launcher = temp.resolve("evaluation-launcher")
+    launcher.writeText(
+      """
+      |#!/usr/bin/env bash
+      |echo "${'$'}*" >> "$log"
+      |if [ "${'$'}2" = report ]; then exit 0; fi
+      |exit $status
+      """
+        .trimMargin()
+    )
+    launcher.toFile().setExecutable(true)
+    return launcher to log
+  }
+
+  private fun withLauncher(status: Int): Pair<Run, List<String>> {
+    val (launcher, log) = launcher(status)
+    val run = script(valid() + ("PIZCO_LAUNCHER" to launcher.toString()))
+    return run to (if (log.exists()) log.readText().trim().lines() else emptyList())
+  }
+
+  @Test
+  fun aRefusedCampaignRunsNoReportAndExitsTwo() {
+    val (run, calls) = withLauncher(status = 2)
+
+    assertEquals(2, run.code, run.stderr + run.stdout)
+    assertEquals(1, calls.size, "the campaign alone: $calls")
+    assertTrue(calls.single().startsWith("campaign --corpus evaluation/corpus-v1 --out $out "))
+    assertTrue(out.resolve("run.log").exists(), "the run is logged")
+  }
+
+  @Test
+  fun aCampaignStoppedAtItsDeadlineIsReportedAndExitsThree() {
+    val (run, calls) = withLauncher(status = 3)
+
+    assertEquals(3, run.code, run.stderr + run.stdout)
+    assertEquals(listOf("campaign report --out $out"), calls.drop(1), "the report follows")
+  }
+
+  @Test
+  fun aCompleteCampaignIsReportedAndExitsZero() {
+    val (run, calls) = withLauncher(status = 0)
+
+    assertEquals(0, run.code, run.stderr + run.stdout)
+    assertEquals(2, calls.size, calls.toString())
+  }
+
+  private companion object {
+    const val LAUNCHER = "evaluation/build/install/evaluation/bin/evaluation"
   }
 }

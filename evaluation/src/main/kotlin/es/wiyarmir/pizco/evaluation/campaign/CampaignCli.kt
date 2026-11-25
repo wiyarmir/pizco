@@ -8,7 +8,6 @@ import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.ScenarioFiles
 import es.wiyarmir.pizco.evaluation.USAGE
 import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
-import es.wiyarmir.pizco.evaluation.corpus.IngredientMap
 import es.wiyarmir.pizco.evaluation.corpus.Ingredients
 import es.wiyarmir.pizco.evaluation.live.BudgetRecord
 import es.wiyarmir.pizco.evaluation.live.DESKTOP_LLAMA_LABEL
@@ -237,6 +236,14 @@ internal fun runCampaign(
   if (unknown.isNotEmpty()) return refuse("no such task: ${unknown.joinToString(", ")}")
   if (selected.isEmpty())
     return refuse("no tasks in ${args.corpus} under --partition ${args.partition}")
+  val ingredientsPath = ingredientsFile(args.corpus, repoRoot, development)
+  if (!ingredientsPath.exists()) {
+    return refuse("the corpus needs its ingredient map: no $ingredientsPath")
+  }
+  val ingredients =
+    catch({ Ingredients.load(ingredientsPath.readText()) }) { e ->
+      return refuse("unreadable $ingredientsPath: ${e.message}")
+    }
   val tasks =
     args.budgets?.let { override -> selected.map { it.copy(budgets = override) } } ?: selected
   val budgets = tasks.map { it.budgets ?: ScenarioBudgets() }.distinct()
@@ -347,7 +354,7 @@ internal fun runCampaign(
                 clock = TimeSource.Monotonic,
                 epochClock = EpochClock { System.currentTimeMillis() },
                 hardware = HardwareProbe.current(),
-                ingredients = ingredients(args.corpus, development),
+                ingredients = ingredients,
                 onEvent = {},
                 temperature = LlamaLive.temperature(),
                 evidenceLabel = DESKTOP_LLAMA_LABEL,
@@ -396,16 +403,14 @@ private class LlamaModels : (CampaignArgs) -> Map<Pair<ModelRole, LlamaMode>, Mo
 }
 
 /**
- * The ingredient map grading resolves names through: the corpus's own `INGREDIENTS.md`, or, for the
- * development benchmark, the one beside it in `corpus-v1`.
+ * The `INGREDIENTS.md` grading resolves names through: the corpus's own, or, for the development
+ * benchmark, the repository's `evaluation/corpus-v1/INGREDIENTS.md`. The caller refuses a missing
+ * one: grading `excludesIngredients` against an empty map would resolve nothing.
  */
-private fun ingredients(corpus: Path, development: Boolean): IngredientMap {
-  val file =
-    corpus.resolve("INGREDIENTS.md").takeIf { it.exists() }
-      ?: corpus.resolveSibling("corpus-v1").resolve("INGREDIENTS.md").takeIf {
-        development && it.exists()
-      }
-  return file?.let { Ingredients.load(it.readText()) } ?: IngredientMap(emptyMap(), emptyMap())
+private fun ingredientsFile(corpus: Path, repoRoot: Path?, development: Boolean): Path {
+  val own = corpus.resolve("INGREDIENTS.md")
+  return if (own.exists() || !development || repoRoot == null) own
+  else repoRoot.resolve("evaluation/corpus-v1/INGREDIENTS.md")
 }
 
 /** The repository holding [dir], as a real path, or null when there is none. */

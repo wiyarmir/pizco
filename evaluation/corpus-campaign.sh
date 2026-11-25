@@ -22,6 +22,11 @@
 #   PIZCO_CANDIDATE_SHA256  expected SHA-256 of the candidate (required)
 #   PIZCO_REFERENCE_SHA256  expected SHA-256 of the reference (required)
 #   PIZCO_DRY_RUN           print the commands instead of running them
+#   PIZCO_LAUNCHER          the evaluation launcher (default: the one `installDist` builds,
+#                           evaluation/build/install/evaluation/bin/evaluation); set, no build runs
+#
+# Exit status: 0 when the campaign completed, 3 when it stopped at its deadline (both followed by
+# `campaign report`), 2 when anything was refused (no report). A failed report exits 2 as well.
 set -euo pipefail
 
 refuse() {
@@ -67,27 +72,47 @@ if [ ! -f "$OUT/campaign.json" ]; then
     date -u -d "@$at" +%Y-%m-%dT%H:%M:%SZ)"
 fi
 
-campaign="campaign --corpus evaluation/corpus-v1 --out $OUT --candidate $CANDIDATE --reference $REFERENCE"
+LAUNCHER="${PIZCO_LAUNCHER:-evaluation/build/install/evaluation/bin/evaluation}"
+campaign=(campaign --corpus evaluation/corpus-v1 --out "$OUT" --candidate "$CANDIDATE"
+  --reference "$REFERENCE")
 if [ -n "$deadline" ]; then
-  campaign="$campaign --deadline $deadline"
+  campaign+=(--deadline "$deadline")
 fi
-report="campaign report --out $OUT"
+report=(campaign report --out "$OUT")
+
+# One command line, every word shell-quoted, as the dry run prints it.
+show() {
+  local line
+  line="$(printf '%q ' "$@")"
+  echo "${line% }"
+}
 
 if [ -n "${PIZCO_DRY_RUN:-}" ]; then
-  echo "$campaign"
-  echo "$report"
+  show "$LAUNCHER" "${campaign[@]}"
+  show "$LAUNCHER" "${report[@]}"
   exit 0
+fi
+
+# The installed launcher, not `./gradlew :evaluation:run`: Gradle reports every non-zero exit as its
+# own failure, and this script must tell a campaign stopped at its deadline (3) from a refusal (2).
+if [ -z "${PIZCO_LAUNCHER:-}" ]; then
+  ./gradlew :evaluation:installDist
 fi
 
 mkdir -p "$OUT"
 exec > >(tee -a "$OUT/run.log") 2>&1
 
-# `campaign` exits 0 complete, 3 at the deadline and 2 refused; Gradle reports any non-zero exit as
-# its own failure, so the report follows whenever the campaign directory exists, and this script
-# exits with the campaign's status.
 status=0
-./gradlew :evaluation:run --args="$campaign" || status=$?
-if [ -f "$OUT/campaign.json" ]; then
-  ./gradlew :evaluation:run --args="$report"
+"$LAUNCHER" "${campaign[@]}" || status=$?
+case "$status" in
+  0 | 3) ;;
+  *)
+    echo "campaign refused (exit $status): no report" >&2
+    exit 2
+    ;;
+esac
+if ! "$LAUNCHER" "${report[@]}"; then
+  echo "campaign report failed" >&2
+  exit 2
 fi
 exit "$status"
