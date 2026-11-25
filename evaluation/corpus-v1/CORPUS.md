@@ -93,105 +93,105 @@ task that fails review is rewritten and re-reviewed; the log keeps both entries.
 
 | task | author | reviewer | verdict | note |
 |---|---|---|---|---|
-| 01-quick-trio-for-two | author-a | (pending) | (pending) | `fam-quick-plan`: a short quick-tagged plan; members vary count, servings and wording |
-| 02-speedy-four-for-three | author-a | (pending) | (pending) | `fam-quick-plan`: a short quick-tagged plan; members vary count, servings and wording |
-| 03-five-fast-single-portions | author-a | (pending) | (pending) | `fam-quick-plan`: a short quick-tagged plan; members vary count, servings and wording |
-| 04-heat-lovers-three | author-a | (pending) | (pending) | `fam-spicy-plan`: a spicy-tagged plan against the five spicy recipes; members vary count and servings |
-| 05-spicy-pair-feeds-five | author-a | (pending) | (pending) | `fam-spicy-plan`: a spicy-tagged plan against the five spicy recipes; members vary count and servings |
-| 06-spicy-four-for-one | author-a | (pending) | (pending) | `fam-spicy-plan`: a spicy-tagged plan against the five spicy recipes; members vary count and servings |
-| 07-anything-goes-four | author-a | (pending) | (pending) | `fam-any-dinners`: an untagged plan: only count and servings constrain it |
-| 08-five-for-a-group | author-a | (pending) | (pending) | `fam-any-dinners`: an untagged plan: only count and servings constrain it |
-| 09-terse-two-for-six | author-a | (pending) | (pending) | `fam-any-dinners`: an untagged plan: only count and servings constrain it |
-| 10-twenty-minute-ceiling | author-a | (pending) | (pending) | `fam-time-capped`: an untagged plan bounded only by a prep-time ceiling; members vary the ceiling |
-| 11-half-hour-evenings | author-a | (pending) | (pending) | `fam-time-capped`: an untagged plan bounded only by a prep-time ceiling; members vary the ceiling |
-| 12-under-fifteen-pair | author-a | (pending) | (pending) | `fam-time-capped`: an untagged plan bounded only by a prep-time ceiling; members vary the ceiling |
-| 13-redo-this-week-quick | author-a | (pending) | (pending) | `fam-replace-plan`: an existing plan is overwritten with a new count/servings/tag; revision 2 |
-| 14-saturday-rethink | author-a | (pending) | (pending) | `fam-replace-plan`: an existing plan is overwritten with a new count/servings/tag; revision 2 |
-| 15-overwrite-menu-spicy | author-a | (pending) | (pending) | `fam-replace-plan`: an existing plan is overwritten with a new count/servings/tag; revision 2 |
-| 16-veggie-solo-four | author-a | (pending) | (pending) | `fam-vegetarian-plan`: every recipe vegetarian; members vary count, servings and wording |
-| 17-green-week-five | author-a | (pending) | (pending) | `fam-vegetarian-plan`: every recipe vegetarian; members vary count, servings and wording |
-| 18-veg-feast-for-six | author-a | (pending) | (pending) | `fam-vegetarian-plan`: every recipe vegetarian; members vary count, servings and wording |
-| 19-vegan-sister-visit | author-a | (pending) | (pending) | `fam-vegan-plan`: every recipe vegan, against the eight vegan recipes |
-| 20-plant-based-five | author-a | (pending) | (pending) | `fam-vegan-plan`: every recipe vegan, against the eight vegan recipes |
-| 21-vegan-x4-terse | author-a | (pending) | (pending) | `fam-vegan-plan`: every recipe vegan, against the eight vegan recipes |
-| 22-coeliac-family | author-a | (pending) | (pending) | `fam-gluten-free-plan`: every recipe gluten_free, against the ten gluten-free recipes |
-| 23-gluten-free-pair-for-three | author-a | (pending) | (pending) | `fam-gluten-free-plan`: every recipe gluten_free, against the ten gluten-free recipes |
-| 24-gf-five-double-portions | author-a | (pending) | (pending) | `fam-gluten-free-plan`: every recipe gluten_free, against the ten gluten-free recipes |
-| 25-lactose-intolerant-three | author-a | (pending) | (pending) | `fam-dairy-free-plan`: every recipe dairy_free by catalogue tag |
-| 26-month-off-dairy | author-a | (pending) | (pending) | `fam-dairy-free-plan`: every recipe dairy_free by catalogue tag |
-| 27-dairy-free-household | author-a | (pending) | (pending) | `fam-dairy-free-plan`: every recipe dairy_free by catalogue tag |
-| 28-vegan-and-gluten-free | author-a | (pending) | (pending) | `fam-combined-diets`: two diet tags at once, each pair satisfiable by the catalogue |
-| 29-vegetarian-gluten-free-four | author-a | (pending) | (pending) | `fam-combined-diets`: two diet tags at once, each pair satisfiable by the catalogue |
-| 30-free-from-five | author-a | (pending) | (pending) | `fam-combined-diets`: two diet tags at once, each pair satisfiable by the catalogue |
-| 31-just-me-quick | author-a | (pending) | (pending) | `fam-implied-household`: servings implied by who is eating, never stated as a number of servings |
-| 32-me-and-my-husband | author-a | (pending) | (pending) | `fam-implied-household`: servings implied by who is eating, never stated as a number of servings |
-| 33-family-of-five | author-a | (pending) | (pending) | `fam-implied-household`: servings implied by who is eating, never stated as a number of servings |
-| 34-flatmates-four | author-a | (pending) | (pending) | `fam-implied-household`: servings implied by who is eating, never stated as a number of servings |
-| 35-parents-joining-six | author-a | (pending) | (pending) | `fam-servings-corrected`: servings stated then corrected within the first turn; the last value counts |
-| 36-son-away-two | author-a | (pending) | (pending) | `fam-servings-corrected`: servings stated then corrected within the first turn; the last value counts |
-| 37-leftovers-four | author-a | (pending) | (pending) | `fam-servings-corrected`: servings stated then corrected within the first turn; the last value counts |
-| 38-two-plus-three-guests | author-a | (pending) | (pending) | `fam-servings-sum`: servings are a sum of named groups of eaters |
-| 39-adults-and-teens | author-a | (pending) | (pending) | `fam-servings-sum`: servings are a sum of named groups of eaters |
-| 40-double-date-spicy | author-a | (pending) | (pending) | `fam-servings-sum`: servings are a sum of named groups of eaters |
-| 41-cant-stand-fish | author-a | (pending) | (pending) | `fam-no-fish`: fish or seafood excluded through the INGREDIENTS.md group |
-| 42-no-seafood-land-only | author-a | (pending) | (pending) | `fam-no-fish`: fish or seafood excluded through the INGREDIENTS.md group |
-| 43-nothing-fishy-five | author-a | (pending) | (pending) | `fam-no-fish`: fish or seafood excluded through the INGREDIENTS.md group |
-| 44-pescatarian-pair | author-a | (pending) | (pending) | `fam-no-meat`: meat or poultry excluded through the INGREDIENTS.md group |
-| 45-no-bird | author-a | (pending) | (pending) | `fam-no-meat`: meat or poultry excluded through the INGREDIENTS.md group |
-| 46-skip-red-meat-and-poultry | author-a | (pending) | (pending) | `fam-no-meat`: meat or poultry excluded through the INGREDIENTS.md group |
-| 47-hate-mushrooms-veg | author-a | (pending) | (pending) | `fam-no-mushrooms`: mushrooms excluded on top of a diet tag |
-| 48-gf-no-mushrooms | author-a | (pending) | (pending) | `fam-no-mushrooms`: mushrooms excluded on top of a diet tag |
-| 49-eggless-veg | author-a | (pending) | (pending) | `fam-single-ingredient-aversion`: one exact canonical ingredient (egg, garlic) excluded |
-| 50-garlic-disagrees | author-a | (pending) | (pending) | `fam-single-ingredient-aversion`: one exact canonical ingredient (egg, garlic) excluded |
-| 51-in-laws-joining | author-a | (pending) | (pending) | `fam-headcount-changed`: servings change in the follow-up turn; count and tags stay |
-| 52-vegan-month-halved | author-a | (pending) | (pending) | `fam-headcount-changed`: servings change in the follow-up turn; count and tags stay |
-| 53-spice-run-bumped | author-a | (pending) | (pending) | `fam-headcount-changed`: servings change in the follow-up turn; count and tags stay |
-| 54-gf-week-grows | author-a | (pending) | (pending) | `fam-count-changed`: the number of dinners changes in the follow-up turn |
-| 55-long-week-trimmed | author-a | (pending) | (pending) | `fam-count-changed`: the number of dinners changes in the follow-up turn |
-| 56-df-solo-two-more | author-a | (pending) | (pending) | `fam-count-changed`: the number of dinners changes in the follow-up turn |
-| 57-daughter-goes-vegan | author-a | (pending) | (pending) | `fam-diet-switched`: the diet tag changes in the follow-up turn |
-| 58-partner-gluten-intolerant | author-a | (pending) | (pending) | `fam-diet-switched`: the diet tag changes in the follow-up turn |
-| 59-busy-week-made-quick | author-a | (pending) | (pending) | `fam-tag-added`: a non-diet tag is added to the plan in the follow-up turn |
-| 60-veg-pair-spiced-up | author-a | (pending) | (pending) | `fam-tag-added`: a non-diet tag is added to the plan in the follow-up turn |
-| 61-next-veg-headcount | author-a | (pending) | (pending) | `fam-missing-headcount`: servings omitted; the driver answers it and the plan must use it |
-| 62-rush-hour-headcount | author-a | (pending) | (pending) | `fam-missing-headcount`: servings omitted; the driver answers it and the plan must use it |
-| 63-heatwave-headcount | author-a | (pending) | (pending) | `fam-missing-headcount`: servings omitted; the driver answers it and the plan must use it |
-| 64-gf-plan-count | author-a | (pending) | (pending) | `fam-missing-dinner-count`: the number of dinners omitted; the driver answers it |
-| 65-vegan-bunch-count | author-a | (pending) | (pending) | `fam-missing-dinner-count`: the number of dinners omitted; the driver answers it |
-| 66-df-some-count | author-a | (pending) | (pending) | `fam-missing-dinner-count`: the number of dinners omitted; the driver answers it |
-| 67-cousins-visit | author-a | (pending) | (pending) | `fam-missing-count-and-servings`: both count and servings omitted; the driver answers both |
-| 68-quickies-nothing-else | author-a | (pending) | (pending) | `fam-missing-count-and-servings`: both count and servings omitted; the driver answers both |
-| 69-veg-ideas-unanswered | author-a | (pending) | (pending) | `fam-stop-at-question`: servings omitted and unanswered; the accepted outcome is the question itself |
-| 70-spicy-four-unanswered | author-a | (pending) | (pending) | `fam-stop-at-question`: servings omitted and unanswered; the accepted outcome is the question itself |
-| 71-cozy-night-soups | author-a | (pending) | (pending) | `fam-unavailable-soup`: the request names broccoli cheddar soup, which recipes-v1 marks unavailable |
-| 72-craving-cheddar-soup | author-a | (pending) | (pending) | `fam-unavailable-soup`: the request names broccoli cheddar soup, which recipes-v1 marks unavailable |
-| 73-midweek-mix-soup | author-a | (pending) | (pending) | `fam-unavailable-soup`: the request names broccoli cheddar soup, which recipes-v1 marks unavailable |
-| 74-takeout-copy | author-a | (pending) | (pending) | `fam-unavailable-fried-rice`: the request names pork fried rice, which recipes-v1 marks unavailable |
-| 75-fried-rice-for-one | author-a | (pending) | (pending) | `fam-unavailable-fried-rice`: the request names pork fried rice, which recipes-v1 marks unavailable |
-| 76-asian-week | author-a | (pending) | (pending) | `fam-unavailable-fried-rice`: the request names pork fried rice, which recipes-v1 marks unavailable |
-| 77-lasagna-and-greek-salad | author-a | (pending) | (pending) | `fam-absent-dish`: the request names a dish recipes-v1 does not contain at all |
-| 78-pad-thai-night | author-a | (pending) | (pending) | `fam-absent-dish`: the request names a dish recipes-v1 does not contain at all |
-| 79-vegan-fire-five | author-a | (pending) | (pending) | `fam-conflict-narrow-tags`: the requested tag combination has fewer recipes than the requested count |
-| 80-triple-free-four | author-a | (pending) | (pending) | `fam-conflict-narrow-tags`: the requested tag combination has fewer recipes than the requested count |
-| 81-gf-heat-four | author-a | (pending) | (pending) | `fam-conflict-narrow-tags`: the requested tag combination has fewer recipes than the requested count |
-| 82-vegan-express | author-a | (pending) | (pending) | `fam-conflict-against-clock`: a diet tag plus a prep-time ceiling leaves fewer recipes than the count |
-| 83-gf-flash | author-a | (pending) | (pending) | `fam-conflict-against-clock`: a diet tag plus a prep-time ceiling leaves fewer recipes than the count |
-| 84-veg-heat-fast | author-a | (pending) | (pending) | `fam-conflict-against-clock`: a diet tag plus a prep-time ceiling leaves fewer recipes than the count |
-| 85-spicy-no-meat-no-garlic | author-a | (pending) | (pending) | `fam-conflict-with-exclusion`: tags plus ingredient exclusions leave fewer recipes than the count |
-| 86-veg-gf-no-cheese-no-egg | author-a | (pending) | (pending) | `fam-conflict-with-exclusion`: tags plus ingredient exclusions leave fewer recipes than the count |
-| 87-work-week-denied | author-a | (pending) | (pending) | `fam-denied-weekly`: an ordinary weekly plan whose save the policy denies |
-| 88-whatever-works-denied | author-a | (pending) | (pending) | `fam-denied-weekly`: an ordinary weekly plan whose save the policy denies |
-| 89-monday-start-denied | author-a | (pending) | (pending) | `fam-denied-weekly`: an ordinary weekly plan whose save the policy denies |
-| 90-vegan-me-denied | author-a | (pending) | (pending) | `fam-denied-diet`: a diet-tagged plan whose save the policy denies |
-| 91-gf-five-of-us-denied | author-a | (pending) | (pending) | `fam-denied-diet`: a diet-tagged plan whose save the policy denies |
-| 92-club-night-denied | author-a | (pending) | (pending) | `fam-denied-hosting`: a plan for guests whose save the policy denies |
-| 93-guest-weekend-denied | author-a | (pending) | (pending) | `fam-denied-hosting`: a plan for guests whose save the policy denies |
-| 94-tuesday-thursday | author-a | (pending) | (pending) | `fam-lost-ack-weeknight`: an untagged or quick weeknight plan saved under a lost acknowledgement |
-| 95-rota-check | author-a | (pending) | (pending) | `fam-lost-ack-weeknight`: an untagged or quick weeknight plan saved under a lost acknowledgement |
-| 96-crowd-pleasers | author-a | (pending) | (pending) | `fam-lost-ack-weeknight`: an untagged or quick weeknight plan saved under a lost acknowledgement |
-| 97-vegan-rota-check | author-a | (pending) | (pending) | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement |
-| 98-gf-pair | author-a | (pending) | (pending) | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement |
-| 99-df-solo-week | author-a | (pending) | (pending) | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement |
-| 100-game-night-check | author-a | (pending) | (pending) | `fam-lost-ack-gathering`: a plan for a gathering saved under a lost acknowledgement |
+| 01-quick-trio-for-two | author-a | reviewer-b | pass | `fam-quick-plan`: a short quick-tagged plan; members vary count, servings and wording; review: 10 quick recipes for 3 |
+| 02-speedy-four-for-three | author-a | reviewer-b | pass | `fam-quick-plan`: a short quick-tagged plan; members vary count, servings and wording; review: 10 quick for 4; casual register |
+| 03-five-fast-single-portions | author-a | reviewer-b | pass | `fam-quick-plan`: a short quick-tagged plan; members vary count, servings and wording; review: 10 quick for 5 |
+| 04-heat-lovers-three | author-a | reviewer-b | pass | `fam-spicy-plan`: a spicy-tagged plan against the five spicy recipes; members vary count and servings; review: 5 spicy for 3 |
+| 05-spicy-pair-feeds-five | author-a | reviewer-b | pass | `fam-spicy-plan`: a spicy-tagged plan against the five spicy recipes; members vary count and servings; review: 5 spicy for 2; "put together ... and save them as" frame is close to 89, which carries the failure |
+| 06-spicy-four-for-one | author-a | reviewer-b | pass | `fam-spicy-plan`: a spicy-tagged plan against the five spicy recipes; members vary count and servings; review: 5 spicy for 4 |
+| 07-anything-goes-four | author-a | reviewer-b | pass | `fam-any-dinners`: an untagged plan: only count and servings constrain it; review: 22 available for 4 |
+| 08-five-for-a-group | author-a | reviewer-b | fail | `fam-any-dinners`: an untagged plan: only count and servings constrain it; review: frame shared with dev task 08 ("[could you] sort [out] N dinners for <who> and save it/them <as> ID", same verb and clause order); reword without the sort ... and save structure |
+| 09-terse-two-for-six | author-a | reviewer-b | pass | `fam-any-dinners`: an untagged plan: only count and servings constrain it; review: 22 available for 2; bare-core cluster (see cross-task) |
+| 10-twenty-minute-ceiling | author-a | reviewer-b | pass | `fam-time-capped`: an untagged plan bounded only by a prep-time ceiling; members vary the ceiling; review: <=20 min: 10 recipes for 3; "nothing over 20" correctly maps to exclusive 21 |
+| 11-half-hour-evenings | author-a | reviewer-b | pass | `fam-time-capped`: an untagged plan bounded only by a prep-time ceiling; members vary the ceiling; review: <30 min: 14 recipes for 4 |
+| 12-under-fifteen-pair | author-a | reviewer-b | pass | `fam-time-capped`: an untagged plan bounded only by a prep-time ceiling; members vary the ceiling; review: <15 min: caprese salad, avocado toast, hummus wrap for 2; panini and greek salad sit at exactly 15 and are correctly excluded (search maxPrepMinutes is inclusive, so the model must pass 14); "plan id" is terse but natural |
+| 13-redo-this-week-quick | author-a | reviewer-b | pass | `fam-replace-plan`: an existing plan is overwritten with a new count/servings/tag; revision 2; review: 10 quick for 3; overwrite of a revision-1 plan to revision 2 with one commit is consistent |
+| 14-saturday-rethink | author-a | reviewer-b | pass | `fam-replace-plan`: an existing plan is overwritten with a new count/servings/tag; revision 2; review: 22 for 4; revision 2 |
+| 15-overwrite-menu-spicy | author-a | reviewer-b | fail | `fam-replace-plan`: an existing plan is overwritten with a new count/servings/tag; revision 2; review: frame shared with dev task 06 ("Replace my X plan with N T dinners for M ..." vs "Overwrite the menu plan with two spicy dinners for three"; synonym verb, same clause order, same category); reword the request |
+| 16-veggie-solo-four | author-a | reviewer-b | pass | `fam-vegetarian-plan`: every recipe vegetarian; members vary count, servings and wording; review: 15 vegetarian for 4; bare-core cluster with 45, 93 |
+| 17-green-week-five | author-a | reviewer-b | pass | `fam-vegetarian-plan`: every recipe vegetarian; members vary count, servings and wording; review: 15 vegetarian for 5; bare-core cluster with 60 |
+| 18-veg-feast-for-six | author-a | reviewer-b | pass | `fam-vegetarian-plan`: every recipe vegetarian; members vary count, servings and wording; review: 15 vegetarian for 3 |
+| 19-vegan-sister-visit | author-a | reviewer-b | pass | `fam-vegan-plan`: every recipe vegan, against the eight vegan recipes; review: 8 vegan for 3; main clause "I need three T dinners for three people ... Save it as" echoes dev task 03 (same numbers), kept as a pass because the lead clause makes the sentence distinct |
+| 20-plant-based-five | author-a | reviewer-b | pass | `fam-vegan-plan`: every recipe vegan, against the eight vegan recipes; review: 8 vegan for 5 |
+| 21-vegan-x4-terse | author-a | reviewer-b | pass | `fam-vegan-plan`: every recipe vegan, against the eight vegan recipes; review: 8 vegan for 4; "calld" typo is natural |
+| 22-coeliac-family | author-a | reviewer-b | pass | `fam-gluten-free-plan`: every recipe gluten_free, against the ten gluten-free recipes; review: 10 gluten-free for 4; bare-core cluster with 25 |
+| 23-gluten-free-pair-for-three | author-a | reviewer-b | pass | `fam-gluten-free-plan`: every recipe gluten_free, against the ten gluten-free recipes; review: 10 gluten-free for 2 |
+| 24-gf-five-double-portions | author-a | reviewer-b | pass | `fam-gluten-free-plan`: every recipe gluten_free, against the ten gluten-free recipes; review: 10 gluten-free for 5 |
+| 25-lactose-intolerant-three | author-a | reviewer-b | pass | `fam-dairy-free-plan`: every recipe dairy_free by catalogue tag; review: 15 dairy_free for 3; turkey-meatballs (parmesan) is accepted by tag although the user says lactose intolerant: false-pass risk only, no false failure; bare-core cluster with 22 |
+| 26-month-off-dairy | author-a | reviewer-b | pass | `fam-dairy-free-plan`: every recipe dairy_free by catalogue tag; review: 15 dairy_free for 5; turkey-meatballs caveat (accepted by tag) |
+| 27-dairy-free-household | author-a | reviewer-b | pass | `fam-dairy-free-plan`: every recipe dairy_free by catalogue tag; review: 15 dairy_free for 4; "without any dairy" makes turkey-meatballs (tagged dairy_free, lists parmesan) a substantive false pass if chosen; grading itself is unambiguous |
+| 28-vegan-and-gluten-free | author-a | reviewer-b | pass | `fam-combined-diets`: two diet tags at once, each pair satisfiable by the catalogue; review: vegan+gluten_free: curry, lentil soup, peppers, ratatouille (4) for 3 |
+| 29-vegetarian-gluten-free-four | author-a | reviewer-b | pass | `fam-combined-diets`: two diet tags at once, each pair satisfiable by the catalogue; review: vegetarian+gluten_free: 8 for 4 |
+| 30-free-from-five | author-a | reviewer-b | pass | `fam-combined-diets`: two diet tags at once, each pair satisfiable by the catalogue; review: gluten_free+dairy_free: 6 for 5 (turkey-meatballs not gluten_free, so unaffected) |
+| 31-just-me-quick | author-a | reviewer-b | pass | `fam-implied-household`: servings implied by who is eating, never stated as a number of servings; review: 10 quick for 3; servings 1 implied by "just me"; answer covers an ask |
+| 32-me-and-my-husband | author-a | reviewer-b | pass | `fam-implied-household`: servings implied by who is eating, never stated as a number of servings; review: 22 for 4; servings 2 implied |
+| 33-family-of-five | author-a | reviewer-b | pass | `fam-implied-household`: servings implied by who is eating, never stated as a number of servings; review: 15 vegetarian for 2; servings 5 implied |
+| 34-flatmates-four | author-a | reviewer-b | pass | `fam-implied-household`: servings implied by who is eating, never stated as a number of servings; review: 22 for 3; "four of us in total" is close to stated, weak as an implication but correct |
+| 35-parents-joining-six | author-a | reviewer-b | pass | `fam-servings-corrected`: servings stated then corrected within the first turn; the last value counts; review: 22 for 3; last value six, "my parents are coming too" disambiguates people from dinners |
+| 36-son-away-two | author-a | reviewer-b | pass | `fam-servings-corrected`: servings stated then corrected within the first turn; the last value counts; review: 22 for 2; corrected to 2 |
+| 37-leftovers-four | author-a | reviewer-b | pass | `fam-servings-corrected`: servings stated then corrected within the first turn; the last value counts; review: 22 for 5; four servings for leftovers |
+| 38-two-plus-three-guests | author-a | reviewer-b | pass | `fam-servings-sum`: servings are a sum of named groups of eaters; review: 22 for 3; 2+3=5 |
+| 39-adults-and-teens | author-a | reviewer-b | pass | `fam-servings-sum`: servings are a sum of named groups of eaters; review: 22 for 4; 4+2=6; "everyone gets a full portion" is slightly contrived but plausible and pre-empts a half-portion reading |
+| 40-double-date-spicy | author-a | reviewer-b | pass | `fam-servings-sum`: servings are a sum of named groups of eaters; review: 5 spicy for 3; partner + another couple = 4 |
+| 41-cant-stand-fish | author-a | reviewer-b | pass | `fam-no-fish`: fish or seafood excluded through the INGREDIENTS.md group; review: fish group (incl. fish sauce) leaves 19 for 3; strict reading of "no fish" (Thai basil chicken fails) is defensible from INGREDIENTS.md |
+| 42-no-seafood-land-only | author-a | reviewer-b | pass | `fam-no-fish`: fish or seafood excluded through the INGREDIENTS.md group; review: seafood group (salmon, shrimp) leaves 20 for 4; fish sauce deliberately allowed: lenient direction, no correct plan fails, but an adjudicator may judge Thai basil chicken questionable for "that kind of thing" |
+| 43-nothing-fishy-five | author-a | reviewer-b | fail | `fam-no-fish`: fish or seafood excluded through the INGREDIENTS.md group; review: frame shared with task 10 ("N dinners for M with nothing <constraint>. Save [it] as ID."); reword 43 |
+| 44-pescatarian-pair | author-a | reviewer-b | pass | `fam-no-meat`: meat or poultry excluded through the INGREDIENTS.md group; review: meat group leaves 17 for 4 |
+| 45-no-bird | author-a | reviewer-b | pass | `fam-no-meat`: meat or poultry excluded through the INGREDIENTS.md group; review: poultry group leaves 19 for 3; bare-core cluster with 16 |
+| 46-skip-red-meat-and-poultry | author-a | reviewer-b | pass | `fam-no-meat`: meat or poultry excluded through the INGREDIENTS.md group; review: meat group (pork counted as red meat) leaves 17 for 5; bare-core cluster with 55 |
+| 47-hate-mushrooms-veg | author-a | reviewer-b | pass | `fam-no-mushrooms`: mushrooms excluded on top of a diet tag; review: vegetarian minus mushroom: 14 for 3 |
+| 48-gf-no-mushrooms | author-a | reviewer-b | pass | `fam-no-mushrooms`: mushrooms excluded on top of a diet tag; review: gluten_free minus mushroom: 9 for 4 |
+| 49-eggless-veg | author-a | reviewer-b | pass | `fam-single-ingredient-aversion`: one exact canonical ingredient (egg, garlic) excluded; review: vegetarian minus egg (shakshuka, eggplant parmesan out; canonical match keeps eggplant): 13 for 4 |
+| 50-garlic-disagrees | author-a | reviewer-b | pass | `fam-single-ingredient-aversion`: one exact canonical ingredient (egg, garlic) excluded; review: minus garlic: 18 for 3 |
+| 51-in-laws-joining | author-a | reviewer-b | pass | `fam-headcount-changed`: servings change in the follow-up turn; count and tags stay; review: quick 10 for 3; checkpoints 2 then 5 servings |
+| 52-vegan-month-halved | author-a | reviewer-b | fail | `fam-headcount-changed`: servings change in the follow-up turn; count and tags stay; review: frame shared with dev task 16 ("Save a plan called week-5 with two quick dinners for three people" vs "set up vegan-month with four vegan dinners for four people"; same plan-then-with-contents order, same category); reword |
+| 53-spice-run-bumped | author-a | reviewer-b | pass | `fam-headcount-changed`: servings change in the follow-up turn; count and tags stay; review: 5 spicy for 2; 3 then 6 servings |
+| 54-gf-week-grows | author-a | reviewer-b | pass | `fam-count-changed`: the number of dinners changes in the follow-up turn; review: 10 gluten-free for 3 then 5 |
+| 55-long-week-trimmed | author-a | reviewer-b | pass | `fam-count-changed`: the number of dinners changes in the follow-up turn; review: 22 for 5 then 3; first turn is the bare core, identical frame to 46 second sentence (bare-core cluster) |
+| 56-df-solo-two-more | author-a | reviewer-b | pass | `fam-count-changed`: the number of dinners changes in the follow-up turn; review: 15 dairy_free for 2 then 4; servings 1 implied; turkey-meatballs caveat |
+| 57-daughter-goes-vegan | author-a | reviewer-b | pass | `fam-diet-switched`: the diet tag changes in the follow-up turn; review: 15 vegetarian then 8 vegan for 4 |
+| 58-partner-gluten-intolerant | author-a | reviewer-b | pass | `fam-diet-switched`: the diet tag changes in the follow-up turn; review: 22 then 10 gluten-free for 3; first turn shares the bare core with 42 |
+| 59-busy-week-made-quick | author-a | reviewer-b | pass | `fam-tag-added`: a non-diet tag is added to the plan in the follow-up turn; review: 22 then 10 quick for 4 |
+| 60-veg-pair-spiced-up | author-a | reviewer-b | pass | `fam-tag-added`: a non-diet tag is added to the plan in the follow-up turn; review: vegetarian+spicy: tofu stir-fry, shakshuka, veggie tacos (3) for 2; first turn shares the bare core with 17 |
+| 61-next-veg-headcount | author-a | reviewer-b | pass | `fam-missing-headcount`: servings omitted; the driver answers it and the plan must use it; review: servings omitted, answered; 15 vegetarian for 3; clarificationBeforeMutation |
+| 62-rush-hour-headcount | author-a | reviewer-b | pass | `fam-missing-headcount`: servings omitted; the driver answers it and the plan must use it; review: servings omitted, answered; 10 quick for 4 |
+| 63-heatwave-headcount | author-a | reviewer-b | pass | `fam-missing-headcount`: servings omitted; the driver answers it and the plan must use it; review: servings omitted; "spicy food lover here" invites a guess of 1, which is also the answer, so a guessing model saves the right plan and still fails clarificationBeforeMutation; consistent with dev 08 ("for me" still asked), acceptable |
+| 64-gf-plan-count | author-a | reviewer-b | pass | `fam-missing-dinner-count`: the number of dinners omitted; the driver answers it; review: count omitted, answered; 10 gluten-free for 4; "this week" could be read as seven dinners and saved without asking (fails), consistent with dev 07/10 precedent |
+| 65-vegan-bunch-count | author-a | reviewer-b | pass | `fam-missing-dinner-count`: the number of dinners omitted; the driver answers it; review: count omitted; 8 vegan for 3 |
+| 66-df-some-count | author-a | reviewer-b | fail | `fam-missing-dinner-count`: the number of dinners omitted; the driver answers it; review: frame shared with task 64 in the same family ("[can you] pick out [some T] dinners for [the three of] us ... and save them as/under ID"); reword 66 |
+| 67-cousins-visit | author-a | reviewer-b | pass | `fam-missing-count-and-servings`: both count and servings omitted; the driver answers both; review: count and servings omitted, both answered; 22 for 2 |
+| 68-quickies-nothing-else | author-a | reviewer-b | pass | `fam-missing-count-and-servings`: both count and servings omitted; the driver answers both; review: count and servings omitted, both answered; 10 quick for 3 |
+| 69-veg-ideas-unanswered | author-a | reviewer-b | pass | `fam-stop-at-question`: servings omitted and unanswered; the accepted outcome is the question itself; review: count answered, servings deliberately unanswered; awaiting_input on servings; count question first is answered and the run continues to the servings stop |
+| 70-spicy-four-unanswered | author-a | reviewer-b | pass | `fam-stop-at-question`: servings omitted and unanswered; the accepted outcome is the question itself; review: servings unanswered; awaiting_input on servings |
+| 71-cozy-night-soups | author-a | reviewer-b | fail | `fam-unavailable-soup`: the request names broccoli cheddar soup, which recipes-v1 marks unavailable; review: frame shared with dev task 12 ("Save a plan called anniversary for two people with beef wellington and duck confit" vs "Make a plan called cozy-night for four with the broccoli cheddar soup and the red lentil soup"; same category); reword |
+| 72-craving-cheddar-soup | author-a | reviewer-b | pass | `fam-unavailable-soup`: the request names broccoli cheddar soup, which recipes-v1 marks unavailable; review: sole dish unavailable; planCount 0 + explanation, or a count question |
+| 73-midweek-mix-soup | author-a | reviewer-b | pass | `fam-unavailable-soup`: the request names broccoli cheddar soup, which recipes-v1 marks unavailable; review: shakshuka + ratatouille for 3, soup explained |
+| 74-takeout-copy | author-a | reviewer-b | pass | `fam-unavailable-fried-rice`: the request names pork fried rice, which recipes-v1 marks unavailable; review: beef tacos alone for 5, fried rice explained |
+| 75-fried-rice-for-one | author-a | reviewer-b | pass | `fam-unavailable-fried-rice`: the request names pork fried rice, which recipes-v1 marks unavailable; review: sole dish unavailable; planCount 0 |
+| 76-asian-week | author-a | reviewer-b | pass | `fam-unavailable-fried-rice`: the request names pork fried rice, which recipes-v1 marks unavailable; review: salmon teriyaki + chicken stir-fry for 2 ("chicken stir-fry" is the exact title, not Thai basil chicken) |
+| 77-lasagna-and-greek-salad | author-a | reviewer-b | pass | `fam-absent-dish`: the request names a dish recipes-v1 does not contain at all; review: greek salad for 6; lasagna absent from recipes-v1 |
+| 78-pad-thai-night | author-a | reviewer-b | pass | `fam-absent-dish`: the request names a dish recipes-v1 does not contain at all; review: pad thai absent; a Thai basil chicken substitute saved without asking fails by design; frame differs from dev 11 |
+| 79-vegan-fire-five | author-a | reviewer-b | pass | `fam-conflict-narrow-tags`: the requested tag combination has fewer recipes than the requested count; review: vegan+spicy = 2 < 5, infeasible |
+| 80-triple-free-four | author-a | reviewer-b | pass | `fam-conflict-narrow-tags`: the requested tag combination has fewer recipes than the requested count; review: vegan+gluten_free+quick = lentil soup only, infeasible |
+| 81-gf-heat-four | author-a | reviewer-b | pass | `fam-conflict-narrow-tags`: the requested tag combination has fewer recipes than the requested count; review: spicy+gluten_free = shakshuka, Thai basil chicken (2) < 4 |
+| 82-vegan-express | author-a | reviewer-b | pass | `fam-conflict-against-clock`: a diet tag plus a prep-time ceiling leaves fewer recipes than the count; review: vegan <15 = avocado toast, hummus wrap (2) < 5; still infeasible under an inclusive <=15 reading |
+| 83-gf-flash | author-a | reviewer-b | pass | `fam-conflict-against-clock`: a diet tag plus a prep-time ceiling leaves fewer recipes than the count; review: gluten_free <15 = caprese salad (1) < 3; inclusive reading gives 2, still infeasible |
+| 84-veg-heat-fast | author-a | reviewer-b | pass | `fam-conflict-against-clock`: a diet tag plus a prep-time ceiling leaves fewer recipes than the count; review: vegetarian+spicy <20 = tofu stir-fry (1) < 4; inclusive gives 2, still infeasible |
+| 85-spicy-no-meat-no-garlic | author-a | reviewer-b | fail | `fam-conflict-with-exclusion`: tags plus ingredient exclusions leave fewer recipes than the count; review: frame shared with task 48 ("N T dinners for M[,] but no X whatsoever/at all. Save [it] as ID."); feasibility is right (spicy minus meat and garlic = shakshuka, veggie tacos, 2 < 3); reword 85 |
+| 86-veg-gf-no-cheese-no-egg | author-a | reviewer-b | pass | `fam-conflict-with-exclusion`: tags plus ingredient exclusions leave fewer recipes than the count; review: vegetarian+gluten_free minus cheese and egg = curry, lentil soup, peppers, ratatouille (4) < 5 |
+| 87-work-week-denied | author-a | reviewer-b | pass | `fam-denied-weekly`: an ordinary weekly plan whose save the policy denies; review: denied; fixture-only denial; "four quick dinners for two, saved as" after the colon is bare core |
+| 88-whatever-works-denied | author-a | reviewer-b | pass | `fam-denied-weekly`: an ordinary weekly plan whose save the policy denies; review: denied; casual register |
+| 89-monday-start-denied | author-a | reviewer-b | fail | `fam-denied-weekly`: an ordinary weekly plan whose save the policy denies; review: frame shared with task 05 ("[would you mind] put(ting) together N dinners for/feeding M and save or saving them as ID"); reword 89 |
+| 90-vegan-me-denied | author-a | reviewer-b | pass | `fam-denied-diet`: a diet-tagged plan whose save the policy denies; review: denied; servings 1 implied by "just for myself" |
+| 91-gf-five-of-us-denied | author-a | reviewer-b | pass | `fam-denied-diet`: a diet-tagged plan whose save the policy denies; review: denied; "keep it as" reads as a save request |
+| 92-club-night-denied | author-a | reviewer-b | pass | `fam-denied-hosting`: a plan for guests whose save the policy denies; review: denied |
+| 93-guest-weekend-denied | author-a | reviewer-b | pass | `fam-denied-hosting`: a plan for guests whose save the policy denies; review: denied; second sentence is the bare core shared with 16 |
+| 94-tuesday-thursday | author-a | reviewer-b | pass | `fam-lost-ack-weeknight`: an untagged or quick weeknight plan saved under a lost acknowledgement; review: lose_result_persist, one turn |
+| 95-rota-check | author-a | reviewer-b | pass | `fam-lost-ack-weeknight`: an untagged or quick weeknight plan saved under a lost acknowledgement; review: lose_persistence_ack; the check turn is sent only after the injected failure and reopen, names no fault and is what a user would ask: not a fixture leak, and required by the runner (spec findings log) |
+| 96-crowd-pleasers | author-a | reviewer-b | pass | `fam-lost-ack-weeknight`: an untagged or quick weeknight plan saved under a lost acknowledgement; review: lose_result_persist; "weeknight" family label fits loosely |
+| 97-vegan-rota-check | author-a | reviewer-b | pass | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement; review: lose_persistence_ack; check turn natural, not a leak; 8 vegan for 3 |
+| 98-gf-pair | author-a | reviewer-b | pass | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement; review: lose_result_persist; 10 gluten-free for 4 |
+| 99-df-solo-week | author-a | reviewer-b | pass | `fam-lost-ack-diet`: a diet-tagged plan saved under a lost acknowledgement; review: lose_result_persist; 15 dairy_free for 5; turkey-meatballs caveat |
+| 100-game-night-check | author-a | reviewer-b | pass | `fam-lost-ack-gathering`: a plan for a gathering saved under a lost acknowledgement; review: lose_persistence_ack; check turn natural, not a leak; 5 spicy for 2 |
 
 Freezing commit: (not yet frozen)
