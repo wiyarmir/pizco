@@ -27,6 +27,7 @@ import java.time.format.DateTimeParseException
 import kotlin.io.path.exists
 import kotlin.io.path.name
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.time.TimeSource
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -190,6 +191,10 @@ internal fun runCampaign(
   @Suppress("UNUSED_PARAMETER") env: Map<String, String>,
   models: (CampaignArgs) -> Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> = LlamaModels(),
 ): Int {
+  when (argv.firstOrNull()) {
+    "report" -> return runReport(argv.drop(1), packetsOnly = false)
+    "packets" -> return runReport(argv.drop(1), packetsOnly = true)
+  }
   val args =
     when (val parsed = parseCampaignArgs(argv)) {
       is CampaignParseResult.Invalid -> return usage(parsed.message)
@@ -318,8 +323,7 @@ internal fun runCampaign(
         CampaignManifest(
           evaluationVersion = args.evaluationVersion,
           corpusVersion = args.corpus.toRealPath().name,
-          corpusHash =
-            sha256(PizcoJson.encodeToString(ListSerializer(Scenario.serializer()), selected)),
+          corpusHash = corpusHash(selected),
           frozenCommit = freeze?.frozenCommit,
           headCommit = headCommit,
           createdAt = System.currentTimeMillis(),
@@ -376,6 +380,111 @@ internal fun runCampaign(
     (models as? LlamaModels)?.let { runBlocking { it.close() } }
   }
 }
+
+/**
+ * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>]` and `campaign packets --out
+ * <dir>`, from the attempt files alone (spec §4.4, §7). `report` writes `SUMMARY.md`, the packets,
+ * the "Estimate" section when asked, and `SECONDARY.md` once `<dir>/adjudication/` exists;
+ * `packets` rewrites only the packets. The tasks are read from `evaluation/<corpusVersion>` of the
+ * repository the command runs in and must hash to the manifest's `corpusHash`.
+ *
+ * Exit 0 on success, 2 for a usage error, a missing or invalid `--out`, or any refusal.
+ */
+private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
+  val command = if (packetsOnly) "campaign packets" else "campaign report"
+  var out: Path? = null
+  var estimate: Pair<Int, Int>? = null
+  var i = 0
+  while (i < argv.size) {
+    val flag = argv[i]
+    val value = argv.getOrNull(i + 1)
+    when {
+      flag == "--out" -> out = Paths.get(value ?: return usage("--out needs a directory"))
+      flag == "--estimate" && !packetsOnly ->
+        estimate = value?.let(::parseEstimate) ?: return usage("--estimate needs $ESTIMATE_FORMAT")
+      else -> return usage("unknown argument '$flag'")
+    }
+    i += 2
+  }
+  val dir = out ?: return usage("$command needs --out")
+  if (!dir.resolve("campaign.json").exists()) return usage("not a campaign directory: $dir")
+  return try {
+    val store = CampaignStore(dir)
+    val manifest = store.manifest()
+    val tasks = campaignTasks(manifest)
+    val attempts = store.attempts()
+    val packets = Packets.write(dir, attempts, tasks, manifest.seedBase.toLong())
+    println("packets: $packets in ${dir.resolve("packets")}")
+    if (packetsOnly) return 0
+    val obs = CampaignStats.observations(store, tasks)
+    val summary = CampaignReport.summaryMarkdown(manifest, attempts, obs, store.progress())
+    val estimated =
+      estimate?.let { (taskCount, repeats) ->
+        val wall = manifest.budgets.wallDeadlineMillis
+        "\n" +
+          CampaignReport.estimateMarkdown(
+            CampaignStats.estimate(obs, taskCount, repeats, wall),
+            taskCount,
+            repeats,
+            wall,
+          )
+      } ?: ""
+    dir.resolve("SUMMARY.md").writeText(summary + estimated)
+    println("summary: ${dir.resolve("SUMMARY.md")}")
+    val adjudication = dir.resolve("adjudication")
+    if (Files.isDirectory(adjudication)) {
+      val secondary =
+        Adjudication.secondaryMarkdown(
+          manifest,
+          attempts,
+          tasks,
+          Packets.mapping(dir),
+          Adjudication.load(adjudication),
+        )
+      dir.resolve("SECONDARY.md").writeText(secondary)
+      println("secondary: ${dir.resolve("SECONDARY.md")}")
+    }
+    0
+  } catch (e: Exception) {
+    refuse("$command refused: ${e.message ?: e::class.simpleName}")
+  }
+}
+
+private const val ESTIMATE_FORMAT = "tasks=<n>,repeats=<n>"
+
+private fun parseEstimate(value: String): Pair<Int, Int>? {
+  val fields =
+    value.split(",").associate { item ->
+      val (key, number) = item.split("=").takeIf { it.size == 2 } ?: return null
+      key to (number.toIntOrNull()?.takeIf { it > 0 } ?: return null)
+    }
+  if (fields.keys != setOf("tasks", "repeats")) return null
+  return fields.getValue("tasks") to fields.getValue("repeats")
+}
+
+/**
+ * The campaign's tasks, from `evaluation/<corpusVersion>`, refused unless they hash as recorded.
+ */
+private fun campaignTasks(manifest: CampaignManifest): Map<String, Scenario> {
+  val repo =
+    checkNotNull(topLevel(Paths.get("").toAbsolutePath())) {
+      "the report runs inside the repository that holds evaluation/${manifest.corpusVersion}"
+    }
+  val corpus = repo.resolve("evaluation").resolve(manifest.corpusVersion)
+  check(Files.isDirectory(corpus)) { "no corpus directory $corpus" }
+  val ids = manifest.plan.map { it.taskId }.toSet()
+  val selected = CorpusFiles.loadAll(corpus).filter { it.id in ids }
+  val missing = ids - selected.map { it.id }.toSet()
+  check(missing.isEmpty()) { "$corpus lacks the campaign's tasks ${missing.sorted()}" }
+  check(corpusHash(selected) == manifest.corpusHash) {
+    "the corpus hash of $corpus differs from the campaign's ${manifest.corpusHash}"
+  }
+  return selected.associateBy { it.id }
+}
+
+/** The manifest's `corpusHash`: the decoded task set, in load order. */
+internal fun corpusHash(tasks: List<Scenario>): String =
+  sha256(PizcoJson.encodeToString(ListSerializer(Scenario.serializer()), tasks))
 
 /**
  * The default model factory: each GGUF loaded once and shared by its two modes, kept so the engines

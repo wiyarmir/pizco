@@ -33,6 +33,8 @@ internal const val USAGE =
     "         [--cells all|<tools>/<grammar>,...] [--deadline <ISO instant>] " +
     "[--partition all|development|held-out] [--evaluation-version <label>] [--dry-run]\n" +
     "         [--skip-freeze --budgets maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>]\n" +
+    "       evaluation campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>]\n" +
+    "       evaluation campaign packets --out <dir>\n" +
     "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +
     "PIZCO_HTTP_API_KEY.\n" +
     "  live reads the same variables, and PIZCO_HTTP_MODEL must equal --model; " +
@@ -40,7 +42,9 @@ internal const val USAGE =
     "  live --adapter llama loads the GGUF at --model in process and needs --mode; it reads no " +
     "environment.\n" +
     "  campaign verifies <corpus>/FREEZE.json; --skip-freeze applies to --corpus evaluation/tasks " +
-    "alone. Exit 0 complete, 3 stopped at the deadline, 2 refused."
+    "alone. Exit 0 complete, 3 stopped at the deadline, 2 refused.\n" +
+    "  campaign report and packets read the tasks from evaluation/<corpusVersion> of the " +
+    "repository they run in. Exit 0 written, 2 refused."
 
 /**
  * The report is written with [Json] built from [PizcoJson] but with `encodeDefaults = true`, which

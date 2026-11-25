@@ -2,6 +2,8 @@ package es.wiyarmir.pizco.evaluation.campaign
 
 import es.wiyarmir.pizco.evaluation.ReportJson
 import es.wiyarmir.pizco.evaluation.ScenarioBudgets
+import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
+import es.wiyarmir.pizco.evaluation.live.AttemptStatus
 import es.wiyarmir.pizco.evaluation.live.BudgetRecord
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.ModelProbe
@@ -361,5 +363,73 @@ class CampaignCliTest {
         .toSet()
     assertEquals(6, heldOut.size)
     assertTrue(ids.none { it in heldOut }, "no held-out task is planned: ${ids intersect heldOut}")
+  }
+
+  @Test
+  fun reportWritesSummaryPacketsAndEstimate() {
+    // The report finds the tasks as `evaluation/<corpusVersion>` of the repository it runs in,
+    // here the development benchmark's, and checks them against the manifest's corpus hash.
+    val ids = CorpusFiles.loadAll(tasksDir).map { it.id }.take(2)
+    val selected = CorpusFiles.loadAll(tasksDir).filter { it.id in ids }
+    val plan = CampaignPlan.build(ids, 1, 1)
+    writeCampaign(out, plan, corpusHash = corpusHash(selected), corpusVersion = "tasks") { entry ->
+      when (entry.ordinal) {
+        0 -> Planned.Done(recordFor(entry, AttemptStatus.HUMAN_REVIEW))
+        1 -> Planned.Unfinished
+        2 -> Planned.NeverStarted
+        else -> Planned.Done(recordFor(entry, AttemptStatus.PASSED))
+      }
+    }
+
+    val report = run("report", "--out", out.toString(), "--estimate", "tasks=100,repeats=3")
+
+    assertEquals(0, report.code, report.stderr)
+    val summary = out.resolve("SUMMARY.md").readText()
+    assertContains(summary, "| overall | 0.929 | 13 | 0 | 1 | 14/16 | 0 | 0 | 0 | 2 | 1 | ")
+    val estimate = summary.substringAfter("## Estimate")
+    assertContains(estimate, "- expected: 0.07 h")
+    assertContains(estimate, "| candidate/all/constrained | 300 | 100.0 | 100 | 0.000 |")
+    assertEquals(8, estimate.lines().count { it.matches(Regex("""\| \w+/\w+/\w+ \| 300 \|.*""")) })
+    val mapping = Packets.mapping(out)
+    assertEquals(listOf("case-0001"), mapping.keys.toList())
+    assertEquals(Packets.recordPath(plan[0]), mapping.getValue("case-0001").path)
+    assertTrue(out.resolve("packets/case-0001.md").exists())
+    assertFalse(out.resolve("SECONDARY.md").exists(), "no adjudication yet")
+
+    val adjudication = Files.createDirectories(out.resolve("adjudication"))
+    adjudication
+      .resolve("case-0001.json")
+      .writeText("""{"caseId":"case-0001","decision":"success","reason":"saved as asked"}""")
+    assertEquals(0, run("report", "--out", out.toString()).code)
+    val secondary = out.resolve("SECONDARY.md").readText()
+    assertContains(secondary, "| overall | 14 | 0 | 0 | 0 | 14 | 1.000 |")
+    assertFalse("## Estimate" in out.resolve("SUMMARY.md").readText(), "only when asked")
+
+    Files.delete(out.resolve("SUMMARY.md"))
+    Files.delete(out.resolve("packets/case-0001.md"))
+    assertEquals(0, run("packets", "--out", out.toString()).code)
+    assertTrue(out.resolve("packets/case-0001.md").exists())
+    assertFalse(out.resolve("SUMMARY.md").exists(), "packets rewrites only the packets")
+  }
+
+  @Test
+  fun reportRefusesAMissingOrInvalidOut() {
+    assertEquals(2, run("report").code)
+    assertEquals(2, run("packets").code)
+    assertEquals(2, run("report", "--out", temp.resolve("nowhere").toString()).code)
+    assertEquals(2, run("report", "--out", temp.toString(), "--estimate", "tasks=100").code)
+    val ids = CorpusFiles.loadAll(tasksDir).map { it.id }.take(1)
+    writeCampaign(
+      out,
+      CampaignPlan.build(ids, 1, 1),
+      corpusHash = "other",
+      corpusVersion = "tasks",
+    ) {
+      Planned.NeverStarted
+    }
+    val mismatch = run("report", "--out", out.toString())
+    assertEquals(2, mismatch.code)
+    assertContains(mismatch.stderr, "corpus hash")
+    assertFalse(out.resolve("SUMMARY.md").exists())
   }
 }
