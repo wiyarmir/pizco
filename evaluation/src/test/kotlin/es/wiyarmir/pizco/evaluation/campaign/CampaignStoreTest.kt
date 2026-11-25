@@ -5,6 +5,8 @@ import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.testAttempt
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.concurrent.CyclicBarrier
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
@@ -261,9 +263,11 @@ class CampaignStoreTest {
   @Test
   fun startedAndManifestAreWrittenAtomically() {
     // What an interrupted publication leaves behind: a truncated temporary file, never a truncated
-    // final one. The next publication replaces it and leaves only the decodable final file.
+    // final one. A stale manifest temp is another invocation's and is left alone; the started
+    // record's fixed-name temp is replaced. Only decodable final files are published.
     Files.createDirectories(root)
-    root.resolve("campaign.json.tmp").writeText("{\"evaluationVers")
+    val stale = root.resolve("campaign-stale.json.tmp")
+    stale.writeText("{\"evaluationVers")
     val s = store()
     val stem = entry.fileStem()
     Files.createDirectories(entry.dir(root))
@@ -274,11 +278,40 @@ class CampaignStoreTest {
 
     val leftovers =
       Files.walk(root).use { paths -> paths.filter { it.name.endsWith(".tmp") }.toList() }
-    assertEquals(emptyList(), leftovers)
+    assertEquals(listOf(stale), leftovers, "no temp file of this invocation remains")
     assertEquals(manifest(), CampaignStore(root).manifest())
     assertEquals(setOf("$stem.started.json", "$stem.events.jsonl"), names(entry))
     val started = assertIs<EntryState.Interrupted>(CampaignStore(root).stateOf(entry)).started
     assertEquals(StartedRecord(entry, started.startedAt, 3), started)
+  }
+
+  @Test
+  fun competingCreatorsPublishExactlyOneManifest() {
+    repeat(200) { round ->
+      val dir = root.resolve("round-$round")
+      val manifests = listOf(manifest(seedBase = 1), manifest(seedBase = 2))
+      val barrier = CyclicBarrier(2)
+      val outcomes =
+        manifests
+          .map { m ->
+            val result = AtomicReference<Result<Unit>>()
+            val thread = Thread {
+              barrier.await()
+              result.set(runCatching { CampaignStore(dir).create(m) })
+            }
+            thread.start()
+            thread to result
+          }
+          .map { (thread, result) ->
+            thread.join()
+            result.get()
+          }
+
+      val winners = manifests.filterIndexed { i, _ -> outcomes[i].isSuccess }
+      assertEquals(1, winners.size, "round $round: $outcomes")
+      assertEquals(winners.single(), CampaignStore(dir).manifest(), "round $round")
+      assertEquals(listOf("campaign.json"), dir.listDirectoryEntries().map { it.name })
+    }
   }
 
   @Test

@@ -147,6 +147,34 @@ class FreezeCheckTest {
   }
 
   @Test
+  fun aStagedRemovalUnderTheOutDirectoryIsStillRefused() {
+    write("out/kept.txt", "frozen\n")
+    frozen = commitAll("A: the freezing commit, with a file under out/")
+    writeFreeze()
+    commitAll("B: record the freeze")
+    git("rm", "-q", "--cached", "-r", "out")
+    write("out/kept.txt", "modified\n")
+
+    val refused =
+      assertIs<FreezeCheck.Result.Refused>(
+        FreezeCheck.verify(repo, freezeFile, repo.resolve("out"))
+      )
+
+    assertEquals("out directory overlaps tracked files", refused.reason)
+    assertEquals(listOf("out/kept.txt"), refused.files)
+  }
+
+  @Test
+  fun anOutDirectoryNameIsMatchedLiterallyNotAsAGlob() {
+    writeFreeze()
+    commitAll("B: record the freeze")
+    // `eval*` as a glob would match the tracked `evaluation/`; as a literal name it holds nothing.
+    write("eval*/campaign.json", "{}\n")
+
+    assertIs<FreezeCheck.Result.Ok>(FreezeCheck.verify(repo, freezeFile, repo.resolve("eval*")))
+  }
+
+  @Test
   fun anOutDirectoryAboveTheRepoIsRefused() {
     writeFreeze()
     commitAll("B: record the freeze")

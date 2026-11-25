@@ -59,7 +59,13 @@ object FreezeCheck {
 
     return try {
       if (outRelative != null) {
-        val tracked = lines(run("ls-files", "--", outRelative))
+        // The index and the HEAD tree both: a removal staged with `git rm --cached` empties the
+        // index listing while the frozen files are still in HEAD.
+        val tracked =
+          (lines(run("ls-files", "--", ":(literal)$outRelative")) +
+              lines(run("ls-tree", "-r", "--name-only", "HEAD", "--", ":(literal)$outRelative")))
+            .distinct()
+            .sorted()
         if (tracked.isNotEmpty()) {
           return Result.Refused("out directory overlaps tracked files", tracked)
         }
@@ -74,7 +80,7 @@ object FreezeCheck {
             "HEAD",
             "--",
             ".",
-            *listOfNotNull(freezeRelative?.let { ":!$it" }).toTypedArray(),
+            *listOfNotNull(freezeRelative?.let { ":(exclude,literal)$it" }).toTypedArray(),
           )
         )
       if (changed.isNotEmpty()) {
@@ -91,7 +97,7 @@ object FreezeCheck {
               "--untracked-files=all",
               "--",
               ".",
-              *listOfNotNull(outRelative?.let { ":!$it" }).toTypedArray(),
+              *listOfNotNull(outRelative?.let { ":(exclude,literal)$it" }).toTypedArray(),
             )
           )
           .filterNot { freezeRelative != null && it == "?? $freezeRelative" }

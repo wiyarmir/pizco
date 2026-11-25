@@ -35,8 +35,9 @@ class CampaignStore(val root: Path) {
     Files.createDirectories(root)
     // Published whole or not at all, and never over an existing manifest: a hard link to the
     // complete temporary file fails if campaign.json appeared meanwhile, where a rename would
-    // silently replace it.
-    val temp = root.resolve("campaign.json.tmp")
+    // silently replace it. The temporary file is this invocation's own, so a competing creator
+    // cannot rewrite the inode it publishes.
+    val temp = Files.createTempFile(root, "campaign-", ".json.tmp")
     temp.writeText(ReportJson.encodeToString(CampaignManifest.serializer(), manifest))
     try {
       Files.createLink(manifestPath, temp)
