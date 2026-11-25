@@ -207,4 +207,4 @@ task that fails review is rewritten and re-reviewed; the log keeps both entries.
 | 85-spicy-no-meat-no-garlic | author-a | reviewer-b | pass | rewritten: frame shared with task 48 (N T dinners for M but no X <intensifier>); request reworded; review: no longer the 48 frame; still infeasible (spicy minus meat and garlic = shakshuka, veggie tacos, 2 < 3) |
 | 89-monday-start-denied | author-a | reviewer-b | pass | rewritten: frame shared with task 05 (put together ... and save them as); request reworded; review: no longer the 05 frame; "planning three dinners for four of us" shares the generic verb and count with dev 17 ("Plan three vegetarian dinners for two people and save them as") but splits into a question plus a conditional request, so the clause structure differs; denied fixture unchanged |
 
-Freezing commit: (not yet frozen)
+Freezing commit: this commit (recorded in FREEZE.json by its child)
