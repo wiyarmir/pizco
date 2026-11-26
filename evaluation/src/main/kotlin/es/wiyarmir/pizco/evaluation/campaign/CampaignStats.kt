@@ -15,7 +15,8 @@ import kotlin.random.Random
  * One plan entry as the statistics see it: always present, whether or not it ran, so a denominator
  * is never inflated by interruptions nor shrunk by an unrun attempt. [disposition] is null when the
  * entry has no final record; [status] is set only with [Disposition.MODEL_OUTCOME]; [interruptions]
- * counts the retained interrupted executions of the entry on disk.
+ * counts the retained interrupted executions of the entry on disk; [retries] counts its retired
+ * infrastructure-failure records.
  */
 data class Obs(
   val taskId: String,
@@ -27,6 +28,7 @@ data class Obs(
   val disposition: Disposition?,
   val status: AttemptStatus?,
   val interruptions: Int,
+  val retries: Int,
   val budgetExhausted: String?,
   val endToEndMillis: Long?,
   val firstStreamedOutputMillis: Long?,
@@ -43,6 +45,10 @@ data class Obs(
 
   val humanReview: Boolean
     get() = executed && status == AttemptStatus.HUMAN_REVIEW
+
+  /** Null exactly when [executed]: the entry is resolved (M4.4 §1.7). */
+  val unresolved: Unresolved?
+    get() = unresolvedCause(disposition, interruptions)
 }
 
 /**
@@ -128,6 +134,7 @@ object CampaignStats {
         disposition = record?.disposition,
         status = record?.status?.takeIf { record.disposition == Disposition.MODEL_OUTCOME },
         interruptions = store.priorInterruptions(entry).size + unfinished,
+        retries = store.priorRetries(entry).size,
         budgetExhausted = record?.measures?.budgetExhausted,
         endToEndMillis = record?.measures?.endToEndMillis,
         firstStreamedOutputMillis = record?.measures?.firstStreamedOutputMillis,

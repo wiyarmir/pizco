@@ -11,6 +11,7 @@ import es.wiyarmir.pizco.evaluation.drivers.saveArgs
 import es.wiyarmir.pizco.evaluation.drivers.searchArgs
 import es.wiyarmir.pizco.evaluation.live.AttemptSpec
 import es.wiyarmir.pizco.evaluation.live.BudgetRecord
+import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.Hardware
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.ModelProbe
@@ -20,7 +21,9 @@ import es.wiyarmir.pizco.evaluation.live.TaskCategory
 import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
 import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.examples.dinner.RecipeTags
+import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
+import es.wiyarmir.pizco.testing.ScriptedStep
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
@@ -31,6 +34,7 @@ import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
@@ -84,8 +88,21 @@ class CampaignRunnerTest {
       ScriptedModelAdapter.text("Done."),
     )
 
-  /** Four scripted models; [onServe] runs inside the attempt, before the adapter exists. */
-  private fun models(onServe: () -> Unit = {}): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
+  /** What the scripted model makes of one execution: the disposition its record gets. */
+  private enum class Outcome {
+    MODEL,
+    INFRASTRUCTURE,
+    HARNESS_DEFECT,
+  }
+
+  /**
+   * Four scripted models; [onServe] runs inside the attempt, before the adapter exists. [outcome]
+   * picks each execution's outcome by its 0-based index in [served].
+   */
+  private fun models(
+    onServe: () -> Unit = {},
+    outcome: (Int) -> Outcome = { Outcome.MODEL },
+  ): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
     ModelRole.entries
       .flatMap { role -> LlamaMode.entries.map { role to it } }
       .associateWith { (role, mode) ->
@@ -94,7 +111,14 @@ class CampaignRunnerTest {
           adapterFactory = { spec, _ ->
             served += Served(role, mode, spec)
             onServe()
-            ScriptedModelAdapter(steps())
+            when (outcome(served.size - 1)) {
+              Outcome.MODEL -> ScriptedModelAdapter(steps())
+              Outcome.INFRASTRUCTURE ->
+                ScriptedModelAdapter(
+                  listOf(ScriptedStep.Fail(ModelFailure("transport", "connection reset")))
+                )
+              Outcome.HARNESS_DEFECT -> error("no connection")
+            }
           },
           infoProbe = {
             ModelProbe(
@@ -426,5 +450,281 @@ class CampaignRunnerTest {
 
     assertEquals(listOf(null, 1, 2, 3, 4, 5, 6, 7), seen, "each attempt sees its predecessors")
     assertEquals(8, completedOnDisk())
+  }
+
+  private fun key(e: PlanEntry) = "${e.model.name}/${e.cell.tools.name}/${e.cell.grammar.label}"
+
+  private fun file(e: PlanEntry, suffix: String): Path =
+    e.dir(root).resolve("${e.fileStem()}$suffix")
+
+  private fun attemptAt(path: Path): CampaignAttempt =
+    ReportJson.decodeFromString(CampaignAttempt.serializer(), path.readText())
+
+  private fun ordinalAt(path: Path): Int =
+    ReportJson.decodeFromString(StartedRecord.serializer(), path.readText()).executionOrdinal
+
+  private fun servedBy(e: PlanEntry, times: Int): List<Served> =
+    List(times) { Served(e.model, e.cell.grammar, AttemptSpec(e.taskId, e.repeat - 1, e.seed)) }
+
+  private fun storedProgress(): Progress =
+    ReportJson.decodeFromString(Progress.serializer(), root.resolve("progress.json").readText())
+
+  @Test
+  fun anInfrastructureFailureIsRetriedTwiceWithTheSameSeedAndKept() = runBlocking {
+    val store = store(listOf("a"))
+    val entry = store.manifest().plan.first()
+    val stem = entry.fileStem()
+
+    val progress =
+      runner(
+          store,
+          listOf("a"),
+          models = models(outcome = { if (it < 3) Outcome.INFRASTRUCTURE else Outcome.MODEL }),
+        )
+        .run()
+
+    assertEquals(servedBy(entry, 3), served.take(3), "three executions, each with the entry's seed")
+    assertEquals(3 + 7, served.size, "every other entry runs once")
+    for (suffix in listOf(".retry-1.json", ".retry-2.json", ".json")) {
+      val attempt = attemptAt(file(entry, suffix))
+      assertEquals(Disposition.INFRASTRUCTURE_FAILURE, attempt.record.disposition, suffix)
+      assertEquals(entry.seed, attempt.record.sampling.requested.seed, suffix)
+    }
+    assertTrue(!file(entry, ".retry-3.json").exists(), "two retries at most")
+    assertEquals(
+      listOf(0, 1, 2),
+      listOf(".retry-1", ".retry-2", "").map { ordinalAt(file(entry, "$it.started.json")) },
+      "every execution has its own ordinal",
+    )
+    assertEquals(
+      listOf("$stem.retry-1", "$stem.retry-2"),
+      attemptAt(file(entry, ".json")).replaces,
+    )
+    assertEquals(
+      1,
+      assertNotNull(progress.unresolved).getValue(key(entry))[Unresolved.infrastructure_failure],
+    )
+    assertEquals(0, assertNotNull(progress.resolved).getValue(key(entry)))
+    assertEquals(2, assertNotNull(progress.retries).getValue(key(entry)))
+    assertEquals(false, progress.complete)
+    assertEquals(progress, storedProgress())
+    assertEquals(8, progress.completed.values.sum(), "completed keeps its meaning")
+    assertEquals(0, campaignExitCode(progress), "the exit code is unchanged")
+  }
+
+  @Test
+  fun aRetryThatSucceedsResolvesTheEntryAndRecordsReplaces() = runBlocking {
+    val store = store(listOf("a"))
+    val entry = store.manifest().plan.first()
+
+    val progress =
+      runner(
+          store,
+          listOf("a"),
+          models = models(outcome = { if (it == 0) Outcome.INFRASTRUCTURE else Outcome.MODEL }),
+        )
+        .run()
+
+    assertEquals(servedBy(entry, 2), served.take(2))
+    assertEquals(2 + 7, served.size)
+    val replacement = attemptAt(file(entry, ".json"))
+    assertEquals(Disposition.MODEL_OUTCOME, replacement.record.disposition)
+    assertEquals(listOf("${entry.fileStem()}.retry-1"), replacement.replaces)
+    assertEquals(
+      Disposition.INFRASTRUCTURE_FAILURE,
+      attemptAt(file(entry, ".retry-1.json")).record.disposition,
+      "the infrastructure failure is kept",
+    )
+    assertEquals(1, assertNotNull(progress.resolved).getValue(key(entry)))
+    assertEquals(0, assertNotNull(progress.unresolved).getValue(key(entry)).values.sum())
+    assertEquals(1, assertNotNull(progress.retries).getValue(key(entry)))
+    assertEquals(true, progress.complete)
+    assertEquals(true, storedProgress().complete)
+  }
+
+  @Test
+  fun aHarnessDefectIsNeverRetried() = runBlocking {
+    val store = store(listOf("a"))
+    val entry = store.manifest().plan.first()
+
+    val progress =
+      runner(
+          store,
+          listOf("a"),
+          models = models(outcome = { if (it == 0) Outcome.HARNESS_DEFECT else Outcome.MODEL }),
+        )
+        .run()
+
+    assertEquals(servedBy(entry, 1), served.take(1))
+    assertEquals(8, served.size, "one execution per entry")
+    assertEquals(
+      Disposition.HARNESS_DEFECT,
+      attemptAt(file(entry, ".json")).record.disposition,
+    )
+    assertEquals(emptyList(), store.priorRetries(entry))
+    assertEquals(
+      1,
+      assertNotNull(progress.unresolved).getValue(key(entry))[Unresolved.harness_defect],
+    )
+    assertEquals(0, assertNotNull(progress.retries).getValue(key(entry)))
+    assertEquals(false, progress.complete)
+  }
+
+  @Test
+  fun aRetryBlockedByTheDeadlineLeavesTheEntryUnresolved() = runBlocking {
+    val store = store(listOf("a"), deadline = 1_000)
+    val entry = store.manifest().plan.first()
+    val time = AtomicLong(999)
+
+    val progress =
+      runner(
+          store,
+          listOf("a"),
+          // The infrastructure failure finishes at the deadline.
+          models = models(onServe = { time.set(1_000) }, outcome = { Outcome.INFRASTRUCTURE }),
+          now = { time.get() },
+          epochClock = EpochClock { time.get() },
+        )
+        .run()
+
+    assertEquals(1, served.size, "no retry starts at or after the deadline")
+    assertEquals(emptyList(), store.priorRetries(entry), "the record is not retired")
+    assertTrue(!file(entry, ".retry-1.json").exists())
+    assertEquals(
+      Disposition.INFRASTRUCTURE_FAILURE,
+      attemptAt(file(entry, ".json")).record.disposition,
+    )
+    assertEquals(
+      1,
+      assertNotNull(progress.unresolved).getValue(key(entry))[Unresolved.infrastructure_failure],
+    )
+    assertEquals(StopReason.deadline, assertNotNull(progress.stops).single().reason)
+    assertEquals(false, progress.complete)
+  }
+
+  @Test
+  fun aResumeContinuesRetriesUpToTheBound() = runBlocking {
+    val ids = listOf("a")
+    val store = store(ids, deadline = 1_000)
+    val entry = store.manifest().plan.first()
+    val stem = entry.fileStem()
+    val time = AtomicLong(999)
+    runner(
+        store,
+        ids,
+        models = models(onServe = { time.set(1_000) }, outcome = { Outcome.INFRASTRUCTURE }),
+        now = { time.get() },
+        epochClock = EpochClock { time.get() },
+      )
+      .run("first")
+    assertEquals(1, served.size, "stopped after the first infrastructure result")
+    served.clear()
+
+    // The resume's runner clock reads before the deadline.
+    val progress =
+      runner(
+          CampaignStore(root),
+          ids,
+          models = models(outcome = { if (it < 2) Outcome.INFRASTRUCTURE else Outcome.MODEL }),
+        )
+        .run("resume")
+
+    assertEquals(servedBy(entry, 2), served.take(2), "exactly two more executions of the entry")
+    assertEquals(2 + 7, served.size)
+    assertEquals(
+      listOf("$stem.retry-1", "$stem.retry-2"),
+      attemptAt(file(entry, ".json")).replaces,
+    )
+    assertTrue(!file(entry, ".retry-3.json").exists())
+    assertEquals(
+      listOf(0, 1, 2),
+      listOf(".retry-1", ".retry-2", "").map { ordinalAt(file(entry, "$it.started.json")) },
+      "the resume continues the execution count",
+    )
+    assertEquals(
+      1,
+      assertNotNull(progress.unresolved).getValue(key(entry))[Unresolved.infrastructure_failure],
+    )
+    assertEquals(2, assertNotNull(progress.retries).getValue(key(entry)))
+  }
+
+  @Test
+  fun anInterruptedRetryIsQuarantinedAndTheNextResumeCountsBothRetryAndInterruption() =
+    runBlocking {
+      val ids = listOf("a")
+      val store = store(ids)
+      val entry = store.manifest().plan.first()
+      val stem = entry.fileStem()
+      // What a kill during the first retry leaves: the infrastructure record retired as retry-1,
+      // and the retry's started record and events with no final record.
+      store
+        .begin(entry, 0)
+        .complete(recordFor(entry, disposition = Disposition.INFRASTRUCTURE_FAILURE))
+      assertEquals("$stem.retry-1", store.retireForRetry(entry))
+      store.begin(entry, 1).use { it.event("""{"type":"RunStarted"}""") }
+
+      val progress =
+        runner(
+            CampaignStore(root),
+            ids,
+            models = models(outcome = { if (it < 2) Outcome.INFRASTRUCTURE else Outcome.MODEL }),
+          )
+          .run()
+
+      assertTrue(
+        file(entry, ".interrupted-1.events.jsonl").exists(),
+        "the live retry is quarantined",
+      )
+      assertEquals(
+        """{"type":"RunStarted"}""",
+        file(entry, ".interrupted-1.events.jsonl").readText().trim(),
+        "the live retry is quarantined, its events retained",
+      )
+      assertEquals(1, ordinalAt(file(entry, ".interrupted-1.started.json")))
+      assertTrue(file(entry, ".retry-2.json").exists(), "the re-execution is retired as retry-2")
+      assertEquals(
+        listOf("$stem.interrupted-1", "$stem.retry-1"),
+        attemptAt(file(entry, ".retry-2.json")).replaces,
+        "the execution after the interruption replaces both",
+      )
+      assertEquals(
+        listOf("$stem.interrupted-1", "$stem.retry-1", "$stem.retry-2"),
+        attemptAt(file(entry, ".json")).replaces,
+      )
+      assertEquals(servedBy(entry, 2), served.take(2), "the bound counts retries only")
+      assertEquals(2 + 7, served.size)
+      assertTrue(!file(entry, ".retry-3.json").exists())
+      assertEquals(
+        1,
+        assertNotNull(progress.unresolved).getValue(key(entry))[Unresolved.infrastructure_failure],
+      )
+      assertEquals(2, assertNotNull(progress.retries).getValue(key(entry)))
+    }
+
+  @Test
+  fun aRetirementCutShortIsFinishedAndItsExecutionCountedOnce() = runBlocking {
+    val ids = listOf("a")
+    val store = store(ids)
+    val entry = store.manifest().plan.first()
+    val stem = entry.fileStem()
+    store
+      .begin(entry, 0)
+      .complete(recordFor(entry, disposition = Disposition.INFRASTRUCTURE_FAILURE))
+    // The events log and the started record moved to retry-1; the stop came before the final one.
+    for (suffix in listOf(".events.jsonl", ".started.json")) {
+      Files.move(file(entry, suffix), file(entry, ".retry-1$suffix"))
+    }
+
+    runner(CampaignStore(root), ids).run()
+
+    assertEquals(servedBy(entry, 1), served.take(1), "the cut-short retirement is the one retry")
+    assertEquals(1 + 7, served.size)
+    assertTrue(file(entry, ".retry-1.json").exists())
+    assertEquals(listOf("$stem.retry-1"), attemptAt(file(entry, ".json")).replaces)
+    assertEquals(
+      1,
+      ordinalAt(file(entry, ".started.json")),
+      "the retired execution is counted once",
+    )
   }
 }

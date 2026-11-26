@@ -117,18 +117,32 @@ class CampaignReportTest {
   private fun rows(markdown: String, startingWith: String): List<String> =
     markdown.lines().filter { it.startsWith(startingWith) }
 
+  /** The completion-rate table, without the sibling resolution table that shares its scopes. */
+  private fun rateTable(markdown: String): String =
+    markdown.substringAfter("## Completion rates").substringBefore("### Resolution")
+
+  /** The table under [heading], header and separator rows dropped. */
+  private fun tableUnder(markdown: String, heading: String): List<String> =
+    markdown
+      .substringAfter("$heading\n")
+      .substringBefore("\n#")
+      .lines()
+      .filter { it.startsWith("| ") }
+      .drop(1)
+
   @Test
   fun summaryReportsTheKnownCountsFromASyntheticCampaign() {
     val markdown = summary()
+    val rates = rateTable(markdown)
 
-    val overall = rows(markdown, "| overall |").single()
+    val overall = rows(rates, "| overall |").single()
     assertTrue(
       overall.startsWith("| overall | 0.692 | 9 | 3 | 1 | 13/16 | 1 | 0 | 0 | 2 | 1 | "),
       overall,
     )
-    val everyday = rows(markdown, "| stratum everyday |").single()
+    val everyday = rows(rates, "| stratum everyday |").single()
     assertTrue(everyday.startsWith("| stratum everyday | 0.750 | 6 | 1 | 1 | 8/8 |"), everyday)
-    val challenge = rows(markdown, "| category missing_recipe |").single()
+    val challenge = rows(rates, "| category missing_recipe |").single()
     assertTrue(
       challenge.startsWith(
         "| category missing_recipe | 0.600 | 3 | 2 | 0 | 5/8 | 1 | 0 | 0 | 2 | 1 |"
@@ -284,5 +298,130 @@ class CampaignReportTest {
     assertTrue(resources.endsWith("| $expected | $FOOTPRINT_LABEL |"), resources)
     val reference = rows(markdown, "| reference | all | constrained |").last()
     assertTrue(reference.endsWith("| unavailable | $FOOTPRINT_LABEL |"), reference)
+  }
+
+  @Test
+  fun summaryPrintsCompleteFlagAndUnresolvedCountsBesideEveryRate() {
+    val markdown = summary()
+    val lines = markdown.lines()
+
+    // The SUMMARY.md lines this campaign printed before the completeness rule: only lines are
+    // added.
+    val before =
+      listOf(
+        "completion state: incomplete: 14 of 16 plan entries have a final record, 1 interrupted, 1 never started",
+        "| scope | completion rate | passed | failed | human review | executed/planned | infrastructure | harness defect | unsupported | unrun | interrupted executions | 95% interval |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+        "| overall | 0.692 | 9 | 3 | 1 | 13/16 | 1 | 0 | 0 | 2 | 1 | 95% family bootstrap [0.600, 0.750], 2 families, 2 tasks, 0 undefined draws |",
+        "| stratum everyday | 0.750 | 6 | 1 | 1 | 8/8 | 0 | 0 | 0 | 0 | 0 | interval unavailable (fewer than 2 families with observations) |",
+        "| stratum challenge | 0.600 | 3 | 2 | 0 | 5/8 | 1 | 0 | 0 | 2 | 1 | interval unavailable (fewer than 2 families with observations) |",
+        "| category straightforward | 0.750 | 6 | 1 | 1 | 8/8 | 0 | 0 | 0 | 0 | 0 | interval unavailable (fewer than 2 families with observations) |",
+        "| category missing_recipe | 0.600 | 3 | 2 | 0 | 5/8 | 1 | 0 | 0 | 2 | 1 | interval unavailable (fewer than 2 families with observations) |",
+        "| candidate / all / constrained | 1.000 | 2 | 0 | 0 | 2/2 | 0 | 0 | 0 | 0 | 0 | 95% family bootstrap [1.000, 1.000], 2 families, 2 tasks, 0 undefined draws |",
+        "| candidate / all / unconstrained | 1.000 | 1 | 0 | 0 | 1/2 | 1 | 0 | 0 | 0 | 0 | 95% family bootstrap [1.000, 1.000], 2 families, 2 tasks, 484 undefined draws |",
+        "| candidate / state_dependent / constrained | 0.000 | 0 | 1 | 0 | 1/2 | 0 | 0 | 0 | 1 | 1 | interval unavailable (fewer than 2 families with observations) |",
+        "| candidate / state_dependent / unconstrained | 0.000 | 0 | 1 | 1 | 2/2 | 0 | 0 | 0 | 0 | 0 | 95% family bootstrap [0.000, 0.000], 2 families, 2 tasks, 0 undefined draws |",
+        "| reference / all / constrained | 1.000 | 2 | 0 | 0 | 2/2 | 0 | 0 | 0 | 0 | 0 | 95% family bootstrap [1.000, 1.000], 2 families, 2 tasks, 0 undefined draws |",
+        "| reference / all / unconstrained | 1.000 | 2 | 0 | 0 | 2/2 | 0 | 0 | 0 | 0 | 0 | 95% family bootstrap [1.000, 1.000], 2 families, 2 tasks, 0 undefined draws |",
+        "| reference / state_dependent / constrained | 0.500 | 1 | 1 | 0 | 2/2 | 0 | 0 | 0 | 0 | 0 | 95% family bootstrap [0.000, 1.000], 2 families, 2 tasks, 0 undefined draws |",
+        "| reference / state_dependent / unconstrained | 1.000 | 1 | 0 | 0 | 1/2 | 0 | 0 | 0 | 1 | 0 | interval unavailable (fewer than 2 families with observations) |",
+      )
+    for (line in before) assertContains(lines, line)
+    assertEquals(
+      before.drop(1),
+      rateTable(markdown).lines().filter { it.startsWith("|") },
+      "the rate table is unchanged, row for row",
+    )
+    assertEquals(
+      listOf(before.first(), "complete: no"),
+      lines.dropWhile { !it.startsWith("completion state:") }.take(2),
+    )
+
+    val resolution = tableUnder(markdown, "### Resolution")
+    assertEquals(
+      listOf(
+        "| overall | 13/16 | 1 | 0 | 0 | 1 | 1 |",
+        "| stratum everyday | 8/8 | 0 | 0 | 0 | 0 | 0 |",
+        "| stratum challenge | 5/8 | 1 | 0 | 0 | 1 | 1 |",
+        "| category straightforward | 8/8 | 0 | 0 | 0 | 0 | 0 |",
+        "| category missing_recipe | 5/8 | 1 | 0 | 0 | 1 | 1 |",
+        "| candidate / all / constrained | 2/2 | 0 | 0 | 0 | 0 | 0 |",
+        "| candidate / all / unconstrained | 1/2 | 1 | 0 | 0 | 0 | 0 |",
+        "| candidate / state_dependent / constrained | 1/2 | 0 | 0 | 0 | 1 | 0 |",
+        "| candidate / state_dependent / unconstrained | 2/2 | 0 | 0 | 0 | 0 | 0 |",
+        "| reference / all / constrained | 2/2 | 0 | 0 | 0 | 0 | 0 |",
+        "| reference / all / unconstrained | 2/2 | 0 | 0 | 0 | 0 | 0 |",
+        "| reference / state_dependent / constrained | 2/2 | 0 | 0 | 0 | 0 | 0 |",
+        "| reference / state_dependent / unconstrained | 1/2 | 0 | 0 | 0 | 0 | 1 |",
+      ),
+      resolution,
+      "task b's candidate infrastructure failure and interruption, row by row",
+    )
+    assertEquals(
+      before.drop(3).map { it.substringBefore(" | ") },
+      resolution.map { it.substringBefore(" | ") },
+      "the same scope rows as the rate table, in its order",
+    )
+    assertTrue(
+      markdown.contains(before.last() + "\n\n### Resolution\n"),
+      "directly under the rate table",
+    )
+  }
+
+  @Test
+  fun aCampaignWithEveryEntryResolvedPrintsCompleteYes() {
+    val store = writeCampaign(root, TwoTaskCampaign.plan) { Planned.Done(recordFor(it)) }
+    assertContains(summary(store).lines(), "complete: yes")
+  }
+
+  @Test
+  fun summaryListsEveryRetry() {
+    val store = TwoTaskCampaign.write(root)
+    val plan = TwoTaskCampaign.plan
+    val infra = Disposition.INFRASTRUCTURE_FAILURE
+    // b's candidate all / unconstrained failed on infrastructure; both retries fail the same way.
+    val exhausted = plan.single {
+      it.taskId == "b" && it.model == ModelRole.candidate && it.cell == ALL_CELLS[1]
+    }
+    repeat(2) {
+      store.retireForRetry(exhausted)
+      store
+        .begin(exhausted, 100 + it)
+        .complete(recordFor(exhausted, disposition = infra), store.priorRetries(exhausted))
+    }
+    // b's never-started reference entry fails on infrastructure, then its retry passes.
+    val recovered = plan.single {
+      it.taskId == "b" && it.model == ModelRole.reference && it.cell == ALL_CELLS[3]
+    }
+    store.begin(recovered, 200).complete(recordFor(recovered, disposition = infra))
+    store.retireForRetry(recovered)
+    store.begin(recovered, 201).complete(recordFor(recovered), store.priorRetries(recovered))
+
+    val obs = CampaignStats.observations(store, TwoTaskCampaign.tasks)
+    assertEquals(
+      mapOf(exhausted to 2, recovered to 1),
+      plan.zip(obs).filter { it.second.retries > 0 }.associate { it.first to it.second.retries },
+    )
+    val markdown = summary(store)
+    val retries = markdown.substringAfter("## Retries\n").lines().filter { it.isNotBlank() }
+    val listed =
+      mapOf(
+        exhausted to
+          "- b r1 candidate-all-unconstrained: retry-1, retry-2 → infrastructure failure",
+        recovered to "- b r1 reference-state_dependent-unconstrained: retry-1 → model outcome",
+      )
+    assertEquals(
+      listOf("retries: 3") + listed.entries.sortedBy { it.key.ordinal }.map { it.value },
+      retries,
+      "every retried entry, in plan order",
+    )
+    assertEquals(
+      listOf("| reference / state_dependent / unconstrained | 2/2 | 0 | 0 | 0 | 0 | 0 |"),
+      rows(
+        markdown.substringAfter("### Resolution"),
+        "| reference / state_dependent / unconstrained |",
+      ),
+      "a retry that passed resolves its entry",
+    )
   }
 }

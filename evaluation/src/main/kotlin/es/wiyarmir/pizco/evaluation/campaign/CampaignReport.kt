@@ -10,8 +10,9 @@ import java.util.Locale
 
 /**
  * `SUMMARY.md` of spec §4.4 and §6, regenerated from the attempt files alone: completion rates with
- * pinned denominators, the §3 paired comparisons and complete-block interactions, the gate
- * measures, latency and resources, and every rate and delta with its family-bootstrap interval.
+ * pinned denominators and, beside them, the M4.4 §1.7 resolution counts and complete flag, the §3
+ * paired comparisons and complete-block interactions, the gate measures, latency and resources,
+ * every rate and delta with its family-bootstrap interval, and every interruption and retry.
  *
  * It takes the [Obs] of [CampaignStats.observations] rather than the tasks: those carry the family
  * and category of every plan entry and the interruptions counted from the store.
@@ -44,6 +45,7 @@ object CampaignReport {
     appendLine("## Completion state")
     appendLine()
     appendLine(completionState(progress, manifest.plan.size))
+    appendLine("complete: ${if (progress.complete == true) "yes" else "no"}")
     appendLine()
 
     appendLine("## Completion rates")
@@ -71,6 +73,7 @@ object CampaignReport {
       if (group.isNotEmpty()) appendRate("${model.name} / ${cellLabel(cell)}", group)
     }
     appendLine()
+    appendResolution(obs)
 
     appendAdapterCodes(attempts)
 
@@ -131,6 +134,7 @@ object CampaignReport {
     appendLatency(obs)
     appendResources(obs)
     appendInterrupted(obs)
+    appendRetries(obs)
   }
 
   /** The "Estimate" section `report --estimate tasks=<n>,repeats=<r>` appends. */
@@ -190,6 +194,39 @@ object CampaignReport {
         "${r.executed}/${r.planned} | ${r.infrastructure} | ${r.harnessDefect} | " +
         "${r.unsupported} | ${r.unrun} | ${r.interruptedExecutions} | $interval |"
     )
+  }
+
+  /**
+   * The completeness rule beside the rates (M4.4 §1.7): per scope of the rate table, in its order,
+   * the resolved entries over the planned ones and every unresolved entry by cause.
+   */
+  private fun StringBuilder.appendResolution(obs: List<Obs>) {
+    appendLine("### Resolution")
+    appendLine()
+    appendLine(
+      "A planned entry is resolved only when its counting final record has disposition model " +
+        "outcome; every other planned entry is unresolved, counted by cause. The campaign is " +
+        "complete only when every planned entry is resolved."
+    )
+    appendLine()
+    appendLine(
+      "| scope | resolved/planned | infrastructure failure | harness defect | " +
+        "unsupported capability | interrupted | unrun |"
+    )
+    appendLine("|---|---|---|---|---|---|---|")
+    fun row(scope: String, group: List<Obs>) {
+      val causes =
+        Unresolved.entries.joinToString(" | ") { u -> "${group.count { it.unresolved == u }}" }
+      appendLine("| $scope | ${group.count { it.unresolved == null }}/${group.size} | $causes |")
+    }
+    row("overall", obs)
+    for ((stratum, group) in CampaignStats.stratumOf(obs)) row("stratum $stratum", group)
+    for ((category, group) in CampaignStats.categoryOf(obs)) row("category $category", group)
+    for ((model, cell) in modelCells()) {
+      val group = obs.filter { it.model == model && it.cell == cell }
+      if (group.isNotEmpty()) row("${model.name} / ${cellLabel(cell)}", group)
+    }
+    appendLine()
   }
 
   /** Final records by the code the adapter reported, per model × cell (M4.4 §1.1). */
@@ -397,6 +434,23 @@ object CampaignReport {
       appendLine(
         "- ${o.taskId} r${o.repeat} ${o.model.name}-${o.cell.tools.name}-${o.cell.grammar.label}: " +
           "${o.interruptions}"
+      )
+    }
+  }
+
+  /** Every entry with a retired infrastructure failure, in plan order, with its final outcome. */
+  private fun StringBuilder.appendRetries(obs: List<Obs>) {
+    appendLine()
+    appendLine("## Retries")
+    appendLine()
+    appendLine("retries: ${obs.sumOf { it.retries }}")
+    appendLine()
+    for (o in obs.filter { it.retries > 0 }) {
+      val final = o.disposition?.name?.lowercase()?.replace('_', ' ') ?: "no final record"
+      appendLine(
+        "- ${o.taskId} r${o.repeat} ${o.model.name}-${o.cell.tools.name}-${o.cell.grammar.label}: " +
+          (1..o.retries).joinToString(", ") { "retry-$it" } +
+          " → $final"
       )
     }
   }

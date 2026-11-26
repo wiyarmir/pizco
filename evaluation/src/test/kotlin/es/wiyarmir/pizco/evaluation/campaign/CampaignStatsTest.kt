@@ -62,6 +62,7 @@ internal fun obs(
     disposition = disposition,
     status = if (disposition == Disposition.MODEL_OUTCOME) status else null,
     interruptions = interruptions,
+    retries = 0,
     budgetExhausted = budgetExhausted,
     endToEndMillis = endToEndMillis,
     firstStreamedOutputMillis = null,
