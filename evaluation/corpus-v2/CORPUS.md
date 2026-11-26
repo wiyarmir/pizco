@@ -98,36 +98,43 @@ request that states a dairy intolerance in words also excludes `cheese` (R-333).
 
 ## Generation
 
-`./gradlew :evaluation:test --tests '*OverlapReferenceGenerator*' -Doverlap.generate=true`, run on
-2026-11-26 on `28999a6` with this commit's `PRIOR-CONSTRAINTS.json`, wrote `OVERLAP.md` over
-corpus-v1 and the 20 files of `evaluation/tasks/` (no smoke set exists yet) and printed the
-corpus-v1 word shares below.
+`./gradlew :evaluation:test --tests '*OverlapReferenceGenerator*' -Doverlap.generate=true -i`,
+run on 2026-11-26 on `98eaa37` with this commit's `Overlap.wordShares` (R-346), wrote `OVERLAP.md`
+over corpus-v1 and the 20 files of `evaluation/tasks/` (no smoke set exists yet; the file is
+byte-identical to the one first written at `28999a6`) and printed
+`corpus-v1 word shares: WordShares(requests=113, withTagWord=64, withTitleWord=10)`, the corpus-v1
+row below.
 
 ## Request word shares
 
-The share of requests (every first-turn and follow-up user turn) that contain a canonical tag word
-and the share that contain a `recipes-v1` title word, computed by `Overlap.wordShares` (title
-function words excluded, R-346). A large shift between the corpora is explained in the review log
-or the tasks are revisited.
+The share of requests (every first-turn and follow-up user turn) that contain a tag word and the
+share that contain a `recipes-v1` title word, computed by `Overlap.wordShares` (R-346). A tag word
+is a canonical tag form or a tag synonym (`Overlap.TAG_SYNONYMS`: veggie, veg, plant-based, fast,
+speedy, hot, heat); a title word is a title token of four or more letters that is neither a
+function word nor a tag word, so `spicy` and `veggie` count as tag words only. A large shift
+between the corpora is explained in the review log or the tasks are revisited.
 
 | corpus | requests | with a tag word | with a title word |
 |---|---:|---:|---:|
-| corpus-v1 | 113 | 63 | 27 |
+| corpus-v1 | 113 | 64 | 10 |
 | corpus-v2 | (computed at the freeze) | (computed at the freeze) | (computed at the freeze) |
 
 ## Prior constraint metadata
 
 `PRIOR-CONSTRAINTS.json` holds one `RequestConstraints` entry per corpus-v1 task (`corpus-v1/<id>`)
-and per file of `evaluation/tasks/` (`tasks/<id>`), written from the request text
-(`conversation`, `followUpTurns`) only, never from `expected` or `acceptable`. Conventions: a tag
-is recorded when the request names it or an unambiguous synonym (veggie, plant-based, fast, hot,
-off dairy); an exclusion only when the request names an ingredient or group, even where a stated
-diet implies it ("red meat" is `ground beef` and `pork`); `maxPrepMinutes` is the minute figure the
-request names as a ceiling; `count` is the number of dinners asked for, or of dishes named;
-`servings` is the last headcount the first turn states; a changed-preference task records its first
-turn's values and names in `followUpChange` the fields its follow-up turn changes. A fresh reviewer
-checks every entry against its request text alone; a failed entry is corrected and re-reviewed,
-and both rows are kept.
+and per file of `evaluation/tasks/` (`tasks/<id>`), written from the request text (`conversation`,
+`followUpTurns`) only, never from `expected` or `acceptable`. Conventions: a tag is recorded when
+the request names it or an unambiguous synonym (veggie, plant-based, fast, hot, off dairy); an
+exclusion only when the request names an ingredient or group, even where a stated diet implies it
+("red meat" is `ground beef` and `pork`); `maxPrepMinutes` is the minute figure the request names as
+a ceiling, whether strict or inclusive ("nothing over 20" and "under 20" are both 20), with "half an
+hour" as 30; `count` is the number of dinners asked for, or of dishes named; `servings` is the last
+headcount the first turn states, where "just me" or "for myself" states 1 but "for me" after a verb
+of doing ("sort out … for me") states none; a changed-preference task records its first turn's
+values and names in `followUpChange` the fields its follow-up turn changes. These conventions are
+R-347. A fresh reviewer checks every entry against its request text alone; a failed entry is
+corrected and re-reviewed, and both rows are kept. The reviewer read only the request turns,
+extracted with jq, and never read `expected`, `acceptable`, reports or results.
 
 | entry | verdict | note |
 |---|---|---|

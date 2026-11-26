@@ -111,12 +111,14 @@ One JSON file per task in this directory, named `<id>.json`, with ids `01-<slug>
 - `budgets` with all five values of `CORPUS.md` stated: `maxTurns` 13, `maxToolCalls` 12,
   `wallDeadlineMillis` 90000, `maxRepairs` 1, `maxOutputTokens` `"uncapped"`;
 - `clarification` with its `answers` and its category's `maxInteractions` from `CORPUS.md`;
-- `constraints`, a `RequestConstraints` as defined in `Scenario.kt`, written from the request
-  text alone and never from `acceptable`: the canonical `tags` the request names or unambiguously
+- `constraints`, a `RequestConstraints` as defined in `Scenario.kt`, written from the request text
+  alone and never from `acceptable`: the canonical `tags` the request names or unambiguously
   implies, the canonical ingredient names or groups of `INGREDIENTS.md` it names in `exclusions`,
-  the minute ceiling it names in `maxPrepMinutes`, the dinner `count` and the `servings` it states
-  (the last value where the first turn changes it), and, for a follow-up turn, the first turn's
-  values with the changed fields named in `followUpChange` (from `servings`, `count`, `tags`,
+  the minute ceiling it names in `maxPrepMinutes` (the figure named, whether strict or inclusive,
+  with "half an hour" as 30), the dinner `count` and the `servings` it states (the last value where
+  the first turn changes it; "just me" or "for myself" states 1, while "for me" after a verb of
+  doing, as in "sort out two dinners for me", states none), and, for a follow-up turn, the first
+  turn's values with the changed fields named in `followUpChange` (from `servings`, `count`, `tags`,
   `exclusions`, `maxPrepMinutes`). The cheese exclusion of a dairy intolerance stated in words
   (R-333) belongs to the `acceptable` entry, not to `constraints`;
 - `acceptable`, at least one entry, with `revision` on every `completed` entry that requires a

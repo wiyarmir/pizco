@@ -1103,4 +1103,4 @@ performance gates; Ollama or HTTP comparisons; the deferred follow-ups of §1.11
 
 ## Findings log
 
-(empty)
+- 2026-11-26: Task 5 Step 5: the plan has every per-task rule, the inherited `CorpusContract` ones included, start with `assumeTrue(AUTHORING_COMPLETE)`. That literal shape cannot compile in `CorpusContract.kt`: the constant is a private top-level `const` of `CorpusV2Test.kt`, and making it visible to the shared contract would skip corpus-v1's rules too. `CorpusContract` therefore declares `protected open val authoringComplete: Boolean = true`, each inherited per-task rule starts with `assumeTrue(authoringComplete)`, and `CorpusV2Test` overrides it with `AUTHORING_COMPLETE` (`ba7cd1d`); corpus-v1 keeps every rule. Task 21 Step 4 now also removes `authoringComplete` and its ten `assumeTrue(authoringComplete)` calls from `CorpusContract.kt`, which nothing else reads.

@@ -61,6 +61,20 @@ class RubricTest {
         message = category.name,
       )
     }
-    assertContains(corpusV2.substringBefore("## Categories"), "the automatic driver's limit")
+    val generalRules = corpusV2.substringBefore("## Categories").replace(Regex("\\s+"), " ")
+    for (phrase in
+      listOf(
+        "the automatic driver's limit",
+        "the reason a case reaches review",
+        "not an adjudication outcome",
+        "classifies the question as a careful reader would",
+        "success only where an acceptable entry permits it",
+        "every other predicate of that entry holds",
+        "Definite-violation precedence holds",
+        "only when a careful reader cannot tell what the question asks",
+        "when the packet lacks the facts",
+      )) {
+      assertContains(generalRules, phrase, message = "general rules")
+    }
   }
 }

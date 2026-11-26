@@ -398,4 +398,23 @@ class OverlapTest {
       Overlap.wordShares(listOf(contentWord)),
     )
   }
+
+  /** R-346: a tag word or tag synonym in a title ("Spicy tofu stir-fry") is a tag word only. */
+  @Test
+  fun aTagWordOfATitleIsATagWordOnly() {
+    assertTrue(RecipeCatalogues.V1.recipes.any { it.title == "Spicy tofu stir-fry" })
+    assertTrue(RecipeCatalogues.V1.recipes.any { it.title == "Hummus veggie wrap" })
+    val spicy = task("s", "Three spicy dinners for four.")
+    val veggie = task("v", "Two veggie dinners for one.")
+    val both = task("b", "A spicy curry for two.")
+
+    assertEquals(
+      WordShares(requests = 2, withTagWord = 2, withTitleWord = 0),
+      Overlap.wordShares(listOf(spicy, veggie)),
+    )
+    assertEquals(
+      WordShares(requests = 1, withTagWord = 1, withTitleWord = 1),
+      Overlap.wordShares(listOf(both)),
+    )
+  }
 }

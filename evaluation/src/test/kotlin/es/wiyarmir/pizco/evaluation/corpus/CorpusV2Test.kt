@@ -160,17 +160,25 @@ class CorpusV2Test : CorpusContract(Paths.get(System.getProperty("corpus2.dir") 
   @Test
   fun wordSharesInCorpusMdAreCurrent() {
     assumeTrue(AUTHORING_COMPLETE)
+    assertWordSharesRow("corpus-v2", tasks)
+  }
+
+  /** The corpus-v1 row needs no corpus-v2 task, so it is asserted while authoring is incomplete. */
+  @Test
+  fun corpusV1WordSharesInCorpusMdAreCurrent() {
+    assertWordSharesRow("corpus-v1", corpusV1)
+  }
+
+  private fun assertWordSharesRow(corpus: String, corpusTasks: List<Scenario>) {
     val rows =
       markdownTable(record, listOf("corpus", "requests", "with a tag word", "with a title word"))
         .associate { it.first() to it.drop(1) }
-    for ((corpus, corpusTasks) in listOf("corpus-v1" to corpusV1, "corpus-v2" to tasks)) {
-      val shares = Overlap.wordShares(corpusTasks)
-      assertEquals(
-        listOf(shares.requests, shares.withTagWord, shares.withTitleWord).map { it.toString() },
-        rows[corpus],
-        corpus,
-      )
-    }
+    val shares = Overlap.wordShares(corpusTasks)
+    assertEquals(
+      listOf(shares.requests, shares.withTagWord, shares.withTitleWord).map { it.toString() },
+      rows[corpus],
+      corpus,
+    )
   }
 
   @Test

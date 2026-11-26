@@ -40,9 +40,19 @@ data class WordShares(val requests: Int, val withTagWord: Int, val withTitleWord
  * their constraint metadata from the sidecar, keyed `"<set>/<task id>"`.
  */
 object Overlap {
-  /** Title tokens that are never title words (R-346): "with" of "Turkey meatballs with pasta". */
+  /**
+   * Title tokens that are never title words (R-346). Of these, only "with" ("Turkey meatballs with
+   * pasta") is long enough to be a title word in `recipes-v1`.
+   */
   val FUNCTION_WORDS: Set<String> =
     setOf("with", "and", "of", "the", "a", "an", "in", "on", "for", "to")
+
+  /**
+   * Single words that name a tag without being one of its forms (R-346): the synonyms the prior
+   * constraint metadata maps to a tag. They count as tag words, never as title words.
+   */
+  val TAG_SYNONYMS: Set<String> =
+    setOf("veggie", "veg", "plant-based", "fast", "speedy", "hot", "heat")
 
   /** [task]'s own constraints, else its sidecar entry; a task with neither is refused. */
   fun constraintsOf(
@@ -187,17 +197,19 @@ object Overlap {
   }
 
   /**
-   * A tag word is a canonical tag, or the tag with `_` replaced by a space or a hyphen; a title
-   * word is a lowercase alphabetic token of four or more letters from a `recipes-v1` title that is
-   * not one of [FUNCTION_WORDS] (R-346). Both match case-insensitively on word boundaries.
+   * A tag word is a canonical tag, the tag with `_` replaced by a space or a hyphen, or one of
+   * [TAG_SYNONYMS]; a title word is a lowercase alphabetic token of four or more letters from a
+   * `recipes-v1` title that is neither one of [FUNCTION_WORDS] nor a tag word ("spicy" of "Spicy
+   * tofu stir-fry", "veggie" of "Hummus veggie wrap"), per R-346. Both match case-insensitively on
+   * word boundaries.
    */
   fun wordShares(tasks: List<Scenario>): WordShares {
     val requests = tasks.flatMap { requests(it) }
-    val tagWords = RecipeTags.ALL.flatMap { tagForms(it) }.toSet()
+    val tagWords = RecipeTags.ALL.flatMap { tagForms(it) }.toSet() + TAG_SYNONYMS
     val titleWords =
       RecipeCatalogues.V1.recipes
         .flatMap { it.title.lowercase().split(Regex("[^a-z]+")) }
-        .filter { it.length >= 4 && it !in FUNCTION_WORDS }
+        .filter { it.length >= 4 && it !in FUNCTION_WORDS && it !in tagWords }
         .toSet()
     fun names(request: String, words: Set<String>): Boolean = words.any {
       Regex("\\b${Regex.escape(it)}\\b", RegexOption.IGNORE_CASE).containsMatchIn(request)
