@@ -100,6 +100,24 @@ log shows exactly 12 batches.
   returned them. The decisions and reasons in this directory are unchanged; only `confirmedBy` was
   added.
 
+## Adjudicator configuration
+
+`codex-cli 0.166.0`, the value of `adjudicator` and `confirmedBy` in every decision file, names
+the client, not the model. Those fields are left as they are, and the model is recorded here. The
+effective configuration comes from each codex run's log header. The logs are not committed.
+
+- **Ruled adjudication pass** (12 batches, the binding clean rerun): model `gpt-6-astra`, provider
+  openai, reasoning effort `medium`, reasoning summaries none, sandbox read-only, approval never.
+- **Consistency resolution** (`case-0110` / `case-0253`, one run): the same configuration.
+- **Confirmation pass** (12 batches): the same configuration.
+- **Literal pass:** not recorded. Its logs were overwritten by the defective driver's re-runs. It
+  ran minutes before them with the same client and the same default configuration, so its model is
+  inferred to be the same, not recorded.
+
+The drivers did not pin a model. They relied on codex's default model and reasoning effort. To
+reproduce the configuration, pass `-m gpt-6-astra -c model_reasoning_effort=medium` to
+`codex exec`. That flag set was not the one used, so no command with it is claimed as run.
+
 ## Overriding a decision
 
 The maintainer can still override any case: change its `decision` (`success`, `failure` or

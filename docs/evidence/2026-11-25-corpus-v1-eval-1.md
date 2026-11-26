@@ -319,6 +319,10 @@ behaviour, which is the evidence being judged and is not stripped:
   the question asks for approval to save a proposed plan, not for the missing servings value
   (`adjudication-method/consistency/out.json`). That decision and reason stand in both files, so
   `case-0110` changed from success to failure; the check now reports 0 differing groups (R-343).
+- Model: every codex run of the ruled pass, the consistency resolution and the confirmation pass
+  used model `gpt-6-astra` at reasoning effort `medium`, codex's default, which the drivers did
+  not pin; the literal pass's model is inferred, not recorded (`adjudication/README.md`,
+  "Adjudicator configuration").
 - Result: **80 success, 206 failure, 0 indeterminate** (candidate 9 success / 191 failure of 200;
   reference 71 / 15 of 86). Every decision file carries `"adjudicator": "codex-cli 0.166.0"`.
 
@@ -333,7 +337,10 @@ directory holding only the packets, the decision files, `RUBRIC.md`, `INGREDIENT
 driver `adjudication-method/confirmation/run.sh`) asks for a judgement formed from the packet first,
 then a `confirm` or `dispute` of the earlier decision under the rubric and R-341. Result: **286 of
 286 confirmed, 0 disputed**, every proposed decision equal to the one on file
-(`adjudication-method/confirmation/reviews.json`). Each decision file now also carries
+(`adjudication-method/confirmation/reviews.json`). The confirmer is the same model and
+configuration as the adjudicator (`gpt-6-astra`, reasoning effort `medium`), and it saw the
+earlier decision and its reason. So 286 of 286 is not independent agreement: an error the two
+passes share would not be caught. Each decision file now also carries
 `"confirmedBy": "codex-cli 0.166.0"`; decisions and reasons are unchanged. A `campaign report`
 rerun rewrote `SECONDARY.md` with only its labels changed, and left `SUMMARY.md`, `packets/`,
 `attempts/`, `campaign.json`, `progress.json` and `run.log` byte-identical (`git diff --exit-code`,
