@@ -8,8 +8,15 @@ import java.nio.file.Path
 import java.nio.file.StandardOpenOption
 import kotlin.io.path.exists
 import kotlin.io.path.readText
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /** One line of `runner.jsonl`. */
 @Serializable
@@ -35,9 +42,10 @@ enum class StopReason {
 }
 
 /**
- * One runner invocation; [stoppedAt] and [reason] are null when it wrote no stop (it was killed).
+ * One runner invocation; [stoppedAt] and [reason] are null when it wrote no stop (it was killed),
+ * and are then written as explicit nulls.
  */
-@Serializable
+@Serializable(with = StopRecordSerializer::class)
 data class StopRecord(
   val invocation: String,
   val runnerStartedAt: Long,
@@ -46,7 +54,8 @@ data class StopRecord(
 )
 
 /**
- * [truncatedLastLine] is true when an append was cut short and its fragment is still in the log.
+ * [truncatedLastLine] is true when an append was cut short and its fragment is still in the log,
+ * whether it is the last line or a resume has since appended after it.
  */
 data class RunnerLogContents(val stops: List<StopRecord>, val truncatedLastLine: Boolean)
 
@@ -55,13 +64,21 @@ data class RunnerLogContents(val stops: List<StopRecord>, val truncatedLastLine:
  * before an invocation plans anything, and a `stop` line on an orderly exit. Every write opens the
  * file with `CREATE, APPEND`, writes one compact JSON line and forces it to disk; no line is ever
  * rewritten. A kill can only truncate the line being appended. That fragment is reported, never
- * repaired: the next append starts on a fresh line, so the fragment's bytes stay as they are and no
- * later line is merged into it. Plain synchronous file I/O, for the runner's `Dispatchers.IO`.
+ * repaired: the next append first writes an empty line after it, so the fragment's bytes stay as
+ * they are, no later line is merged into it, and the empty line marks it as the runner's own
+ * cut-short append. Any other line that does not decode, a repeated invocation, or a stop without a
+ * start is refused as a harness defect. Plain synchronous file I/O, for the runner's
+ * `Dispatchers.IO`.
  */
 class RunnerLog(val root: Path) {
   val path: Path = root.resolve(FILE)
 
-  fun start(invocation: String, at: Long) = append(RunnerEvent.Start(invocation, at))
+  fun start(invocation: String, at: Long) {
+    require(!path.exists() || read().stops.none { it.invocation == invocation }) {
+      "invocation $invocation is already in $path"
+    }
+    append(RunnerEvent.Start(invocation, at))
+  }
 
   fun stop(invocation: String, at: Long, reason: StopReason) =
     append(RunnerEvent.Stop(invocation, at, reason))
@@ -69,23 +86,35 @@ class RunnerLog(val root: Path) {
   fun read(): RunnerLogContents {
     val stops = linkedMapOf<String, StopRecord>()
     var truncated = false
-    for (line in path.readText().split('\n').filter { it.isNotEmpty() }) {
+    // The last element is "" when the file ends with a newline, else a cut-short tail.
+    val lines = path.readText().split('\n')
+    for ((i, line) in lines.withIndex()) {
+      if (line.isEmpty()) continue
       val event =
         try {
           PizcoJson.decodeFromString(RunnerEvent.serializer(), line)
         } catch (_: IllegalArgumentException) {
-          // Only a cut-short append produces a line that does not decode.
+          val tail = i == lines.lastIndex
+          val separated = i + 1 < lines.lastIndex && lines[i + 1].isEmpty()
+          check(tail || separated) { "harness defect: line ${i + 1} of $path does not decode" }
           truncated = true
           continue
         }
       when (event) {
-        is RunnerEvent.Start ->
+        is RunnerEvent.Start -> {
+          check(event.invocation !in stops) {
+            "harness defect: invocation ${event.invocation} starts twice in $path"
+          }
           stops[event.invocation] = StopRecord(event.invocation, event.runnerStartedAt, null, null)
+        }
         is RunnerEvent.Stop -> {
           val start =
             checkNotNull(stops[event.invocation]) {
               "harness defect: stop without start for ${event.invocation} in $path"
             }
+          check(start.reason == null) {
+            "harness defect: invocation ${event.invocation} stops twice in $path"
+          }
           stops[event.invocation] = start.copy(stoppedAt = event.stoppedAt, reason = event.reason)
         }
       }
@@ -95,7 +124,7 @@ class RunnerLog(val root: Path) {
 
   private fun append(event: RunnerEvent) {
     val line = PizcoJson.encodeToString(RunnerEvent.serializer(), event) + "\n"
-    val text = if (endsMidLine()) "\n$line" else line
+    val text = if (endsMidLine()) "\n\n$line" else line
     FileChannel.open(path, StandardOpenOption.CREATE, StandardOpenOption.APPEND).use { channel ->
       val buffer = ByteBuffer.wrap(text.encodeToByteArray())
       while (buffer.hasRemaining()) channel.write(buffer)
@@ -116,4 +145,33 @@ class RunnerLog(val root: Path) {
   companion object {
     const val FILE = "runner.jsonl"
   }
+}
+
+/** Writes a [StopRecord] with every field present, a killed invocation's as explicit nulls. */
+internal object StopRecordSerializer : KSerializer<StopRecord> {
+  @Serializable
+  @SerialName("StopRecord")
+  private data class Fields(
+    val invocation: String,
+    val runnerStartedAt: Long,
+    val stoppedAt: Long? = null,
+    val reason: StopReason? = null,
+  )
+
+  override val descriptor: SerialDescriptor = Fields.serializer().descriptor
+
+  override fun serialize(encoder: Encoder, value: StopRecord) =
+    (encoder as JsonEncoder).encodeJsonElement(
+      buildJsonObject {
+        put("invocation", value.invocation)
+        put("runnerStartedAt", value.runnerStartedAt)
+        put("stoppedAt", value.stoppedAt)
+        put("reason", value.reason?.name)
+      }
+    )
+
+  override fun deserialize(decoder: Decoder): StopRecord =
+    decoder.decodeSerializableValue(Fields.serializer()).let {
+      StopRecord(it.invocation, it.runnerStartedAt, it.stoppedAt, it.reason)
+    }
 }

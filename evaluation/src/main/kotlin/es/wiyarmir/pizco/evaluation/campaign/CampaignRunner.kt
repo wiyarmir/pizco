@@ -41,7 +41,9 @@ class CampaignRunner(
   /**
    * Appends this [invocation]'s `start` to `runner.jsonl` before reading the plan, and its `stop`
    * on exit: `complete` at the end of the plan, `deadline` when the deadline stopped it (at the
-   * runner's own clock), `error` when an exception leaves (rethrown). Cancellation writes no stop.
+   * runner's own clock), `error` when an exception leaves (rethrown). Every stop is followed by a
+   * rewrite of `progress.json`, so it never reports a stopped invocation as killed. Cancellation
+   * writes no stop. An [invocation] already in the log is refused before anything is written.
    */
   suspend fun run(invocation: String = UUID.randomUUID().toString()): Progress {
     io { log.start(invocation, now()) }
@@ -52,7 +54,10 @@ class CampaignRunner(
         throw e
       } catch (e: Exception) {
         try {
-          io { log.stop(invocation, now(), StopReason.error) }
+          io {
+            log.stop(invocation, now(), StopReason.error)
+            store.writeProgress()
+          }
         } catch (suppressed: Exception) {
           e.addSuppressed(suppressed)
         }

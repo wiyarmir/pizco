@@ -28,6 +28,7 @@ import kotlin.io.path.readBytes
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -36,6 +37,11 @@ import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import org.junit.jupiter.api.io.TempDir
 
 /**
@@ -180,6 +186,15 @@ class RunnerLogTest {
       "the killed invocation's line is never rewritten",
     )
     assertEquals(3, lines().size)
+    assertEquals(progress.stops, storedProgress().stops, "progress.json carries the killed stop")
+    val killedOnDisk =
+      Json.parseToJsonElement(root.resolve("progress.json").readText())
+        .jsonObject
+        .getValue("stops")
+        .jsonArray[0]
+        .jsonObject
+    assertEquals(JsonNull, killedOnDisk["stoppedAt"], "written as an explicit null")
+    assertEquals(JsonNull, killedOnDisk["reason"], "written as an explicit null")
   }
 
   @Test
@@ -217,6 +232,7 @@ class RunnerLogTest {
       log.readText().lines()[2],
       "the fragment stays its own line",
     )
+    assertEquals("", log.readText().lines()[3], "an empty line marks the runner's own separator")
     assertEquals(
       listOf("run-1", "run-2"),
       progress.stops?.map { it.invocation },
@@ -232,17 +248,59 @@ class RunnerLogTest {
 
     assertFailsWith<IllegalStateException> { runner(store, tasks = emptyMap()).run("broken") }
 
+    assertTrue(root.resolve("progress.json").exists(), "an error exit rewrites progress.json")
     assertEquals(
       listOf(StopRecord("broken", 100, 100, StopReason.error)),
-      store.progress().stops,
+      storedProgress().stops,
+      "progress.json reports the error stop, not a kill",
     )
+  }
+
+  @Test
+  fun anUndecodableLineMidFileIsRefusedNotCountedAsTruncation() {
+    store()
+    log.writeText(
+      listOf(
+          """{"type":"start","invocation":"a","runnerStartedAt":1}""",
+          """{"type":"stop"}""",
+          """{"type":"start","invocation":"b","runnerStartedAt":2}""",
+        )
+        .joinToString("\n", postfix = "\n")
+    )
+    val before = log.readBytes()
+
+    val e = assertFailsWith<IllegalStateException> { CampaignStore(root).progress() }
+
+    assertContains(e.message!!, "harness defect")
+    assertContains(e.message!!, "line 2")
+    assertContentEquals(before, log.readBytes())
+  }
+
+  @Test
+  fun aRepeatedInvocationIdIsRefused() = runBlocking {
+    val store = store()
+    runner(store).run("same")
+    val before = log.readBytes()
+
+    assertFailsWith<IllegalArgumentException> { runner(store).run("same") }
+
+    assertContentEquals(before, log.readBytes(), "the refused invocation appends nothing")
+    assertEquals(listOf(StopRecord("same", 100, 100, StopReason.complete)), store.progress().stops)
+
+    Files.writeString(
+      log,
+      """{"type":"start","invocation":"same","runnerStartedAt":7}""" + "\n",
+      StandardOpenOption.APPEND,
+    )
+    val e = assertFailsWith<IllegalStateException> { store.progress() }
+    assertContains(e.message!!, "harness defect")
   }
 
   @Test
   fun cancellationWritesNoStop() = runBlocking {
     val store = store()
     val job = launch { runner(store, models = models(steps = listOf(ScriptedStep.Hang))).run("c") }
-    while (served.get() == 0) delay(1)
+    withTimeout(10_000) { while (served.get() == 0) delay(1) }
 
     job.cancel()
     job.join()
