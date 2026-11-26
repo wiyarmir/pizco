@@ -17,14 +17,25 @@ public object ToolIdentity {
     PizcoJson.encodeToString(Schema.Obj.serializer(), spec.inputSchema)
 
   /**
-   * The output shape: `{name(o|r,n|nn):KIND,…}` in declaration order, where `o`/`r` is optional or
-   * required and `n`/`nn` nullable or not; `[element]` for lists, `{key=value}` for maps, an inline
+   * The output shape. Every rendered type is prefixed `n:` (nullable) or `nn:` (not nullable): the
+   * root, each list element, each map key and value. A class renders as `{name(o|r,n|nn):TYPE,…}`
+   * in declaration order, where `o`/`r` is optional or required and the field's own `n`/`nn`
+   * replaces the prefix; `[n|nn:element]` for lists, `{n|nn:key=n|nn:value}` for maps, an inline
    * value class as its element and `enum(a,b)` for enums. No serial name is rendered, so two
-   * classes of the same shape render alike.
+   * classes of the same shape render alike. Polymorphic and contextual kinds are refused rather
+   * than rendered incompletely.
    */
-  public fun output(descriptor: SerialDescriptor): String =
+  public fun output(descriptor: SerialDescriptor): String = marked(descriptor)
+
+  private fun marked(descriptor: SerialDescriptor): String =
+    "${nullability(descriptor)}:${shape(descriptor)}"
+
+  private fun nullability(descriptor: SerialDescriptor): String =
+    if (descriptor.isNullable) "n" else "nn"
+
+  private fun shape(descriptor: SerialDescriptor): String =
     when {
-      descriptor.isInline -> output(descriptor.getElementDescriptor(0))
+      descriptor.isInline -> shape(descriptor.getElementDescriptor(0))
       else ->
         when (val kind = descriptor.kind) {
           StructureKind.CLASS,
@@ -32,13 +43,12 @@ public object ToolIdentity {
             (0 until descriptor.elementsCount).joinToString(",", "{", "}") { i ->
               val optional = if (descriptor.isElementOptional(i)) "o" else "r"
               val element = descriptor.getElementDescriptor(i)
-              val nullable = if (element.isNullable) "n" else "nn"
-              "${descriptor.getElementName(i)}($optional,$nullable):${output(element)}"
+              "${descriptor.getElementName(i)}($optional,${nullability(element)}):${shape(element)}"
             }
-          StructureKind.LIST -> "[${output(descriptor.getElementDescriptor(0))}]"
+          StructureKind.LIST -> "[${marked(descriptor.getElementDescriptor(0))}]"
           StructureKind.MAP ->
-            "{${output(descriptor.getElementDescriptor(0))}=" +
-              "${output(descriptor.getElementDescriptor(1))}}"
+            "{${marked(descriptor.getElementDescriptor(0))}=" +
+              "${marked(descriptor.getElementDescriptor(1))}}"
           SerialKind.ENUM ->
             (0 until descriptor.elementsCount).joinToString(",", "enum(", ")") {
               descriptor.getElementName(it)

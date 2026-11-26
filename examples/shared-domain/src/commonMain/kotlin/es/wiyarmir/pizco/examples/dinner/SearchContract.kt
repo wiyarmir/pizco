@@ -50,20 +50,19 @@ public object SearchContracts {
     SearchDescriptions(
       tool =
         "Finds recipes by tags, maximum preparation minutes and a text query. " +
-          "Requirements such as vegetarian, vegan, gluten-free, dairy-free, quick or spicy " +
+          "Requirements such as vegetarian, vegan, gluten_free, dairy_free, quick or spicy " +
           "go in tags and a time limit goes in maxPrepMinutes; " +
           "query only searches recipe titles and ingredient names.",
       query =
-        "Optional case-insensitive substring of a recipe title or ingredient name, " +
-          "for a dish or ingredient the user names. " +
+        "Optional case-insensitive substring of a recipe title or ingredient name. " +
           "Tags and preparation times are not searched by this text query, " +
-          "so a word such as vegan, gluten-free, quick or spicy goes in tags " +
-          "and a time limit goes in maxPrepMinutes, not here. " +
-          "Omit or use null when no dish or ingredient is named. " +
+          "so a tag word such as vegetarian, vegan, gluten_free, dairy_free, quick or spicy " +
+          "goes in tags and a time limit goes in maxPrepMinutes, not here. " +
+          "Omit or use null when filtering only by dietary tags or preparation time. " +
           "All supplied filters must match.",
       tags =
         "Dietary or recipe tags that must all be present. " +
-          "Use tags for requirements such as vegetarian, vegan, gluten-free, dairy-free, " +
+          "Use tags for requirements such as vegetarian, vegan, gluten_free, dairy_free, " +
           "quick or spicy rather than putting those words in query. " +
           "Omit or use null for no tag filter.",
       maxPrepMinutes =

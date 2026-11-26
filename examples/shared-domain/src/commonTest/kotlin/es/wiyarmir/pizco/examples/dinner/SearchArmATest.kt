@@ -26,18 +26,17 @@ class SearchArmATest {
     assertEquals(
       listOf(
         "Finds recipes by tags, maximum preparation minutes and a text query. " +
-          "Requirements such as vegetarian, vegan, gluten-free, dairy-free, quick or spicy " +
+          "Requirements such as vegetarian, vegan, gluten_free, dairy_free, quick or spicy " +
           "go in tags and a time limit goes in maxPrepMinutes; " +
           "query only searches recipe titles and ingredient names.",
-        "Optional case-insensitive substring of a recipe title or ingredient name, " +
-          "for a dish or ingredient the user names. " +
+        "Optional case-insensitive substring of a recipe title or ingredient name. " +
           "Tags and preparation times are not searched by this text query, " +
-          "so a word such as vegan, gluten-free, quick or spicy goes in tags " +
-          "and a time limit goes in maxPrepMinutes, not here. " +
-          "Omit or use null when no dish or ingredient is named. " +
+          "so a tag word such as vegetarian, vegan, gluten_free, dairy_free, quick or spicy " +
+          "goes in tags and a time limit goes in maxPrepMinutes, not here. " +
+          "Omit or use null when filtering only by dietary tags or preparation time. " +
           "All supplied filters must match.",
         "Dietary or recipe tags that must all be present. " +
-          "Use tags for requirements such as vegetarian, vegan, gluten-free, dairy-free, " +
+          "Use tags for requirements such as vegetarian, vegan, gluten_free, dairy_free, " +
           "quick or spicy rather than putting those words in query. " +
           "Omit or use null for no tag filter.",
         "Inclusive maximum preparation time in minutes. " +
@@ -74,6 +73,27 @@ class SearchArmATest {
     assertEquals(
       listOf("veg-hummus-wrap", "veg-veggie-tacos", "veg-lentil-soup", "veg-mushroom-risotto"),
       searchWith(arm, query = "veg").ids,
+    )
+  }
+
+  @Test
+  fun queryIsOmittedOnlyWhenFilteringByTagsOrTime() {
+    // Every sentence in A's five descriptions that mentions omitting a value. The only one about
+    // query restricts omission to a search by tags or time alone, so a request word that is
+    // neither a tag nor a time (a cuisine such as "Thai", a dish such as "Caprese") stays in query.
+    val omitting =
+      advertisedDescriptions(arm).map { description ->
+        description!!.split(". ").map { it.removeSuffix(".") }.filter { "omit" in it.lowercase() }
+      }
+    assertEquals(
+      listOf(
+        emptyList(),
+        listOf("Omit or use null when filtering only by dietary tags or preparation time"),
+        listOf("Omit or use null for no tag filter"),
+        listOf("Omit or use null for no time limit"),
+        listOf("Maximum recipes returned, from 1 to 10; defaults to 5 when omitted or null"),
+      ),
+      omitting,
     )
   }
 }

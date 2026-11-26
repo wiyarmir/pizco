@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.examples.dinner
 
+import arrow.core.getOrElse
 import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.PizcoJson
@@ -67,7 +68,7 @@ public suspend fun searchWith(
 ): SearchCall {
   val tool =
     DinnerTools.registry(v1Service(), EpochClock { 0L }, contract = contract)
-      .get(DinnerToolNames.SEARCH)!!
+      .get(DinnerToolNames.SEARCH) ?: error("${contract.id} registers no ${DinnerToolNames.SEARCH}")
   val arguments = buildJsonObject {
     query?.let { put("query", it) }
     tags?.let { values -> putJsonArray("tags") { values.forEach { add(JsonPrimitive(it)) } } }
@@ -75,7 +76,9 @@ public suspend fun searchWith(
     limit?.let { put("limit", it) }
   }
   check(tool.validateSchema(arguments).isEmpty()) { "schema rejected $arguments" }
-  val decoded = either<DecodeFailure, Any?> { tool.decode(arguments) }.getOrNull()
+  val decoded =
+    either<DecodeFailure, Any?> { tool.decode(arguments) }
+      .getOrElse { error("${contract.id} could not decode $arguments: $it") }
   val context =
     ToolContext(
       SessionId("s"),
@@ -84,8 +87,10 @@ public suspend fun searchWith(
       "search_recipes@1:test",
       BudgetSnapshot(remainingTurns = 8, remainingToolCalls = 8, remainingWall = 60.seconds),
     )
-  val output = either<ToolFailure, JsonElement> { tool.execute(decoded, context) }
-  return SearchCall(output.getOrNull()!!.jsonObject)
+  val output =
+    either<ToolFailure, JsonElement> { tool.execute(decoded, context) }
+      .getOrElse { error("${contract.id} search failed for $arguments: $it") }
+  return SearchCall(output.jsonObject)
 }
 
 /** The advertised tool description and the four parameter descriptions, in that order. */
