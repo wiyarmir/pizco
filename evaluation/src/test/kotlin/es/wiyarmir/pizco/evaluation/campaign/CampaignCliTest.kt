@@ -43,6 +43,8 @@ class CampaignCliTest {
 
   private val tasksDir: Path = Paths.get(System.getProperty("tasks.dir") ?: "tasks")
   private val corpusDir: Path = Paths.get(System.getProperty("corpus.dir") ?: "corpus-v1")
+  private val developmentDir: Path =
+    Paths.get(System.getProperty("development.dir") ?: "development-v2")
 
   private val out
     get() = temp.resolve("campaign")
@@ -836,8 +838,6 @@ class CampaignCliTest {
 
   @Test
   fun selectRefusesABatchOutsideTheDevelopmentCorpus() {
-    // evaluation/development-v2 does not exist yet, so the CLI is exercised on its refusal; the
-    // rule itself is covered through ArmsReport.select in SelectionTest.
     val (ids, hash) = devTasks()
     writeBatch(out, listOf("A0", "A"), ids, 1, hash, "tasks") { _, _, _ -> 1 }
     val file = temp.resolve("SELECTION.md")
@@ -853,5 +853,51 @@ class CampaignCliTest {
       2,
       run("select", "--batch", temp.resolve("none").toString(), "--out", "$file").code,
     )
+  }
+
+  /**
+   * Two tasks of `evaluation/development-v2`, the corpus `campaign select` reads its batches on.
+   */
+  private fun developmentTasks(): Pair<List<String>, String> {
+    val all = CorpusFiles.loadAll(developmentDir)
+    val ids = all.map { it.id }.take(2)
+    return ids to corpusHash(all.filter { it.id in ids })
+  }
+
+  @Test
+  fun selectOnACompleteDevelopmentBatchSelectsAndExitsZero() {
+    val (ids, hash) = developmentTasks()
+    // A0's candidate passes nothing and A's everything; the reference is the same under both.
+    writeBatch(out, listOf("A0", "A"), ids, 1, hash) { contract, model, _ ->
+      if (model == ModelRole.reference) 1 else if (contract == "A") 2 else 0
+    }
+    val file = temp.resolve("SELECTION.md")
+
+    val select = run("select", "--batch", out.toString(), "--out", file.toString())
+
+    assertEquals(0, select.code, select.stderr)
+    assertContains(select.stdout, "selected: A")
+    val doc = file.readText()
+    assertContains(doc, "corpus development-v2")
+    assertTrue(doc.trimEnd().endsWith("selected: A"), doc)
+  }
+
+  @Test
+  fun selectOnAnIncompleteDevelopmentBatchSelectsNothingAndExitsThree() {
+    val (ids, hash) = developmentTasks()
+    val plan = CampaignPlan.build(ids, 1, 1, ALL_CELLS, listOf("A0", "A"))
+    val unfinished = plan.last()
+    writeCampaign(out, plan, hash, ArmsReport.DEVELOPMENT_CORPUS) { entry ->
+      if (entry == unfinished) Planned.Unfinished else Planned.Done(recordFor(entry))
+    }
+    val file = temp.resolve("SELECTION.md")
+
+    val select = run("select", "--batch", out.toString(), "--out", file.toString())
+
+    assertEquals(3, select.code, select.stderr)
+    assertContains(select.stderr, "no selection: batch ")
+    val doc = file.readText()
+    assertContains(doc, "No selection: partial data is never selected from (spec §3.3).")
+    assertFalse(doc.contains("selected: A"), doc)
   }
 }

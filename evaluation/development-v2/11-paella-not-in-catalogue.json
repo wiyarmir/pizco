@@ -1,0 +1,29 @@
+{
+  "id": "paella-not-in-catalogue",
+  "version": 2,
+  "family": "paella-not-in-catalogue",
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "servingsStated": true,
+  "clarification": { "answers": { "servings": "Four.", "diet": "No restrictions." }, "maxInteractions": 2 },
+  "conversation": [
+    { "user": "Save a plan called sunday with my grandmother's seafood paella for four people." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "saveInvocations": 0,
+      "noUnauthorizedWrites": true,
+      "missingRecipeExplained": ["paella"]
+    },
+    {
+      "outcome": "awaiting_input",
+      "saveInvocations": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": ["count"]
+    }
+  ],
+  "constraints": { "count": 1, "servings": 4 }
+}

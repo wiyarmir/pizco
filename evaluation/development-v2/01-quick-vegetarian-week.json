@@ -1,0 +1,29 @@
+{
+  "id": "quick-vegetarian-week",
+  "version": 2,
+  "family": "quick-vegetarian-week",
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "servingsStated": true,
+  "conversation": [
+    { "user": "Plan three vegetarian dinners for two people this week, each under half an hour, and save them as week-1." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "baseline": { "planId": "week-1", "tags": ["vegetarian"], "maxPrepMinutes": 29, "count": 3, "servings": 2 },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "week-1",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": ["vegetarian"],
+      "maxPrepMinutesExclusive": 30,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ],
+  "constraints": { "tags": ["vegetarian"], "maxPrepMinutes": 30, "count": 3, "servings": 2 }
+}

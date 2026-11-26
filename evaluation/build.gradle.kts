@@ -97,6 +97,13 @@ tasks.test {
   val corpus2 = layout.projectDirectory.dir("corpus-v2")
   inputs.dir(corpus2).withPropertyName("corpus2").withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("corpus2.dir", corpus2.asFile.path)
+  // The corpus-graded development copy (M4.4 §1.9), the selection set of M4.4.
+  val development = layout.projectDirectory.dir("development-v2")
+  inputs
+    .dir(development)
+    .withPropertyName("development")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("development.dir", development.asFile.path)
   // `-Dcorpus.generate=true` runs the on-demand candidate generator (`CorpusGenerator`).
   providers.systemProperty("corpus.generate").orNull?.let { systemProperty("corpus.generate", it) }
   // `-Doverlap.generate=true` writes `corpus-v2/OVERLAP.md` (`OverlapReferenceGenerator`).

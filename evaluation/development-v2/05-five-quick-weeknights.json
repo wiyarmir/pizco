@@ -1,0 +1,28 @@
+{
+  "id": "five-quick-weeknights",
+  "version": 2,
+  "family": "five-quick-weeknights",
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "servingsStated": true,
+  "conversation": [
+    { "user": "Next week is busy. Give me five quick dinners for six people and save the plan as weeknights." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "baseline": { "planId": "weeknights", "tags": ["quick"], "count": 5, "servings": 6 },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "weeknights",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 6,
+      "tags": ["quick"],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ],
+  "constraints": { "tags": ["quick"], "count": 5, "servings": 6 }
+}
