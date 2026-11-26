@@ -54,9 +54,13 @@ class AdjudicationTest {
       ("b" to sdU) to "success",
     )
 
-  /** Writes the [chosen] decisions, each by [adjudicator] of its task (null: the maintainer). */
+  /**
+   * Writes the [chosen] decisions, each by [adjudicator] of its task (null: the maintainer) and
+   * confirmed by [confirmedBy] of its task (null: unconfirmed).
+   */
   private fun decide(
-    adjudicator: (taskId: String) -> String? = { null }
+    confirmedBy: (taskId: String) -> String? = { null },
+    adjudicator: (taskId: String) -> String? = { null },
   ): List<AdjudicationDecision> {
     val dir = Files.createDirectories(root.resolve("adjudication"))
     for ((case, mapped) in Packets.mapping(root)) {
@@ -72,6 +76,7 @@ class AdjudicationTest {
               decision,
               "judged from the final state",
               adjudicator(mapped.taskId),
+              confirmedBy(mapped.taskId),
             ),
           )
         )
@@ -122,7 +127,8 @@ class AdjudicationTest {
   @Test
   fun modelDecisionsMakeTheReportProvisionalAndCountEachAdjudicator() {
     val store = write()
-    val decisions = decide { taskId -> if (taskId == "a") "codex-cli 0.166.0" else null }
+    val decisions =
+      decide(adjudicator = { taskId -> if (taskId == "a") "codex-cli 0.166.0" else null })
     assertEquals(3, decisions.count { it.adjudicator == "codex-cli 0.166.0" })
 
     val lines = secondary(store, decisions).lines()
@@ -148,6 +154,68 @@ class AdjudicationTest {
   }
 
   @Test
+  fun confirmedModelDecisionsAreLabelledConfirmedInTheMaintainersStead() {
+    val store = write()
+    val codexForA = { taskId: String -> if (taskId == "a") "codex-cli 0.166.0" else null }
+    val decisions = decide(confirmedBy = codexForA, adjudicator = codexForA)
+    assertEquals(3, decisions.count { it.confirmedBy == "codex-cli 0.166.0" })
+
+    val markdown = secondary(store, decisions)
+    val lines = markdown.lines()
+
+    assertEquals(
+      "# Secondary results (model-adjudicated, confirmed in the maintainer's stead)",
+      lines.first(),
+    )
+    assertContains(
+      lines,
+      "**Model-adjudicated results, confirmed in the maintainer's stead: the maintainer " +
+        "delegated confirmation of the model decisions.** Decisions by adjudicator: " +
+        "codex-cli 0.166.0 3, maintainer 3. Decisions by confirmer: codex-cli 0.166.0 3, " +
+        "maintainer 3.",
+    )
+    assertEquals(
+      "adjudicated completion rate (model-adjudicated, confirmed in the maintainer's stead; " +
+        "primary automatic outcomes unchanged)",
+      Adjudication.CONFIRMED_RATE_LABEL,
+    )
+    assertContains(
+      lines,
+      "| scope | success | failure | still indeterminate | of which undecided | executed | " +
+        "${Adjudication.CONFIRMED_RATE_LABEL} |",
+    )
+    assertTrue("provisional" !in markdown.lowercase(), markdown)
+    assertContains(lines, "| overall | 8 | 5 | 3 | 2 | 16 | 0.500 |")
+  }
+
+  @Test
+  fun anUnconfirmedModelDecisionKeepsTheReportProvisional() {
+    val store = write()
+    // Both tasks are codex's; only a's decisions are confirmed.
+    val decisions =
+      decide(
+        confirmedBy = { taskId -> if (taskId == "a") "codex-cli 0.166.0" else null },
+        adjudicator = { "codex-cli 0.166.0" },
+      )
+
+    val markdown = secondary(store, decisions)
+    val lines = markdown.lines()
+
+    assertEquals("# Secondary results (provisional, model-adjudicated)", lines.first())
+    assertContains(
+      lines,
+      "**Provisional, model-adjudicated results, pending the maintainer's confirmation.** " +
+        "Decisions by adjudicator: codex-cli 0.166.0 6.",
+    )
+    assertContains(
+      lines,
+      "| scope | success | failure | still indeterminate | of which undecided | executed | " +
+        "${Adjudication.PROVISIONAL_RATE_LABEL} |",
+    )
+    assertTrue("stead" !in markdown, markdown)
+  }
+
+  @Test
   fun maintainerDecisionsAloneAreNotProvisional() {
     val store = write()
     val decisions = decide()
@@ -157,6 +225,7 @@ class AdjudicationTest {
 
     assertEquals("# Secondary results", markdown.lines().first())
     assertTrue("provisional" !in markdown.lowercase(), markdown)
+    assertTrue("stead" !in markdown, markdown)
     assertContains(
       markdown.lines(),
       "| scope | success | failure | still indeterminate | of which undecided | executed | " +
@@ -177,6 +246,20 @@ class AdjudicationTest {
       )
 
     assertEquals(listOf(null, "codex-cli 0.166.0"), Adjudication.load(dir).map { it.adjudicator })
+    assertEquals(listOf(null, null), Adjudication.load(dir).map { it.confirmedBy })
+  }
+
+  @Test
+  fun aConfirmerLoadsFromTheDecisionFile() {
+    val dir = Files.createDirectories(root.resolve("adjudication"))
+    dir
+      .resolve("case-0001.json")
+      .writeText(
+        """{"caseId":"case-0001","decision":"failure","reason":"r",""" +
+          """"adjudicator":"codex-cli 0.166.0","confirmedBy":"codex-cli 0.166.0"}"""
+      )
+
+    assertEquals(listOf("codex-cli 0.166.0"), Adjudication.load(dir).map { it.confirmedBy })
   }
 
   @Test

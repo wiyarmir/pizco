@@ -1,11 +1,14 @@
-# eval-1 adjudication: provisional model decisions
+# eval-1 adjudication: model decisions, confirmed by codex in the maintainer's stead
 
-**These 286 decisions are PROVISIONAL model decisions, pending the maintainer's confirmation.**
+**These 286 decisions are model decisions, confirmed by codex in the maintainer's stead.**
 `evaluation/corpus-v1/RUBRIC.md` says no model judges an answer, and spec §7.3 assigns
 adjudication to the maintainer. The maintainer delegated approvals to codex, so codex decided
-these cases, and the maintainer has not yet confirmed them (R-342). Each file carries
-`"adjudicator": "codex-cli 0.166.0"`. While any file carries an `adjudicator`, `SECONDARY.md`
-labels itself provisional and model-adjudicated, and it counts the decisions per adjudicator.
+these cases (R-342), and the maintainer then delegated their confirmation to codex as well
+("ask codex regardless", 2026-11-26; R-344). No human adjudicated or confirmed any case. Each file
+carries `"adjudicator": "codex-cli 0.166.0"` and `"confirmedBy": "codex-cli 0.166.0"`. Because every
+model decision carries a `confirmedBy`, `SECONDARY.md` labels itself model-adjudicated and
+confirmed in the maintainer's stead, and it counts the decisions per adjudicator and per
+confirmer. Until the confirmation the decisions were labelled provisional.
 
 ## Who decided, and how
 
@@ -77,13 +80,50 @@ where `run.sh` refuses an existing output directory. That stale-file glob is the
 above. It could not affect the literal pass, which ran in a fresh directory, and the literal run's
 log shows exactly 12 batches.
 
-## Confirming or overriding a decision
+## Confirmation in the maintainer's stead
 
-The maintainer has two ways to act on a case:
-- **Confirm:** remove the `adjudicator` field from its file. A decision without an `adjudicator`
-  is the maintainer's.
-- **Override:** change its `decision` (`success`, `failure` or `indeterminate`) and `reason`, and
-  remove the `adjudicator` field.
+- **Confirmer:** codex (`codex-cli 0.166.0`), a separate blind pass after the adjudication above,
+  one `codex exec -s read-only` run per batch of 24 cases (the last batch had 22), its output
+  structured by `../adjudication-method/confirmation/schema.json`.
+- **Blind:** codex ran in a directory holding only `packets/case-*.md`, the decisions
+  `decisions/case-*.json`, `RUBRIC.md`, `INGREDIENTS.md` and `Recipes.kt`. There was no
+  `mapping.json`, and the driver checks for that before any run.
+- **Prompt:** `../adjudication-method/confirmation/prompt-head.md`, followed by the batch's case
+  ids. It asks for an independent judgement from the packet first, then a comparison with the
+  earlier decision: `confirm` if the decision is correct under the rubric and the interpretation
+  ruling R-341 (restated in the prompt), `dispute` with a proposed decision if not.
+- **Driver:** `../adjudication-method/confirmation/run.sh` (usage: `run.sh <repo> <reportdir-rel>
+  <workdir> <batchsize>`, batch size 24). It refuses an existing work directory.
+- **Result:** 286 of 286 confirmed, 0 disputed; every proposed decision equals the decision on
+  file. The reviews are in `../adjudication-method/confirmation/reviews.json`, one entry per case,
+  `caseId → {verdict, proposedDecision, reason}`, merged from the 12 batch outputs as codex
+  returned them. The decisions and reasons in this directory are unchanged; only `confirmedBy` was
+  added.
+
+## Adjudicator configuration
+
+`codex-cli 0.166.0`, the value of `adjudicator` and `confirmedBy` in every decision file, names
+the client, not the model. Those fields are left as they are, and the model is recorded here. The
+effective configuration comes from each codex run's log header. The logs are not committed.
+
+- **Ruled adjudication pass** (12 batches, the binding clean rerun): model `gpt-6-astra`, provider
+  openai, reasoning effort `medium`, reasoning summaries none, sandbox read-only, approval never.
+- **Consistency resolution** (`case-0110` / `case-0253`, one run): the same configuration.
+- **Confirmation pass** (12 batches): the same configuration.
+- **Literal pass:** not recorded. Its logs were overwritten by the defective driver's re-runs. It
+  ran minutes before them with the same client and the same default configuration, so its model is
+  inferred to be the same, not recorded.
+
+The drivers did not pin a model. They relied on codex's default model and reasoning effort. To
+reproduce the configuration, pass `-m gpt-6-astra -c model_reasoning_effort=medium` to
+`codex exec`. That flag set was not the one used, so no command with it is claimed as run.
+
+## Overriding a decision
+
+The maintainer can still override any case: change its `decision` (`success`, `failure` or
+`indeterminate`) and `reason`, and remove its `adjudicator` and `confirmedBy` fields. A decision
+without an `adjudicator` is the maintainer's. A model decision without a `confirmedBy` is
+provisional, and while any file holds one, `SECONDARY.md` labels itself provisional again.
 
 Then rerun the report from the repository root:
 
@@ -93,5 +133,5 @@ evaluation/build/install/evaluation/bin/evaluation campaign report --out evaluat
 ```
 
 The report rewrites `SECONDARY.md`, and rewrites `SUMMARY.md` and `packets/` byte-identically.
-When no file carries an `adjudicator`, `SECONDARY.md` drops the provisional label. The report
-refuses a file whose name differs from its `caseId`, or whose decision is not one of the three.
+When no file carries an `adjudicator`, `SECONDARY.md` carries neither label. The report refuses a
+file whose name differs from its `caseId`, or whose decision is not one of the three.

@@ -23,10 +23,12 @@ data class AdjudicationDecision(
   val decision: String,
   val reason: String,
   /**
-   * Who decided when it was not the maintainer, e.g. `codex-cli 0.166.0`: a provisional model
-   * decision pending the maintainer's confirmation. Absent means the maintainer's decision.
+   * Who decided when it was not the maintainer, e.g. `codex-cli 0.166.0`: a model decision,
+   * provisional unless [confirmedBy] is set. Absent means the maintainer's decision.
    */
   val adjudicator: String? = null,
+  /** Who confirmed a model decision in the maintainer's stead, e.g. `codex-cli 0.166.0`. */
+  val confirmedBy: String? = null,
 )
 
 /**
@@ -43,6 +45,11 @@ object Adjudication {
   const val PROVISIONAL_RATE_LABEL: String =
     "adjudicated completion rate (provisional, model-adjudicated; primary automatic outcomes " +
       "unchanged)"
+
+  /** [RATE_LABEL] when every model decision is confirmed ([AdjudicationDecision.confirmedBy]). */
+  const val CONFIRMED_RATE_LABEL: String =
+    "adjudicated completion rate (model-adjudicated, confirmed in the maintainer's stead; " +
+      "primary automatic outcomes unchanged)"
 
   private const val MAINTAINER = "maintainer"
 
@@ -132,21 +139,31 @@ object Adjudication {
           footprintMaxBytes = null,
         )
       }
-    val provisional = decisions.any { it.adjudicator != null }
+    val modelDecisions = decisions.filter { it.adjudicator != null }
+    val provisional = modelDecisions.any { it.confirmedBy == null }
+    val confirmed = modelDecisions.isNotEmpty() && !provisional
+    val rateLabel =
+      when {
+        provisional -> PROVISIONAL_RATE_LABEL
+        confirmed -> CONFIRMED_RATE_LABEL
+        else -> RATE_LABEL
+      }
     return buildString {
       if (provisional) {
-        val byAdjudicator =
-          decisions
-            .groupingBy { it.adjudicator ?: MAINTAINER }
-            .eachCount()
-            .entries
-            .sortedWith(compareBy({ it.key == MAINTAINER }, { it.key }))
-            .joinToString(", ") { (adjudicator, count) -> "$adjudicator $count" }
         appendLine("# Secondary results (provisional, model-adjudicated)")
         appendLine()
         appendLine(
           "**Provisional, model-adjudicated results, pending the maintainer's confirmation.** " +
-            "Decisions by adjudicator: $byAdjudicator."
+            "Decisions by adjudicator: ${countBy(decisions) { it.adjudicator }}."
+        )
+      } else if (confirmed) {
+        appendLine("# Secondary results (model-adjudicated, confirmed in the maintainer's stead)")
+        appendLine()
+        appendLine(
+          "**Model-adjudicated results, confirmed in the maintainer's stead: the maintainer " +
+            "delegated confirmation of the model decisions.** Decisions by adjudicator: " +
+            "${countBy(decisions) { it.adjudicator }}. Decisions by confirmer: " +
+            "${countBy(decisions) { it.confirmedBy }}."
         )
       } else {
         appendLine("# Secondary results")
@@ -163,7 +180,7 @@ object Adjudication {
       appendLine()
       appendLine(
         "| scope | success | failure | still indeterminate | of which undecided | executed | " +
-          "${if (provisional) PROVISIONAL_RATE_LABEL else RATE_LABEL} |"
+          "$rateLabel |"
       )
       appendLine("|---|---|---|---|---|---|---|")
       appendCounts("overall", adjudicated)
@@ -222,6 +239,18 @@ object Adjudication {
       }
     }
   }
+
+  /** `name count` per [who] of [decisions] (null: the maintainer, listed last), comma-separated. */
+  private fun countBy(
+    decisions: List<AdjudicationDecision>,
+    who: (AdjudicationDecision) -> String?,
+  ): String =
+    decisions
+      .groupingBy { who(it) ?: MAINTAINER }
+      .eachCount()
+      .entries
+      .sortedWith(compareBy({ it.key == MAINTAINER }, { it.key }))
+      .joinToString(", ") { (name, count) -> "$name $count" }
 
   private fun StringBuilder.appendCounts(scope: String, group: List<Adjudicated>) {
     if (group.isEmpty()) return

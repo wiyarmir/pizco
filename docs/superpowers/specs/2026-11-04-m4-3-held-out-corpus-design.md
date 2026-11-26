@@ -676,3 +676,9 @@ report's table layout; whether `campaign` lives in `LiveCli` or its own entry po
   directory and also ran codex on them. That run was discarded, and the ruled pass was rerun in a
   fresh directory with the fixed driver. One pair of identical packets was then resolved to one
   decision (R-343).
+- 2026-11-26, after Task 12 (confirmation): the provisional adjudication awaited the maintainer's
+  confirmation. The maintainer instructed "ask codex regardless", delegating confirmation to codex.
+  A separate blind codex pass (`codex-cli 0.166.0`) reviewed every decision against its packet:
+  286 of 286 confirmed, 0 disputed. Each decision now carries `confirmedBy`, and `SECONDARY.md`
+  labels itself model-adjudicated and confirmed in the maintainer's stead; decisions, reasons and
+  all numbers are unchanged (R-344).
