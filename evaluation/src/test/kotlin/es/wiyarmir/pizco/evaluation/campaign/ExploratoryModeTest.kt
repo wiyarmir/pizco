@@ -1,18 +1,20 @@
 package es.wiyarmir.pizco.evaluation.campaign
 
+import es.wiyarmir.pizco.evaluation.live.AttemptStatus
 import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.ModelProbe
 import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
-import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
-import es.wiyarmir.pizco.testing.ScriptedStep
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
+import java.time.Duration
+import java.time.Instant
+import java.time.temporal.ChronoUnit
 import kotlin.io.path.copyTo
 import kotlin.io.path.exists
 import kotlin.io.path.readBytes
@@ -28,10 +30,13 @@ import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
 
 /**
- * The exploratory mode of M4.4 §4: a labelled, unfrozen replay of `evaluation/corpus-v1` under the
- * five stated budgets and a replay version, on a tree clean except its own `--out`. Each case runs
- * `campaign --exploratory` and `campaign report` against a temporary repository holding one
- * corpus-v1 task, its `INGREDIENTS.md` and a `FREEZE.json` that does not decode.
+ * The exploratory mode of M4.4 §4: a labelled, unfrozen replay of `evaluation/corpus-v1` over a
+ * fixed plan under a replay version, on a tree clean except its own `--out`.
+ *
+ * The run-side cases run `campaign --exploratory` against a temporary repository holding one
+ * corpus-v1 task, its `INGREDIENTS.md` and a `FREEZE.json` that does not decode; they go when the
+ * run path does (Task 19). The report-side cases build their directory through [writeCampaign] with
+ * an exploratory manifest and stay, so a committed replay directory keeps its report.
  */
 class ExploratoryModeTest {
   @TempDir lateinit var temp: Path
@@ -39,9 +44,6 @@ class ExploratoryModeTest {
   private val corpusDir: Path = Paths.get(System.getProperty("corpus.dir") ?: "corpus-v1")
 
   private val taskFile = "01-quick-trio-for-two.json"
-
-  private val budgets =
-    "maxTurns=13,maxToolCalls=12,wallDeadlineMillis=90000,maxRepairs=1,maxOutputTokens=uncapped"
 
   private val notAFreeze = "{ this is not a freeze record"
 
@@ -103,42 +105,52 @@ class ExploratoryModeTest {
     }
   }
 
+  private val ceiling: String =
+    Instant.now().plus(Duration.ofHours(48)).truncatedTo(ChronoUnit.SECONDS).toString()
+
+  /**
+   * Task 18's command, every fixed value stated (`--seed-base 1`, `--cells all`, `--partition all`
+   * restate the defaults). [overrides] replaces an option's value, or drops it when null; [extra]
+   * is appended.
+   */
   private fun replayArgs(
     repo: Path,
-    corpus: Path = repo.resolve("evaluation/corpus-v1"),
-    version: String? = "replay-1",
-    budgets: String? = this.budgets,
-  ): Array<String> =
-    (listOf(
-        "--exploratory",
-        "--corpus",
-        corpus.toString(),
-        "--contracts",
-        "A0,A",
-        "--repeats",
-        "1",
-        "--candidate",
-        "/models/candidate.gguf",
-        "--reference",
-        "/models/reference.gguf",
-        "--out",
-        outOf(repo).toString(),
-      ) +
-        (version?.let { listOf("--evaluation-version", it) } ?: emptyList()) +
-        (budgets?.let { listOf("--budgets", it) } ?: emptyList()))
+    overrides: Map<String, String?> = emptyMap(),
+    extra: List<String> = emptyList(),
+  ): Array<String> {
+    val options =
+      linkedMapOf<String, String?>(
+        "--corpus" to repo.resolve("evaluation/corpus-v1").toString(),
+        "--contracts" to "A0,A",
+        "--repeats" to "3",
+        "--seed-base" to "1",
+        "--cells" to "all",
+        "--partition" to "all",
+        "--evaluation-version" to "replay-1",
+        "--budgets" to REPLAY_BUDGETS,
+        "--deadline" to ceiling,
+        "--candidate" to "/models/candidate.gguf",
+        "--reference" to "/models/reference.gguf",
+        "--out" to outOf(repo).toString(),
+      )
+    options.putAll(overrides)
+    return (listOf("--exploratory") +
+        options.entries.flatMap { (flag, value) ->
+          if (value == null) emptyList() else listOf(flag, value)
+        } +
+        extra)
       .toTypedArray()
+  }
 
-  private fun fakes(
-    steps: (ModelRole, LlamaMode) -> List<ScriptedStep> = { _, _ ->
-      listOf(ScriptedModelAdapter.text("Ok."))
-    }
-  ): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
+  private fun fakes(): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
     ModelRole.entries
       .flatMap { role -> LlamaMode.entries.map { role to it } }
       .associateWith { (role, mode) ->
         ModelUnderTest(
           name = role.name,
-          adapterFactory = { _, _ -> ScriptedModelAdapter(steps(role, mode)) },
+          adapterFactory = { _, _ ->
+            ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("Ok.")))
+          },
           infoProbe = {
             ModelProbe(
               ModelRecord(
@@ -151,28 +163,10 @@ class ExploratoryModeTest {
         )
       }
 
-  /** The body rows of every table whose header row starts with [header], in order. */
-  private fun rowsOf(markdown: String, header: String): List<String> {
-    val rows = mutableListOf<String>()
-    var inside = false
-    for (line in markdown.lines()) {
-      when {
-        line.startsWith(header) -> inside = true
-        inside && line.startsWith("|---") -> Unit
-        inside && line.startsWith("| ") -> rows += line
-        else -> inside = false
-      }
-    }
-    return rows
-  }
+  // ---- the run path (removed with `--exploratory` in Task 19)
 
   @Test
-  fun theLabelIsWrittenVerbatimToTheManifestAndReportHeadings() {
-    assertEquals(
-      "Exploratory diagnostic replay on previously exposed corpus-v1; not held-out evidence; " +
-        "not an eval-1 reproduction.",
-      EXPLORATORY_LABEL,
-    )
+  fun theLabelIsWrittenVerbatimToTheManifest() {
     val repo = repo()
     val out = outOf(repo)
 
@@ -185,37 +179,25 @@ class ExploratoryModeTest {
     assertEquals("replay-1", manifest.evaluationVersion)
     assertNull(manifest.frozenCommit, "an exploratory replay runs at no freeze")
     assertEquals(git(repo, "rev-parse", "HEAD").trim(), manifest.headCommit)
-    assertEquals(16, CampaignStore(out).attempts().size)
+    assertEquals(Instant.parse(ceiling).toEpochMilli(), manifest.deadlineEpochMillis)
+    assertEquals(listOf("A0", "A"), manifest.contracts?.map { it.id })
+    // One task × 3 repeats × 2 contracts × 2 models × 4 cells.
+    assertEquals(48, CampaignStore(out).attempts().size)
     assertTrue(CampaignStore(out).progress().complete == true)
 
-    // A resume into the same untracked --out: the tree is clean except the campaign's own output.
-    val resumed = cli(*replayArgs(repo), models = fakes())
+    // A resume into the same untracked --out, without --deadline: the tree is clean except the
+    // campaign's own output, and the stored ceiling applies.
+    val resumed = cli(*replayArgs(repo, mapOf("--deadline" to null)), models = fakes())
     assertEquals(0, resumed.code, resumed.stderr)
-    assertEquals(16, CampaignStore(out).attempts().size)
-
-    val report = cli("report", "--out", out.toString(), repository = repo)
-
-    assertEquals(0, report.code, report.stderr)
-    for (file in listOf("SUMMARY.md", "ARMS.md")) {
-      val lines = out.resolve(file).readText().lines()
-      assertEquals("# $EXPLORATORY_LABEL", lines.first(), file)
-      val text = lines.joinToString("\n")
-      assertContains(text, "harness instrumentation and the reporting differ from eval-1's")
-      assertFalse("Incomplete:" in text, "a complete replay is not labelled incomplete: $file")
-      assertFalse("(incomplete)" in text, file)
-    }
-    assertContains(
-      out.resolve("SUMMARY.md").readText(),
-      "- frozen commit: none (exploratory replay)",
-    )
+    assertEquals(48, CampaignStore(out).attempts().size)
   }
 
   @Test
   fun anEvalVersionLabelIsRefused() {
     val repo = repo()
+    // null: the default version, eval-1.
     for (version in listOf("eval-3", null)) {
-      // null: the default version, eval-1.
-      val run = cli(*replayArgs(repo, version = version), models = fakes())
+      val run = cli(*replayArgs(repo, mapOf("--evaluation-version" to version)), models = fakes())
 
       assertEquals(2, run.code, "$version")
       assertContains(run.stderr, "--exploratory refuses --evaluation-version eval-")
@@ -247,9 +229,7 @@ class ExploratoryModeTest {
     git(repo, "checkout", "-q", "--", ".")
     val tracked =
       cli(
-        *replayArgs(repo).let { argv ->
-          argv.also { it[it.indexOf("--out") + 1] = repo.resolve("evaluation").toString() }
-        },
+        *replayArgs(repo, mapOf("--out" to repo.resolve("evaluation").toString())),
         models = fakes(),
       )
     assertEquals(2, tracked.code)
@@ -261,20 +241,64 @@ class ExploratoryModeTest {
   fun exploratoryModeRequiresTheFiveFieldBudgets() {
     val repo = repo()
 
-    val none = cli(*replayArgs(repo, budgets = null), models = fakes())
+    val none = cli(*replayArgs(repo, mapOf("--budgets" to null)), models = fakes())
 
     assertEquals(2, none.code)
-    assertContains(none.stderr, "--exploratory needs --budgets")
+    assertContains(none.stderr, "--exploratory needs --budgets $REPLAY_BUDGETS")
     assertFalse(outOf(repo).exists())
 
     val three =
       cli(
-        *replayArgs(repo, budgets = "maxTurns=13,maxToolCalls=12,wallDeadlineMillis=90000"),
+        *replayArgs(
+          repo,
+          mapOf("--budgets" to "maxTurns=13,maxToolCalls=12,wallDeadlineMillis=90000"),
+        ),
         models = fakes(),
       )
     assertEquals(2, three.code)
     assertContains(three.stderr, "--budgets needs $BUDGETS_FORMAT")
     assertFalse(outOf(repo).exists())
+  }
+
+  /** R-353: every option that narrows or changes the §4 plan is refused, naming the option. */
+  @Test
+  fun exploratoryCoverageIsFixed() {
+    val repo = repo()
+    val cases =
+      listOf(
+        "--repeats" to replayArgs(repo, mapOf("--repeats" to "1")),
+        "--seed-base" to replayArgs(repo, mapOf("--seed-base" to "2")),
+        "--only" to replayArgs(repo, extra = listOf("--only", "01-quick-trio-for-two")),
+        "--partition" to replayArgs(repo, mapOf("--partition" to "held-out")),
+        "--cells" to replayArgs(repo, mapOf("--cells" to "all/constrained")),
+        "--contracts" to replayArgs(repo, mapOf("--contracts" to "A0")),
+        "--contracts" to replayArgs(repo, mapOf("--contracts" to "A,A0")),
+        "--contracts" to replayArgs(repo, mapOf("--contracts" to "A0,A,B")),
+        "--contracts" to replayArgs(repo, mapOf("--contracts" to null)),
+        "--budgets" to
+          replayArgs(
+            repo,
+            mapOf("--budgets" to REPLAY_BUDGETS.replace("maxTurns=13", "maxTurns=12")),
+          ),
+        "--deadline" to replayArgs(repo, mapOf("--deadline" to null)),
+      )
+    for ((option, argv) in cases) {
+      val run = cli(*argv, models = fakes())
+
+      assertEquals(2, run.code, "$option: ${argv.toList()}")
+      assertContains(run.stderr, "$option ", message = argv.toList().toString())
+      assertContains(run.stderr, "--exploratory", message = argv.toList().toString())
+      assertFalse(outOf(repo).exists(), option)
+    }
+
+    // The fixed values stated are accepted, and every other arm pairs with A0.
+    for (arm in listOf("A", "B", "C", "A+B")) {
+      val dry =
+        cli(*replayArgs(repo, mapOf("--contracts" to "A0,$arm"), extra = listOf("--dry-run")))
+      assertEquals(0, dry.code, dry.stderr)
+      assertEquals(48, dry.stdout.lines().count { it.startsWith("plan ") }, arm)
+      assertFalse(outOf(repo).exists(), "a dry run writes nothing")
+    }
   }
 
   @Test
@@ -293,70 +317,183 @@ class ExploratoryModeTest {
   }
 
   @Test
-  fun anIncompleteReplayIsLabelledIncompleteWithItsResolvedFraction() {
-    val repo = repo()
-    val out = outOf(repo)
-    // Every candidate constrained execution fails in transport: an infrastructure failure, retried
-    // and still unresolved, in both contracts' two constrained cells.
-    val failing = fakes { role, mode ->
-      if (role == ModelRole.candidate && mode == LlamaMode.CONSTRAINED) {
-        listOf(ScriptedStep.Fail(ModelFailure("transport", "connection reset")))
-      } else listOf(ScriptedModelAdapter.text("Ok."))
-    }
-
-    val run = cli(*replayArgs(repo), models = failing)
-
-    assertEquals(0, run.code, run.stderr)
-    val store = CampaignStore(out)
-    assertEquals(false, store.progress().complete)
-    assertEquals(
-      4,
-      store.attempts().count { it.record.disposition == Disposition.INFRASTRUCTURE_FAILURE },
-    )
-
-    val report = cli("report", "--out", out.toString(), repository = repo)
-
-    assertEquals(0, report.code, report.stderr)
-    val incomplete =
-      "Incomplete: 12 / 16 entries resolved; unresolved: infrastructure_failure 4; no " +
-        "comparative rate for the full corpus is claimed."
-    val summary = out.resolve("SUMMARY.md").readText()
-    val arms = out.resolve("ARMS.md").readText()
-    for ((file, text) in listOf("SUMMARY.md" to summary, "ARMS.md" to arms)) {
-      val lines = text.lines()
-      assertEquals("# $EXPLORATORY_LABEL", lines[0], file)
-      assertEquals(incomplete, lines.drop(1).first { it.isNotBlank() }, file)
-    }
-    // Every rate, delta and interaction row of both contracts' sections.
-    for (header in
-      listOf(
-        "| scope | completion rate |",
-        "| model | grammar | comparison |",
-        "| model | tools | comparison |",
-        "| cell | comparison |",
-        "| model | complete blocks |",
-      )) {
-      val rows = rowsOf(summary, header)
-      assertTrue(rows.size >= 4, "$header: $rows")
-      for (row in rows) assertContains(row, "(incomplete)")
-    }
-    val completion = rowsOf(arms, "| arm | model | cell | completion |")
-    val deltas = rowsOf(arms, "| arm | model | cell | pairs |")
-    assertEquals(2 * 8, completion.size, completion.joinToString("\n"))
-    assertEquals(8, deltas.size, deltas.joinToString("\n"))
-    for (row in completion + deltas) assertContains(row, "(incomplete)")
-  }
-
-  @Test
   fun exploratoryIsRefusedForAnotherCorpus() {
     for ((index, corpus) in listOf("evaluation/corpus-v2", "copy/corpus-v1").withIndex()) {
       val repo = repo(corpus, name = "repo-$index")
 
-      val run = cli(*replayArgs(repo, corpus = repo.resolve(corpus)), models = fakes())
+      val run =
+        cli(
+          *replayArgs(repo, mapOf("--corpus" to repo.resolve(corpus).toString())),
+          models = fakes(),
+        )
 
       assertEquals(2, run.code, corpus)
       assertContains(run.stderr, "--exploratory runs --corpus evaluation/corpus-v1 alone")
       assertFalse(outOf(repo).exists(), corpus)
     }
+  }
+
+  // ---- the report side (stays after Task 19)
+
+  private val reportRoot
+    get() = temp.resolve("replay")
+
+  private val tasks = mapOf("a" to scenario("a"), "b" to scenario("b"))
+
+  /** Two tasks, A0 and A, one repeat: 32 entries. */
+  private val replayPlan = CampaignPlan.build(listOf("a", "b"), 1, 1, ALL_CELLS, listOf("A0", "A"))
+
+  private fun replayManifest(mode: CampaignMode? = CampaignMode.exploratory) =
+    syntheticManifest(replayPlan)
+      .copy(
+        evaluationVersion = "replay-1",
+        mode = mode,
+        label = if (mode == CampaignMode.exploratory) EXPLORATORY_LABEL else null,
+      )
+
+  /**
+   * Of task `b`'s candidate constrained entries, A0's two are infrastructure failures, A's
+   * all/constrained never started and its state_dependent/constrained is unfinished: 28 of 32
+   * resolved. Every other entry passed.
+   */
+  private fun incompleteOutcome(entry: PlanEntry): Planned {
+    val constrained = entry.cell.grammar == LlamaMode.CONSTRAINED
+    if (entry.taskId != "b" || entry.model != ModelRole.candidate || !constrained) {
+      return Planned.Done(recordFor(entry, AttemptStatus.PASSED))
+    }
+    return when {
+      entry.contractId == "A0" ->
+        Planned.Done(recordFor(entry, disposition = Disposition.INFRASTRUCTURE_FAILURE))
+      entry.cell.tools == Tools.all -> Planned.NeverStarted
+      else -> Planned.Unfinished
+    }
+  }
+
+  private fun reports(store: CampaignStore): Pair<String, String> {
+    val obs = CampaignStats.observations(store, tasks)
+    val manifest = store.manifest()
+    return CampaignReport.summaryMarkdown(manifest, store.attempts(), obs, store.progress()) to
+      ArmsReport.markdown(manifest, store.attempts(), obs, store.progress())
+  }
+
+  /** The body rows of every table whose header row starts with [header], in order. */
+  private fun rowsOf(markdown: String, header: String): List<String> {
+    val rows = mutableListOf<String>()
+    var inside = false
+    for (line in markdown.lines()) {
+      when {
+        line.startsWith(header) -> inside = true
+        inside && line.startsWith("|---") -> Unit
+        inside && line.startsWith("| ") -> rows += line
+        else -> inside = false
+      }
+    }
+    return rows
+  }
+
+  private val rateTables =
+    listOf(
+      "| scope | completion rate |",
+      "| model | grammar | comparison |",
+      "| model | tools | comparison |",
+      "| cell | comparison |",
+      "| model | complete blocks |",
+    )
+
+  private val armTables =
+    listOf("| arm | model | cell | completion |", "| arm | model | cell | pairs |")
+
+  private val mechanismTable = "| arm | model | executed | resolved/planned | first search"
+
+  @Test
+  fun theLabelIsTheFirstHeadingOfSummaryAndArms() {
+    assertEquals(
+      "Exploratory diagnostic replay on previously exposed corpus-v1; not held-out evidence; " +
+        "not an eval-1 reproduction.",
+      EXPLORATORY_LABEL,
+    )
+    val store =
+      writeCampaign(reportRoot, replayPlan, manifest = replayManifest()) {
+        Planned.Done(recordFor(it, AttemptStatus.PASSED))
+      }
+    assertTrue(store.progress().complete == true)
+
+    val (summary, arms) = reports(store)
+
+    for ((file, text) in listOf("SUMMARY.md" to summary, "ARMS.md" to arms)) {
+      val lines = text.lines()
+      assertEquals("# $EXPLORATORY_LABEL", lines.first(), file)
+      assertEquals(
+        "Its A0 contract is eval-1's. It differs from eval-1 in the selected arm and in the " +
+          "harness instrumentation and the reporting: the adapter failure code, the five " +
+          "recorded budgets, the three identities, the stop record, the infrastructure-failure " +
+          "policy, selected-plan exclusion grading and `ARMS.md`.",
+        lines.drop(1).first { it.isNotBlank() },
+        file,
+      )
+      assertFalse("Incomplete:" in text, "a complete replay is not labelled incomplete: $file")
+      assertFalse("(incomplete)" in text, file)
+    }
+    assertContains(summary, "- frozen commit: none (exploratory replay)")
+  }
+
+  @Test
+  fun anIncompleteReplayIsLabelledIncompleteWithItsResolvedFraction() {
+    val store =
+      writeCampaign(
+        reportRoot,
+        replayPlan,
+        manifest = replayManifest(),
+        outcome = ::incompleteOutcome,
+      )
+    assertEquals(false, store.progress().complete)
+
+    val (summary, arms) = reports(store)
+
+    val incomplete =
+      "Incomplete: 28 / 32 entries resolved; unresolved: infrastructure_failure 2, interrupted 1, " +
+        "unrun 1; no comparative rate for the full corpus is claimed."
+    for ((file, text) in listOf("SUMMARY.md" to summary, "ARMS.md" to arms)) {
+      val lines = text.lines()
+      assertEquals("# $EXPLORATORY_LABEL", lines[0], file)
+      assertEquals(incomplete, lines.drop(1).first { it.isNotBlank() }, file)
+    }
+    // Every rate, delta and interaction row of both contracts' sections (R-354).
+    for (header in rateTables) {
+      val rows = rowsOf(summary, header)
+      assertTrue(rows.size >= 4, "$header: $rows")
+      for (row in rows) assertContains(row, "(incomplete)")
+    }
+    val completion = rowsOf(arms, armTables[0])
+    val deltas = rowsOf(arms, armTables[1])
+    assertEquals(2 * 8, completion.size, completion.joinToString("\n"))
+    assertEquals(8, deltas.size, deltas.joinToString("\n"))
+    for (row in completion + deltas) assertContains(row, "(incomplete)")
+    // The four shares of each arm × model mechanism row.
+    val mechanism = rowsOf(arms, mechanismTable)
+    assertEquals(2 * 2, mechanism.size, mechanism.joinToString("\n"))
+    for (row in mechanism) assertEquals(4, row.split("(incomplete)").size - 1, row)
+  }
+
+  @Test
+  fun anOrdinaryIncompleteCampaignCarriesNoReplayLabelOrMark() {
+    val store =
+      writeCampaign(
+        reportRoot,
+        replayPlan,
+        manifest = replayManifest(mode = null),
+        outcome = ::incompleteOutcome,
+      )
+
+    val (summary, arms) = reports(store)
+
+    assertEquals("# Campaign summary", summary.lines().first())
+    assertEquals("# Arms", arms.lines().first())
+    for (text in listOf(summary, arms)) {
+      assertFalse(EXPLORATORY_LABEL in text)
+      assertFalse("Incomplete:" in text)
+      assertFalse("(incomplete)" in text)
+    }
+    assertContains(summary, "- frozen commit: none (development benchmark)")
   }
 }

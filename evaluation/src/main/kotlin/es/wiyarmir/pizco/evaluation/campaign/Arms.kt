@@ -196,7 +196,7 @@ object ArmsReport {
     appendEffects(arms, attempts, obs)
     appendAdapterCodes(arms, attempts, obs)
     appendRetries(manifest.plan, arms, obs)
-    appendMechanism(arms, attempts, obs)
+    appendMechanism(arms, attempts, obs, mark)
     if (manifest.corpusVersion == DEVELOPMENT_CORPUS) {
       appendVerdicts(arms, attempts, obs, progress)
     }
@@ -595,10 +595,12 @@ object ArmsReport {
     appendLine()
   }
 
+  /** Every share carries [mark] ([ExploratoryReport.rateMark]). */
   private fun StringBuilder.appendMechanism(
     arms: List<String>,
     attempts: List<CampaignAttempt>,
     obs: List<Obs>,
+    mark: String,
   ) {
     appendLine("## Mechanism")
     appendLine()
@@ -632,12 +634,12 @@ object ArmsReport {
         val hinted = m.sumOf { it.hintedSearches }
         appendLine(
           "| $arm | ${model.name} | ${m.size} | ${resolved(group)}/${group.size} | " +
-            "${share(withQuery.size, firsts.size)} | " +
-            "${share(withQuery.count { it.firstSearchEmpty == true }, withQuery.size)} | " +
+            "${share(withQuery.size, firsts.size)}$mark | " +
+            "${share(withQuery.count { it.firstSearchEmpty == true }, withQuery.size)}$mark | " +
             "${perAttempt(m.sumOf { it.searches }, m.size)} | " +
-            "${share(m.count { it.awaitingInput }, m.size)} | " +
+            "${share(m.count { it.awaitingInput }, m.size)}$mark | " +
             "${perAttempt(m.sumOf { it.committedSaves }, m.size)} | " +
-            "${share(m.sumOf { it.hintedFollowedBySearch }, hinted)} | " +
+            "${share(m.sumOf { it.hintedFollowedBySearch }, hinted)}$mark | " +
             "${m.sumOf { it.constraintDrops }} |"
         )
       }

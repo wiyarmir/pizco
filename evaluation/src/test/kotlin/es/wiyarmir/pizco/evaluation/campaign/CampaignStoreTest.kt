@@ -262,6 +262,17 @@ class CampaignStoreTest {
   }
 
   @Test
+  fun resumeWithADifferentModeOrLabelIsRefused() {
+    val s = store()
+    assertFailsWith<IllegalArgumentException> {
+        s.verifySame(manifest().copy(mode = CampaignMode.exploratory))
+      }
+      .also { assertContains(it.message!!, "mode") }
+    assertFailsWith<IllegalArgumentException> { s.verifySame(manifest().copy(label = "other")) }
+      .also { assertContains(it.message!!, "label") }
+  }
+
+  @Test
   fun resumeWithADifferentEngineBuildIsRefused() {
     val s = store()
     assertFailsWith<IllegalArgumentException> {

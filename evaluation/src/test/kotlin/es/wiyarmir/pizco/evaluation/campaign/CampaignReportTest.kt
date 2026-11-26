@@ -52,16 +52,17 @@ internal fun recordFor(
     disposition = disposition,
   )
 
-/** Writes [plan] under [root] through the store, each entry as [outcome] says. */
+/** Writes [plan] under [manifest] in [root] through the store, each entry as [outcome] says. */
 internal fun writeCampaign(
   root: Path,
   plan: List<PlanEntry>,
   corpusHash: String = "hash",
   corpusVersion: String = "corpus-v1",
+  manifest: CampaignManifest = syntheticManifest(plan, corpusHash, corpusVersion),
   outcome: (PlanEntry) -> Planned,
 ): CampaignStore {
   val store = CampaignStore(root)
-  store.create(syntheticManifest(plan, corpusHash, corpusVersion))
+  store.create(manifest)
   for (entry in plan) {
     when (val planned = outcome(entry)) {
       is Planned.Done -> store.begin(entry, entry.ordinal).complete(planned.record)

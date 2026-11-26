@@ -242,9 +242,9 @@ private fun parseBudgets(value: String): ScenarioBudgets? {
  *
  * `--skip-freeze` runs the development benchmark `evaluation/tasks` or its corpus-graded copy
  * [DEVELOPMENT_COPY] without a freeze. `--exploratory` is the replay of M4.4 §4: [REPLAY_CORPUS]
- * alone, under the five `--budgets` and a replay version (never `eval-*`), on a tree clean except
- * `--out` ([FreezeCheck.cleanExceptOut]); it never reads `<corpus>/FREEZE.json` and records
- * [CampaignMode.exploratory], [EXPLORATORY_LABEL] and `headCommit`.
+ * alone, over a fixed plan ([exploratoryRefusal]) and under a replay version (never `eval-*`), on a
+ * tree clean except `--out` ([FreezeCheck.cleanExceptOut]); it never reads `<corpus>/FREEZE.json`
+ * and records [CampaignMode.exploratory], [EXPLORATORY_LABEL] and `headCommit`.
  *
  * `--smoke` is the smoke mode of M4.4 §1.10: [SMOKE_CORPUS] alone, unfrozen (it never reads a
  * `FREEZE.json`) and ungraded, into `<root>/run-<n>` for `n` in 1..[SMOKE_MAX_RUNS], every run
@@ -524,23 +524,51 @@ internal const val DEVELOPMENT_COPY = "evaluation/${ArmsReport.DEVELOPMENT_CORPU
 /** The one corpus an exploratory replay runs (M4.4 §4). */
 internal const val REPLAY_CORPUS = "evaluation/corpus-v1"
 
+/** The §1.2 budgets an exploratory replay states, and the only ones it accepts (R-353). */
+internal const val REPLAY_BUDGETS =
+  "maxTurns=13,maxToolCalls=12,wallDeadlineMillis=90000,maxRepairs=1,maxOutputTokens=uncapped"
+
+/** The arms a replay pairs with A0: every contract but the control. */
+private val REPLAY_ARMS = SearchContracts.ALL.map { it.id } - SHIPPED_SEARCH_CONTRACT
+
 /**
- * Why `campaign --exploratory` refuses [args], or null (M4.4 §4): it replays [REPLAY_CORPUS] alone
- * ([isCorpus] compares a repository-relative directory with `--corpus`), under the five budgets
- * stated on the command line, since the corpus task files are not edited, and under a replay
- * version, never an `eval-*` one.
+ * Why `campaign --exploratory` refuses [args], or null (M4.4 §4, R-353): it replays [REPLAY_CORPUS]
+ * alone ([isCorpus] compares a repository-relative directory with `--corpus`), under a replay
+ * version, never an `eval-*` one, and its plan is fixed: every task, the four cells, three repeats
+ * from seed base 1, `A0` and one arm in that order, the [REPLAY_BUDGETS] stated on the command line
+ * (the corpus task files are not edited), and a `--deadline` on the fresh start, where the ceiling
+ * is stored. An option is refused when its value narrows or changes that plan; one stating the
+ * fixed value (`--repeats 3`, `--cells all`) changes nothing and is accepted.
  */
-private fun exploratoryRefusal(args: CampaignArgs, isCorpus: (String) -> Boolean): String? =
-  when {
+private fun exploratoryRefusal(args: CampaignArgs, isCorpus: (String) -> Boolean): String? {
+  val fixed = "the replay plan is fixed"
+  return when {
     !isCorpus(REPLAY_CORPUS) ->
       "--exploratory runs --corpus $REPLAY_CORPUS alone, not ${args.corpus}"
     args.budgets == null ->
-      "--exploratory needs --budgets $BUDGETS_FORMAT: the corpus task files are not edited"
+      "--exploratory needs --budgets $REPLAY_BUDGETS: the corpus task files are not edited"
     args.evaluationVersion.startsWith("eval-") ->
       "--exploratory refuses --evaluation-version ${args.evaluationVersion}: a replay carries " +
         "a replay label, never an eval-* version"
+    args.repeats != 3 -> "--repeats ${args.repeats} is refused with --exploratory: $fixed at 3"
+    args.seedBase != 1 -> "--seed-base ${args.seedBase} is refused with --exploratory: $fixed at 1"
+    args.only.isNotEmpty() -> "--only is refused with --exploratory: $fixed at every task"
+    args.partition != TaskPartition.ALL ->
+      "--partition is refused with --exploratory: $fixed at every task"
+    args.cells != ALL_CELLS -> "--cells is refused with --exploratory: $fixed at the four cells"
+    args.contracts.size != 2 ||
+      args.contracts[0] != SHIPPED_SEARCH_CONTRACT ||
+      args.contracts[1] !in REPLAY_ARMS ->
+      "--contracts ${args.contracts.joinToString(",")} is refused with --exploratory: $fixed at " +
+        "$SHIPPED_SEARCH_CONTRACT,<arm> for one arm of ${REPLAY_ARMS.joinToString(", ")}"
+    args.budgets != parseBudgets(REPLAY_BUDGETS) ->
+      "--budgets is refused with --exploratory unless it states $REPLAY_BUDGETS: $fixed at the " +
+        "§1.2 budgets"
+    args.deadline == null && !args.out.resolve("campaign.json").exists() ->
+      "--exploratory needs --deadline on a fresh start: the replay's ceiling is stored then"
     else -> null
   }
+}
 
 /**
  * Why `campaign --smoke` refuses [args], or null (M4.4 §1.10): it runs [SMOKE_CORPUS] alone, into

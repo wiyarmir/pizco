@@ -50,7 +50,7 @@ object FreezeCheck {
       }
     val freezeRelative = relative(repoRoot, freezeFile)
     val outRelative = relative(repoRoot, outDir)
-    outAboveRoot(repoRoot, outDir)?.let {
+    outAboveRoot(repoRoot, outDir, "frozen")?.let {
       return it
     }
     fun run(vararg args: String): String = git(listOf("-C", repoRoot.toString()) + args)
@@ -101,7 +101,7 @@ object FreezeCheck {
     outDir: Path,
     git: (List<String>) -> String = ::runGit,
   ): Result {
-    outAboveRoot(repoRoot, outDir)?.let {
+    outAboveRoot(repoRoot, outDir, "tracked")?.let {
       return it
     }
     val outRelative = relative(repoRoot, outDir)
@@ -121,10 +121,11 @@ object FreezeCheck {
 
   private const val NOT_CLEAN = "the working tree is not clean outside the campaign directory"
 
-  private fun outAboveRoot(repoRoot: Path, outDir: Path): Result.Refused? =
+  /** [inputs] names what an excluded [outDir] would hide: `frozen` or `tracked` inputs. */
+  private fun outAboveRoot(repoRoot: Path, outDir: Path, inputs: String): Result.Refused? =
     if (repoRoot.toAbsolutePath().normalize().startsWith(outDir.toAbsolutePath().normalize())) {
       Result.Refused(
-        "out directory is the repository or above it: excluding it would hide every frozen input",
+        "out directory is the repository or above it: excluding it would hide every $inputs input",
         listOf(outDir.toString()),
       )
     } else null

@@ -37,10 +37,10 @@ internal object ExploratoryReport {
         appendLine()
       }
       appendLine(
-        "The harness instrumentation and the reporting differ from eval-1's, not only the " +
-          "contract: the adapter failure code, the five recorded budgets, the three identities, " +
-          "the stop record, the infrastructure-failure policy, selected-plan exclusion grading " +
-          "and `ARMS.md`."
+        "Its A0 contract is eval-1's. It differs from eval-1 in the selected arm and in the " +
+          "harness instrumentation and the reporting: the adapter failure code, the five " +
+          "recorded budgets, the three identities, the stop record, the infrastructure-failure " +
+          "policy, selected-plan exclusion grading and `ARMS.md`."
       )
       appendLine()
     }

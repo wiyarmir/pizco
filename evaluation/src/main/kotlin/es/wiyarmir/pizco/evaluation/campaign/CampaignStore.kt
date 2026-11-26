@@ -245,6 +245,8 @@ class CampaignStore(val root: Path) {
     val checks =
       listOf<Triple<String, Any?, Any?>>(
         Triple("evaluationVersion", stored.evaluationVersion, manifest.evaluationVersion),
+        Triple("mode", stored.mode, manifest.mode),
+        Triple("label", stored.label, manifest.label),
         Triple("frozenCommit", stored.frozenCommit, manifest.frozenCommit),
         Triple("instructionsHash", stored.instructionsHash, manifest.instructionsHash),
         // The ids in order and every identity of each: a reordered list re-pairs the plan.

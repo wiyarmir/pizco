@@ -18,16 +18,17 @@
 # record names is not the campaign that was planned.
 #
 # Environment:
-#   PIZCO_CORPUS            the corpus directory, relative to the repository root (required)
-#   PIZCO_EVALUATION_VERSION the evaluation version its FREEZE.json records (required)
-#   PIZCO_OUT               the campaign directory (required)
-#   PIZCO_CANDIDATE         candidate GGUF (default ~/models/Qwen3-1.7B-Q4_K_M.gguf)
-#   PIZCO_REFERENCE         reference GGUF (required)
-#   PIZCO_CANDIDATE_SHA256  expected SHA-256 of the candidate (required)
-#   PIZCO_REFERENCE_SHA256  expected SHA-256 of the reference (required)
-#   PIZCO_DRY_RUN           print the commands instead of running them
-#   PIZCO_LAUNCHER          the evaluation launcher (default: the one `installDist` builds,
-#                           evaluation/build/install/evaluation/bin/evaluation); set, no build runs
+#   PIZCO_CORPUS              the corpus directory, relative to the repository root (required)
+#   PIZCO_EVALUATION_VERSION  the evaluation version its FREEZE.json records (required)
+#   PIZCO_OUT                 the campaign directory (required)
+#   PIZCO_CANDIDATE           candidate GGUF (default ~/models/Qwen3-1.7B-Q4_K_M.gguf)
+#   PIZCO_REFERENCE           reference GGUF (required)
+#   PIZCO_CANDIDATE_SHA256    expected SHA-256 of the candidate (required)
+#   PIZCO_REFERENCE_SHA256    expected SHA-256 of the reference (required)
+#   PIZCO_DRY_RUN             print the commands instead of running them
+#   PIZCO_LAUNCHER            the evaluation launcher (default: the one `installDist` builds,
+#                             evaluation/build/install/evaluation/bin/evaluation); set, no build
+#                             runs
 #
 # Exit status: 0 when the campaign completed, 3 when it stopped at its deadline (both followed by
 # `campaign report`), 2 when anything was refused (no report). A failed report exits 2 as well.
