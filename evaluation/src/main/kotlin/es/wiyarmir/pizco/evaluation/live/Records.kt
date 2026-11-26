@@ -251,6 +251,11 @@ data class AttemptRecord(
    * what [terminal] says ended the run. The message is never recorded: it can carry host paths.
    */
   val adapterFailureCode: String? = null,
+  /**
+   * False for an attempt run without grading (the smoke mode, M4.4 §1.10): its [status] is then
+   * null and [Measures.taskSuccess] false, whatever happened.
+   */
+  val graded: Boolean = true,
   val status: AttemptStatus? = null,
   val terminal: String? = null,
   val predicates: List<PredicateResult> = emptyList(),

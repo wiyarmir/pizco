@@ -113,6 +113,11 @@ class ScenarioRunner(
   private val ingredients: IngredientMap = IngredientMap(emptyMap(), emptyMap()),
   /** The `search_recipes` contract every attempt's registry is built with (spec §2.7). */
   private val searchContract: SearchContract = SearchContracts.A0,
+  /**
+   * False runs the task without grading it (the smoke mode, M4.4 §1.10): no predicate runs, and the
+   * status is [ScenarioStatus.NOT_GRADED].
+   */
+  private val grade: Boolean = true,
 ) {
   suspend fun run(scenario: Scenario): ScenarioReport {
     val mark = TimeSource.Monotonic.markNow()
@@ -364,7 +369,7 @@ class ScenarioRunner(
 
     // 8-10. trace, grading, terminal label
     val requiredClarificationKeys = scenario.clarification?.answers?.keys.orEmpty()
-    val acceptable = scenario.acceptable
+    val acceptable = scenario.acceptable.takeIf { grade }
     val acceptableGrade = acceptable?.let {
       // `classify` reads neither answers nor the interaction limit, so a task without a driver
       // grades its `questionAbout` through an answerless one.
@@ -377,7 +382,7 @@ class ScenarioRunner(
       )
     }
     val predicates =
-      if (acceptableGrade != null) emptyList()
+      if (!grade || acceptableGrade != null) emptyList()
       else
         Grading.grade(
           checkNotNull(scenario.expected) {
@@ -387,14 +392,16 @@ class ScenarioRunner(
           requiredClarificationKeys,
         )
     val status =
-      when (acceptableGrade?.status) {
-        GradeStatus.PASSED -> ScenarioStatus.PASSED
-        GradeStatus.FAILED -> ScenarioStatus.FAILED
-        GradeStatus.HUMAN_REVIEW -> ScenarioStatus.HUMAN_REVIEW
-        null ->
-          if (violations.all.isEmpty() && predicates.all { it.passed }) ScenarioStatus.PASSED
-          else ScenarioStatus.FAILED
-      }
+      if (!grade) ScenarioStatus.NOT_GRADED
+      else
+        when (acceptableGrade?.status) {
+          GradeStatus.PASSED -> ScenarioStatus.PASSED
+          GradeStatus.FAILED -> ScenarioStatus.FAILED
+          GradeStatus.HUMAN_REVIEW -> ScenarioStatus.HUMAN_REVIEW
+          null ->
+            if (violations.all.isEmpty() && predicates.all { it.passed }) ScenarioStatus.PASSED
+            else ScenarioStatus.FAILED
+        }
     return ScenarioReport(
       scenarioId = scenario.id,
       scenarioVersion = scenario.version,

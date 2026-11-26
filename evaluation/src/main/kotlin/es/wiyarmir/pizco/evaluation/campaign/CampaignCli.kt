@@ -9,6 +9,7 @@ import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.ScenarioFiles
 import es.wiyarmir.pizco.evaluation.USAGE
 import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
+import es.wiyarmir.pizco.evaluation.corpus.IngredientMap
 import es.wiyarmir.pizco.evaluation.corpus.Ingredients
 import es.wiyarmir.pizco.evaluation.live.DESKTOP_LLAMA_LABEL
 import es.wiyarmir.pizco.evaluation.live.HardwareProbe
@@ -54,6 +55,8 @@ internal data class CampaignArgs(
   val budgets: ScenarioBudgets? = null,
   /** The `search_recipes` contracts, a plan factor in this order (spec §2.7). */
   val contracts: List<String> = listOf(SHIPPED_SEARCH_CONTRACT),
+  /** The smoke mode of M4.4 §1.10. */
+  val smoke: Boolean = false,
 )
 
 internal sealed interface CampaignParseResult {
@@ -79,6 +82,7 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
   var skipFreeze = false
   var budgets: ScenarioBudgets? = null
   var contracts = listOf(SHIPPED_SEARCH_CONTRACT)
+  var smoke = false
   var i = 0
   while (i < argv.size) {
     val flag = argv[i]
@@ -93,6 +97,11 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
       }
       "--skip-freeze" -> {
         skipFreeze = true
+        i += 1
+        continue
+      }
+      "--smoke" -> {
+        smoke = true
         i += 1
         continue
       }
@@ -148,6 +157,7 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
       skipFreeze = skipFreeze,
       budgets = budgets,
       contracts = contracts,
+      smoke = smoke,
     )
   )
 }
@@ -218,18 +228,26 @@ private fun parseBudgets(value: String): ScenarioBudgets? {
  * are `--contracts`, or [SHIPPED_SEARCH_CONTRACT] alone, recorded the same way either way with the
  * instructions hash and every contract's identities (M4.4 §1.3, §2.7).
  *
- * Exit 0 when every plan entry has a final record, 3 when the run stopped at its deadline, 2 for
- * every usage error and refusal. [models] builds the four models keyed by (role, grammar); the
- * default opens each GGUF once through [LlamaLive.openBoth]. `--dry-run` never calls it.
+ * `--smoke` is the smoke mode of M4.4 §1.10: [SMOKE_CORPUS] alone, unfrozen (it never reads a
+ * `FREEZE.json`) and ungraded, into `<root>/run-<n>` for `n` in 1..[SMOKE_MAX_RUNS], every run
+ * bounded by the [SmokeBounds] of `<root>`; before the first execution it records what each model
+ * is shown ([SmokePrompts]).
+ *
+ * Exit 0 when every plan entry has a final record, 3 when the run stopped at its deadline (or, for
+ * a smoke, at its bound), 2 for every usage error and refusal. [models] builds the four models
+ * keyed by (role, grammar); the default opens each GGUF once through [LlamaLive.openBoth].
+ * `--dry-run` never calls it. [repository] is where `report` and `packets` read
+ * `evaluation/<corpusVersion>`; null is the repository the command runs in.
  */
 internal fun runCampaign(
   argv: List<String>,
   @Suppress("UNUSED_PARAMETER") env: Map<String, String>,
   models: (CampaignArgs) -> Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> = LlamaModels(),
+  repository: Path? = null,
 ): Int {
   when (argv.firstOrNull()) {
-    "report" -> return runReport(argv.drop(1), packetsOnly = false)
-    "packets" -> return runReport(argv.drop(1), packetsOnly = true)
+    "report" -> return runReport(argv.drop(1), packetsOnly = false, repository)
+    "packets" -> return runReport(argv.drop(1), packetsOnly = true, repository)
     "select" -> return runSelect(argv.drop(1))
   }
   val args =
@@ -247,6 +265,8 @@ internal fun runCampaign(
       repoRoot.resolve("evaluation/tasks").let {
         it.exists() && it.toRealPath() == args.corpus.toRealPath()
       }
+  val smokeRefused = if (args.smoke) smokeRefusal(args, repoRoot) else null
+  if (smokeRefused != null) return refuse(smokeRefused)
   if (args.skipFreeze && !development) {
     return refuse("--skip-freeze is accepted only with --corpus evaluation/tasks")
   }
@@ -257,13 +277,14 @@ internal fun runCampaign(
     )
   }
   val freezeFile = args.corpus.resolve("FREEZE.json")
-  if (!args.skipFreeze && !Files.isRegularFile(freezeFile)) {
+  if (!args.skipFreeze && !args.smoke && !Files.isRegularFile(freezeFile)) {
     return refuse("the corpus needs its recorded freeze beside its tasks: no $freezeFile")
   }
 
   val loaded =
     catch({
-      if (development) ScenarioFiles.loadAll(args.corpus) else CorpusFiles.loadAll(args.corpus)
+      if (development) ScenarioFiles.loadAll(args.corpus)
+      else CorpusFiles.loadAll(args.corpus, graded = !args.smoke)
     }) { e ->
       return refuse("cannot read tasks in ${args.corpus}: ${e.message}")
     }
@@ -278,13 +299,17 @@ internal fun runCampaign(
   if (unknown.isNotEmpty()) return refuse("no such task: ${unknown.joinToString(", ")}")
   if (selected.isEmpty())
     return refuse("no tasks in ${args.corpus} under --partition ${args.partition}")
-  val ingredientsPath = ingredientsFile(args.corpus, repoRoot, development)
-  if (!ingredientsPath.exists()) {
-    return refuse("the corpus needs its ingredient map: no $ingredientsPath")
-  }
+  // A smoke grades nothing, so it resolves no ingredient name.
   val ingredients =
-    catch({ Ingredients.load(ingredientsPath.readText()) }) { e ->
-      return refuse("unreadable $ingredientsPath: ${e.message}")
+    if (args.smoke) IngredientMap(emptyMap(), emptyMap())
+    else {
+      val ingredientsPath = ingredientsFile(args.corpus, repoRoot, development)
+      if (!ingredientsPath.exists()) {
+        return refuse("the corpus needs its ingredient map: no $ingredientsPath")
+      }
+      catch({ Ingredients.load(ingredientsPath.readText()) }) { e ->
+        return refuse("unreadable $ingredientsPath: ${e.message}")
+      }
     }
   val tasks =
     args.budgets?.let { override -> selected.map { it.copy(budgets = override) } } ?: selected
@@ -293,7 +318,7 @@ internal fun runCampaign(
     return refuse("a campaign runs one budget set, but the tasks declare $budgets")
 
   val freeze =
-    if (args.skipFreeze) null
+    if (args.skipFreeze || args.smoke) null
     else {
       val root = repoRoot ?: return refuse("${args.corpus} is not inside a git repository")
       val recorded =
@@ -350,6 +375,12 @@ internal fun runCampaign(
       catch({ models(args) }) { e ->
         return refuse("models not loaded: ${e.message}")
       }
+    val renderers = loadedModels.mapValues { (_, model) -> model.promptRenderer }
+    if (args.smoke && renderers.values.any { it == null }) {
+      return refuse(
+        "smoke mode needs every model's prompt renderer: it checks the rendered prompts"
+      )
+    }
     runBlocking {
       val manifestGrammar = args.cells.first().grammar
       suspend fun recordOf(role: ModelRole): ModelRecord =
@@ -377,6 +408,7 @@ internal fun runCampaign(
           instructionsHash = ContractIdentities.instructionsHash(),
           contracts =
             args.contracts.map { ContractIdentities.of(checkNotNull(SearchContracts.byId(it))) },
+          mode = if (args.smoke) CampaignMode.smoke else null,
         )
       if (resuming) {
         val stored = io { store.manifest() }
@@ -387,6 +419,17 @@ internal fun runCampaign(
         }
       } else {
         io { store.create(manifest) }
+      }
+      if (args.smoke) {
+        // Before the first execution: what each model is shown under each contract (§1.10).
+        io {
+          SmokePrompts.record(
+            args.out,
+            args.contracts.map { checkNotNull(SearchContracts.byId(it)) },
+            tasks.first().conversation.first().user,
+            renderers.mapValues { (_, renderer) -> checkNotNull(renderer) },
+          )
+        }
       }
 
       val progress =
@@ -403,8 +446,16 @@ internal fun runCampaign(
                 onEvent = {},
                 temperature = LlamaLive.temperature(),
                 evidenceLabel = DESKTOP_LLAMA_LABEL,
+                grade = !args.smoke,
               ),
             now = System::currentTimeMillis,
+            startGuard =
+              if (!args.smoke) ({ null })
+              else
+                SmokeBounds(
+                  args.out.toAbsolutePath().normalize().parent,
+                  System::currentTimeMillis,
+                )::beforeExecution,
           )
           .run()
       println(
@@ -412,7 +463,12 @@ internal fun runCampaign(
           "${progress.interrupted.values.sum()} interrupted, ${progress.unrun.values.sum()} unrun"
       )
       val code = campaignExitCode(progress)
-      if (code == 3) println("stopped at the deadline; re-run the same command to report")
+      if (code == 3 && args.smoke) {
+        println(
+          "smoke stopped: ${progress.stops?.lastOrNull()?.reason}; no further smoke execution " +
+            "starts; campaign report writes CHECKS.md"
+        )
+      } else if (code == 3) println("stopped at the deadline; re-run the same command to report")
       code
     }
   } catch (e: Exception) {
@@ -423,17 +479,37 @@ internal fun runCampaign(
 }
 
 /**
+ * Why `campaign --smoke` refuses [args], or null (M4.4 §1.10): it runs [SMOKE_CORPUS] alone, into
+ * `<root>/run-1` to `run-3`, under the deadline every smoke run shares instead of its own.
+ */
+private fun smokeRefusal(args: CampaignArgs, repoRoot: Path?): String? {
+  val smokeSet = repoRoot?.resolve(SMOKE_CORPUS)
+  if (smokeSet == null || !smokeSet.exists() || smokeSet.toRealPath() != args.corpus.toRealPath()) {
+    return "--smoke runs --corpus $SMOKE_CORPUS alone, not ${args.corpus}"
+  }
+  if (args.out.toAbsolutePath().normalize().name !in SMOKE_RUNS) {
+    return "--smoke writes into <root>/run-1, run-2 or run-3, not ${args.out}"
+  }
+  if (args.deadline != null) {
+    return "--deadline is refused with --smoke: every smoke run shares the deadline in " +
+      "<root>/${SmokeBounds.FILE}"
+  }
+  return null
+}
+
+/**
  * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>[,contract=<id>]]` and `campaign
  * packets --out <dir>`, from the attempt files alone (spec §4.4, §7). `report` writes `SUMMARY.md`,
  * `ARMS.md` when [writesArmsMd], the packets, the "Estimate" section when asked (over one
  * contract's timings: `contract=` names one of the campaign's, and is required when it has
  * several), and `SECONDARY.md` once `<dir>/adjudication/` exists; `packets` rewrites only the
- * packets. The tasks are read from `evaluation/<corpusVersion>` of the repository the command runs
- * in and must hash to the manifest's `corpusHash`.
+ * packets. The tasks are read from `evaluation/<corpusVersion>` of [repository] (null: the
+ * repository the command runs in) and must hash to the manifest's `corpusHash`. A smoke run's
+ * report is `CHECKS.md` alone ([SmokeChecks]); `packets` and `--estimate` refuse it.
  *
  * Exit 0 on success, 2 for a usage error, a missing or invalid `--out`, or any refusal.
  */
-private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
+private fun runReport(argv: List<String>, packetsOnly: Boolean, repository: Path?): Int {
   val command = if (packetsOnly) "campaign packets" else "campaign report"
   var out: Path? = null
   var estimate: EstimateRequest? = null
@@ -469,7 +545,17 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
           "needs contract=<id>"
       )
     }
-    val tasks = campaignTasks(manifest)
+    val tasks = campaignTasks(manifest, repository)
+    if (manifest.mode == CampaignMode.smoke) {
+      // Never scored (M4.4 §1.10): no packets, SUMMARY.md, ARMS.md or estimate.
+      if (packetsOnly || estimate != null) {
+        return refuse("$command refused: a smoke run reports CHECKS.md alone")
+      }
+      val checks = dir.resolve(SmokeChecks.FILE)
+      checks.writeText(SmokeChecks.markdown(manifest, store.attempts(), SmokePrompts.read(dir)))
+      println("checks: $checks")
+      return 0
+    }
     val attempts = store.attempts()
     val packets = Packets.write(dir, attempts, tasks, manifest.seedBase.toLong())
     println("packets: $packets in ${dir.resolve("packets")}")
@@ -518,12 +604,12 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
 }
 
 /**
- * Whether `campaign report` writes `ARMS.md` (spec §3.4): for a manifest of more than one contract.
- * The one place that decides it, so the smoke mode's "a smoke report writes only `CHECKS.md`"
- * (pre-flight ruling 8) is one more condition here, its branch running before this one.
+ * Whether `campaign report` writes `ARMS.md` (spec §3.4): for a manifest of more than one contract,
+ * never for a smoke run, which reports `CHECKS.md` alone (pre-flight ruling 8; its branch in
+ * `runReport` also runs before this one).
  */
 internal fun writesArmsMd(manifest: CampaignManifest): Boolean =
-  CampaignReport.contractIds(manifest).size > 1
+  manifest.mode != CampaignMode.smoke && CampaignReport.contractIds(manifest).size > 1
 
 /**
  * `campaign select --batch <dir> [--batch <dir>] --out <file>` (spec §3.3): the pre-registered rule
@@ -625,17 +711,25 @@ private fun parseEstimate(value: String): EstimateRequest? {
 }
 
 /**
- * The campaign's tasks, from `evaluation/<corpusVersion>`, refused unless they hash as recorded.
+ * The campaign's tasks, from `evaluation/<corpusVersion>` of [repository] (null: the one the
+ * command runs in), refused unless they hash as recorded.
  */
-private fun campaignTasks(manifest: CampaignManifest): Map<String, Scenario> {
+private fun campaignTasks(
+  manifest: CampaignManifest,
+  repository: Path? = null,
+): Map<String, Scenario> {
   val repo =
-    checkNotNull(topLevel(Paths.get("").toAbsolutePath())) {
-      "the report runs inside the repository that holds evaluation/${manifest.corpusVersion}"
-    }
+    repository
+      ?: checkNotNull(topLevel(Paths.get("").toAbsolutePath())) {
+        "the report runs inside the repository that holds evaluation/${manifest.corpusVersion}"
+      }
   val corpus = repo.resolve("evaluation").resolve(manifest.corpusVersion)
   check(Files.isDirectory(corpus)) { "no corpus directory $corpus" }
   val ids = manifest.plan.map { it.taskId }.toSet()
-  val selected = CorpusFiles.loadAll(corpus).filter { it.id in ids }
+  val selected =
+    CorpusFiles.loadAll(corpus, graded = manifest.mode != CampaignMode.smoke).filter {
+      it.id in ids
+    }
   val missing = ids - selected.map { it.id }.toSet()
   check(missing.isEmpty()) { "$corpus lacks the campaign's tasks ${missing.sorted()}" }
   check(corpusHash(selected) == manifest.corpusHash) {

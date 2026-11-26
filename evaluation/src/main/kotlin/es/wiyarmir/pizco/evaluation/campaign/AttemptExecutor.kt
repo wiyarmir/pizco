@@ -101,6 +101,11 @@ class AttemptExecutor(
   /** What the evidence is, carried on every record as `evidence: <label>`; null claims nothing. */
   private val evidenceLabel: String? = null,
   internal val gradeOverride: ((ScenarioReport) -> ScenarioReport)? = null,
+  /**
+   * False runs every attempt ungraded (the smoke mode, M4.4 §1.10): its record has `graded` false,
+   * no status and no predicate, whatever happened.
+   */
+  private val grade: Boolean = true,
 ) {
 
   /** The same executor writing its events log to [onEvent]: one per attempt in a campaign. */
@@ -115,6 +120,7 @@ class AttemptExecutor(
       maxTokens,
       evidenceLabel,
       gradeOverride,
+      grade,
     )
 
   /**
@@ -191,6 +197,7 @@ class AttemptExecutor(
           onUserTurn = transcript::userTurn,
           ingredients = ingredients,
           searchContract = contract,
+          grade = grade,
         )
 
       val graded = runner.run(task)
@@ -263,6 +270,7 @@ class AttemptExecutor(
     val disposition = disposition(report, defect, adapterFailureCode)
     val status =
       when {
+        !grade -> null
         disposition.first != Disposition.MODEL_OUTCOME -> null
         report == null -> null
         // A corpus task: the any-of grade alone decides; a driver stop is evidence, not a status.
@@ -300,6 +308,7 @@ class AttemptExecutor(
       disposition = disposition.first,
       dispositionReason = disposition.second,
       adapterFailureCode = adapterFailureCode,
+      graded = grade,
       status = status,
       terminal = report?.terminal,
       predicates = report?.predicates.orEmpty(),

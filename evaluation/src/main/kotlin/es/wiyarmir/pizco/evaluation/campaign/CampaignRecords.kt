@@ -33,7 +33,18 @@ data class CampaignManifest(
   val plan: List<PlanEntry>,
   val instructionsHash: String? = null,
   val contracts: List<ContractRecord>? = null,
+  /** Null for an ordinary campaign, and in every campaign written before the modes. */
+  val mode: CampaignMode? = null,
+  val label: String? = null,
 )
+
+/** A campaign that is not an ordinary graded one (M4.4 §1.10, §4). */
+@Serializable
+enum class CampaignMode {
+  /** Runs the smoke set for the integration checks of §1.10: ungraded, never scored. */
+  smoke,
+  exploratory,
+}
 
 /** Written before an attempt runs, so an attempt that never finishes is still on disk. */
 @Serializable

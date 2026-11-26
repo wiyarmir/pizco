@@ -29,6 +29,8 @@ enum class ScenarioStatus {
   SKIPPED,
   /** A corpus task no `acceptable` entry holds and one is unresolved (M4.3 spec §4.3). */
   HUMAN_REVIEW,
+  /** Run without grading (the smoke mode, M4.4 §1.10): no predicate ran. */
+  NOT_GRADED,
 }
 
 @Serializable data class RunUsage(val runId: String, val usage: BudgetUsage)

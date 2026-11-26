@@ -32,13 +32,15 @@ sealed interface RunnerEvent {
 
 /**
  * Why an invocation stopped. [complete] means the runner reached the end of the plan, not that
- * every entry is resolved.
+ * every entry is resolved. [bound] is the smoke mode's alone: its execution bound was reached (M4.4
+ * §1.10).
  */
 @Serializable
 enum class StopReason {
   complete,
   deadline,
   error,
+  bound,
 }
 
 /**

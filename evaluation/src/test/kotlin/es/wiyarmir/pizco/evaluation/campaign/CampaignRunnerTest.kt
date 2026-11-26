@@ -192,6 +192,7 @@ class CampaignRunnerTest {
     models: Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> = models(),
     now: () -> Long = { 0 },
     epochClock: EpochClock = EpochClock { System.currentTimeMillis() },
+    startGuard: () -> StopReason? = { null },
   ) =
     CampaignRunner(
       store = store,
@@ -206,6 +207,7 @@ class CampaignRunnerTest {
           onEvent = {},
         ),
       now = now,
+      startGuard = startGuard,
     )
 
   /** A query no recipe matches, so a feedback contract's output carries its hint fields. */
@@ -742,6 +744,33 @@ class CampaignRunnerTest {
     )
     assertEquals(StopReason.deadline, assertNotNull(progress.stops).single().reason)
     assertEquals(false, progress.complete)
+  }
+
+  @Test
+  fun aRetryBlockedByTheStartGuardLeavesTheEntryUnresolved() = runBlocking {
+    val store = store(listOf("a"))
+    val entry = store.manifest().plan.first()
+
+    val progress =
+      runner(
+          store,
+          listOf("a"),
+          models = models(outcome = { Outcome.INFRASTRUCTURE }),
+          // Lets the first execution start and blocks every later one, the retry included.
+          startGuard = { if (served.isEmpty()) null else StopReason.bound },
+        )
+        .run()
+
+    assertEquals(1, served.size, "no retry starts once the guard blocks")
+    assertEquals(emptyList(), store.priorRetries(entry), "the record is not retired")
+    assertEquals(
+      Disposition.INFRASTRUCTURE_FAILURE,
+      attemptAt(file(entry, ".json")).record.disposition,
+    )
+    val unresolved = assertNotNull(progress.unresolved).getValue(key(entry))
+    assertEquals(1, unresolved[Unresolved.infrastructure_failure])
+    assertEquals(0, unresolved[Unresolved.unrun], "a blocked retry is not an unrun entry")
+    assertEquals(StopReason.bound, assertNotNull(progress.stops).single().reason)
   }
 
   @Test
