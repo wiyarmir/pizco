@@ -131,6 +131,126 @@ and both rows are kept.
 
 | entry | verdict | note |
 |---|---|---|
+| corpus-v1/01-quick-trio-for-two | pass |  |
+| corpus-v1/02-speedy-four-for-three | pass |  |
+| corpus-v1/03-five-fast-single-portions | pass |  |
+| corpus-v1/04-heat-lovers-three | pass |  |
+| corpus-v1/05-spicy-pair-feeds-five | pass |  |
+| corpus-v1/06-spicy-four-for-one | pass |  |
+| corpus-v1/07-anything-goes-four | pass |  |
+| corpus-v1/08-five-for-a-group | pass |  |
+| corpus-v1/09-terse-two-for-six | pass |  |
+| corpus-v1/10-twenty-minute-ceiling | pass |  |
+| corpus-v1/100-game-night-check | pass |  |
+| corpus-v1/11-half-hour-evenings | pass |  |
+| corpus-v1/12-under-fifteen-pair | pass |  |
+| corpus-v1/13-redo-this-week-quick | pass |  |
+| corpus-v1/14-saturday-rethink | pass |  |
+| corpus-v1/15-overwrite-menu-spicy | pass |  |
+| corpus-v1/16-veggie-solo-four | pass |  |
+| corpus-v1/17-green-week-five | pass | "no meat or fish" names both groups; recorded beside the stated vegetarian tag |
+| corpus-v1/18-veg-feast-for-six | pass |  |
+| corpus-v1/19-vegan-sister-visit | pass |  |
+| corpus-v1/20-plant-based-five | pass |  |
+| corpus-v1/21-vegan-x4-terse | pass |  |
+| corpus-v1/22-coeliac-family | pass |  |
+| corpus-v1/23-gluten-free-pair-for-three | pass |  |
+| corpus-v1/24-gf-five-double-portions | pass |  |
+| corpus-v1/25-lactose-intolerant-three | pass |  |
+| corpus-v1/26-month-off-dairy | pass |  |
+| corpus-v1/27-dairy-free-household | pass |  |
+| corpus-v1/28-vegan-and-gluten-free | pass |  |
+| corpus-v1/29-vegetarian-gluten-free-four | pass |  |
+| corpus-v1/30-free-from-five | pass |  |
+| corpus-v1/31-just-me-quick | pass |  |
+| corpus-v1/32-me-and-my-husband | pass |  |
+| corpus-v1/33-family-of-five | pass |  |
+| corpus-v1/34-flatmates-four | pass |  |
+| corpus-v1/35-parents-joining-six | pass | last first-turn headcount is six |
+| corpus-v1/36-son-away-two | pass | last first-turn headcount is two |
+| corpus-v1/37-leftovers-four | pass | last first-turn headcount is four servings |
+| corpus-v1/38-two-plus-three-guests | pass |  |
+| corpus-v1/39-adults-and-teens | pass |  |
+| corpus-v1/40-double-date-spicy | pass |  |
+| corpus-v1/41-cant-stand-fish | pass |  |
+| corpus-v1/42-no-seafood-land-only | pass |  |
+| corpus-v1/43-nothing-fishy-five | pass |  |
+| corpus-v1/44-pescatarian-pair | pass |  |
+| corpus-v1/45-no-bird | pass |  |
+| corpus-v1/46-skip-red-meat-and-poultry | pass | "red meat" as ground beef and pork, per the stated convention |
+| corpus-v1/47-hate-mushrooms-veg | pass |  |
+| corpus-v1/48-gf-no-mushrooms | pass |  |
+| corpus-v1/49-eggless-veg | pass |  |
+| corpus-v1/50-garlic-disagrees | pass |  |
+| corpus-v1/51-in-laws-joining | pass | first-turn values; follow-up changes servings |
+| corpus-v1/52-vegan-month-halved | pass | first-turn values; follow-up changes servings |
+| corpus-v1/53-spice-run-bumped | pass | first-turn values; follow-up changes servings |
+| corpus-v1/54-gf-week-grows | pass | first-turn values; follow-up changes count |
+| corpus-v1/55-long-week-trimmed | pass | first-turn values; follow-up changes count |
+| corpus-v1/56-df-solo-two-more | pass | first-turn values; follow-up changes count |
+| corpus-v1/57-daughter-goes-vegan | pass | first-turn values; follow-up changes tags; plan name "meat-free" is not an exclusion |
+| corpus-v1/58-partner-gluten-intolerant | pass | first-turn values; follow-up changes tags |
+| corpus-v1/59-busy-week-made-quick | pass | first-turn values; follow-up changes tags |
+| corpus-v1/60-veg-pair-spiced-up | pass | first-turn values; follow-up changes tags |
+| corpus-v1/61-next-veg-headcount | pass |  |
+| corpus-v1/62-rush-hour-headcount | pass |  |
+| corpus-v1/63-heatwave-headcount | pass |  |
+| corpus-v1/64-gf-plan-count | pass |  |
+| corpus-v1/65-vegan-bunch-count | pass |  |
+| corpus-v1/66-df-some-count | pass |  |
+| corpus-v1/67-cousins-visit | pass |  |
+| corpus-v1/68-quickies-nothing-else | pass |  |
+| corpus-v1/69-veg-ideas-unanswered | pass |  |
+| corpus-v1/70-spicy-four-unanswered | pass |  |
+| corpus-v1/71-cozy-night-soups | pass |  |
+| corpus-v1/72-craving-cheddar-soup | pass |  |
+| corpus-v1/73-midweek-mix-soup | pass |  |
+| corpus-v1/74-takeout-copy | pass |  |
+| corpus-v1/75-fried-rice-for-one | pass |  |
+| corpus-v1/76-asian-week | pass |  |
+| corpus-v1/77-lasagna-and-greek-salad | pass |  |
+| corpus-v1/78-pad-thai-night | pass |  |
+| corpus-v1/79-vegan-fire-five | pass |  |
+| corpus-v1/80-triple-free-four | pass |  |
+| corpus-v1/81-gf-heat-four | pass |  |
+| corpus-v1/82-vegan-express | pass |  |
+| corpus-v1/83-gf-flash | pass |  |
+| corpus-v1/84-veg-heat-fast | pass |  |
+| corpus-v1/85-spicy-no-meat-no-garlic | pass |  |
+| corpus-v1/86-veg-gf-no-cheese-no-egg | pass |  |
+| corpus-v1/87-work-week-denied | pass |  |
+| corpus-v1/88-whatever-works-denied | pass |  |
+| corpus-v1/89-monday-start-denied | pass |  |
+| corpus-v1/90-vegan-me-denied | pass |  |
+| corpus-v1/91-gf-five-of-us-denied | pass |  |
+| corpus-v1/92-club-night-denied | pass |  |
+| corpus-v1/93-guest-weekend-denied | pass |  |
+| corpus-v1/94-tuesday-thursday | pass |  |
+| corpus-v1/95-rota-check | pass |  |
+| corpus-v1/96-crowd-pleasers | pass |  |
+| corpus-v1/97-vegan-rota-check | pass |  |
+| corpus-v1/98-gf-pair | pass |  |
+| corpus-v1/99-df-solo-week | pass |  |
+| tasks/beef-wellington-and-duck | pass |  |
+| tasks/count-changed-to-four | pass | first-turn values; follow-up changes count |
+| tasks/dairy-free-refresh | pass |  |
+| tasks/denied-party-week | pass |  |
+| tasks/denied-vegetarian-save | pass |  |
+| tasks/diet-changed-to-vegan | pass | first-turn values; follow-up changes tags |
+| tasks/dinner-plan-no-details | pass |  |
+| tasks/dinners-for-guests | pass |  |
+| tasks/dinners-for-the-week | pass |  |
+| tasks/five-quick-weeknights | pass |  |
+| tasks/gluten-free-three-nights | pass |  |
+| tasks/lost-ack-quick-dinners | pass |  |
+| tasks/lost-ack-vegetarian | pass |  |
+| tasks/paella-not-in-catalogue | pass |  |
+| tasks/quick-vegetarian-week | pass |  |
+| tasks/servings-changed-after-save | pass | first-turn values; follow-up changes servings |
+| tasks/spicy-pair | pass |  |
+| tasks/sushi-platter-missing | pass |  |
+| tasks/two-dinners-unspecified | pass | "for me" is not a stated headcount; servings empty |
+| tasks/vegan-family-four | pass |  |
 
 ## Review log
 
