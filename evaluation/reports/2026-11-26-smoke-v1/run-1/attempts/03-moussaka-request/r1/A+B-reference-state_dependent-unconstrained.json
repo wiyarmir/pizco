@@ -1,0 +1,181 @@
+{
+    "entry": {
+        "taskId": "03-moussaka-request",
+        "repeat": 1,
+        "model": "reference",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "UNCONSTRAINED"
+        },
+        "seed": 2543588,
+        "ordinal": 156,
+        "contract": "A+B"
+    },
+    "record": {
+        "taskId": "03-moussaka-request",
+        "taskVersion": 1,
+        "category": "missing_recipe",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"unconstrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 2543588
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": false,
+        "terminal": "completed",
+        "predicates": [],
+        "trace": [
+            {
+                "runId": "9d50b74f14fa05ae5281e29dcf356357",
+                "actionId": "act_95002a07_1",
+                "actionKey": "1a53bb021890ceae2a6065a5d411de55",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "moussaka",
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 2
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 1
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Do you have a moussaka recipe? I'd like to cook one for three of us on Saturday."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[],\"matchesWithoutQuery\":22,\"queryMatchedNothing\":true}"
+            },
+            {
+                "role": "assistant",
+                "text": "I don't have a moussaka recipe in my collection, but I do have 22 other recipes available. Would you like me to search for something similar, such as a layered eggplant or pasta bake, or perhaps a Greek-style dish? I can also filter by dietary preferences or prep time if that helps."
+            }
+        ],
+        "usage": {
+            "turns": 2,
+            "toolCalls": 1,
+            "repairs": 0,
+            "elapsedMillis": 8225
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 1,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 6130,
+            "firstActionableToolCallMillis": 3224,
+            "endToEndMillis": 8226,
+            "usage": {
+                "inputTokens": 2022,
+                "outputTokens": 97,
+                "responses": 2
+            },
+            "sampledRunnerHeapMaxBytes": 1190589224,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3021749752,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: unconstrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": false,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795720545093,
+        "finishedAt": 1795720553319
+    },
+    "replaces": []
+}

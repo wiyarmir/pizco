@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"1068843e0dd681e358c0e30725f4a431","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1068843e0dd681e358c0e30725f4a431","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1068843e0dd681e358c0e30725f4a431","elapsedMillis":303,"text":"","actions":[{"id":"act_f3dbfa10_1","toolName":"search_recipes","arguments":{"query":"quick","tags":"quick","maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionRejected","runId":"1068843e0dd681e358c0e30725f4a431","elapsedMillis":303,"actionId":"act_f3dbfa10_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"2555907e9e957ebad2e08d8c6ceb8ca5"}
+{"type":"TurnStarted","runId":"1068843e0dd681e358c0e30725f4a431","elapsedMillis":303,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1068843e0dd681e358c0e30725f4a431","elapsedMillis":573,"text":"Can you clarify if you want dietary tags or just the preparation time filter?","actions":[]}
+{"type":"RunFinished","runId":"1068843e0dd681e358c0e30725f4a431","elapsedMillis":573,"terminal":"awaiting_input","question":"Can you clarify if you want dietary tags or just the preparation time filter?"}
+{"type":"trace","runId":"1068843e0dd681e358c0e30725f4a431","actionId":"act_f3dbfa10_1","actionKey":"2555907e9e957ebad2e08d8c6ceb8ca5","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}
