@@ -162,15 +162,25 @@ class SmokeSetTest {
     assertTrue(SAVED_PLAN_ID !in priorPlanIds, SAVED_PLAN_ID)
   }
 
-  /** The fresh review of each task's constraints against its request text has a row per task. */
+  /**
+   * The fresh review of each task's constraints against its request text: every row names its
+   * reviewer and a `pass` or `fail` verdict, and each task's last row is a `pass`, so a failed
+   * entry stands only beside its passing re-review.
+   */
   @Test
-  fun everyTaskHasAConstraintReviewRow() {
+  fun everyTaskHasAPassingConstraintReview() {
     assertEquals(4, smoke.size)
     val rows =
-      markdownTable(dir.resolve("SMOKE.md").readText(), listOf("task", "verdict", "note")).map {
-        it.first()
-      }
-    assertEquals(emptyList(), smoke.map { it.id }.filter { it !in rows })
+      markdownTable(
+        dir.resolve("SMOKE.md").readText(),
+        listOf("task", "reviewer", "verdict", "note"),
+      )
+    for ((task, reviewer, verdict) in rows) {
+      assertTrue(reviewer.isNotBlank(), "$task: no reviewer")
+      assertTrue(verdict in setOf("pass", "fail"), "$task: verdict '$verdict'")
+    }
+    val last = rows.associate { (task, _, verdict) -> task to verdict }
+    assertEquals(smoke.associate { it.id to "pass" }, last)
   }
 
   private companion object {

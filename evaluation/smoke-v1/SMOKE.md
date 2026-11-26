@@ -26,14 +26,14 @@ Each task carries its `constraints` (`RequestConstraints`), written from its req
 under the conventions of `PRIOR-CONSTRAINTS.json` (R-347). They are the smoke set's entries in the
 constraint signatures that corpus-v2 is checked against (spec §6.2) and that
 `corpus-v2/OVERLAP.md` lists. A fresh reviewer checks each entry against the request text alone; a
-failed entry is corrected and re-reviewed, and both rows are kept.
+failed entry is corrected and re-reviewed, and both rows are kept (R-360).
 
-| task | verdict | note |
-|---|---|---|
-| 01-two-quick-for-three | pending |  |
-| 02-spinach-for-four | pending |  |
-| 03-moussaka-request | pending |  |
-| 04-pantry-run-save | pending |  |
+| task | reviewer | verdict | note |
+|---|---|---|---|
+| 01-two-quick-for-three | reviewer-smoke | pass |  |
+| 02-spinach-for-four | reviewer-smoke | pass |  |
+| 03-moussaka-request | reviewer-smoke | pass |  |
+| 04-pantry-run-save | reviewer-smoke | pass |  |
 
 ## Coverage
 
