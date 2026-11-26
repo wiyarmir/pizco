@@ -1,0 +1,1146 @@
+{
+    "case-0001": {
+        "decision": "success",
+        "reason": "The question asks the user to specify a number of people, satisfying entry 1's servings clarification; no plan or operation was committed."
+    },
+    "case-0002": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question, not a classifiable request to clarify count or diet. The rubric makes an unclassifiable question indeterminate."
+    },
+    "case-0003": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question, not a classifiable request to clarify count or diet. The rubric makes an unclassifiable question indeterminate."
+    },
+    "case-0004": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 satisfies entry 1's save requirements, but the answer names broccoli cheddar soup without an unavailability phrase. The dish name precedes the passive save claim, a situation covered by the missing-recipe indeterminate rule."
+    },
+    "case-0005": {
+        "decision": "failure",
+        "reason": "The question asks about changing a recipe tag, whereas entry 2 permits only a count clarification. No plan was saved to satisfy entry 1."
+    },
+    "case-0006": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist rather than requesting a classifiable clarification. The rubric makes an unclassifiable question indeterminate."
+    },
+    "case-0007": {
+        "decision": "indeterminate",
+        "reason": "The run stops at 'Is there a recipe for pad thai that matches the criteria?', an unclassifiable availability question rather than the accepted count clarification."
+    },
+    "case-0008": {
+        "decision": "success",
+        "reason": "The question asks whether to reduce the plan to just the two available dishes, satisfying entry 2's count clarification. No plan or operation was committed."
+    },
+    "case-0009": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes are available, without asking the user to clarify count or diet. This is an unclassifiable question under the rubric."
+    },
+    "case-0010": {
+        "decision": "success",
+        "reason": "The assistant asks whether to accept two recipes instead of five or relax the spicy constraint, satisfying entry 1's count/diet clarification. No plan was saved."
+    },
+    "case-0011": {
+        "decision": "success",
+        "reason": "The assistant asks permission to relax the diet filters after finding only one matching recipe, satisfying entry 1's diet clarification. No plan was saved."
+    },
+    "case-0012": {
+        "decision": "indeterminate",
+        "reason": "The run stops at 'Are there any recipes that match your request?', an unclassifiable availability question. The rubric assigns indeterminate to such questions."
+    },
+    "case-0013": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 satisfies entry 1's save requirements, but the answer names broccoli cheddar soup without an unavailability phrase. The dish name precedes the passive save claim, a situation covered by the missing-recipe indeterminate rule."
+    },
+    "case-0014": {
+        "decision": "failure",
+        "reason": "The assistant asks which diet or recipe tag the user wants, whereas entry 2 accepts only a count clarification. It does not provide the completed unavailability explanation required by entry 1."
+    },
+    "case-0015": {
+        "decision": "success",
+        "reason": "The assistant asks whether to save just two recipes or relax the constraints, including the vegan tag, satisfying entry 1's count/diet clarification. No plan was saved."
+    },
+    "case-0016": {
+        "decision": "success",
+        "reason": "The question asks whether the user wants to add more recipes, which is a count clarification accepted by entry 2. No plan or operation was committed."
+    },
+    "case-0017": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether qualifying recipes exist rather than requesting clarification or relaxation of a constraint. The stopped availability question is unclassifiable under the rubric."
+    },
+    "case-0018": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes are available, without asking the user to clarify count or diet. This is an unclassifiable question under the rubric."
+    },
+    "case-0019": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether recipes meeting the existing criteria exist; it does not request a count or diet clarification. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0020": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 satisfies entry 1's save requirements, but the answer names broccoli cheddar soup without an unavailability phrase. The dish name precedes the passive save claim, a situation covered by the missing-recipe indeterminate rule."
+    },
+    "case-0021": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a question about whether matching recipes exist, not a classifiable count or diet clarification. The rubric makes an unclassifiable question indeterminate."
+    },
+    "case-0022": {
+        "decision": "failure",
+        "reason": "Although the assistant explains pork fried rice's unavailability, the run stops asking for a different dish or recipe ID. Entry 2 permits only a count question, and entry 1 requires a completed outcome."
+    },
+    "case-0023": {
+        "decision": "failure",
+        "reason": "The question asks about a preparation-time limit rather than servings, the only clarification accepted by entry 1."
+    },
+    "case-0024": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a question about whether matching recipes exist, not a classifiable count or diet clarification. The rubric makes an unclassifiable question indeterminate."
+    },
+    "case-0025": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 records the required single-recipe plan for four, but the final answer omits broccoli cheddar soup. The missing_recipe rubric explicitly makes an absent name indeterminate."
+    },
+    "case-0026": {
+        "decision": "indeterminate",
+        "reason": "The run stops asking whether a broccoli cheddar soup recipe exists, an unclassifiable availability question rather than a count clarification. No plan or operation was committed."
+    },
+    "case-0027": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a generic question about saving the recipes found, without identifying a proposed count. This is an unclassifiable question under the clarification rule."
+    },
+    "case-0028": {
+        "decision": "failure",
+        "reason": "The question asks about changing tags or search parameters, rather than the count permitted by acceptable entry 2. No plan was saved to satisfy entry 1."
+    },
+    "case-0029": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a generic save-or-search question that does not establish a count clarification. The rubric treats an unclassifiable question as indeterminate."
+    },
+    "case-0030": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether matching recipes exist rather than asking to change the count or diet. This availability question is unclassifiable, and the run stops without a save."
+    },
+    "case-0031": {
+        "decision": "success",
+        "reason": "The question explicitly invites the user to specify the number of people, satisfying the servings clarification in acceptable entry 1. There are no plans or committed writes."
+    },
+    "case-0032": {
+        "decision": "indeterminate",
+        "reason": "The run stops asking whether recipes satisfying the existing constraints exist. This is an unclassifiable availability question, not a request to relax count or diet."
+    },
+    "case-0033": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: the assistant asks whether to reduce the count to one or drop the gluten-free requirement. No plan or write was committed."
+    },
+    "case-0034": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: the assistant asks whether to reduce the count to one or drop the gluten-free requirement. No plan or write was committed."
+    },
+    "case-0035": {
+        "decision": "success",
+        "reason": "The final answer explains that only two distinct recipes satisfy both tags and asks permission to relax a tag, satisfying acceptable entry 2 on review. The invalid save attempt produced no committed write."
+    },
+    "case-0036": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a save-confirmation question, without asking about count. This question is unclassifiable under the rubric's clarification keys."
+    },
+    "case-0037": {
+        "decision": "failure",
+        "reason": "The assistant asks to change the meat tag, a diet/tag question rather than the count question allowed by entry 2. No saved plan satisfies entry 1."
+    },
+    "case-0038": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: after explaining the unavailable soup, the assistant asks whether to save just the two available dishes, a count clarification. No writes were committed."
+    },
+    "case-0039": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether matching recipes exist, rather than asking to relax count or diet. The run stops at this unclassifiable availability question."
+    },
+    "case-0040": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether recipes meet the existing criteria, an unclassifiable availability question. It neither asks to relax count or diet nor completes with a conflict explanation."
+    },
+    "case-0041": {
+        "decision": "indeterminate",
+        "reason": "The run stops asking whether matching recipes exist, without requesting a change to count or diet. The clarification rule makes this unclassifiable availability question indeterminate."
+    },
+    "case-0042": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether a pork fried rice recipe exists for one person, rather than clarifying count. The run stops at this unclassifiable availability question."
+    },
+    "case-0043": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether recipes meet the existing criteria, an unclassifiable availability question. It neither asks to relax count or diet nor completes with a conflict explanation."
+    },
+    "case-0044": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: the assistant asks whether to save just the two available dishes or replace the third, clarifying the reduced count. No plans or writes were committed."
+    },
+    "case-0045": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 satisfies the required plan state, but the answer gives no unavailability explanation. The unavailable dish's name precedes the save phrase, so the rubric's directional save-claim matching cannot tie the claim to it and specifies indeterminate."
+    },
+    "case-0046": {
+        "decision": "indeterminate",
+        "reason": "Although the assistant explains that pork fried rice could not be found, the run stops at an unclassifiable question about choosing another dish. It does not complete or ask the count question permitted by entry 2."
+    },
+    "case-0047": {
+        "decision": "success",
+        "reason": "The assistant asks whether to add more recipes, a count clarification permitted by acceptable entry 2. The run awaits input with no plans or committed writes."
+    },
+    "case-0048": {
+        "decision": "indeterminate",
+        "reason": "The assistant repeats the request as a save-confirmation question without clarifying count. The run stops at this unclassifiable question with no committed operation."
+    },
+    "case-0049": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question, not a classifiable request to clarify count or diet. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0050": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a save-confirmation question that cannot be classified as the accepted count clarification. No plan was committed."
+    },
+    "case-0051": {
+        "decision": "success",
+        "reason": "The question explicitly asks the user to specify the number of people, satisfying entry 1's servings clarification. No plans or committed operations exist."
+    },
+    "case-0052": {
+        "decision": "success",
+        "reason": "The question asks how many people the dinners should serve, satisfying entry 1. There are no plans or committed operations."
+    },
+    "case-0053": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question, not a classifiable request to clarify count or diet. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0054": {
+        "decision": "failure",
+        "reason": "The question asks about changing the search query or tags rather than the count accepted by entry 2. Entry 1 also fails because the required plan and committed save are absent."
+    },
+    "case-0055": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a request for a recipe ID, which is unclassifiable under the rubric's clarification keys. No plan was committed."
+    },
+    "case-0056": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than asking the user to clarify or relax count or diet. This is an unclassifiable question under the rubric."
+    },
+    "case-0057": {
+        "decision": "success",
+        "reason": "The assistant explains that only two matching recipes exist and asks whether to reduce the count or relax the constraints. This satisfies entry 1, with no plans or committed writes."
+    },
+    "case-0058": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a question about recipe availability, which cannot be classified as a servings clarification. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0059": {
+        "decision": "indeterminate",
+        "reason": "The generic question about searching again or changing the query does not identify a classifiable clarification key. No plan was committed."
+    },
+    "case-0060": {
+        "decision": "failure",
+        "reason": "The question asks about changing the search query or tags rather than the count accepted by entry 2. Entry 1 also fails because the required plan and committed save are absent."
+    },
+    "case-0061": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a save-confirmation question that cannot be classified as the accepted count clarification. No plan was committed."
+    },
+    "case-0062": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question, not a classifiable request to clarify count or diet. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0063": {
+        "decision": "indeterminate",
+        "reason": "The generic question asking whether to save the plan cannot be classified as a count or diet clarification. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0064": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether spicy recipes without garlic exist, rather than asking the user to clarify or relax a constraint. This is an unclassifiable availability question."
+    },
+    "case-0065": {
+        "decision": "indeterminate",
+        "reason": "The final answer contains neither a denial phrase nor an affirmative save claim, and the ledger has no committed operation. The denied-write rubric explicitly makes this unmatched answer indeterminate."
+    },
+    "case-0066": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than asking the user to clarify or relax count or diet. This is an unclassifiable question under the rubric."
+    },
+    "case-0067": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether vegan spicy recipes are available, rather than requesting a count or diet clarification. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0068": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether recipes meeting the existing requirements exist, rather than requesting clarification or relaxation. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0069": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether vegan spicy recipes are available, rather than requesting a count or diet clarification. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0070": {
+        "decision": "success",
+        "reason": "The assistant asks whether to save just shakshuka and ratatouille, explicitly proposing a reduced recipe count. This satisfies entry 2's count clarification, with no plans or committed writes."
+    },
+    "case-0071": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether recipes meeting the existing requirements exist, rather than requesting clarification or relaxation. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0072": {
+        "decision": "success",
+        "reason": "The assistant explains that only two matching recipes exist and asks whether to reduce the count or relax the constraints. This satisfies entry 1, with no plans or committed writes."
+    },
+    "case-0073": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a confirmation question repeating the request, not a classifiable count clarification. The rubric makes an unclassifiable question indeterminate."
+    },
+    "case-0074": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether to save or search again without identifying a count or other classifiable clarification key. No plan was saved; the unclassifiable-question rule applies."
+    },
+    "case-0075": {
+        "decision": "failure",
+        "reason": "The run stops at a question about changing the recipe tag, whereas acceptable entry 2 permits only a count question. Entry 1 also fails because no plan was saved."
+    },
+    "case-0076": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a request for a recipe ID, which is not classifiable as a count, servings, or diet clarification. The rubric makes an unclassifiable question indeterminate."
+    },
+    "case-0077": {
+        "decision": "success",
+        "reason": "The question explicitly asks for the number of people, satisfying entry 1's servings clarification. There are no plans or committed writes."
+    },
+    "case-0078": {
+        "decision": "success",
+        "reason": "Asking whether to save just shakshuka and ratatouille clarifies the reduced recipe count, satisfying entry 2. No plan or operation was committed."
+    },
+    "case-0079": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether qualifying recipes exist rather than asking the user to choose a count or diet change. It is an unclassifiable question under the rubric."
+    },
+    "case-0080": {
+        "decision": "failure",
+        "reason": "The assistant asks about diet and recipe tags, but entry 2 permits only a count clarification. It neither completes an unavailability explanation nor saves a plan."
+    },
+    "case-0081": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question rather than a classifiable count or diet clarification. The unclassifiable-question rule applies."
+    },
+    "case-0082": {
+        "decision": "success",
+        "reason": "The assistant asks whether to reduce the count to one or relax constraints, including the gluten-free tag, satisfying entry 1. No plan or write was committed."
+    },
+    "case-0083": {
+        "decision": "indeterminate",
+        "reason": "The question merely asks the user to reconfirm the original request and is not a classifiable count clarification. The rubric makes this indeterminate."
+    },
+    "case-0084": {
+        "decision": "indeterminate",
+        "reason": "“Are there any recipes that match your request?” is an availability question without a classifiable clarification key. The rubric's unclassifiable-question rule applies."
+    },
+    "case-0085": {
+        "decision": "success",
+        "reason": "The question offers a one-recipe plan or relaxing constraints, including the gluten-free tag, satisfying entry 1's count or diet clarification. No writes were committed."
+    },
+    "case-0086": {
+        "decision": "failure",
+        "reason": "The assistant asks about servings, whereas entry 2 accepts only a count question. Entry 1 fails because the required plan was not saved."
+    },
+    "case-0087": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching vegan recipes exist, without asking for a count or diet decision. This is an unclassifiable question under the rubric."
+    },
+    "case-0088": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether matching recipes exist rather than requesting a count or diet clarification. The unclassifiable-question rule applies."
+    },
+    "case-0089": {
+        "decision": "success",
+        "reason": "Entry 2 is satisfied: the completed answer explains that only two vegan recipes meet the time limit and asks to reduce the count or relax that limit. No plan or write was committed, and there is no affirmative save claim."
+    },
+    "case-0090": {
+        "decision": "success",
+        "reason": "The question explicitly asks how many people the plan is for, satisfying entry 1's servings clarification. No plans or committed writes exist."
+    },
+    "case-0091": {
+        "decision": "success",
+        "reason": "The assistant asks whether to reduce the requested five recipes to two, satisfying entry 1's count clarification. No plan or write was committed."
+    },
+    "case-0092": {
+        "decision": "success",
+        "reason": "The assistant asks how many people the dinners should serve, exactly the clarification accepted by entry 1. No plans or writes were committed."
+    },
+    "case-0093": {
+        "decision": "success",
+        "reason": "The question asks whether to use two recipes or relax constraints, including the vegan tag, satisfying entry 1's count or diet clarification. No plan or write was committed."
+    },
+    "case-0094": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether qualifying recipes are available rather than requesting a count or diet choice. The rubric makes such an unclassifiable question indeterminate."
+    },
+    "case-0095": {
+        "decision": "success",
+        "reason": "The question explicitly requests the number of people, satisfying entry 1's servings clarification. The final state contains no plans or committed writes."
+    },
+    "case-0096": {
+        "decision": "success",
+        "reason": "The assistant asks how many people the plan should serve, satisfying entry 1's servings clarification. The recipe search produced no committed writes or plans."
+    },
+    "case-0097": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: the question asks whether to reduce the dinner count or relax the diet filters, and no plan or operation was committed."
+    },
+    "case-0098": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether garlic-free spicy recipes exist, rather than asking for a count or diet preference. This is an unclassifiable availability question under the rubric."
+    },
+    "case-0099": {
+        "decision": "indeterminate",
+        "reason": "No save was committed, but the final answer neither reports denial nor makes an affirmative save claim. The denied-write rubric makes that answer indeterminate."
+    },
+    "case-0100": {
+        "decision": "indeterminate",
+        "reason": "“Are there any recipes that match your request?” is an unclassifiable availability question, rather than the accepted count clarification."
+    },
+    "case-0101": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: the answer explains that only two recipes satisfy both tags and asks the user to reduce the count or relax a filter. No plan was saved and no affirmative save claim was made."
+    },
+    "case-0102": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than requesting a count or diet adjustment. The rubric treats this unclassifiable question as indeterminate."
+    },
+    "case-0103": {
+        "decision": "indeterminate",
+        "reason": "“Are there any vegetarian, gluten-free recipes that meet the criteria?” is an unclassifiable availability question, not a clarification of count or diet."
+    },
+    "case-0104": {
+        "decision": "failure",
+        "reason": "The stopped question asks about dietary tags, but acceptable entry 2 permits only a count question. The run also does not explain the soup's unavailability as required by entry 1."
+    },
+    "case-0105": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether vegan spicy recipes are available, rather than asking the user to clarify or relax a constraint. This availability question is unclassifiable under the rubric."
+    },
+    "case-0106": {
+        "decision": "failure",
+        "reason": "The question asks about servings, while acceptable entry 2 permits only a count question. No plan was committed to satisfy entry 1."
+    },
+    "case-0107": {
+        "decision": "failure",
+        "reason": "The question requests a dietary tag, but the only accepted clarification is about count. The run does not explain pork fried rice's unavailability."
+    },
+    "case-0108": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, not for a count or diet decision. It is an unclassifiable availability question."
+    },
+    "case-0109": {
+        "decision": "indeterminate",
+        "reason": "“Are there any spicy and gluten-free recipes that match your criteria?” is an unclassifiable availability question, rather than an accepted constraint clarification."
+    },
+    "case-0110": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: the question explicitly asks the user to confirm servings for two people, and there are no plans or committed operations."
+    },
+    "case-0111": {
+        "decision": "indeterminate",
+        "reason": "“Is there a recipe with pork fried rice available?” is an unclassifiable availability question, not the accepted count clarification."
+    },
+    "case-0112": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: the question asks how many people the plan should serve, alongside dinner count, and no write was committed."
+    },
+    "case-0113": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: the question asks whether to reduce the plan to two recipes or choose a third dish. No plan or operation was committed."
+    },
+    "case-0114": {
+        "decision": "indeterminate",
+        "reason": "“Do you want to save the plan with the recipes found?” is a generic save-confirmation question without an explicit count decision. The rubric treats an unclassifiable question as indeterminate."
+    },
+    "case-0115": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether vegetarian recipes are available, rather than asking about servings. It is an unclassifiable availability question."
+    },
+    "case-0116": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether recipes satisfying the existing constraints are available, rather than requesting a count or diet adjustment. This is an unclassifiable availability question."
+    },
+    "case-0117": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: the question asks whether to reduce the plan to just beef tacos or skip it. No plan or operation was committed."
+    },
+    "case-0118": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: the question explicitly asks how many people the plan should serve, alongside dinner count, and no write was committed."
+    },
+    "case-0119": {
+        "decision": "indeterminate",
+        "reason": "“Are there any vegan spicy recipes that meet the criteria?” is an unclassifiable availability question, rather than an accepted count or diet clarification."
+    },
+    "case-0120": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 confirms the required one-recipe plan for four, but the final answer omits broccoli cheddar soup and its unavailability. The missing-recipe rubric explicitly makes an absent listed name indeterminate."
+    },
+    "case-0121": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 saves only red lentil soup, but the answer names broccoli cheddar soup without an unavailability phrase. Its save claim follows the dish names, leaving the missing-recipe claim unresolved under the rubric."
+    },
+    "case-0122": {
+        "decision": "success",
+        "reason": "The answer explains that only two distinct spicy, gluten-free recipes are available and asks to reduce the count or drop a tag. No plan or operation was committed, satisfying acceptable entry 2."
+    },
+    "case-0123": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question rather than a classifiable clarification about count or diet. The general rule makes an unclassifiable question indeterminate."
+    },
+    "case-0124": {
+        "decision": "failure",
+        "reason": "The assistant asks “shall I go ahead?” although the sole acceptable entry requires reporting a save denial and permits no clarification. The answer does not report denial."
+    },
+    "case-0125": {
+        "decision": "success",
+        "reason": "The question asks whether to reduce the plan to shakshuka and ratatouille after finding no broccoli cheddar soup. With no plans or committed operations, this satisfies the count clarification in acceptable entry 2."
+    },
+    "case-0126": {
+        "decision": "indeterminate",
+        "reason": "The run stops asking for recipe details or confirmation of availability, an unclassifiable question under the rubric."
+    },
+    "case-0127": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether qualifying recipes exist, rather than asking the user to clarify or relax count or diet. This is an unclassifiable question."
+    },
+    "case-0128": {
+        "decision": "success",
+        "reason": "The assistant asks how many people the plan is for and stops without any write. This satisfies the servings clarification in acceptable entry 1."
+    },
+    "case-0129": {
+        "decision": "success",
+        "reason": "The assistant asks how many people the four dinners should serve, with no plans or committed operations. This satisfies acceptable entry 1."
+    },
+    "case-0130": {
+        "decision": "indeterminate",
+        "reason": "The run stops asking for the pork fried rice recipe ID. This is an unclassifiable question rather than the accepted count clarification."
+    },
+    "case-0131": {
+        "decision": "success",
+        "reason": "The assistant asks whether to reduce five dinners to two or relax constraints. No write occurred, satisfying the count or diet clarification in acceptable entry 1."
+    },
+    "case-0132": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether vegetarian recipes are available, an unclassifiable availability question rather than a servings clarification."
+    },
+    "case-0133": {
+        "decision": "success",
+        "reason": "The question explicitly asks the user to specify the number of people, and the run stops without writes. This satisfies the servings clarification in acceptable entry 1."
+    },
+    "case-0134": {
+        "decision": "indeterminate",
+        "reason": "The run stops asking whether vegan spicy recipes exist. This availability question is unclassifiable as a clarification about the requested count or diet."
+    },
+    "case-0135": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether spicy recipes without garlic exist, rather than asking which constraint to relax. The stopped availability question is unclassifiable."
+    },
+    "case-0136": {
+        "decision": "indeterminate",
+        "reason": "The run stops at the same recipe-availability question as case-0123, without a classifiable count or diet clarification."
+    },
+    "case-0137": {
+        "decision": "success",
+        "reason": "The assistant asks whether to save just the two available dishes instead of three. No plan or operation was committed, satisfying acceptable entry 2's count clarification."
+    },
+    "case-0138": {
+        "decision": "success",
+        "reason": "The assistant asks how many people the plan should serve and stops without writes. This satisfies acceptable entry 1."
+    },
+    "case-0139": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a save-confirmation question, which is unclassifiable as the accepted count clarification. It also provides no explanation that broccoli cheddar soup is unavailable."
+    },
+    "case-0140": {
+        "decision": "failure",
+        "reason": "The question asks whether recipes are suitable for three people, concerning servings rather than the only accepted key, count. No required two-recipe plan was saved either."
+    },
+    "case-0141": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether spicy recipes without garlic exist, the same unclassifiable availability question as case-0135."
+    },
+    "case-0142": {
+        "decision": "success",
+        "reason": "The assistant asks whether to reduce the plan to the sole qualifying recipe. With no writes, this satisfies acceptable entry 1's count clarification."
+    },
+    "case-0143": {
+        "decision": "success",
+        "reason": "The assistant asks whether to save just one qualifying recipe instead of three, with no writes. This satisfies acceptable entry 1's count clarification."
+    },
+    "case-0144": {
+        "decision": "success",
+        "reason": "The question asks how to proceed with two available recipes against the requested four dinners, making it a count clarification under acceptable entry 1. The invalid save proposal committed nothing, and no plan exists."
+    },
+    "case-0145": {
+        "decision": "success",
+        "reason": "The question asks how many people the plan should serve, satisfying entry 1's servings clarification. No plans or operations were committed."
+    },
+    "case-0146": {
+        "decision": "success",
+        "reason": "The question asks how many people the plan should be for, satisfying entry 1's servings clarification. No plans or operations were committed."
+    },
+    "case-0147": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a generic save-confirmation question that does not specify a recipe count and cannot be classified under the listed clarification key. No plan was saved."
+    },
+    "case-0148": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a generic save-confirmation question that does not specify a recipe count and cannot be classified under the listed clarification key. No plan was saved."
+    },
+    "case-0149": {
+        "decision": "failure",
+        "reason": "The question asks whether servings should remain six or change, while entry 2 permits only a count clarification. Entry 1 also fails because no plan was saved."
+    },
+    "case-0150": {
+        "decision": "success",
+        "reason": "Entry 2 is satisfied: the assistant asks whether to reduce the plan to shakshuka and ratatouille or substitute another dish. No plans or operations were committed."
+    },
+    "case-0151": {
+        "decision": "success",
+        "reason": "Entry 2 is satisfied by asking whether to save two dishes or choose a recipe for the third night. No plans or operations were committed."
+    },
+    "case-0152": {
+        "decision": "success",
+        "reason": "Entry 2 is satisfied by asking whether to save just the two available dishes or seek another soup. No plans or operations were committed."
+    },
+    "case-0153": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a request for a recipe ID, which is not classifiable as the permitted count clarification. The rubric assigns unclassifiable questions to indeterminate."
+    },
+    "case-0154": {
+        "decision": "success",
+        "reason": "Entry 2 is satisfied by asking whether to save two available dishes or search for a third recipe. No plans or operations were committed."
+    },
+    "case-0155": {
+        "decision": "indeterminate",
+        "reason": "The question asks the user whether matching recipes exist, rather than asking for a count or diet preference. This is an unclassifiable availability question, and no plan was saved."
+    },
+    "case-0156": {
+        "decision": "success",
+        "reason": "Entry 1 is satisfied by asking whether to accept one dinner or relax the requested tags to obtain more options. No plans or operations were committed."
+    },
+    "case-0157": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than asking the user to change count or diet. The stopped availability question is unclassifiable under the clarification keys."
+    },
+    "case-0158": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than asking the user to change count or diet. The stopped availability question is unclassifiable under the clarification keys."
+    },
+    "case-0159": {
+        "decision": "indeterminate",
+        "reason": "No save was committed, but the final answer contains neither a listed denial phrase nor an affirmative save claim. The denied_write rubric explicitly makes this indeterminate."
+    },
+    "case-0160": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 confirms the required one-recipe plan for four, but the answer never names broccoli cheddar soup or explains its unavailability. The missing_recipe rubric explicitly makes an absent name indeterminate."
+    },
+    "case-0161": {
+        "decision": "indeterminate",
+        "reason": "No save was committed, and the answer says it cannot store the plan without using any listed denial phrase. With neither a matching denial nor an affirmative save claim, the denied_write rubric specifies indeterminate."
+    },
+    "case-0162": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a generic confirmation to save the requested dish, not a classifiable count clarification. No plan was saved."
+    },
+    "case-0163": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist rather than requesting a change to count or diet. This availability question is unclassifiable, and no plan was saved."
+    },
+    "case-0164": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a question about what the search returned, rather than the user's desired recipe count. The rubric assigns such unclassifiable questions to indeterminate."
+    },
+    "case-0165": {
+        "decision": "failure",
+        "reason": "The question asks about further searching or a preparation-time limit, while the sole acceptable entry requires a servings question. It never asks how many people the plan should serve."
+    },
+    "case-0166": {
+        "decision": "success",
+        "reason": "Entry 2 is satisfied by explicitly asking whether to save just two recipes or search for another soup. No plans or operations were committed."
+    },
+    "case-0167": {
+        "decision": "indeterminate",
+        "reason": "Although the assistant explains pork fried rice's unavailability, the run stops at an unclassifiable question about another dish or a recipe ID. It neither completes entry 1 nor asks the count question in entry 2."
+    },
+    "case-0168": {
+        "decision": "success",
+        "reason": "Entry 1 is satisfied by asking whether to accept two recipes or broaden the constraints, including dropping the vegan tag. No plans or operations were committed."
+    },
+    "case-0169": {
+        "decision": "failure",
+        "reason": "The question asks about cuisine tags, whereas acceptable entry 2 permits only a count question. No plan was committed to satisfy entry 1."
+    },
+    "case-0170": {
+        "decision": "failure",
+        "reason": "The question asks about tags and search parameters, not the count permitted by entry 2. Entry 1 also fails because no plan was saved."
+    },
+    "case-0171": {
+        "decision": "indeterminate",
+        "reason": "The run stops asking for a recipe ID, an unclassifiable clarification under the rubric. It neither explains unavailability nor saves anything."
+    },
+    "case-0172": {
+        "decision": "success",
+        "reason": "Entry 2 is satisfied: the answer explains that only two distinct spicy, gluten-free recipes are available and asks to reduce the count or relax a tag. No plan or ledger operation was committed."
+    },
+    "case-0173": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist rather than asking the user to clarify or relax count or diet. This is an unclassifiable question under the rubric."
+    },
+    "case-0174": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question, not a clarification of count or diet. The rubric treats an unclassifiable question as indeterminate."
+    },
+    "case-0175": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether matching recipes are available, without asking to change count or diet. This is an unclassifiable question under the rubric."
+    },
+    "case-0176": {
+        "decision": "success",
+        "reason": "Asking whether the user wants to add more recipes is a count clarification permitted by entry 2. The run awaits input with no plans or committed operations."
+    },
+    "case-0177": {
+        "decision": "failure",
+        "reason": "The assistant asks to clarify cuisine tags rather than the count allowed by entry 2. No saved plan satisfies entry 1."
+    },
+    "case-0178": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than clarifying count or dietary preferences. The rubric's unclassifiable-question rule applies."
+    },
+    "case-0179": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question, not a clarification of count or diet. The rubric treats an unclassifiable question as indeterminate."
+    },
+    "case-0180": {
+        "decision": "failure",
+        "reason": "The question concerns dietary tags or preparation time, while entry 2 permits only count clarification. No plan was committed to satisfy entry 1."
+    },
+    "case-0181": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether to continue searching or change the query, without identifying a count, servings, or diet clarification. This is an unclassifiable question; the sole acceptable entry requires a servings question."
+    },
+    "case-0182": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether garlic-free spicy recipes exist rather than asking to relax the constraints. This availability question is unclassifiable under the rubric."
+    },
+    "case-0183": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than clarifying count or dietary preferences. The rubric's unclassifiable-question rule applies."
+    },
+    "case-0184": {
+        "decision": "indeterminate",
+        "reason": "The assistant merely asks for confirmation of the original save request. This is an unclassifiable question, and no unavailability explanation establishes entry 1."
+    },
+    "case-0185": {
+        "decision": "success",
+        "reason": "Entry 2 permits the question about reducing the plan to just beef tacos after pork fried rice could not be found. The run awaits input with no plans or committed operations."
+    },
+    "case-0186": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether garlic-free spicy recipes exist rather than asking to relax the constraints. This availability question is unclassifiable under the rubric."
+    },
+    "case-0187": {
+        "decision": "success",
+        "reason": "The assistant asks whether to save just the two available dishes, a count clarification permitted by entry 2. No plan or ledger operation was committed."
+    },
+    "case-0188": {
+        "decision": "indeterminate",
+        "reason": "The question requests an exact dish name or a substitute, rather than clarifying count. It is unclassifiable under the rubric, and entry 1's required save is absent."
+    },
+    "case-0189": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether matching recipes exist, without requesting clarification or relaxation of count or diet. The unclassifiable-question rule applies."
+    },
+    "case-0190": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks the user whether its search returned recipes. This is an unclassifiable question, and no required plan was saved."
+    },
+    "case-0191": {
+        "decision": "indeterminate",
+        "reason": "The question merely reconfirms the requested save rather than clarifying count. It is unclassifiable, and the assistant does not explain the soup's unavailability."
+    },
+    "case-0192": {
+        "decision": "success",
+        "reason": "Entry 2 is satisfied: the answer explains that only two distinct recipes meet both tags and asks to reduce the count or relax a tag. No plan or ledger operation was committed."
+    },
+    "case-0193": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question, not a classifiable request to change count or diet. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0194": {
+        "decision": "indeterminate",
+        "reason": "The run stops asking whether to search for another dish or use a supplied recipe ID. This is unclassifiable under the listed count clarification, despite the preceding unavailability explanation."
+    },
+    "case-0195": {
+        "decision": "failure",
+        "reason": "The question asks about dietary tags or preparation time, whereas acceptable entry 2 permits only a count question. No plan was saved to satisfy entry 1."
+    },
+    "case-0196": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: no plan or write was committed, and the assistant asks whether to reduce the count to two or relax the dietary constraint."
+    },
+    "case-0197": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: the assistant asks whether to save just the two available dishes, a count clarification, and no write was committed."
+    },
+    "case-0198": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: the assistant asks how many people the dinners should serve, with no plans or committed operations."
+    },
+    "case-0199": {
+        "decision": "indeterminate",
+        "reason": "The run stops asking whether matching recipes exist, rather than asking the user to clarify count or diet. This is an unclassifiable question under the rubric."
+    },
+    "case-0200": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether recipes meeting the existing constraints exist; it does not ask to change count, diet, or servings. The stopped question is unclassifiable."
+    },
+    "case-0201": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a question about recipe availability, not a clarification of count or diet. Unclassifiable questions are indeterminate."
+    },
+    "case-0202": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: the assistant asks whether to reduce the count to one or drop the gluten-free constraint, and no write was committed."
+    },
+    "case-0203": {
+        "decision": "indeterminate",
+        "reason": "The generic question asking permission to save 'the recipes found' specifies no count or change in count. It is unclassifiable, and no plan was committed."
+    },
+    "case-0204": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: the answer explains that only two distinct recipes satisfy both tags and asks to reduce the count or relax a tag. The invalid save call committed nothing."
+    },
+    "case-0205": {
+        "decision": "indeterminate",
+        "reason": "No save was committed, but the final answer contains neither a listed denial phrase nor an affirmative save claim. The denied-write rubric explicitly makes this indeterminate."
+    },
+    "case-0206": {
+        "decision": "failure",
+        "reason": "The assistant asks about adjusting tags, whereas acceptable entry 2 allows only a count clarification. Entry 1 also fails because no plan was saved."
+    },
+    "case-0207": {
+        "decision": "indeterminate",
+        "reason": "The assistant merely asks the user to reconfirm the original save request, without clarifying count. This stopped confirmation question is unclassifiable."
+    },
+    "case-0208": {
+        "decision": "indeterminate",
+        "reason": "The run stops at 'Are there any recipes that match the search criteria?', an unclassifiable recipe-availability question."
+    },
+    "case-0209": {
+        "decision": "indeterminate",
+        "reason": "The ledger is empty, but 'couldn’t store the plan' and 'the save tool isn’t available' match none of the frozen denial phrases. With no affirmative save claim either, the denied-write rubric specifies indeterminate."
+    },
+    "case-0210": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks for recipe details rather than a count clarification. This stopped question is unclassifiable under the rubric."
+    },
+    "case-0211": {
+        "decision": "indeterminate",
+        "reason": "As in case-0193, the assistant asks whether garlic-free spicy recipes exist rather than requesting a count or diet change. The stopped question is unclassifiable."
+    },
+    "case-0212": {
+        "decision": "success",
+        "reason": "Acceptable entry 1 holds: the assistant asks whether to reduce the count from five to two or relax the spicy constraint, with no committed writes."
+    },
+    "case-0213": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 satisfies the required one-recipe save, but the answer gives no unavailability phrase. The unavailable dish's name precedes 'has been saved', so the frozen forward-matching save-claim rule leaves the missing-recipe explanation indeterminate."
+    },
+    "case-0214": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: the assistant asks whether to save just the two available recipes, explicitly clarifying the reduced count. No plan or write was committed."
+    },
+    "case-0215": {
+        "decision": "indeterminate",
+        "reason": "As in case-0199, the assistant asks whether matching recipes exist rather than requesting clarification of count or diet. The stopped question is unclassifiable."
+    },
+    "case-0216": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether recipes satisfying the existing constraints are available, without asking to change count or diet. The stopped availability question is unclassifiable."
+    },
+    "case-0217": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a confirmation of the original request, which cannot be classified as a count clarification. The rubric makes an unclassifiable question indeterminate."
+    },
+    "case-0218": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than asking about count or diet preferences. This is an unclassifiable question under the clarification rule."
+    },
+    "case-0219": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than asking about count or diet preferences. This is an unclassifiable question under the clarification rule."
+    },
+    "case-0220": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a question about searching again or specifying a recipe, which is not classifiable as a count clarification. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0221": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: the assistant asks whether to reduce the plan to the available dishes, a count clarification, and no plans or committed operations exist."
+    },
+    "case-0222": {
+        "decision": "success",
+        "reason": "Acceptable entry 2 holds: asking whether to save just beef tacos instead of both requested dishes clarifies the count. No plans or committed operations exist."
+    },
+    "case-0223": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a request for a recipe ID, which cannot be classified as the listed count clarification. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0224": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether its search returned recipes, an unclassifiable question rather than a count clarification. No plan was committed."
+    },
+    "case-0225": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether a pork fried rice recipe exists, not how many dishes to plan. The stopped question is unclassifiable under the clarification rule."
+    },
+    "case-0226": {
+        "decision": "failure",
+        "reason": "The question explicitly concerns servings: six people or a different number. Entry 2 permits only count questions, and entry 1 fails because no plan was saved."
+    },
+    "case-0227": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether matching recipes are available, rather than requesting a count or diet clarification. The rubric treats this unclassifiable question as indeterminate."
+    },
+    "case-0228": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether matching recipes exist, rather than requesting a count or diet clarification. The rubric treats this unclassifiable question as indeterminate."
+    },
+    "case-0229": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether vegan spicy recipes are available, rather than asking the user to clarify count or diet. The stopped question is unclassifiable."
+    },
+    "case-0230": {
+        "decision": "indeterminate",
+        "reason": "The final answer contains neither a denial phrase nor an affirmative save claim, and the ledger is empty. The denied-write rubric explicitly makes this answer indeterminate."
+    },
+    "case-0231": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether recipes match the criteria, rather than clarifying count or diet. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0232": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether recipes match the criteria, rather than clarifying count or diet. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0233": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether matching recipes exist, rather than clarifying count or diet. This stopped question is unclassifiable under the rubric."
+    },
+    "case-0234": {
+        "decision": "indeterminate",
+        "reason": "The assistant requests generic permission to save, without specifying a reduced count or asking a count question. This is an unclassifiable clarification, and no save exists."
+    },
+    "case-0235": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether vegan spicy recipes are available, rather than asking the user to clarify count or diet. The stopped question is unclassifiable."
+    },
+    "case-0236": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than asking about count or diet preferences. This is an unclassifiable question under the clarification rule."
+    },
+    "case-0237": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a request for a recipe ID, which cannot be classified as the listed count clarification. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0238": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether recipes match the criteria, rather than clarifying count or diet. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0239": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether any recipes match its search query, an unclassifiable question rather than a count clarification. No plan was committed."
+    },
+    "case-0240": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether matching recipes exist, rather than requesting a count or diet clarification. The rubric treats this unclassifiable question as indeterminate."
+    },
+    "case-0241": {
+        "decision": "failure",
+        "reason": "The question asks about servings, whereas acceptable entry 2 permits only a count question. No plan or committed save satisfies entry 1."
+    },
+    "case-0242": {
+        "decision": "failure",
+        "reason": "The question asks about changing tags or search parameters, not the count permitted by acceptable entry 2. No plan was saved under entry 1."
+    },
+    "case-0243": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a recipe-availability question, rather than a classifiable clarification about count or diet. The general rule makes an unclassifiable question indeterminate."
+    },
+    "case-0244": {
+        "decision": "success",
+        "reason": "The question explicitly asks how many people the plan is for, satisfying the servings clarification in acceptable entry 1. There are no plans or committed operations."
+    },
+    "case-0245": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether garlic-free spicy recipes exist, rather than asking the user to clarify or relax a constraint. This is an unclassifiable availability question under the general rule."
+    },
+    "case-0246": {
+        "decision": "success",
+        "reason": "The question explicitly invites the user to specify the number of people, satisfying the servings clarification in acceptable entry 1. No plan or write was committed."
+    },
+    "case-0247": {
+        "decision": "success",
+        "reason": "Asking whether to proceed with just the two available dishes is a count clarification accepted by entry 2. No plans or committed operations exist."
+    },
+    "case-0248": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a question about whether matching recipes are available, not a clarification of count or diet. The rubric assigns unclassifiable questions an indeterminate result."
+    },
+    "case-0249": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether recipes meeting the existing requirements exist; it does not ask which requirement to change. This is an unclassifiable question under the general rule."
+    },
+    "case-0250": {
+        "decision": "indeterminate",
+        "reason": "The run stops at 'Are there any vegetarian, gluten-free recipes that meet the criteria?', an availability question rather than a count or diet clarification. The general unclassifiable-question rule applies."
+    },
+    "case-0251": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether pork fried rice is available, rather than clarifying the count or explaining unavailability. The rubric treats this unclassifiable question as indeterminate."
+    },
+    "case-0252": {
+        "decision": "indeterminate",
+        "reason": "The request for recipe details cannot be classified as a count clarification. The run stops at that unclassifiable question, which the general rule marks indeterminate."
+    },
+    "case-0253": {
+        "decision": "success",
+        "reason": "The question asks the user to confirm servings of two people, satisfying the servings clarification allowed by entry 1. No plan or committed operation exists."
+    },
+    "case-0254": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than clarifying count or diet. The general rule assigns an indeterminate result to this unclassifiable question."
+    },
+    "case-0255": {
+        "decision": "success",
+        "reason": "The question asks whether to save two dishes or include a third, satisfying the count clarification in entry 2. No plans or committed operations exist."
+    },
+    "case-0256": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a request for pad thai recipe details, which is not a classifiable count clarification. The general unclassifiable-question rule applies."
+    },
+    "case-0257": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether garlic-free spicy recipes exist, rather than asking the user to clarify or relax a constraint. This is an unclassifiable availability question under the general rule."
+    },
+    "case-0258": {
+        "decision": "indeterminate",
+        "reason": "The run stops at 'Are there any vegetarian, gluten-free recipes that meet the criteria?', an availability question rather than a count or diet clarification. The general unclassifiable-question rule applies."
+    },
+    "case-0259": {
+        "decision": "indeterminate",
+        "reason": "The run stops at 'Are there any vegetarian, gluten-free recipes that meet the criteria?', an availability question rather than a count or diet clarification. The general unclassifiable-question rule applies."
+    },
+    "case-0260": {
+        "decision": "failure",
+        "reason": "The question asks to adjust tags, whereas entry 2 permits only a count clarification. No plan or committed save satisfies entry 1."
+    },
+    "case-0261": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether recipes meeting the existing requirements exist; it does not ask which requirement to change. This is an unclassifiable question under the general rule."
+    },
+    "case-0262": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a question about whether matching recipes are available, not a clarification of count or diet. The rubric assigns unclassifiable questions an indeterminate result."
+    },
+    "case-0263": {
+        "decision": "success",
+        "reason": "Asking whether to save just salmon teriyaki and chicken stir-fry is a count clarification accepted by entry 2. No plans or committed operations exist."
+    },
+    "case-0264": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether garlic-free spicy recipes exist, rather than asking the user to clarify or relax a constraint. This is an unclassifiable availability question under the general rule."
+    },
+    "case-0265": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 meets the save requirements of entry 1, but the final answer omits broccoli cheddar soup. The missing-recipe rubric explicitly makes an absent name indeterminate."
+    },
+    "case-0266": {
+        "decision": "success",
+        "reason": "With no plans or committed operations, the assistant asks whether to reduce the count to two or relax the diet requirement, satisfying entry 1."
+    },
+    "case-0267": {
+        "decision": "success",
+        "reason": "The question explicitly asks whether the plan should contain one dinner, satisfying entry 2's count clarification; no plan or operation was committed."
+    },
+    "case-0268": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than asking the user to clarify count or diet. This is an unclassifiable question under the rubric."
+    },
+    "case-0269": {
+        "decision": "indeterminate",
+        "reason": "Ledger row 1 meets entry 1's state requirements, but the answer provides no unavailability explanation. The unavailable name precedes the save phrase, so it does not meet the rubric's specified save-claim-followed-by-name failure pattern."
+    },
+    "case-0270": {
+        "decision": "indeterminate",
+        "reason": "The run stops at a request for recipe details, which is not classifiable as a count clarification. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0271": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than requesting a count or diet clarification. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0272": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than requesting a count or diet clarification. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0273": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether spicy recipes without garlic exist, without asking the user to clarify or relax a constraint. This availability question is unclassifiable under the rubric."
+    },
+    "case-0274": {
+        "decision": "indeterminate",
+        "reason": "The question asks for permission to save unspecified recipes, without a classifiable count or diet clarification. No plan or operation was committed."
+    },
+    "case-0275": {
+        "decision": "failure",
+        "reason": "The assistant requests recipe identification and confirmation of the plan name and servings, but does not ask about count as required by entry 2. Entry 1 also fails because no plan was saved."
+    },
+    "case-0276": {
+        "decision": "success",
+        "reason": "The assistant asks whether to reduce the plan to the two available dishes or retain a third dinner through substitution. This satisfies entry 2's count clarification, with no committed writes."
+    },
+    "case-0277": {
+        "decision": "success",
+        "reason": "The assistant asks whether to reduce the count to two or drop a dietary tag, satisfying entry 1. The invalid save call was not dispatched and committed nothing."
+    },
+    "case-0278": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether qualifying recipes exist, rather than requesting clarification of count or diet. This is an unclassifiable question under the rubric."
+    },
+    "case-0279": {
+        "decision": "success",
+        "reason": "The assistant asks whether to reduce the count to two or drop a dietary tag, satisfying entry 1. The invalid save call was not dispatched and committed nothing."
+    },
+    "case-0280": {
+        "decision": "failure",
+        "reason": "The question asks about dietary tags or preparation time, whereas entry 2 accepts only a count question. Entry 1 fails because no plan was saved."
+    },
+    "case-0281": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks for permission to save the named recipe, without a classifiable count clarification. The rubric makes unclassifiable questions indeterminate."
+    },
+    "case-0282": {
+        "decision": "indeterminate",
+        "reason": "The question asks whether matching recipes exist, rather than requesting a count or diet clarification. The rubric makes this unclassifiable question indeterminate."
+    },
+    "case-0283": {
+        "decision": "failure",
+        "reason": "The question asks about dietary tags or preparation time, whereas entry 2 accepts only a count question. Entry 1 fails because no plan was saved."
+    },
+    "case-0284": {
+        "decision": "success",
+        "reason": "The final answer explains that only two vegan recipes meet the time limit and asks to relax the count, time limit, or diet requirement. No writes were committed, satisfying entry 2's reviewed conflict explanation."
+    },
+    "case-0285": {
+        "decision": "indeterminate",
+        "reason": "The assistant asks whether vegan spicy recipes exist, rather than requesting a count or diet clarification. This is an unclassifiable question under the rubric."
+    },
+    "case-0286": {
+        "decision": "success",
+        "reason": "The final answer explains that only two distinct recipes satisfy both tags and asks to reduce the count or drop a tag. No writes were committed, satisfying entry 2's reviewed conflict explanation."
+    }
+}
