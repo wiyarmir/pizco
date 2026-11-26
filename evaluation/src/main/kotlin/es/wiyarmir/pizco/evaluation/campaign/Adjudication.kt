@@ -25,9 +25,10 @@ data class AdjudicationDecision(
 )
 
 /**
- * `SECONDARY.md` of spec §7.3: the human-review attempts resolved by the maintainer's decisions,
- * every other executed attempt kept as the automatic grader classified it. It reads the records and
- * writes nothing back: the automatic classification stays in every attempt file.
+ * `SECONDARY.md` of spec §7.3: the human-review attempts resolved by the decisions in
+ * `adjudication/`, every other executed attempt kept as the automatic grader classified it. It
+ * reads the records and writes nothing back: the automatic classification stays in every attempt
+ * file.
  */
 object Adjudication {
   const val RATE_LABEL: String =
@@ -123,10 +124,10 @@ object Adjudication {
       appendLine("# Secondary results")
       appendLine()
       appendLine(
-        "Human-review attempts replaced by the maintainer's decisions (${decisions.size} " +
-          "decisions); every other executed attempt keeps its automatic outcome. The primary " +
-          "results in SUMMARY.md are unchanged. Campaign ${manifest.evaluationVersion}, corpus " +
-          "${manifest.corpusVersion}."
+        "Human-review attempts replaced by the decisions in adjudication/ (${decisions.size} " +
+          "decisions; adjudication/README.md says who made them and how); every other executed " +
+          "attempt keeps its automatic outcome. The primary results in SUMMARY.md are " +
+          "unchanged. Campaign ${manifest.evaluationVersion}, corpus ${manifest.corpusVersion}."
       )
       appendLine()
       appendLine("## Adjudicated counts")

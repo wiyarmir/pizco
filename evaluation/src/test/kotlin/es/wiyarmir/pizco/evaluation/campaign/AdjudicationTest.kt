@@ -103,6 +103,15 @@ class AdjudicationTest {
   }
 
   @Test
+  fun secondaryNamesNoAdjudicatorAndPointsAtTheReadme() {
+    val markdown = secondary(write(), decide())
+
+    val intro = markdown.lines().first { it.startsWith("Human-review attempts") }
+    assertContains(intro, "adjudication/README.md")
+    assertTrue("maintainer" !in intro, intro)
+  }
+
+  @Test
   fun secondaryRateIsLabelledAdjudicated() {
     val store = write()
     val markdown = secondary(store, decide())
