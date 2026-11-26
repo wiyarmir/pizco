@@ -193,9 +193,14 @@ and [2026-11-25-development-benchmark-eval-1](2026-11-25-development-benchmark-e
 [2026-11-25-corpus-v1-eval-1](2026-11-25-corpus-v1-eval-1/SUMMARY.md), at recording commit
 `f769ccd` (frozen `cbd5488`), complete: 2,400 of 2,400 attempts, 0 interrupted, 0 unrun. Candidate
 Qwen3-1.7B Q4_K_M 0 / 1,200 passed; reference Qwen3.8-27B Q4_K_M (a new configuration, not a
-reproduction of the September Ollama reference) 660 / 1,200; 286 human-review packets,
-adjudication pending (64 candidate packets show explicit `null` tool arguments, a model tell; the
-packets must be re-rendered before adjudication). Labelled *desktop llama.cpp on macOS,
+reproduction of the September Ollama reference) 660 / 1,200; 286 human-review packets
+(re-rendered with tool arguments normalised, R-340). The packets are adjudicated provisionally by
+codex, pending the maintainer's confirmation (R-342): `adjudication/<caseId>.json` holds one
+decision per case and `adjudication/README.md` says who decided, how, and how to override;
+`adjudication-method/` holds the prompts, output schema and driver used and the literal-reading
+sensitivity pass; [SECONDARY.md](2026-11-25-corpus-v1-eval-1/SECONDARY.md) holds the adjudicated
+counts and paired deltas (81 success, 205 failure, 0 indeterminate; primary results unchanged).
+Labelled *desktop llama.cpp on macOS,
 model-quality evidence, not device evidence*. Executed from the repository root, with
 `PIZCO_LAUNCHER` unset:
 

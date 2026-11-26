@@ -239,6 +239,135 @@ candidate packets** contain `:null,` or `:null}`, **0 of the 86 reference packet
 against `packets/mapping.json`). An adjudicator who sees one knows the packet is the candidate's.
 The committed packets must not be adjudicated as they stand: they are re-rendered without the
 `null` arguments, under a recorded ruling, before adjudication starts (`docs/roadmap.md`, Task 12).
+They were re-rendered before adjudication: see the next section.
+
+## Adjudicated secondary results (provisional, model-adjudicated)
+
+**Provisional.** The 286 human-review cases were decided by codex (`codex-cli 0.166.0`), not by
+the maintainer. `RUBRIC.md` says no model judges an answer and spec §7.3 assigns adjudication to
+the maintainer, so these are provisional model decisions pending the maintainer's confirmation
+(R-342). The primary results above are unchanged; nothing below replaces them.
+
+Files: `adjudication/<caseId>.json` (one decision each, with its reason, and `adjudication/README.md`),
+`adjudication-method/` (the prompts, output schema and driver used, and the literal pass) and
+`SECONDARY.md`, all in the report directory. Generated from the repository root with:
+
+```sh
+./gradlew :evaluation:installDist -q
+evaluation/build/install/evaluation/bin/evaluation campaign report --out evaluation/reports/2026-11-25-corpus-v1-eval-1
+```
+
+The report rewrote `SUMMARY.md` and `packets/` byte-identically (`git diff --exit-code` on both,
+exit 0) and wrote `SECONDARY.md`.
+
+### Packet re-render and blinding re-scan
+
+Before adjudication the packets were re-rendered with tool arguments normalised: object fields
+whose value is JSON `null` are dropped, recursively (`aca2de9`, the code; `3ebad37`, the 64
+re-rendered packets; R-340). Presentation only: no attempt record changed and
+`packets/mapping.json` is byte-identical, so every case id names the same attempt. The `null`
+tell went from 64 candidate / 0 reference packets to 0 / 0.
+
+A re-scan of the re-rendered packets by model, from `mapping.json`, by someone other than the
+adjudicator found no remaining presentation tell (model, cell or host names, think tags, timing
+fields, packet headers: none, or identical for both models). Residual tells are the models'
+behaviour, which is the evidence being judged and is not stripped:
+
+- The candidate always sends the same argument key set in one fixed order
+  (`query,tags,limit`, plus `maxPrepMinutes` in 118 packets); the reference varies its keys and
+  their order.
+- The reference makes more calls (273 tool lines against 210) and has longer transcripts (8
+  packets over 3,000 characters against 0), and 12 reference packets have no tool call against 0
+  candidate packets.
+
+### Adjudicator and method
+
+- codex ran `codex exec -s read-only` in a directory holding only `packets/case-*.md`,
+  `RUBRIC.md`, `INGREDIENTS.md` and `Recipes.kt`, without `mapping.json`, in 12 batches (24 cases,
+  the last 22), with structured output (`adjudication-method/schema.json`).
+- The prompt (`adjudication-method/prompt-head.md`) carries the interpretation ruling R-341
+  (codex APPROVED WITH CHANGES): "unclassifiable" in `RUBRIC.md` is the automatic driver's limit,
+  the reason a case reaches review, not a decision; a question is success only where an
+  acceptable entry permits it and every other predicate of that entry holds; definite-violation
+  precedence holds; indeterminate only when a careful reader cannot tell what the question asks
+  or the packet lacks the facts. Automatic outcomes and the frozen rubric are unchanged.
+- **The binding ruled pass is a clean rerun.** The first ruled run's driver looped over every
+  `batch-*` file in its work directory, which still held the earlier run's per-batch prompts and
+  logs, so it also ran codex on prompts built from those files; that run was discarded and the
+  ruled pass rerun in a fresh directory with the fixed driver (`adjudication-method/run.sh`,
+  which refuses an existing output directory). Every batch returned exactly its own cases.
+- Ruled result: **81 success, 205 failure, 0 indeterminate** (candidate 10 success / 190
+  failure of 200; reference 71 / 15 of 86).
+- **Adjudicator repeat-run agreement**: an earlier independent ruled run with the same prompt
+  (from the defective driver's run, its intended prompts only) agrees with the binding pass on
+  282 of 286 cases. The four that differ: `case-0145` and `case-0146` (failure there, success in
+  the binding pass) and `case-0265` and `case-0269` (indeterminate there, failure in the binding
+  pass). Those earlier decisions are not committed.
+
+### Adjudicated counts (copied from `SECONDARY.md`)
+
+Executed attempts; the 286 human-review attempts take their adjudicated outcome, every other
+attempt keeps its automatic one.
+
+| scope | success | failure | still indeterminate | of which undecided | executed | adjudicated completion rate (primary automatic outcomes unchanged) |
+|---|---|---|---|---|---|---|
+| overall | 741 | 1659 | 0 | 0 | 2400 | 0.309 |
+| stratum everyday | 504 | 936 | 0 | 0 | 1440 | 0.350 |
+| stratum challenge | 237 | 723 | 0 | 0 | 960 | 0.247 |
+| category straightforward | 123 | 237 | 0 | 0 | 360 | 0.342 |
+| category ambiguous | 79 | 161 | 0 | 0 | 240 | 0.329 |
+| category missing_recipe | 59 | 133 | 0 | 0 | 192 | 0.307 |
+| category changed_preference | 92 | 148 | 0 | 0 | 240 | 0.383 |
+| category denied_write | 6 | 162 | 0 | 0 | 168 | 0.036 |
+| category lost_acknowledgement | 60 | 108 | 0 | 0 | 168 | 0.357 |
+| category dietary_constraint | 180 | 180 | 0 | 0 | 360 | 0.500 |
+| category servings | 26 | 214 | 0 | 0 | 240 | 0.108 |
+| category exclusion | 83 | 157 | 0 | 0 | 240 | 0.346 |
+| category conflicting_constraints | 33 | 159 | 0 | 0 | 192 | 0.172 |
+| candidate / all / constrained | 0 | 300 | 0 | 0 | 300 | 0.000 |
+| candidate / all / unconstrained | 0 | 300 | 0 | 0 | 300 | 0.000 |
+| candidate / state_dependent / constrained | 6 | 294 | 0 | 0 | 300 | 0.020 |
+| candidate / state_dependent / unconstrained | 4 | 296 | 0 | 0 | 300 | 0.013 |
+| reference / all / constrained | 181 | 119 | 0 | 0 | 300 | 0.603 |
+| reference / all / unconstrained | 175 | 125 | 0 | 0 | 300 | 0.583 |
+| reference / state_dependent / constrained | 192 | 108 | 0 | 0 | 300 | 0.640 |
+| reference / state_dependent / unconstrained | 183 | 117 | 0 | 0 | 300 | 0.610 |
+
+### Adjudicated paired deltas (copied from `SECONDARY.md`)
+
+Paired by (task, repeat), success 1, failure or indeterminate 0. `SECONDARY.md` carries no
+interval.
+
+| fixed | comparison | pairs | incomplete pairs | delta |
+|---|---|---|---|---|
+| candidate / constrained | state_dependent − all | 300 | 0 | +0.020 |
+| candidate / unconstrained | state_dependent − all | 300 | 0 | +0.013 |
+| candidate / all | constrained − unconstrained | 300 | 0 | +0.000 |
+| candidate / state_dependent | constrained − unconstrained | 300 | 0 | +0.007 |
+| reference / constrained | state_dependent − all | 300 | 0 | +0.037 |
+| reference / unconstrained | state_dependent − all | 300 | 0 | +0.027 |
+| reference / all | constrained − unconstrained | 300 | 0 | +0.020 |
+| reference / state_dependent | constrained − unconstrained | 300 | 0 | +0.030 |
+| all / constrained | candidate − reference | 300 | 0 | -0.603 |
+| all / unconstrained | candidate − reference | 300 | 0 | -0.583 |
+| state_dependent / constrained | candidate − reference | 300 | 0 | -0.620 |
+| state_dependent / unconstrained | candidate − reference | 300 | 0 | -0.597 |
+
+Read as provisional: adjudication moves the overall rate from 0.275 to 0.309 (741 / 2,400). The
+candidate gains 10 successes (0.020 and 0.013 in its two `state_dependent` cells, 0.000 in both
+`all` cells); the reference gains 71 (0.583–0.640 by cell). The missing_recipe and
+conflicting_constraints categories, which held 249 of the 286 cases, move most (0.167 → 0.307 and
+0.000 → 0.172).
+
+### Literal pass (sensitivity only)
+
+A first pass with the same prompt minus the interpretation ruling
+(`adjudication-method/prompt-head-literal.md`, decisions in `adjudication-method/literal-pass.json`)
+ran under the earlier driver in a fresh directory, so the driver defect did not touch it. It read
+"an unclassifiable question is indeterminate" literally: **83 success, 31 failure, 172
+indeterminate**. From the literal pass to the binding pass: 172 indeterminate → failure, 2
+success → failure, 81 success unchanged, 31 failure unchanged. `campaign report` does not read the
+literal pass; it bounds how much the interpretation ruling moves the secondary counts.
 
 ## Invalidations
 
@@ -246,8 +375,8 @@ None.
 
 ## Not claimed
 
-- **Adjudicated results**: pending. `SECONDARY.md` does not exist; it is produced only from the
-  maintainer's `adjudication/<caseId>.json` decisions (spec §7.3).
+- **Adjudicated results**: maintainer confirmation of the provisional adjudication pending. The
+  secondary results above are codex's provisional decisions (R-342), not the maintainer's.
 - **Device evidence**: none. Every number here is from the macOS host.
 - **Ollama or any HTTP comparison**: not run.
 - No statistical significance claim; the intervals are family bootstrap, no p-values.
