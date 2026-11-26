@@ -1,12 +1,12 @@
-# Secondary results (provisional, model-adjudicated)
+# Secondary results (model-adjudicated, confirmed in the maintainer's stead)
 
-**Provisional, model-adjudicated results, pending the maintainer's confirmation.** Decisions by adjudicator: codex-cli 0.166.0 286.
+**Model-adjudicated results, confirmed in the maintainer's stead: the maintainer delegated confirmation of the model decisions.** Decisions by adjudicator: codex-cli 0.166.0 286. Decisions by confirmer: codex-cli 0.166.0 286.
 
 Human-review attempts replaced by the decisions in adjudication/ (286 decisions; adjudication/README.md says who made them and how); every other executed attempt keeps its automatic outcome. The primary results in SUMMARY.md are unchanged. Campaign eval-1, corpus corpus-v1.
 
 ## Adjudicated counts
 
-| scope | success | failure | still indeterminate | of which undecided | executed | adjudicated completion rate (provisional, model-adjudicated; primary automatic outcomes unchanged) |
+| scope | success | failure | still indeterminate | of which undecided | executed | adjudicated completion rate (model-adjudicated, confirmed in the maintainer's stead; primary automatic outcomes unchanged) |
 |---|---|---|---|---|---|---|
 | overall | 740 | 1660 | 0 | 0 | 2400 | 0.308 |
 | stratum everyday | 504 | 936 | 0 | 0 | 1440 | 0.350 |
