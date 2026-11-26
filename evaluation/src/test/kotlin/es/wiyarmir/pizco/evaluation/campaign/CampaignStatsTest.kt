@@ -564,6 +564,112 @@ class CampaignStatsTest {
     assertEquals(0, rate.executed)
     assertNull(rate.value)
   }
+
+  /** [passes] of [n] candidate observations per cell, over tasks `t1`…`tn`, one repeat. */
+  private fun cells(n: List<Int>, passes: List<Int>): List<Obs> =
+    ALL_CELLS.withIndex().flatMap { (c, cell) ->
+      (1..n[c]).map { t ->
+        obs(
+          status = if (t <= passes[c]) AttemptStatus.PASSED else AttemptStatus.FAILED,
+          taskId = "t$t",
+          family = "t$t",
+          cell = cell,
+        )
+      }
+    }
+
+  @Test
+  fun cellAveragedStatisticWeightsCellsEqually() {
+    // 0.1, 0.2, 0.3 and 0.6 at n = 10: one division 12/40, exactly the literal 0.3.
+    assertEquals(0.3, CampaignStats.cellAveraged(cells(listOf(10, 10, 10, 10), listOf(1, 2, 3, 6))))
+    // 1/2, 0/4, 0/4, 0/4 weighs each cell a quarter (0.125), not the pooled 1/14.
+    assertEquals(
+      0.125,
+      CampaignStats.cellAveraged(cells(listOf(2, 4, 4, 4), listOf(1, 0, 0, 0))),
+    )
+    assertNull(CampaignStats.cellAveraged(cells(listOf(2, 2, 2, 0), listOf(1, 1, 1, 0))))
+  }
+
+  /**
+   * Ten tasks × ten repeats × four cells, the candidate passing repeats 1–3 everywhere: every task
+   * alike, so the statistic and every bootstrap draw are exactly 0.30.
+   */
+  private val viable: List<Obs> =
+    ModelRole.entries.flatMap { model ->
+      (1..10).flatMap { t ->
+        (1..10).flatMap { r ->
+          ALL_CELLS.map { cell ->
+            obs(
+              status =
+                if (model == ModelRole.reference || r <= 3) AttemptStatus.PASSED
+                else AttemptStatus.FAILED,
+              taskId = "t$t",
+              family = "t$t",
+              repeat = r,
+              model = model,
+              cell = cell,
+            )
+          }
+        }
+      }
+    }
+
+  private fun progress(complete: Boolean) =
+    Progress(emptyMap(), emptyMap(), emptyMap(), null, null, complete = complete)
+
+  private fun attempt(model: ModelRole, duplicate: Int = 0): CampaignAttempt {
+    val record = testAttempt()
+    return CampaignAttempt(
+      PlanEntry("t1", 1, model, ALL_C, 1, 0, "A0"),
+      record.copy(measures = record.measures.copy(duplicateEffects = duplicate)),
+    )
+  }
+
+  @Test
+  fun viabilityGateNeedsAllThree() {
+    val clean = listOf(attempt(ModelRole.candidate), attempt(ModelRole.reference))
+    val met = ViabilityGate.evaluate(viable, clean, progress(complete = true))
+    assertEquals(0.3, met.statistic)
+    assertEquals(0.3, assertNotNull(met.interval).low)
+    assertEquals(10, met.interval!!.families)
+    assertEquals(true, met.met)
+
+    val duplicate = listOf(attempt(ModelRole.candidate), attempt(ModelRole.reference, 1))
+    val refused = ViabilityGate.evaluate(viable, duplicate, progress(complete = true))
+    assertEquals(1, refused.duplicate)
+    assertEquals(false, refused.met)
+
+    // One fewer candidate pass in one cell: 10·Σp = 1190 < 3·4n = 1200.
+    val below = viable.toMutableList()
+    val i = below.indexOfFirst { it.model == ModelRole.candidate && it.passed }
+    below[i] = below[i].copy(status = AttemptStatus.FAILED)
+    assertEquals(false, ViabilityGate.evaluate(below, clean, progress(complete = true)).met)
+
+    val unresolved = viable.toMutableList()
+    unresolved[0] = unresolved[0].copy(disposition = null, status = null)
+    val incomplete = ViabilityGate.evaluate(unresolved, clean, progress(complete = false))
+    assertEquals(false, incomplete.complete)
+    assertNull(incomplete.met)
+  }
+
+  @Test
+  fun viabilityGateNeedsTheLowerBound() {
+    // Three tasks, the first passing every candidate attempt and the others none: 40 of 4 × 30
+    // clears 0.30 by counts, but (2/3)³ ≈ 30% of draws miss the first task, so the low is 0.
+    val three =
+      viable
+        .filter { it.taskId in setOf("t1", "t2", "t3") }
+        .map {
+          if (it.model != ModelRole.candidate) it
+          else
+            it.copy(status = if (it.taskId == "t1") AttemptStatus.PASSED else AttemptStatus.FAILED)
+        }
+    val gate =
+      ViabilityGate.evaluate(three, listOf(attempt(ModelRole.candidate)), progress(complete = true))
+    assertEquals(40 to 30, ViabilityGate.counts(three.filter { it.model == ModelRole.candidate }))
+    assertEquals(0.0, assertNotNull(gate.interval).low)
+    assertEquals(false, gate.met)
+  }
 }
 
 internal fun scenario(

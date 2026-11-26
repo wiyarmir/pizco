@@ -715,4 +715,82 @@ class CampaignCliTest {
     assertContains(mismatch.stderr, "corpus hash")
     assertFalse(out.resolve("SUMMARY.md").exists())
   }
+
+  /** Two development tasks of `evaluation/tasks`, which `campaign report` and `select` load. */
+  private fun devTasks(): Pair<List<String>, String> {
+    val ids = CorpusFiles.loadAll(tasksDir).map { it.id }.take(2)
+    return ids to corpusHash(CorpusFiles.loadAll(tasksDir).filter { it.id in ids })
+  }
+
+  @Test
+  fun reportOnALegacyCampaignWritesNoArmsMd() {
+    val (ids, hash) = devTasks()
+    writeCampaign(out, CampaignPlan.build(ids, 1, 1), corpusHash = hash, corpusVersion = "tasks") {
+      Planned.Done(recordFor(it))
+    }
+    val legacy = run("report", "--out", out.toString())
+    assertEquals(0, legacy.code, legacy.stderr)
+    assertTrue(out.resolve("SUMMARY.md").exists())
+    assertFalse(out.resolve("ARMS.md").exists(), "a single-contract campaign has no arms")
+
+    val several = temp.resolve("several")
+    writeBatch(several, listOf("A0", "A"), ids, 1, hash, "tasks") { _, _, _ -> 1 }
+    val report = run("report", "--out", several.toString())
+    assertEquals(0, report.code, report.stderr)
+    val arms = several.resolve("ARMS.md").readText()
+    assertContains(arms, "- contracts: A0, A")
+    assertContains(arms, "- complete: yes (resolved 32/32 planned entries)")
+  }
+
+  @Test
+  fun selectCombinesBatchOneAndBatchTwoAgainstTheirOwnControls() {
+    val (ids, hash) = devTasks()
+    // n = 2 per model × cell. Batch 1: A0's candidate passes nothing, A's one per cell (D = 4,
+    // eligible: 10·4 ≥ 3·4·2) and admits A+B; B and C pass nothing.
+    val one = temp.resolve("batch-1")
+    writeBatch(one, listOf("A0", "A", "B", "C"), ids, 1, hash, "tasks") { contract, model, _ ->
+      if (model == ModelRole.reference) 1 else if (contract == "A") 1 else 0
+    }
+    // Batch 2: its A0 passes everything, and so does A+B: D = 0 against its own control. Judged
+    // against batch 1's A0 it would gain 8 and put A outside the tie window.
+    val two = temp.resolve("batch-2")
+    writeBatch(two, listOf("A+B", "A0"), ids, 1, hash, "tasks") { _, model, _ ->
+      if (model == ModelRole.reference) 1 else 2
+    }
+    val file = temp.resolve("SELECTION.md")
+
+    val select =
+      run("select", "--batch", one.toString(), "--batch", two.toString(), "--out", file.toString())
+
+    assertEquals(0, select.code, select.stderr)
+    assertContains(select.stdout, "selected: A")
+    val doc = file.readText()
+    val ab = doc.substringAfter("### A+B (batch $two)").substringBefore("###")
+    assertContains(ab, "- candidate gain D = 0 over n = 2")
+    assertContains(ab, "- eligible: no")
+    val a = doc.substringAfter("### A (batch $one)").substringBefore("###")
+    assertContains(a, "- candidate gain D = 4 over n = 2: cell-averaged 4/8 = 0.500")
+    assertContains(doc, "A+B admitted: yes")
+    assertContains(doc, "- D* = 4")
+    assertContains(doc, "- A: eligible, 50·D = 200 inside the window: selected")
+    assertContains(doc, "- A+B: ineligible (D = 0), never selected")
+    assertTrue(doc.trimEnd().endsWith("selected: A"), doc)
+  }
+
+  @Test
+  fun selectOnAnIncompleteBatchExitsThreeAndStillWritesTheDocument() {
+    val (ids, hash) = devTasks()
+    val plan = CampaignPlan.build(ids, 1, 1, ALL_CELLS, listOf("A0", "A"))
+    writeCampaign(out, plan, corpusHash = hash, corpusVersion = "tasks") {
+      if (it.ordinal == 0) Planned.NeverStarted else Planned.Done(recordFor(it))
+    }
+    val file = temp.resolve("SELECTION.md")
+
+    val select = run("select", "--batch", out.toString(), "--out", file.toString())
+
+    assertEquals(3, select.code, select.stderr)
+    assertContains(file.readText(), "${plan[0].taskId} r1 ${plan[0].fileStem()}: unrun, retries 0")
+    assertEquals(2, run("select", "--out", file.toString()).code)
+    assertEquals(2, run("select", "--batch", out.toString()).code)
+  }
 }

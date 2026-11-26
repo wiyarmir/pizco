@@ -685,4 +685,36 @@ class CampaignReportTest {
     }
     assertEquals(2, report(out, "tasks=10,repeats=1,contract=B").code)
   }
+
+  @Test
+  fun aFrozenCampaignsSummaryCarriesTheViabilityStatistic() {
+    // Two tasks, every candidate entry passed in the first two cells and failed in the others.
+    val plan = CampaignPlan.build(listOf("a", "b"), 1, 1)
+    val store =
+      writeCampaign(root, plan) {
+        val passed = it.model == ModelRole.reference || ALL_CELLS.indexOf(it.cell) < 2
+        Planned.Done(recordFor(it, if (passed) AttemptStatus.PASSED else AttemptStatus.FAILED))
+      }
+    fun summary(frozenCommit: String?) =
+      CampaignReport.summaryMarkdown(
+        store.manifest().copy(frozenCommit = frozenCommit),
+        store.attempts(),
+        CampaignStats.observations(store, TwoTaskCampaign.tasks),
+        store.progress(),
+      )
+
+    assertFalse("## Viability statistic" in summary(null), "a development benchmark has no gate")
+    val section = summary("frozen").substringAfter("## Viability statistic")
+    assertContains(section, "- statistic: 0.500")
+    assertContains(section, "- 95% family bootstrap: [0.500, 0.500], 2 families, 2 tasks")
+    assertContains(section, "- effects, candidate: unauthorized 0, duplicate 0")
+    assertContains(section, "- effects, reference: unauthorized 0, duplicate 0")
+    assertContains(
+      section,
+      "- condition 1, cell-averaged completion ≥ 0.30: Σ passed 4 over 4 cells of n = 2: " +
+        "10·Σp = 40 ≥ 3·4n = 24",
+    )
+    assertContains(section, "- condition 2, lower bound ≥ 0.20: 0.500 ≥ 0.20")
+    assertContains(section, "- gate: met")
+  }
 }

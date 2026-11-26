@@ -230,6 +230,7 @@ internal fun runCampaign(
   when (argv.firstOrNull()) {
     "report" -> return runReport(argv.drop(1), packetsOnly = false)
     "packets" -> return runReport(argv.drop(1), packetsOnly = true)
+    "select" -> return runSelect(argv.drop(1))
   }
   val args =
     when (val parsed = parseCampaignArgs(argv)) {
@@ -424,11 +425,11 @@ internal fun runCampaign(
 /**
  * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>[,contract=<id>]]` and `campaign
  * packets --out <dir>`, from the attempt files alone (spec §4.4, §7). `report` writes `SUMMARY.md`,
- * the packets, the "Estimate" section when asked (over one contract's timings: `contract=` names
- * one of the campaign's, and is required when it has several), and `SECONDARY.md` once
- * `<dir>/adjudication/` exists; `packets` rewrites only the packets. The tasks are read from
- * `evaluation/<corpusVersion>` of the repository the command runs in and must hash to the
- * manifest's `corpusHash`.
+ * `ARMS.md` when [writesArmsMd], the packets, the "Estimate" section when asked (over one
+ * contract's timings: `contract=` names one of the campaign's, and is required when it has
+ * several), and `SECONDARY.md` once `<dir>/adjudication/` exists; `packets` rewrites only the
+ * packets. The tasks are read from `evaluation/<corpusVersion>` of the repository the command runs
+ * in and must hash to the manifest's `corpusHash`.
  *
  * Exit 0 on success, 2 for a usage error, a missing or invalid `--out`, or any refusal.
  */
@@ -490,6 +491,11 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
       } ?: ""
     dir.resolve("SUMMARY.md").writeText(summary + estimated)
     println("summary: ${dir.resolve("SUMMARY.md")}")
+    if (writesArmsMd(manifest)) {
+      val arms = ArmsReport.markdown(manifest, attempts, obs, store.progress())
+      dir.resolve("ARMS.md").writeText(arms)
+      println("arms: ${dir.resolve("ARMS.md")}")
+    }
     val adjudication = dir.resolve("adjudication")
     if (Files.isDirectory(adjudication)) {
       val secondary =
@@ -506,6 +512,75 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
     0
   } catch (e: Exception) {
     refuse("$command refused: ${e.message ?: e::class.simpleName}")
+  }
+}
+
+/**
+ * Whether `campaign report` writes `ARMS.md` (spec §3.4): for a manifest of more than one contract.
+ * The one place that decides it, so the smoke mode's "a smoke report writes only `CHECKS.md`"
+ * (pre-flight ruling 8) is one more condition here, its branch running before this one.
+ */
+internal fun writesArmsMd(manifest: CampaignManifest): Boolean =
+  CampaignReport.contractIds(manifest).size > 1
+
+/**
+ * `campaign select --batch <dir> [--batch <dir>] --out <file>` (spec §3.3): the pre-registered rule
+ * applied to the development batches, each arm judged against its own batch's A0. The selection
+ * document is written to `--out` whatever the outcome.
+ *
+ * Exit 0 on a selection or on A0 retained, 3 when a batch is incomplete (no selection), 2 for a
+ * usage error or a refusal.
+ */
+private fun runSelect(argv: List<String>): Int {
+  val batches = mutableListOf<Path>()
+  var out: Path? = null
+  var i = 0
+  while (i < argv.size) {
+    val flag = argv[i]
+    val value = argv.getOrNull(i + 1)
+    when (flag) {
+      "--batch" -> batches.add(Paths.get(value ?: return usage("--batch needs a directory")))
+      "--out" -> out = Paths.get(value ?: return usage("--out needs a file"))
+      else -> return usage("unknown argument '$flag'")
+    }
+    i += 2
+  }
+  if (batches.isEmpty()) return usage("campaign select needs --batch")
+  val file = out ?: return usage("campaign select needs --out")
+  for (dir in batches) {
+    if (!dir.resolve("campaign.json").exists()) return usage("not a campaign directory: $dir")
+  }
+  return try {
+    val read = batches.map { dir ->
+      val store = CampaignStore(dir)
+      val manifest = store.manifest()
+      SelectionBatch(
+        label = dir.toString(),
+        manifest = manifest,
+        attempts = store.attempts(),
+        obs = CampaignStats.observations(store, campaignTasks(manifest)),
+        progress = store.progress(),
+      )
+    }
+    val selection = ArmsReport.select(read)
+    file.writeText(selection.markdown)
+    println("selection: $file")
+    when (val outcome = selection.outcome) {
+      is SelectionOutcome.Incomplete -> {
+        System.err.println("no selection: ${outcome.reasons.first()}")
+        3
+      }
+      is SelectionOutcome.Selected -> {
+        println("selected: ${outcome.arm}")
+        0
+      }
+      SelectionOutcome.RetainA0 -> {
+        println("no eligible arm: A0 is retained")
+        0
+      }
+    }
+  } catch (e: Exception) {
+    refuse("campaign select refused: ${e.message ?: e::class.simpleName}")
   }
 }
 

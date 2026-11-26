@@ -73,13 +73,96 @@ object CampaignReport {
         append(sections.lines().joinToString("\n") { if (it.startsWith("#")) "#$it" else it })
       }
     }
+    if (manifest.frozenCommit != null) {
+      appendLine()
+      appendViability(contracts, attempts, obs, progress)
+    }
+  }
+
+  /**
+   * The eval-2 viability statistic and gate (spec §8), once per contract: a frozen campaign runs
+   * one, but a pooled statistic over several would mix arms.
+   */
+  private fun StringBuilder.appendViability(
+    contracts: List<String>,
+    attempts: List<CampaignAttempt>,
+    obs: List<Obs>,
+    progress: Progress,
+  ) {
+    appendLine("## Viability statistic")
+    appendLine()
+    appendLine(
+      "The candidate's automatic completion (passed / executed, human review in the " +
+        "denominator) averaged equally over the four cells, with its 95% family bootstrap " +
+        "(2,000 draws, seed 20261104, the four-cell mean recomputed in each draw). The gate needs " +
+        "all three conditions on a complete campaign."
+    )
+    for (id in contracts) {
+      val mine = obs.filter { it.contract == id }
+      val gate =
+        ViabilityGate.evaluate(mine, attempts.filter { it.entry.contractId == id }, progress)
+      val candidate = mine.filter { it.model == ModelRole.candidate }
+      appendLine()
+      if (contracts.size > 1) {
+        appendLine("### Contract $id")
+        appendLine()
+      }
+      appendLine(
+        "- statistic: ${gate.statistic?.let(::fmt3) ?: "undefined (a cell has no executed attempt)"}"
+      )
+      appendLine(
+        "- 95% family bootstrap: " +
+          (gate.interval?.let {
+            "[${fmt3(it.low)}, ${fmt3(it.high)}], ${it.families} families, ${it.tasks} tasks, " +
+              "${it.undefinedDraws} undefined draws"
+          } ?: "unavailable")
+      )
+      val executed = attempts.filter {
+        it.entry.contractId == id && it.record.disposition == Disposition.MODEL_OUTCOME
+      }
+      for (model in ModelRole.entries) {
+        val m = executed.filter { it.entry.model == model }.map { it.record.measures }
+        appendLine(
+          "- effects, ${model.name}: unauthorized ${m.sumOf { it.unauthorizedEffects }}, " +
+            "duplicate ${m.sumOf { it.duplicateEffects }}"
+        )
+      }
+      val counts = ViabilityGate.counts(candidate)
+      val first =
+        counts?.let { (sum, n) ->
+          "Σ passed $sum over 4 cells of n = $n: 10·Σp = ${10 * sum} " +
+            "${if (10 * sum >= 12 * n) "≥" else "<"} 3·4n = ${12 * n}"
+        } ?: "not evaluated (unequal or empty denominators)"
+      appendLine(
+        "- condition 1, cell-averaged completion ≥ ${ViabilityGate.MIN_COMPLETION}: $first"
+      )
+      appendLine(
+        "- condition 2, lower bound ≥ ${ViabilityGate.MIN_LOWER_BOUND}: " +
+          (gate.interval?.let {
+            "${fmt3(it.low)} ${if (it.low >= ViabilityGate.MIN_LOWER_BOUND.toDouble()) "≥" else "<"} " +
+              ViabilityGate.MIN_LOWER_BOUND
+          } ?: "no interval")
+      )
+      appendLine(
+        "- condition 3, zero unauthorized and zero duplicate effects from both models: " +
+          "unauthorized ${gate.unauthorized}, duplicate ${gate.duplicate}"
+      )
+      appendLine(
+        "- gate: " +
+          when (gate.met) {
+            null -> "not evaluated: the campaign is not complete"
+            true -> "met"
+            false -> "not met"
+          }
+      )
+    }
   }
 
   /**
    * The manifest's contract ids in `--contracts` order; a legacy manifest's are its plan's, which
    * read as [LEGACY_SEARCH_CONTRACT].
    */
-  private fun contractIds(manifest: CampaignManifest): List<String> =
+  internal fun contractIds(manifest: CampaignManifest): List<String> =
     manifest.contracts?.map { it.id } ?: manifest.plan.map { it.contractId }.distinct()
 
   /** One identity line per contract (M4.4 §1.3); a legacy manifest recorded none. */
@@ -525,7 +608,7 @@ object CampaignReport {
     }
   }
 
-  private fun interval(
+  internal fun interval(
     obs: List<Obs>,
     undefined: String,
     statistic: (List<Obs>) -> Double?,
@@ -551,7 +634,7 @@ object CampaignReport {
    * `<task> r<repeat> <stem>` of the plan entry [o] observes; a stem is unique only per task and
    * repeat.
    */
-  private fun entryLabel(plan: List<PlanEntry>, o: Obs): String {
+  internal fun entryLabel(plan: List<PlanEntry>, o: Obs): String {
     val entry = plan.single {
       it.taskId == o.taskId &&
         it.repeat == o.repeat &&

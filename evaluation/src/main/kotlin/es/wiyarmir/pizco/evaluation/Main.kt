@@ -37,6 +37,7 @@ internal const val USAGE =
     "       evaluation campaign report --out <dir> " +
     "[--estimate tasks=<n>,repeats=<n>[,contract=<id>]]\n" +
     "       evaluation campaign packets --out <dir>\n" +
+    "       evaluation campaign select --batch <dir> [--batch <dir>] --out <file>\n" +
     "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +
     "PIZCO_HTTP_API_KEY.\n" +
     "  live reads the same variables, and PIZCO_HTTP_MODEL must equal --model; " +
@@ -46,7 +47,9 @@ internal const val USAGE =
     "  campaign verifies <corpus>/FREEZE.json; --skip-freeze applies to --corpus evaluation/tasks " +
     "alone. Exit 0 complete, 3 stopped at the deadline, 2 refused.\n" +
     "  campaign report and packets read the tasks from evaluation/<corpusVersion> of the " +
-    "repository they run in. Exit 0 written, 2 refused."
+    "repository they run in. Exit 0 written, 2 refused.\n" +
+    "  campaign select writes the selection document; exit 0 selected or A0 retained, 3 a batch " +
+    "is incomplete, 2 refused."
 
 /**
  * The report is written with [Json] built from [PizcoJson] but with `encodeDefaults = true`, which
