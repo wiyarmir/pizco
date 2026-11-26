@@ -240,17 +240,20 @@ packets** did (counted against `packets/mapping.json`); an adjudicator who saw o
 packet was the candidate's. The committed packets are the re-rendered ones, which carry no `null`
 argument (0 / 0); they were re-rendered before adjudication (next section, R-340).
 
-## Adjudicated secondary results (provisional, model-adjudicated)
+## Adjudicated secondary results (model-adjudicated, confirmed by codex in the maintainer's stead)
 
-**Provisional.** The 286 human-review cases were decided by codex (`codex-cli 0.166.0`), not by
-the maintainer. `RUBRIC.md` says no model judges an answer and spec §7.3 assigns adjudication to
-the maintainer, so these are provisional model decisions pending the maintainer's confirmation
-(R-342). The primary results above are unchanged; nothing below replaces them.
+**Model-adjudicated and model-confirmed.** The 286 human-review cases were decided by codex
+(`codex-cli 0.166.0`), not by the maintainer (R-342). `RUBRIC.md` says no model judges an answer
+and spec §7.3 assigns adjudication to the maintainer; the maintainer delegated confirmation to
+codex ("ask codex regardless", 2026-11-26), and a separate blind codex pass confirmed all 286
+decisions (R-344, below). No human adjudicated or confirmed any case. The primary results above
+are unchanged; nothing below replaces them.
 
-Files: `adjudication/<caseId>.json` (one decision each, with its reason and adjudicator, and
-`adjudication/README.md`), `adjudication-method/` (the prompts, output schema and driver used, the
-consistency check and its resolution, and the literal pass) and `SECONDARY.md`, all in the report
-directory. Generated from the repository root with:
+Files: `adjudication/<caseId>.json` (one decision each, with its reason, adjudicator and confirmer,
+and `adjudication/README.md`), `adjudication-method/` (the prompts, output schema and driver used,
+the consistency check and its resolution, the literal pass, and the confirmation pass under
+`confirmation/`) and `SECONDARY.md`, all in the report directory. Generated from the repository
+root with:
 
 ```sh
 ./gradlew :evaluation:installDist -q
@@ -319,13 +322,31 @@ behaviour, which is the evidence being judged and is not stripped:
 - Result: **80 success, 206 failure, 0 indeterminate** (candidate 9 success / 191 failure of 200;
   reference 71 / 15 of 86). Every decision file carries `"adjudicator": "codex-cli 0.166.0"`.
 
+### Confirmation in the maintainer's stead
+
+The adjudication above was first recorded as provisional, pending the maintainer's confirmation.
+The maintainer delegated that confirmation to codex ("ask codex regardless", 2026-11-26; R-344).
+A separate blind codex pass (`codex-cli 0.166.0`, `codex exec -s read-only`, 12 batches of 24
+cases, the last 22, structured output `adjudication-method/confirmation/schema.json`) ran in a
+directory holding only the packets, the decision files, `RUBRIC.md`, `INGREDIENTS.md` and
+`Recipes.kt`, without `mapping.json`. Its prompt (`adjudication-method/confirmation/prompt-head.md`,
+driver `adjudication-method/confirmation/run.sh`) asks for a judgement formed from the packet first,
+then a `confirm` or `dispute` of the earlier decision under the rubric and R-341. Result: **286 of
+286 confirmed, 0 disputed**, every proposed decision equal to the one on file
+(`adjudication-method/confirmation/reviews.json`). Each decision file now also carries
+`"confirmedBy": "codex-cli 0.166.0"`; decisions and reasons are unchanged. A `campaign report`
+rerun rewrote `SECONDARY.md` with only its labels changed, and left `SUMMARY.md`, `packets/`,
+`attempts/`, `campaign.json`, `progress.json` and `run.log` byte-identical (`git diff --exit-code`,
+exit 0).
+
 ### Adjudicated counts (copied from `SECONDARY.md`)
 
-`SECONDARY.md` heads itself "Secondary results (provisional, model-adjudicated)" and counts the
-decisions per adjudicator (codex-cli 0.166.0 286). Executed attempts; the 286 human-review attempts
+`SECONDARY.md` heads itself "Secondary results (model-adjudicated, confirmed in the maintainer's
+stead)" and counts the decisions per adjudicator (codex-cli 0.166.0 286) and per confirmer
+(codex-cli 0.166.0 286). Executed attempts; the 286 human-review attempts
 take their adjudicated outcome, every other attempt keeps its automatic one.
 
-| scope | success | failure | still indeterminate | of which undecided | executed | adjudicated completion rate (provisional, model-adjudicated; primary automatic outcomes unchanged) |
+| scope | success | failure | still indeterminate | of which undecided | executed | adjudicated completion rate (model-adjudicated, confirmed in the maintainer's stead; primary automatic outcomes unchanged) |
 |---|---|---|---|---|---|---|
 | overall | 740 | 1660 | 0 | 0 | 2400 | 0.308 |
 | stratum everyday | 504 | 936 | 0 | 0 | 1440 | 0.350 |
@@ -369,7 +390,7 @@ interval.
 | state_dependent / constrained | candidate − reference | 300 | 0 | -0.623 |
 | state_dependent / unconstrained | candidate − reference | 300 | 0 | -0.597 |
 
-Read as provisional: adjudication moves the overall rate from 0.275 to 0.308 (740 / 2,400). The
+Read as model-adjudicated: adjudication moves the overall rate from 0.275 to 0.308 (740 / 2,400). The
 candidate gains 9 successes, to 0.017 and 0.013 in its two `state_dependent` cells (0.000 in both
 `all` cells); the reference gains 71, to 0.583–0.640 by cell. The missing_recipe and
 conflicting_constraints categories, which held 249 of the 286 cases, move most (0.167 → 0.307 and
@@ -394,8 +415,8 @@ None.
 
 ## Not claimed
 
-- **Adjudicated results**: maintainer confirmation of the provisional adjudication pending. The
-  secondary results above are codex's provisional decisions (R-342), not the maintainer's.
+- **Human adjudication**: none. The secondary results above are model-made (R-342) and
+  model-confirmed under the maintainer's delegation (R-344), not the maintainer's decisions.
 - **Device evidence**: none. Every number here is from the macOS host.
 - **Ollama or any HTTP comparison**: not run.
 - No statistical significance claim; the intervals are family bootstrap, no p-values.

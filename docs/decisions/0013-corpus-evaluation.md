@@ -113,9 +113,11 @@ unauthorized effects; latency, tokens and the labelled `phys_footprint` maximum)
 one blinded Markdown packet per human-review attempt under an opaque, shuffled case id, with the
 append-only `packets/mapping.json`. Packets normalise tool arguments (JSON `null` fields dropped),
 so an absent optional reads the same however a model spells it. The `adjudication/<caseId>.json`
-decisions produce `SECONDARY.md`; a decision may be a provisional model decision, marked by its
-`adjudicator` field and pending the maintainer's confirmation, and while any is, `SECONDARY.md`
-labels itself provisional and model-adjudicated. The automatic classification in
+decisions produce `SECONDARY.md`; a decision may be a model decision, marked by its
+`adjudicator` field, and provisional until a `confirmedBy` field records who confirmed it in the
+maintainer's stead. While any model decision is unconfirmed, `SECONDARY.md` labels itself
+provisional and model-adjudicated; when every model decision is confirmed, it labels itself
+model-adjudicated and confirmed in the maintainer's stead. The automatic classification in
 every attempt file is never changed.
 
 ## Consequences
@@ -133,5 +135,5 @@ every attempt file is never changed.
 
 [`docs/evidence/2026-11-25-corpus-v1-eval-1.md`](../evidence/2026-11-25-corpus-v1-eval-1.md):
 2,400 of 2,400 attempts at `f769ccd`; candidate 0 / 1,200 passed, reference 660 / 1,200; 286
-packets, adjudicated provisionally by codex pending the maintainer's confirmation (R-342): 80
+packets, adjudicated by codex and confirmed by codex in the maintainer's stead (R-342, R-344): 80
 success, 206 failure, 0 indeterminate in `SECONDARY.md`.
