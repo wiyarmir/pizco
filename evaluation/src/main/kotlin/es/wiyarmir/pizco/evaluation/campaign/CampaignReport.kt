@@ -10,6 +10,63 @@ import java.time.Instant
 import java.util.Locale
 
 /**
+ * The label of an exploratory replay (M4.4 §4), verbatim in its manifest and as the first heading
+ * of its `SUMMARY.md` and `ARMS.md`.
+ */
+const val EXPLORATORY_LABEL: String =
+  "Exploratory diagnostic replay on previously exposed corpus-v1; not held-out evidence; not an " +
+    "eval-1 reproduction."
+
+/**
+ * What an exploratory replay's `SUMMARY.md` and `ARMS.md` carry beyond an ordinary campaign's (M4.4
+ * §4). Report side only: it reads the manifest and `progress.json`, never the run path, so it keeps
+ * reporting a replay directory after the mode that ran it is gone.
+ */
+internal object ExploratoryReport {
+  /**
+   * The label as the first heading, the incomplete line when [Progress.complete] is not true, and
+   * how the replay differs from eval-1; empty for any other campaign.
+   */
+  fun preamble(manifest: CampaignManifest, progress: Progress): String {
+    if (manifest.mode != CampaignMode.exploratory) return ""
+    return buildString {
+      appendLine("# ${manifest.label ?: EXPLORATORY_LABEL}")
+      appendLine()
+      if (progress.complete != true) {
+        appendLine(incomplete(manifest, progress))
+        appendLine()
+      }
+      appendLine(
+        "The harness instrumentation and the reporting differ from eval-1's, not only the " +
+          "contract: the adapter failure code, the five recorded budgets, the three identities, " +
+          "the stop record, the infrastructure-failure policy, selected-plan exclusion grading " +
+          "and `ARMS.md`."
+      )
+      appendLine()
+    }
+  }
+
+  /**
+   * What every rate, delta and interaction value carries: ` (incomplete)` on an incomplete replay.
+   */
+  fun rateMark(manifest: CampaignManifest, progress: Progress): String =
+    if (manifest.mode == CampaignMode.exploratory && progress.complete != true) " (incomplete)"
+    else ""
+
+  private fun incomplete(manifest: CampaignManifest, progress: Progress): String {
+    val resolved = progress.resolved?.values?.sum() ?: 0
+    val causes =
+      Unresolved.entries.mapNotNull { cause ->
+        val n = progress.unresolved?.values?.sumOf { it[cause] ?: 0 } ?: 0
+        if (n > 0) "${cause.name} $n" else null
+      }
+    return "Incomplete: $resolved / ${manifest.plan.size} entries resolved; unresolved: " +
+      "${causes.joinToString(", ").ifEmpty { "none recorded" }}; no comparative rate for the " +
+      "full corpus is claimed."
+  }
+}
+
+/**
  * `SUMMARY.md` of spec §4.4 and §6, regenerated from the attempt files alone: completion rates with
  * pinned denominators and, beside them, the M4.4 §1.7 resolution counts and complete flag, the §3
  * paired comparisons and complete-block interactions, the gate measures, latency and resources,
@@ -36,11 +93,16 @@ object CampaignReport {
     progress: Progress,
     invalidated: Boolean = false,
   ): String = buildString {
+    append(ExploratoryReport.preamble(manifest, progress))
+    val mark = ExploratoryReport.rateMark(manifest, progress)
     appendLine("# Campaign summary")
     appendLine()
     appendLine("- evaluation version: ${manifest.evaluationVersion}")
     appendLine("- corpus: ${manifest.corpusVersion} (`${manifest.corpusHash}`)")
-    appendLine("- frozen commit: ${manifest.frozenCommit ?: "none (development benchmark)"}")
+    val unfrozen =
+      if (manifest.mode == CampaignMode.exploratory) "none (exploratory replay)"
+      else "none (development benchmark)"
+    appendLine("- frozen commit: ${manifest.frozenCommit ?: unfrozen}")
     appendLine("- head commit: ${manifest.headCommit}")
     appendLine("- candidate: ${manifest.candidate.name} (`${manifest.candidate.digest}`)")
     appendLine("- reference: ${manifest.reference.name} (`${manifest.reference.digest}`)")
@@ -60,7 +122,7 @@ object CampaignReport {
 
     val contracts = contractIds(manifest)
     if (contracts.size <= 1) {
-      appendSections(manifest.plan, attempts, obs)
+      appendSections(manifest.plan, attempts, obs, mark)
     } else {
       // Every rate section once per contract: the pairings and blocks are within one contract.
       for ((index, id) in contracts.withIndex()) {
@@ -72,6 +134,7 @@ object CampaignReport {
             manifest.plan.filter { it.contractId == id },
             attempts.filter { it.entry.contractId == id },
             obs.filter { it.contract == id },
+            mark,
           )
         }
         append(sections.lines().joinToString("\n") { if (it.startsWith("#")) "#$it" else it })
@@ -188,11 +251,15 @@ object CampaignReport {
     }
   }
 
-  /** Everything from the completion rates on, over one contract's [plan], [attempts] and [obs]. */
+  /**
+   * Everything from the completion rates on, over one contract's [plan], [attempts] and [obs];
+   * every rate, delta and interaction value carries [mark] ([ExploratoryReport.rateMark]).
+   */
   private fun StringBuilder.appendSections(
     plan: List<PlanEntry>,
     attempts: List<CampaignAttempt>,
     obs: List<Obs>,
+    mark: String,
   ) {
     appendLine("## Completion rates")
     appendLine()
@@ -209,14 +276,16 @@ object CampaignReport {
         "$INTERVAL |"
     )
     appendLine("|---|---|---|---|---|---|---|---|---|---|---|---|")
-    appendRate("overall", obs)
-    for ((stratum, group) in CampaignStats.stratumOf(obs)) appendRate("stratum $stratum", group)
+    appendRate("overall", obs, mark)
+    for ((stratum, group) in CampaignStats.stratumOf(obs)) {
+      appendRate("stratum $stratum", group, mark)
+    }
     for ((category, group) in CampaignStats.categoryOf(obs)) {
-      appendRate("category $category", group)
+      appendRate("category $category", group, mark)
     }
     for ((model, cell) in modelCells()) {
       val group = obs.filter { it.model == model && it.cell == cell }
-      if (group.isNotEmpty()) appendRate("${model.name} / ${cellLabel(cell)}", group)
+      if (group.isNotEmpty()) appendRate("${model.name} / ${cellLabel(cell)}", group, mark)
     }
     appendLine()
     appendResolution(obs)
@@ -236,6 +305,7 @@ object CampaignReport {
           obs,
           { it.model == model && it.cell == Cell(Tools.state_dependent, grammar) },
           { it.model == model && it.cell == Cell(Tools.all, grammar) },
+          mark,
         )
       }
     }
@@ -255,6 +325,7 @@ object CampaignReport {
           obs,
           { it.model == model && it.cell == Cell(tools, LlamaMode.CONSTRAINED) },
           { it.model == model && it.cell == Cell(tools, LlamaMode.UNCONSTRAINED) },
+          mark,
         )
       }
     }
@@ -272,11 +343,12 @@ object CampaignReport {
         obs,
         { it.model == ModelRole.candidate && it.cell == cell },
         { it.model == ModelRole.reference && it.cell == cell },
+        mark,
       )
     }
     appendLine()
 
-    appendInteractions(obs)
+    appendInteractions(obs, mark)
     appendGateMeasures(attempts)
     appendLatency(obs)
     appendResources(obs)
@@ -336,9 +408,9 @@ object CampaignReport {
     }
   }
 
-  private fun StringBuilder.appendRate(scope: String, group: List<Obs>) {
+  private fun StringBuilder.appendRate(scope: String, group: List<Obs>, mark: String) {
     val r = CampaignStats.rate(group)
-    val value = r.value?.let(::fmt3) ?: "undefined (no executed attempt)"
+    val value = (r.value?.let(::fmt3) ?: "undefined (no executed attempt)") + mark
     val interval = interval(group, "no executed attempt") { CampaignStats.rate(it).value }
     appendLine(
       "| $scope | $value | ${r.passed} | ${r.failed} | ${r.humanReview} | " +
@@ -428,16 +500,17 @@ object CampaignReport {
     obs: List<Obs>,
     a: (Obs) -> Boolean,
     b: (Obs) -> Boolean,
+    mark: String,
   ) {
     val arms = obs.filter { a(it) || b(it) }
     val statistic: (List<Obs>) -> Double? = { CampaignStats.pairedDelta(it, a, b, ::pairKey).value }
     val delta = CampaignStats.pairedDelta(arms, a, b, ::pairKey)
-    val value = delta.value?.let(::signed) ?: "undefined (no complete pair)"
+    val value = (delta.value?.let(::signed) ?: "undefined (no complete pair)") + mark
     val interval = interval(arms, "no complete pair", statistic)
     appendLine("| $label | ${delta.pairs} | ${delta.incomplete} | $value | $interval |")
   }
 
-  private fun StringBuilder.appendInteractions(obs: List<Obs>) {
+  private fun StringBuilder.appendInteractions(obs: List<Obs>, mark: String) {
     appendLine("## Interaction per model")
     appendLine()
     appendLine(
@@ -467,7 +540,7 @@ object CampaignReport {
           .joinToString(" | ") { cell ->
             if (complete.isEmpty()) "—" else fmt3(complete.map { it.getValue(cell) }.average())
           }
-      val value = interaction.value?.let(::signed) ?: "undefined (no complete block)"
+      val value = (interaction.value?.let(::signed) ?: "undefined (no complete block)") + mark
       val interval =
         interval(mine, "no complete block") { CampaignStats.interaction(it, model).value }
       appendLine(

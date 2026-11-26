@@ -33,7 +33,8 @@ internal const val USAGE =
     "[--repeats <n>] [--seed-base <n>] [--only <task id>]...\n" +
     "         [--cells all|<tools>/<grammar>,...] [--deadline <ISO instant>] " +
     "[--partition all|development|held-out] [--evaluation-version <label>] [--dry-run]\n" +
-    "         [--skip-freeze --budgets $BUDGETS_FORMAT] [--contracts <id>,<id>...] [--smoke]\n" +
+    "         [--skip-freeze | --exploratory] [--budgets $BUDGETS_FORMAT] " +
+    "[--contracts <id>,<id>...] [--smoke]\n" +
     "       evaluation campaign report --out <dir> " +
     "[--estimate tasks=<n>,repeats=<n>[,contract=<id>]]\n" +
     "       evaluation campaign packets --out <dir>\n" +
@@ -45,7 +46,9 @@ internal const val USAGE =
     "  live --adapter llama loads the GGUF at --model in process and needs --mode; it reads no " +
     "environment.\n" +
     "  campaign verifies <corpus>/FREEZE.json; --skip-freeze applies to --corpus evaluation/tasks " +
-    "alone. Exit 0 complete, 3 stopped at the deadline, 2 refused.\n" +
+    "and evaluation/development-v2 alone. Exit 0 complete, 3 stopped at the deadline, 2 refused.\n" +
+    "  campaign --exploratory replays evaluation/corpus-v1 unfrozen and labelled, with --budgets, " +
+    "a version not eval-*, and a tree clean except --out.\n" +
     "  campaign --smoke runs evaluation/smoke-v1 unfrozen and ungraded into <root>/run-<1..3>, " +
     "bounded by <root>/bounds.json; its report is CHECKS.md alone.\n" +
     "  campaign report and packets read the tasks from evaluation/<corpusVersion> of the " +

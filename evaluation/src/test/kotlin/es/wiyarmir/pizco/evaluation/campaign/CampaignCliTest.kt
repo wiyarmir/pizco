@@ -240,6 +240,98 @@ class CampaignCliTest {
     assertTrue(planned(run.stdout).isEmpty())
   }
 
+  /**
+   * A committed repository whose `evaluation/development-v2` holds corpus-v1's [task] as a
+   * corpus-graded development task beside a JSON file that is not a task, and whose
+   * `evaluation/corpus-v1/INGREDIENTS.md` is [ingredients] (null: absent).
+   */
+  private fun developmentCopy(
+    task: String = "27-dairy-free-household.json",
+    ingredients: String? = corpusDir.resolve("INGREDIENTS.md").readText(),
+  ): Path {
+    val repo = temp.resolve("repo")
+    val copy = Files.createDirectories(repo.resolve("evaluation/development-v2"))
+    corpusDir.resolve(task).copyTo(copy.resolve(task))
+    // Not a task file name: the corpus loader reads `NN-name.json` files alone.
+    copy.resolve("review-log.json").writeText("""{"rows":[]}""")
+    if (ingredients != null) {
+      Files.createDirectories(repo.resolve("evaluation/corpus-v1"))
+        .resolve("INGREDIENTS.md")
+        .writeText(ingredients)
+    }
+    fun git(vararg args: String) =
+      runGit(
+        listOf(
+          "-C",
+          repo.toString(),
+          "-c",
+          "user.name=test",
+          "-c",
+          "user.email=test@example.invalid",
+          "-c",
+          "commit.gpgsign=false",
+        ) + args
+      )
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "development copy")
+    return repo
+  }
+
+  @Test
+  fun skipFreezeIsAcceptedForTheDevelopmentCopy() {
+    val repo = developmentCopy()
+    val copy = repo.resolve("evaluation/development-v2")
+
+    val run = run(*common(copy), "--skip-freeze", "--repeats", "1", models = { fakes() })
+
+    assertEquals(0, run.code, run.stderr)
+    val store = CampaignStore(out)
+    val manifest = store.manifest()
+    assertEquals("development-v2", manifest.corpusVersion)
+    assertEquals(null, manifest.frozenCommit, "the development copy runs without a freeze")
+    assertEquals(null, manifest.mode)
+    assertEquals(
+      corpusHash(CorpusFiles.loadAll(copy)),
+      manifest.corpusHash,
+      "loaded as a graded corpus",
+    )
+    val attempts = store.attempts()
+    assertEquals(8, attempts.size)
+    assertTrue(attempts.all { it.record.graded && it.record.acceptableGrade != null })
+    assertTrue(attempts.all { it.entry.taskId == "27-dairy-free-household" })
+  }
+
+  @Test
+  fun theDevelopmentCopyGradesWithCorpusV1Ingredients() {
+    val absent = developmentCopy(ingredients = null)
+    val copy = absent.resolve("evaluation/development-v2")
+    val missing = run(*common(copy), "--skip-freeze", "--repeats", "1", models = { fakes() })
+    assertEquals(2, missing.code)
+    assertContains(
+      missing.stderr,
+      "no ${absent.toRealPath().resolve("evaluation/corpus-v1/INGREDIENTS.md")}",
+    )
+    assertFalse(out.exists())
+
+    absent.resolve("evaluation/corpus-v1").let(Files::createDirectories)
+    absent.resolve("evaluation/corpus-v1/INGREDIENTS.md").writeText("| a | b | c |")
+    val unreadable = run(*common(copy), "--skip-freeze", "--repeats", "1", models = { fakes() })
+    assertEquals(2, unreadable.code)
+    assertContains(
+      unreadable.stderr,
+      "unreadable ${absent.toRealPath().resolve("evaluation/corpus-v1/INGREDIENTS.md")}",
+    )
+    assertFalse(out.exists())
+
+    absent
+      .resolve("evaluation/corpus-v1/INGREDIENTS.md")
+      .writeText(corpusDir.resolve("INGREDIENTS.md").readText())
+    val graded = run(*common(copy), "--skip-freeze", "--repeats", "1", models = { fakes() })
+    assertEquals(0, graded.code, graded.stderr)
+    assertTrue(CampaignStore(out).attempts().all { it.record.acceptableGrade != null })
+  }
+
   @Test
   fun theCorpusRequiresFreezeJson() {
     val corpus = Files.createDirectories(temp.resolve("corpus-v9"))

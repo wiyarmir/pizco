@@ -51,12 +51,17 @@ internal data class CampaignArgs(
   val dryRun: Boolean = false,
   val evaluationVersion: String = "eval-1",
   val skipFreeze: Boolean = false,
-  /** Replaces every task's budgets for a development benchmark; never a corpus's frozen ones. */
+  /**
+   * Replaces every task's budgets for a development benchmark or an exploratory replay; never a
+   * frozen corpus's.
+   */
   val budgets: ScenarioBudgets? = null,
   /** The `search_recipes` contracts, a plan factor in this order (spec §2.7). */
   val contracts: List<String> = listOf(SHIPPED_SEARCH_CONTRACT),
   /** The smoke mode of M4.4 §1.10. */
   val smoke: Boolean = false,
+  /** The exploratory replay of M4.4 §4. */
+  val exploratory: Boolean = false,
 )
 
 internal sealed interface CampaignParseResult {
@@ -83,6 +88,7 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
   var budgets: ScenarioBudgets? = null
   var contracts = listOf(SHIPPED_SEARCH_CONTRACT)
   var smoke = false
+  var exploratory = false
   var i = 0
   while (i < argv.size) {
     val flag = argv[i]
@@ -102,6 +108,11 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
       }
       "--smoke" -> {
         smoke = true
+        i += 1
+        continue
+      }
+      "--exploratory" -> {
+        exploratory = true
         i += 1
         continue
       }
@@ -158,6 +169,7 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
       budgets = budgets,
       contracts = contracts,
       smoke = smoke,
+      exploratory = exploratory,
     )
   )
 }
@@ -228,6 +240,12 @@ private fun parseBudgets(value: String): ScenarioBudgets? {
  * are `--contracts`, or [SHIPPED_SEARCH_CONTRACT] alone, recorded the same way either way with the
  * instructions hash and every contract's identities (M4.4 §1.3, §2.7).
  *
+ * `--skip-freeze` runs the development benchmark `evaluation/tasks` or its corpus-graded copy
+ * [DEVELOPMENT_COPY] without a freeze. `--exploratory` is the replay of M4.4 §4: [REPLAY_CORPUS]
+ * alone, under the five `--budgets` and a replay version (never `eval-*`), on a tree clean except
+ * `--out` ([FreezeCheck.cleanExceptOut]); it never reads `<corpus>/FREEZE.json` and records
+ * [CampaignMode.exploratory], [EXPLORATORY_LABEL] and `headCommit`.
+ *
  * `--smoke` is the smoke mode of M4.4 §1.10: [SMOKE_CORPUS] alone, unfrozen (it never reads a
  * `FREEZE.json`) and ungraded, into `<root>/run-<n>` for `n` in 1..[SMOKE_MAX_RUNS], every run
  * bounded by the [SmokeBounds] of `<root>`; before the first execution it records what each model
@@ -257,33 +275,39 @@ internal fun runCampaign(
     }
   if (!Files.isDirectory(args.corpus)) return usage("not a directory: ${args.corpus}")
 
-  // The development benchmark is the one directory that may run without a freeze: it is the
-  // tuning set, and its numbers choose the corpus budgets before anything is frozen.
+  // The development benchmark and its corpus-graded copy are the directories that may run without
+  // a freeze: they are the tuning and selection sets, run before anything is frozen.
   val repoRoot = topLevel(args.corpus)
-  val development =
+  fun isCorpus(relative: String): Boolean =
     repoRoot != null &&
-      repoRoot.resolve("evaluation/tasks").let {
-        it.exists() && it.toRealPath() == args.corpus.toRealPath()
-      }
+      repoRoot.resolve(relative).let { it.exists() && it.toRealPath() == args.corpus.toRealPath() }
+  val benchmark = isCorpus("evaluation/tasks")
+  val development = benchmark || isCorpus(DEVELOPMENT_COPY)
   val smokeRefused = if (args.smoke) smokeRefusal(args, repoRoot) else null
   if (smokeRefused != null) return refuse(smokeRefused)
+  val exploratoryRefused = if (args.exploratory) exploratoryRefusal(args, ::isCorpus) else null
+  if (exploratoryRefused != null) return refuse(exploratoryRefused)
   if (args.skipFreeze && !development) {
-    return refuse("--skip-freeze is accepted only with --corpus evaluation/tasks")
-  }
-  if (args.budgets != null && !args.skipFreeze) {
     return refuse(
-      "--budgets is accepted only together with --skip-freeze: a corpus runs the budgets frozen " +
-        "in its task files"
+      "--skip-freeze is accepted only with --corpus evaluation/tasks or $DEVELOPMENT_COPY"
     )
   }
+  if (args.budgets != null && !args.skipFreeze && !args.exploratory) {
+    return refuse(
+      "--budgets is accepted only together with --skip-freeze or --exploratory: a corpus runs " +
+        "the budgets frozen in its task files"
+    )
+  }
+  // An exploratory replay never reads the freeze record (M4.4 §4).
+  val frozen = !args.skipFreeze && !args.smoke && !args.exploratory
   val freezeFile = args.corpus.resolve("FREEZE.json")
-  if (!args.skipFreeze && !args.smoke && !Files.isRegularFile(freezeFile)) {
+  if (frozen && !Files.isRegularFile(freezeFile)) {
     return refuse("the corpus needs its recorded freeze beside its tasks: no $freezeFile")
   }
 
   val loaded =
     catch({
-      if (development) ScenarioFiles.loadAll(args.corpus)
+      if (benchmark) ScenarioFiles.loadAll(args.corpus)
       else CorpusFiles.loadAll(args.corpus, graded = !args.smoke)
     }) { e ->
       return refuse("cannot read tasks in ${args.corpus}: ${e.message}")
@@ -318,7 +342,17 @@ internal fun runCampaign(
     return refuse("a campaign runs one budget set, but the tasks declare $budgets")
 
   val freeze =
-    if (args.skipFreeze || args.smoke) null
+    if (args.exploratory) {
+      val root = repoRoot ?: return refuse("${args.corpus} is not inside a git repository")
+      when (val result = FreezeCheck.cleanExceptOut(root, realish(args.out))) {
+        is FreezeCheck.Result.Refused ->
+          return refuse(
+            (listOf("exploratory replay refused: ${result.reason}") + result.files.map { "- $it" })
+              .joinToString("\n")
+          )
+        is FreezeCheck.Result.Ok -> result
+      }
+    } else if (!frozen) null
     else {
       val root = repoRoot ?: return refuse("${args.corpus} is not inside a git repository")
       val recorded =
@@ -408,7 +442,13 @@ internal fun runCampaign(
           instructionsHash = ContractIdentities.instructionsHash(),
           contracts =
             args.contracts.map { ContractIdentities.of(checkNotNull(SearchContracts.byId(it))) },
-          mode = if (args.smoke) CampaignMode.smoke else null,
+          mode =
+            when {
+              args.smoke -> CampaignMode.smoke
+              args.exploratory -> CampaignMode.exploratory
+              else -> null
+            },
+          label = if (args.exploratory) EXPLORATORY_LABEL else null,
         )
       if (resuming) {
         val stored = io { store.manifest() }
@@ -477,6 +517,30 @@ internal fun runCampaign(
     (models as? LlamaModels)?.let { runBlocking { it.close() } }
   }
 }
+
+/** The corpus-graded copy of the development benchmark (M4.4 §1.9), runnable without a freeze. */
+internal const val DEVELOPMENT_COPY = "evaluation/${ArmsReport.DEVELOPMENT_CORPUS}"
+
+/** The one corpus an exploratory replay runs (M4.4 §4). */
+internal const val REPLAY_CORPUS = "evaluation/corpus-v1"
+
+/**
+ * Why `campaign --exploratory` refuses [args], or null (M4.4 §4): it replays [REPLAY_CORPUS] alone
+ * ([isCorpus] compares a repository-relative directory with `--corpus`), under the five budgets
+ * stated on the command line, since the corpus task files are not edited, and under a replay
+ * version, never an `eval-*` one.
+ */
+private fun exploratoryRefusal(args: CampaignArgs, isCorpus: (String) -> Boolean): String? =
+  when {
+    !isCorpus(REPLAY_CORPUS) ->
+      "--exploratory runs --corpus $REPLAY_CORPUS alone, not ${args.corpus}"
+    args.budgets == null ->
+      "--exploratory needs --budgets $BUDGETS_FORMAT: the corpus task files are not edited"
+    args.evaluationVersion.startsWith("eval-") ->
+      "--exploratory refuses --evaluation-version ${args.evaluationVersion}: a replay carries " +
+        "a replay label, never an eval-* version"
+    else -> null
+  }
 
 /**
  * Why `campaign --smoke` refuses [args], or null (M4.4 §1.10): it runs [SMOKE_CORPUS] alone, into

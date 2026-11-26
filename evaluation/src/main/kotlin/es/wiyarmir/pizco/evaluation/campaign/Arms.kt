@@ -176,6 +176,8 @@ object ArmsReport {
     progress: Progress,
   ): String = buildString {
     val arms = CampaignReport.contractIds(manifest)
+    append(ExploratoryReport.preamble(manifest, progress))
+    val mark = ExploratoryReport.rateMark(manifest, progress)
     appendLine("# Arms")
     appendLine()
     appendLine("- evaluation version: ${manifest.evaluationVersion}")
@@ -188,8 +190,8 @@ object ArmsReport {
     )
     appendLine()
     appendRule()
-    appendCompletion(arms, obs)
-    appendDeltas(arms, obs)
+    appendCompletion(arms, obs, mark)
+    appendDeltas(arms, obs, mark)
     appendTaskTable(arms, obs)
     appendEffects(arms, attempts, obs)
     appendAdapterCodes(arms, attempts, obs)
@@ -412,7 +414,8 @@ object ArmsReport {
     appendLine()
   }
 
-  private fun StringBuilder.appendCompletion(arms: List<String>, obs: List<Obs>) {
+  /** Every completion value carries [mark] ([ExploratoryReport.rateMark]); so does every delta. */
+  private fun StringBuilder.appendCompletion(arms: List<String>, obs: List<Obs>, mark: String) {
     appendLine("## Completion per arm")
     appendLine()
     appendLine(
@@ -433,7 +436,7 @@ object ArmsReport {
           CampaignReport.interval(group, "no executed attempt") { CampaignStats.rate(it).value }
         appendLine(
           "| $arm | ${model.name} | ${cellLabel(cell)} | " +
-            "${r.value?.let(::fmt3) ?: "undefined"} | ${r.passed} | ${r.executed} | " +
+            "${r.value?.let(::fmt3) ?: "undefined"}$mark | ${r.passed} | ${r.executed} | " +
             "${resolved(group)}/${group.size} | $interval |"
         )
       }
@@ -441,7 +444,7 @@ object ArmsReport {
     appendLine()
   }
 
-  private fun StringBuilder.appendDeltas(arms: List<String>, obs: List<Obs>) {
+  private fun StringBuilder.appendDeltas(arms: List<String>, obs: List<Obs>, mark: String) {
     appendLine("## Paired deltas against A0")
     appendLine()
     appendLine("Paired by (task, repeat, model, cell); delta = mean of passed(arm) − passed(A0).")
@@ -468,7 +471,7 @@ object ArmsReport {
             }
           appendLine(
             "| $arm | ${model.name} | ${cellLabel(cell)} | ${delta.pairs} | ${delta.incomplete} | " +
-              "${delta.value?.let(::signed) ?: "undefined"} | ${resolved(group)}/${group.size} | " +
+              "${delta.value?.let(::signed) ?: "undefined"}$mark | ${resolved(group)}/${group.size} | " +
               "$interval |"
           )
         }
