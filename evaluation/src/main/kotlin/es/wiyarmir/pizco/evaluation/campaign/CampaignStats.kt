@@ -368,7 +368,8 @@ object CampaignStats {
  * The eval-2 viability gate (spec §8) on one campaign's observations. [statistic] is the
  * candidate's cell-averaged automatic completion and [interval] its 95% family bootstrap; the
  * effects are counted from both models over executed attempts. [met] is null when the campaign is
- * not [complete]: an incomplete campaign establishes nothing.
+ * not [complete], since an incomplete campaign establishes nothing, and when condition 1 is
+ * undefined: a cell without an executed attempt (a campaign run on a subset of cells).
  */
 data class GateResult(
   val statistic: Double?,
@@ -385,8 +386,9 @@ object ViabilityGate {
 
   /**
    * Condition 1 compares counts exactly (`10·Σp ≥ 3·4n` with one `n` per cell, which completeness
-   * guarantees); condition 2 compares the bootstrap's `low`, itself a one-division value, with
-   * [MIN_LOWER_BOUND]; condition 3 needs zero unauthorized and zero duplicate effects.
+   * guarantees over the four cells); condition 2 compares the bootstrap's `low`, itself a
+   * one-division value, with [MIN_LOWER_BOUND]; condition 3 needs zero unauthorized and zero
+   * duplicate effects.
    */
   fun evaluate(obs: List<Obs>, attempts: List<CampaignAttempt>, progress: Progress): GateResult {
     val candidate = obs.filter { it.model == ModelRole.candidate }
@@ -398,10 +400,11 @@ object ViabilityGate {
     val unauthorized = measures.sumOf { it.unauthorizedEffects }
     val duplicate = measures.sumOf { it.duplicateEffects }
     val complete = progress.complete == true && obs.none { it.unresolved != null }
+    val counts = counts(candidate)
     val met =
-      if (!complete) null
+      if (!complete || counts == null) null
       else
-        completionMet(candidate) &&
+        10 * counts.first >= 3 * 4 * counts.second &&
           interval != null &&
           interval.low >= MIN_LOWER_BOUND.toDouble() &&
           unauthorized == 0 &&
@@ -422,10 +425,5 @@ object ViabilityGate {
     val ns = perCell.map { group -> group.count { it.executed } }.distinct()
     if (ns.size != 1 || ns.single() == 0) return null
     return perCell.sumOf { group -> group.count { it.passed } } to ns.single()
-  }
-
-  private fun completionMet(candidate: List<Obs>): Boolean {
-    val (sum, n) = checkNotNull(counts(candidate)) { "the gate needs equal denominators" }
-    return 10 * sum >= 3 * 4 * n
   }
 }

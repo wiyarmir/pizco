@@ -3,11 +3,13 @@ package es.wiyarmir.pizco.evaluation.campaign
 import es.wiyarmir.pizco.evaluation.live.AttemptRecord
 import es.wiyarmir.pizco.evaluation.live.AttemptStatus
 import es.wiyarmir.pizco.evaluation.live.Disposition
+import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
@@ -276,21 +278,29 @@ class SelectionTest {
     assertEquals(SelectionOutcome.Selected("A", 52, 42), SelectionRule.select(all))
   }
 
+  /** A0 passes [a0] of [n] in every model × cell; A's candidate and reference as given. */
+  private fun admission(
+    candidate: (Cell) -> Int,
+    reference: (Cell) -> Int,
+    n: Int = 42,
+    a0: Int = 20,
+  ): Admission {
+    val (tasks, repeats) = if (n == 42) 14 to 3 else n to 1
+    val root = temp.resolve("admission-${++batches}").createDirectories()
+    val store =
+      writeBatch(root, listOf("A0", "A"), taskIds(tasks), repeats) { contract, model, cell ->
+        when {
+          contract == "A0" -> a0
+          model == ModelRole.candidate -> candidate(cell)
+          else -> reference(cell)
+        }
+      }
+    val b = selectionBatch("admission", store)
+    return SelectionRule.admitAB(b.counts("A"), b.counts("A0"))
+  }
+
   @Test
   fun abAdmissionRequiresBothModelsInEveryCell() {
-    fun admission(candidate: (Cell) -> Int, reference: (Cell) -> Int): Admission {
-      val root = temp.resolve("admission-${++batches}").createDirectories()
-      val store =
-        writeBatch(root, listOf("A0", "A"), taskIds(14), 3) { contract, model, cell ->
-          when {
-            contract == "A0" -> 20
-            model == ModelRole.candidate -> candidate(cell)
-            else -> reference(cell)
-          }
-        }
-      val b = selectionBatch("admission", store)
-      return SelectionRule.admitAB(b.counts("A"), b.counts("A0"))
-    }
     val one = ALL_CELLS[3]
 
     val candidateLoses3 = admission({ if (it == one) 17 else 20 }, { 20 })
@@ -371,5 +381,193 @@ class SelectionTest {
     val e = runCatching { SelectionRule.verdict(short, b.counts("A0")) }.exceptionOrNull()
     assertIs<IllegalStateException>(e)
     assertEquals("selection needs equal denominators", e.message)
+  }
+
+  // Exact boundaries: n is chosen so each threshold is reached exactly, so flipping ≤/≥ fails.
+
+  @Test
+  fun aReferenceLossOfExactlyPointZeroFiveIsAcceptedAndOneMoreIsRefused() {
+    val loss = ALL_CELLS[1]
+    fun verdictLosing(k: Int) =
+      verdict(
+        batch(
+          mapOf("A" to 60),
+          n = 40,
+          referenceA0 = 30,
+          reference = { _, c -> if (c == loss) 30 - k else 30 },
+        ),
+        "A",
+      )
+    // 2/40 = 0.05 exactly: 20·2 = 40 ≤ n = 40.
+    assertTrue(verdictLosing(2).eligible, verdictLosing(2).reasons.toString())
+    val refused = verdictLosing(3)
+    assertFalse(refused.eligible)
+    assertEquals(
+      listOf("reference loses 3 of 40 in all / unconstrained, more than 0.05: 20·3 = 60 > n = 40"),
+      refused.reasons,
+    )
+  }
+
+  @Test
+  fun abAdmissionAtExactlyPointZeroFiveIsAdmittedAndOneMoreIsNot() {
+    val one = ALL_CELLS[0]
+    // 2/40 = 0.05 exactly, for both models in every cell: 20·2 = 40 ≤ 40.
+    assertTrue(admission({ 18 }, { 18 }, n = 40).admitted)
+    assertFalse(admission({ if (it == one) 17 else 18 }, { 18 }, n = 40).admitted)
+    assertFalse(admission({ 18 }, { if (it == one) 17 else 18 }, n = 40).admitted)
+  }
+
+  @Test
+  fun theTieWindowIsInclusiveAtExactlyPointZeroTwo() {
+    // n = 25, so 4n = 100 and the window is D ≥ D* − 2: 0.02 exactly at D* − 2.
+    val inside = batch(mapOf("A" to 38, "B" to 40), n = 25)
+    assertEquals(
+      SelectionOutcome.Selected("A", 40, 25),
+      SelectionRule.select(verdicts(inside, "A", "B")),
+    )
+    val outside = batch(mapOf("A" to 37, "B" to 40), n = 25)
+    assertTrue(verdict(outside, "A").eligible)
+    assertEquals(
+      SelectionOutcome.Selected("B", 40, 25),
+      SelectionRule.select(verdicts(outside, "A", "B")),
+    )
+  }
+
+  @Test
+  fun aHumanReviewAttemptIsExecutedAndScoresZero() {
+    val root = temp.resolve("human-review").createDirectories()
+    val review =
+      writeBatch(
+        root,
+        listOf("A0", "A"),
+        taskIds(10),
+        1,
+        adjust = { entry, record ->
+          val target =
+            entry.contractId == "A" &&
+              entry.model == ModelRole.candidate &&
+              entry.taskId == "t01" &&
+              entry.cell == ALL_CELLS[0]
+          if (target) record.copy(status = AttemptStatus.HUMAN_REVIEW) else record
+        },
+      ) { contract, _, _ ->
+        if (contract == "A") 3 else 0
+      }
+    val counts = selectionBatch("review", review).counts("A")
+    assertEquals(2, counts.passed.getValue(ModelRole.candidate to ALL_CELLS[0]))
+    assertEquals(10, counts.executed.getValue(ModelRole.candidate to ALL_CELLS[0]))
+  }
+
+  /**
+   * Batch 1 (A0, A, B, C) and batch 2 (A+B, A0) over two tasks, n = 2, each manifest carrying every
+   * contract's identities. Batch 1's A0 candidate passes nothing and A's one per cell (D = 4,
+   * eligible, and A+B admitted); batch 2's A0 and A+B pass everything.
+   */
+  private fun twoBatches(): Pair<SelectionBatch, SelectionBatch> {
+    fun identities(b: SelectionBatch): SelectionBatch {
+      val ids = CampaignReport.contractIds(b.manifest)
+      val records = ids.map { ContractIdentities.of(checkNotNull(SearchContracts.byId(it))) }
+      return b.copy(manifest = b.manifest.copy(contracts = records))
+    }
+    val one =
+      writeBatch(
+        temp.resolve("batch-1").createDirectories(),
+        listOf("A0", "A", "B", "C"),
+        taskIds(2),
+        1,
+      ) { contract, model, _ ->
+        if (model == ModelRole.reference) 1 else if (contract == "A") 1 else 0
+      }
+    val two =
+      writeBatch(temp.resolve("batch-2").createDirectories(), listOf("A+B", "A0"), taskIds(2), 1) {
+        _,
+        model,
+        _ ->
+        if (model == ModelRole.reference) 1 else 2
+      }
+    return identities(selectionBatch("batch-1", one)) to identities(selectionBatch("batch-2", two))
+  }
+
+  @Test
+  fun selectCombinesBatchOneAndBatchTwoAgainstTheirOwnControls() {
+    val (one, two) = twoBatches()
+    // Judged against batch 1's A0, A+B would gain 8 and put A outside the tie window.
+    val selection =
+      ArmsReport.select(listOf(one, two.copy(manifest = two.manifest.copy(headCommit = "later"))))
+
+    assertEquals(SelectionOutcome.Selected("A", 4, 2), selection.outcome)
+    val doc = selection.markdown
+    val ab = doc.substringAfter("### A+B (batch batch-2)").substringBefore("###")
+    assertContains(ab, "- candidate gain D = 0 over n = 2")
+    assertContains(ab, "- eligible: no")
+    val a = doc.substringAfter("### A (batch batch-1)").substringBefore("###")
+    assertContains(a, "- candidate gain D = 4 over n = 2: cell-averaged 4/8 = 0.500")
+    assertContains(doc, "A+B admitted: yes")
+    assertContains(doc, "- D* = 4")
+    assertContains(doc, "- A: eligible, 50·D = 200 inside the window: selected")
+    assertContains(doc, "- A+B: ineligible (D = 0), never selected")
+    assertContains(
+      doc,
+      "head commit later",
+      message = "a descendant headCommit is accepted and printed",
+    )
+    assertTrue(doc.trimEnd().endsWith("selected: A"), doc)
+  }
+
+  @Test
+  fun selectRefusesBatchesThatDifferInAnyComparedField() {
+    val (one, two) = twoBatches()
+    val a0 = checkNotNull(two.manifest.contracts).single { it.id == "A0" }
+    val mutations: List<Pair<String, (CampaignManifest) -> CampaignManifest>> =
+      listOf(
+        "corpus version" to { it.copy(corpusVersion = "corpus-v1") },
+        "corpus hash" to { it.copy(corpusHash = "other") },
+        "repeats" to { it.copy(repeats = 2) },
+        "seed base" to { it.copy(seedBase = 2) },
+        "cells" to { it.copy(cells = it.cells.take(2)) },
+        "budgets" to { it.copy(budgets = it.budgets.copy(maxTurns = it.budgets.maxTurns + 1)) },
+        "engine build" to { it.copy(engineBuild = "other") },
+        "candidate model hash" to { it.copy(candidate = it.candidate.copy(digest = "other")) },
+        "reference model hash" to { it.copy(reference = it.reference.copy(digest = "other")) },
+        "instructions hash" to { it.copy(instructionsHash = "other") },
+        "A0 identities" to
+          { m ->
+            val changed =
+              a0.copy(toolSpecs = a0.toolSpecs.map { it.copy(descriptionSha256 = "other") })
+            m.copy(contracts = m.contracts!!.map { if (it.id == "A0") changed else it })
+          },
+      )
+    assertEquals(ArmsReport.COMPARED.map { it.first }, mutations.map { it.first })
+    for ((field, mutate) in mutations) {
+      val refused =
+        assertFailsWith<IllegalArgumentException>(field) {
+          ArmsReport.select(listOf(one, two.copy(manifest = mutate(two.manifest))))
+        }
+      assertContains(refused.message!!, field, message = field)
+    }
+    assertContains(
+      assertFailsWith<IllegalArgumentException> {
+          ArmsReport.select(listOf(one, two.copy(manifest = two.manifest.copy(corpusHash = "x"))))
+        }
+        .message!!,
+      "batches batch-1 and batch-2 differ in corpus hash: hash against x",
+    )
+  }
+
+  @Test
+  fun selectRefusesABatchOutsideTheDevelopmentCorpusOrInvalidated() {
+    val (one, _) = twoBatches()
+    val tasks = one.copy(manifest = one.manifest.copy(corpusVersion = "tasks"))
+    assertEquals(
+      "batch batch-1: corpus version tasks is not development-v2",
+      assertFailsWith<IllegalArgumentException> { ArmsReport.select(listOf(tasks)) }.message,
+    )
+    assertEquals(
+      "batch batch-1 is invalidated: it holds INVALIDATION.md",
+      assertFailsWith<IllegalArgumentException> {
+          ArmsReport.select(listOf(one.copy(invalidated = true)))
+        }
+        .message,
+    )
   }
 }

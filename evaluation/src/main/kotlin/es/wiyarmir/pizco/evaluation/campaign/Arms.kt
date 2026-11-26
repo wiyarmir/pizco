@@ -65,9 +65,16 @@ sealed interface SelectionOutcome {
  * models in every cell ([AB_MAX_LOSS]). The string constants are what `ARMS.md` prints.
  */
 object SelectionRule {
+  /** Compared as `10·D ≥ 3·4n` in [verdict]. */
   const val MIN_GAIN = "0.30"
+
+  /** Compared as `20·(p_A0 − p_arm) ≤ n` per reference cell in [verdict]. */
   const val MAX_REFERENCE_LOSS = "0.05"
+
+  /** Compared as `50·D ≥ 50·D* − 4n` in [withinWindow]. */
   const val TIE_WINDOW = "0.02"
+
+  /** Compared as `20·(p_A0 − p_A) ≤ n` per model × cell in [admitAB]. */
   const val AB_MAX_LOSS = "0.05"
   val PREFERENCE = listOf("A", "B", "A+B", "C")
 
@@ -138,13 +145,17 @@ object SelectionRule {
   private fun ArmCounts.pass(model: ModelRole, cell: Cell): Int = passed.getValue(model to cell)
 }
 
-/** One batch campaign `campaign select` reads: [label] names it in the selection document. */
+/**
+ * One batch campaign `campaign select` reads: [label] names it in the selection document;
+ * [invalidated] is true when its directory holds an `INVALIDATION.md` (M4.3 §8).
+ */
 data class SelectionBatch(
   val label: String,
   val manifest: CampaignManifest,
   val attempts: List<CampaignAttempt>,
   val obs: List<Obs>,
   val progress: Progress,
+  val invalidated: Boolean = false,
 )
 
 /** The outcome of `campaign select` and the document that shows how it was reached. */
@@ -193,11 +204,13 @@ object ArmsReport {
    * The rule applied to [batches]: refused as [SelectionOutcome.Incomplete] unless every batch is
    * complete, otherwise each non-A0 arm judged against its own batch's A0, A+B ineligible unless
    * admitted from the batch that ran A, and the preference walk. Throws [IllegalArgumentException]
-   * for batches the rule cannot apply to: a batch without A0, an arm in two batches, an arm outside
+   * for batches the rule cannot apply to: batches that are not the same experiment apart from their
+   * arms ([requireComparable]), a batch without A0, an arm in two batches, an arm outside
    * [SelectionRule.PREFERENCE], or A+B without a batch that ran A.
    */
   fun select(batches: List<SelectionBatch>): Selection {
     require(batches.isNotEmpty()) { "selection needs at least one batch" }
+    requireComparable(batches)
     val doc = StringBuilder()
     doc.appendLine("# Selection")
     doc.appendLine()
@@ -321,6 +334,48 @@ object ArmsReport {
   }
 
   private const val SHIPPED_CONTROL = "A0"
+
+  /**
+   * What must be equal across batches for their gains to be compared (spec §3.1–§3.3), in the order
+   * a refusal names the first that differs. `headCommit` is not among them: batch 2 runs at a
+   * descendant commit (after batch 1 is committed), and that lineage is checked in git.
+   */
+  internal val COMPARED: List<Pair<String, (CampaignManifest) -> Any?>> =
+    listOf(
+      "corpus version" to { it.corpusVersion },
+      "corpus hash" to { it.corpusHash },
+      "repeats" to { it.repeats },
+      "seed base" to { it.seedBase },
+      "cells" to { it.cells },
+      "budgets" to { it.budgets },
+      "engine build" to { it.engineBuild },
+      "candidate model hash" to { it.candidate.digest },
+      "reference model hash" to { it.reference.digest },
+      "instructions hash" to { it.instructionsHash },
+      "A0 identities" to { m -> m.contracts?.firstOrNull { it.id == SHIPPED_CONTROL } },
+    )
+
+  /**
+   * Refuses a batch outside [DEVELOPMENT_CORPUS] or holding `INVALIDATION.md`, and batches that
+   * differ in any [COMPARED] field.
+   */
+  private fun requireComparable(batches: List<SelectionBatch>) {
+    for (b in batches) {
+      require(b.manifest.corpusVersion == DEVELOPMENT_CORPUS) {
+        "batch ${b.label}: corpus version ${b.manifest.corpusVersion} is not $DEVELOPMENT_CORPUS"
+      }
+      require(!b.invalidated) { "batch ${b.label} is invalidated: it holds INVALIDATION.md" }
+    }
+    val first = batches.first()
+    for (b in batches.drop(1)) {
+      for ((name, field) in COMPARED) {
+        require(field(b.manifest) == field(first.manifest)) {
+          "batches ${first.label} and ${b.label} differ in $name: " +
+            "${field(first.manifest)} against ${field(b.manifest)}"
+        }
+      }
+    }
+  }
 
   private const val AB_LOSS_TEXT = "${SelectionRule.AB_MAX_LOSS} against A0 in some model × cell"
 

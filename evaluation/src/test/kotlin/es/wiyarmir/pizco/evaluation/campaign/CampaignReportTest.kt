@@ -717,4 +717,33 @@ class CampaignReportTest {
     assertContains(section, "- condition 2, lower bound ≥ 0.20: 0.500 ≥ 0.20")
     assertContains(section, "- gate: met")
   }
+
+  @Test
+  fun aFrozenSummaryNamesAnUndefinedOrInvalidatedGateWithoutThrowing() {
+    val twoCells = ALL_CELLS.take(2)
+    val subset = CampaignPlan.build(listOf("a", "b"), 1, 1, twoCells)
+    val store = writeCampaign(root, subset) { Planned.Done(recordFor(it)) }
+    fun summary(invalidated: Boolean) =
+      CampaignReport.summaryMarkdown(
+          store
+            .manifest()
+            .copy(
+              frozenCommit = "frozen",
+              cells = twoCells.map { "${it.tools.name}/${it.grammar.label}" },
+            ),
+          store.attempts(),
+          CampaignStats.observations(store, TwoTaskCampaign.tasks),
+          store.progress(),
+          invalidated,
+        )
+        .substringAfter("## Viability statistic")
+
+    val undefined = summary(invalidated = false)
+    assertContains(undefined, "- statistic: undefined (a cell has no executed attempt)")
+    assertContains(undefined, "- gate: not evaluated: the statistic is undefined")
+    assertContains(
+      summary(invalidated = true),
+      "- gate: not evaluated: the campaign is invalidated (INVALIDATION.md)",
+    )
+  }
 }

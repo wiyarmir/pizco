@@ -18,6 +18,9 @@ import java.util.Locale
  * several contracts prints every section from the rates on once per contract, under `## Contract
  * <id>` with the section headings one level down.
  *
+ * A manifest with a `frozenCommit` ends with the viability statistic and gate of spec §8, read as
+ * not evaluated when [summaryMarkdown]'s `invalidated` says the directory holds `INVALIDATION.md`.
+ *
  * It takes the [Obs] of [CampaignStats.observations] rather than the tasks: those carry the family
  * and category of every plan entry and the interruptions counted from the store.
  */
@@ -31,6 +34,7 @@ object CampaignReport {
     attempts: List<CampaignAttempt>,
     obs: List<Obs>,
     progress: Progress,
+    invalidated: Boolean = false,
   ): String = buildString {
     appendLine("# Campaign summary")
     appendLine()
@@ -75,7 +79,7 @@ object CampaignReport {
     }
     if (manifest.frozenCommit != null) {
       appendLine()
-      appendViability(contracts, attempts, obs, progress)
+      appendViability(contracts, attempts, obs, progress, invalidated)
     }
   }
 
@@ -88,6 +92,7 @@ object CampaignReport {
     attempts: List<CampaignAttempt>,
     obs: List<Obs>,
     progress: Progress,
+    invalidated: Boolean,
   ) {
     appendLine("## Viability statistic")
     appendLine()
@@ -149,10 +154,12 @@ object CampaignReport {
       )
       appendLine(
         "- gate: " +
-          when (gate.met) {
-            null -> "not evaluated: the campaign is not complete"
-            true -> "met"
-            false -> "not met"
+          when {
+            invalidated -> "not evaluated: the campaign is invalidated (INVALIDATION.md)"
+            !gate.complete -> "not evaluated: the campaign is not complete"
+            gate.met == null -> "not evaluated: the statistic is undefined"
+            gate.met == true -> "met"
+            else -> "not met"
           }
       )
     }

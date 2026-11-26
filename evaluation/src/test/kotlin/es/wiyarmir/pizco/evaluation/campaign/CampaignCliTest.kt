@@ -743,54 +743,23 @@ class CampaignCliTest {
   }
 
   @Test
-  fun selectCombinesBatchOneAndBatchTwoAgainstTheirOwnControls() {
+  fun selectRefusesABatchOutsideTheDevelopmentCorpus() {
+    // evaluation/development-v2 does not exist yet, so the CLI is exercised on its refusal; the
+    // rule itself is covered through ArmsReport.select in SelectionTest.
     val (ids, hash) = devTasks()
-    // n = 2 per model × cell. Batch 1: A0's candidate passes nothing, A's one per cell (D = 4,
-    // eligible: 10·4 ≥ 3·4·2) and admits A+B; B and C pass nothing.
-    val one = temp.resolve("batch-1")
-    writeBatch(one, listOf("A0", "A", "B", "C"), ids, 1, hash, "tasks") { contract, model, _ ->
-      if (model == ModelRole.reference) 1 else if (contract == "A") 1 else 0
-    }
-    // Batch 2: its A0 passes everything, and so does A+B: D = 0 against its own control. Judged
-    // against batch 1's A0 it would gain 8 and put A outside the tie window.
-    val two = temp.resolve("batch-2")
-    writeBatch(two, listOf("A+B", "A0"), ids, 1, hash, "tasks") { _, model, _ ->
-      if (model == ModelRole.reference) 1 else 2
-    }
-    val file = temp.resolve("SELECTION.md")
-
-    val select =
-      run("select", "--batch", one.toString(), "--batch", two.toString(), "--out", file.toString())
-
-    assertEquals(0, select.code, select.stderr)
-    assertContains(select.stdout, "selected: A")
-    val doc = file.readText()
-    val ab = doc.substringAfter("### A+B (batch $two)").substringBefore("###")
-    assertContains(ab, "- candidate gain D = 0 over n = 2")
-    assertContains(ab, "- eligible: no")
-    val a = doc.substringAfter("### A (batch $one)").substringBefore("###")
-    assertContains(a, "- candidate gain D = 4 over n = 2: cell-averaged 4/8 = 0.500")
-    assertContains(doc, "A+B admitted: yes")
-    assertContains(doc, "- D* = 4")
-    assertContains(doc, "- A: eligible, 50·D = 200 inside the window: selected")
-    assertContains(doc, "- A+B: ineligible (D = 0), never selected")
-    assertTrue(doc.trimEnd().endsWith("selected: A"), doc)
-  }
-
-  @Test
-  fun selectOnAnIncompleteBatchExitsThreeAndStillWritesTheDocument() {
-    val (ids, hash) = devTasks()
-    val plan = CampaignPlan.build(ids, 1, 1, ALL_CELLS, listOf("A0", "A"))
-    writeCampaign(out, plan, corpusHash = hash, corpusVersion = "tasks") {
-      if (it.ordinal == 0) Planned.NeverStarted else Planned.Done(recordFor(it))
-    }
+    writeBatch(out, listOf("A0", "A"), ids, 1, hash, "tasks") { _, _, _ -> 1 }
     val file = temp.resolve("SELECTION.md")
 
     val select = run("select", "--batch", out.toString(), "--out", file.toString())
 
-    assertEquals(3, select.code, select.stderr)
-    assertContains(file.readText(), "${plan[0].taskId} r1 ${plan[0].fileStem()}: unrun, retries 0")
+    assertEquals(2, select.code)
+    assertContains(select.stderr, "corpus version tasks is not development-v2")
+    assertFalse(file.exists(), "a refusal writes no selection document")
     assertEquals(2, run("select", "--out", file.toString()).code)
     assertEquals(2, run("select", "--batch", out.toString()).code)
+    assertEquals(
+      2,
+      run("select", "--batch", temp.resolve("none").toString(), "--out", "$file").code,
+    )
   }
 }

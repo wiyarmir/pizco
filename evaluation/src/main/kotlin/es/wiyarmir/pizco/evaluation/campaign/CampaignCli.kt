@@ -475,7 +475,9 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
     println("packets: $packets in ${dir.resolve("packets")}")
     if (packetsOnly) return 0
     val obs = CampaignStats.observations(store, tasks)
-    val summary = CampaignReport.summaryMarkdown(manifest, attempts, obs, store.progress())
+    val invalidated = dir.resolve("INVALIDATION.md").exists()
+    val summary =
+      CampaignReport.summaryMarkdown(manifest, attempts, obs, store.progress(), invalidated)
     val estimated =
       estimate?.let { request ->
         val timed = obs.filter { request.contract == null || it.contract == request.contract }
@@ -555,11 +557,12 @@ private fun runSelect(argv: List<String>): Int {
       val store = CampaignStore(dir)
       val manifest = store.manifest()
       SelectionBatch(
-        label = dir.toString(),
+        label = displayPath(dir),
         manifest = manifest,
         attempts = store.attempts(),
         obs = CampaignStats.observations(store, campaignTasks(manifest)),
         progress = store.progress(),
+        invalidated = dir.resolve("INVALIDATION.md").exists(),
       )
     }
     val selection = ArmsReport.select(read)
@@ -582,6 +585,18 @@ private fun runSelect(argv: List<String>): Int {
   } catch (e: Exception) {
     refuse("campaign select refused: ${e.message ?: e::class.simpleName}")
   }
+}
+
+/**
+ * [dir] as the committed selection document names it: relative to the repository it is in, else
+ * with the home directory written `~`, so no `$HOME` reaches a committed file.
+ */
+private fun displayPath(dir: Path): String {
+  val absolute = realish(dir)
+  val root = topLevel(Paths.get("").toAbsolutePath())
+  if (root != null && absolute.startsWith(root)) return root.relativize(absolute).toString()
+  val home = Paths.get(System.getProperty("user.home")).toRealPath()
+  return if (absolute.startsWith(home)) "~/${home.relativize(absolute)}" else dir.toString()
 }
 
 private const val ESTIMATE_FORMAT = "tasks=<n>,repeats=<n>[,contract=<id>]"

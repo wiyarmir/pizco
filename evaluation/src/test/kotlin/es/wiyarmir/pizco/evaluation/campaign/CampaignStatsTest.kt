@@ -652,6 +652,60 @@ class CampaignStatsTest {
     assertNull(incomplete.met)
   }
 
+  /**
+   * Ten tasks × ten repeats × four cells; the candidate's task `t<k>` passes [passes] of its ten
+   * repeats in a cell, the reference everything.
+   */
+  private fun gateCampaign(passes: (task: Int, cell: Cell) -> Int): List<Obs> =
+    ModelRole.entries.flatMap { model ->
+      (1..10).flatMap { t ->
+        (1..10).flatMap { r ->
+          ALL_CELLS.map { cell ->
+            obs(
+              status =
+                if (model == ModelRole.reference || r <= passes(t, cell)) AttemptStatus.PASSED
+                else AttemptStatus.FAILED,
+              taskId = "t$t",
+              family = "t$t",
+              repeat = r,
+              model = model,
+              cell = cell,
+            )
+          }
+        }
+      }
+    }
+
+  @Test
+  fun viabilityGateLowerBoundIsInclusiveAtExactlyPointTwo() {
+    val clean = listOf(attempt(ModelRole.candidate))
+    // Two tasks at 0.8 and eight at 0.2: 0.32 overall, and every draw holds at least 0.2. About
+    // 0.8¹⁰ ≈ 11% of draws pick no 0.8 task, so the 2.5% low is a draw of exactly 0.2.
+    val exact = gateCampaign { t, _ -> if (t <= 2) 8 else 2 }
+    val met = ViabilityGate.evaluate(exact, clean, progress(complete = true))
+    assertEquals(0.2, assertNotNull(met.interval).low)
+    assertEquals(true, met.met)
+
+    // One pass fewer, for one 0.2 task in one cell: condition 1 still holds (127 of 4 × 100), and
+    // the draws of only 0.2 tasks that include it fall just below 0.2.
+    val below = gateCampaign { t, c -> if (t <= 2) 8 else if (t == 3 && c == ALL_C) 1 else 2 }
+    val candidate = below.filter { it.model == ModelRole.candidate }
+    assertEquals(127 to 100, ViabilityGate.counts(candidate))
+    val missed = ViabilityGate.evaluate(below, clean, progress(complete = true))
+    val low = assertNotNull(missed.interval).low
+    assertTrue(low < 0.2 && low > 0.19, "low $low")
+    assertEquals(false, missed.met)
+  }
+
+  @Test
+  fun viabilityIsUndefinedOnASubsetOfCells() {
+    val twoCells = viable.filter { it.cell == ALL_C || it.cell == ALL_U }
+    val gate = ViabilityGate.evaluate(twoCells, emptyList(), progress(complete = true))
+    assertNull(gate.statistic)
+    assertEquals(true, gate.complete)
+    assertNull(gate.met)
+  }
+
   @Test
   fun viabilityGateNeedsTheLowerBound() {
     // Three tasks, the first passing every candidate attempt and the others none: 40 of 4 × 30
