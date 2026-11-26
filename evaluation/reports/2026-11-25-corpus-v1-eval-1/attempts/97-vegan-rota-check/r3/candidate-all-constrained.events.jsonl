@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"db4736092166428e490dd31d81a0fd61","elapsedMillis":0}
+{"type":"TurnStarted","runId":"db4736092166428e490dd31d81a0fd61","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"db4736092166428e490dd31d81a0fd61","elapsedMillis":596,"text":"","actions":[{"id":"act_a88cf4dd_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"db4736092166428e490dd31d81a0fd61","elapsedMillis":596,"actionId":"act_a88cf4dd_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":null,"limit":5},"actionKey":"8d93aeed82eb74aadbc49967d35eea69"}
+{"type":"ActionStarted","runId":"db4736092166428e490dd31d81a0fd61","elapsedMillis":596,"actionId":"act_a88cf4dd_1","toolName":"search_recipes","actionKey":"8d93aeed82eb74aadbc49967d35eea69"}
+{"type":"ActionCompleted","runId":"db4736092166428e490dd31d81a0fd61","elapsedMillis":596,"actionId":"act_a88cf4dd_1","actionKey":"8d93aeed82eb74aadbc49967d35eea69","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"db4736092166428e490dd31d81a0fd61","elapsedMillis":596,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"db4736092166428e490dd31d81a0fd61","elapsedMillis":1142,"text":"Do you want to search for vegan recipes with specific preparation times or ingredients?","actions":[]}
+{"type":"RunFinished","runId":"db4736092166428e490dd31d81a0fd61","elapsedMillis":1142,"terminal":"awaiting_input","question":"Do you want to search for vegan recipes with specific preparation times or ingredients?"}
+{"type":"trace","runId":"db4736092166428e490dd31d81a0fd61","actionId":"act_a88cf4dd_1","actionKey":"8d93aeed82eb74aadbc49967d35eea69","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

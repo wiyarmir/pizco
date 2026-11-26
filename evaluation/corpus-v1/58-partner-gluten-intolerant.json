@@ -1,0 +1,57 @@
+{
+  "id": "58-partner-gluten-intolerant",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-diet-switched",
+  "conversation": [
+    {
+      "user": "Nothing fancy, just three dinners for me and my partner. flex-plan works as the name."
+    }
+  ],
+  "followUpTurns": [
+    "Turns out my partner is gluten intolerant. They all need to be gluten-free."
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "flex-plan",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "gluten_free"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "recipeCount": 3
+        },
+        {
+          "revision": 2,
+          "servings": 2,
+          "recipeCount": 3,
+          "tags": [
+            "gluten_free"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{"type":"RunStarted","runId":"db8cb565a44bafbe5aac0cf8bc03d81b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"db8cb565a44bafbe5aac0cf8bc03d81b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"db8cb565a44bafbe5aac0cf8bc03d81b","elapsedMillis":3057,"text":"How many people are you cooking for?","actions":[]}
+{"type":"RunFinished","runId":"db8cb565a44bafbe5aac0cf8bc03d81b","elapsedMillis":3057,"terminal":"awaiting_input","question":"How many people are you cooking for?"}
+{"type":"RunStarted","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":3057}
+{"type":"TurnStarted","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":3057,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":6376,"text":"","actions":[{"id":"act_a66f92ce_1","toolName":"search_recipes","arguments":{"tags":["spicy"],"limit":10}}]}
+{"type":"ActionValidated","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":6376,"actionId":"act_a66f92ce_1","toolName":"search_recipes","arguments":{"tags":["spicy"],"limit":10},"actionKey":"2730fb757ac4bdffce4e31ec3294f12b"}
+{"type":"ActionStarted","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":6376,"actionId":"act_a66f92ce_1","toolName":"search_recipes","actionKey":"2730fb757ac4bdffce4e31ec3294f12b"}
+{"type":"ActionCompleted","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":6376,"actionId":"act_a66f92ce_1","actionKey":"2730fb757ac4bdffce4e31ec3294f12b","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"beef-tacos","title":"Beef tacos","prepMinutes":20,"tags":["dairy_free","spicy","quick"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]},{"id":"chicken-stir-fry-thai","title":"Thai basil chicken","prepMinutes":25,"tags":["gluten_free","dairy_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":6376,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":11466,"text":"","actions":[{"id":"act_a66f92ce_2","toolName":"save_plan","arguments":{"planId":"heatwave","baseRevision":0,"servings":1,"recipeIds":["veg-tofu-stir-fry","beef-tacos"]}}]}
+{"type":"ActionValidated","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":11466,"actionId":"act_a66f92ce_2","toolName":"save_plan","arguments":{"planId":"heatwave","baseRevision":0,"servings":1,"recipeIds":["veg-tofu-stir-fry","beef-tacos"]},"actionKey":"3b4821b1740ff35d1d250f72114c12ea"}
+{"type":"ActionStarted","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":11466,"actionId":"act_a66f92ce_2","toolName":"save_plan","actionKey":"3b4821b1740ff35d1d250f72114c12ea"}
+{"type":"ActionCompleted","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":11466,"actionId":"act_a66f92ce_2","actionKey":"3b4821b1740ff35d1d250f72114c12ea","outcome":{"type":"success","output":{"planId":"heatwave","revision":1,"recipeCount":2}}}
+{"type":"TurnStarted","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":11466,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":14982,"text":"Saved"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15034,"text":" plan"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15087,"text":" \""}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15140,"text":"heat"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15192,"text":"wave"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15245,"text":"\""}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15298,"text":" for"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15351,"text":" "}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15404,"text":"1"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15458,"text":" person"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15511,"text":" with"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15563,"text":" "}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15616,"text":"2"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15668,"text":" spicy"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15721,"text":" dinners"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15773,"text":":"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15825,"text":" Sp"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15877,"text":"icy"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15929,"text":" tofu"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":15981,"text":" stir"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":16034,"text":"-f"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":16086,"text":"ry"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":16138,"text":" and"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":16191,"text":" Beef"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":16243,"text":" tacos"}
+{"type":"TextDelta","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":16296,"text":"."}
+{"type":"AssistantMessage","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":16382,"text":"Saved plan \"heatwave\" for 1 person with 2 spicy dinners: Spicy tofu stir-fry and Beef tacos.","actions":[]}
+{"type":"RunFinished","runId":"14944cb4dd9269bf05469fa1441d7e55","elapsedMillis":16382,"terminal":"completed"}
+{"type":"trace","runId":"14944cb4dd9269bf05469fa1441d7e55","actionId":"act_a66f92ce_1","actionKey":"2730fb757ac4bdffce4e31ec3294f12b","toolName":"search_recipes","arguments":{"tags":["spicy"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"14944cb4dd9269bf05469fa1441d7e55","actionId":"act_a66f92ce_2","actionKey":"3b4821b1740ff35d1d250f72114c12ea","toolName":"save_plan","arguments":{"planId":"heatwave","baseRevision":0,"servings":1,"recipeIds":["veg-tofu-stir-fry","beef-tacos"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"heatwave@1","planId":"heatwave","revision":1,"servings":1,"recipeIds":["veg-tofu-stir-fry","beef-tacos"],"idempotencyKey":"save_plan@1:heatwave@1","committedAtMillis":1795638079933}

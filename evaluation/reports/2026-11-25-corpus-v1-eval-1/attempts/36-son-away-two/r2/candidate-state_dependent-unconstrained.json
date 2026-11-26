@@ -1,0 +1,258 @@
+{
+    "entry": {
+        "taskId": "36-son-away-two",
+        "repeat": 2,
+        "model": "candidate",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "UNCONSTRAINED"
+        },
+        "seed": 2627711,
+        "ordinal": 1415
+    },
+    "record": {
+        "taskId": "36-son-away-two",
+        "taskVersion": 1,
+        "category": "servings",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen3-1.7B",
+            "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            "quantization": "Q4_K_M",
+            "parameterSize": "1.7B",
+            "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"unconstrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 2627711
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000
+        },
+        "disposition": "MODEL_OUTCOME",
+        "status": "FAILED",
+        "terminal": "awaiting_input",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got awaiting_input",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": false,
+                            "detail": "no plan 'son-away'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": false,
+                            "detail": "no plan 'son-away'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": false,
+                            "detail": "no plan 'son-away'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": false,
+                            "detail": "no plan 'son-away'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": false,
+                            "detail": "no plan 'son-away'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "69d9d081f85fb64a8c7f0fa6ae92d1c0",
+                "actionId": "act_61aa3857_1",
+                "actionKey": "13d945c7db5f04807b52863a175b2cf9",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "dinner",
+                    "tags": [
+                        "dairy_free"
+                    ],
+                    "maxPrepMinutes": 30,
+                    "limit": 2
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 2
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 1
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Plan two dinners for 3, no actually 2 people, my son's away. Name it son-away."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "assistant",
+                "text": "Do you have any recipes that fit the criteria of two dinners for 2 people with dairy-free and 30-minute preparation time?"
+            },
+            {
+                "role": "question",
+                "text": "Do you have any recipes that fit the criteria of two dinners for 2 people with dairy-free and 30-minute preparation time?"
+            }
+        ],
+        "usage": {
+            "turns": 2,
+            "toolCalls": 1,
+            "repairs": 0,
+            "elapsedMillis": 635
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 1,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": false,
+            "humanReviewQuestion": "Do you have any recipes that fit the criteria of two dinners for 2 people with dairy-free and 30-minute preparation time?",
+            "firstActionableToolCallMillis": 314,
+            "endToEndMillis": 635,
+            "usage": {
+                "inputTokens": 1590,
+                "outputTokens": 72,
+                "responses": 2
+            },
+            "sampledRunnerHeapMaxBytes": 309406736,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3052518904,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 1107409472
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: unconstrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": false,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795642243105,
+        "finishedAt": 1795642243741
+    },
+    "replaces": []
+}

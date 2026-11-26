@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c389a71357c48f7f680e457ae2193e1f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c389a71357c48f7f680e457ae2193e1f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c389a71357c48f7f680e457ae2193e1f","elapsedMillis":321,"text":"","actions":[{"id":"act_41516814_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":5}}]}
+{"type":"ActionValidated","runId":"c389a71357c48f7f680e457ae2193e1f","elapsedMillis":321,"actionId":"act_41516814_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":5},"actionKey":"04aa66718c0a0fec86383a213d76cd57"}
+{"type":"ActionStarted","runId":"c389a71357c48f7f680e457ae2193e1f","elapsedMillis":321,"actionId":"act_41516814_1","toolName":"search_recipes","actionKey":"04aa66718c0a0fec86383a213d76cd57"}
+{"type":"ActionCompleted","runId":"c389a71357c48f7f680e457ae2193e1f","elapsedMillis":321,"actionId":"act_41516814_1","actionKey":"04aa66718c0a0fec86383a213d76cd57","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c389a71357c48f7f680e457ae2193e1f","elapsedMillis":321,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c389a71357c48f7f680e457ae2193e1f","elapsedMillis":574,"text":"Are there any dairy-free recipes that meet the criteria?","actions":[]}
+{"type":"RunFinished","runId":"c389a71357c48f7f680e457ae2193e1f","elapsedMillis":574,"terminal":"awaiting_input","question":"Are there any dairy-free recipes that meet the criteria?"}
+{"type":"trace","runId":"c389a71357c48f7f680e457ae2193e1f","actionId":"act_41516814_1","actionKey":"04aa66718c0a0fec86383a213d76cd57","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":5},"dispatched":true,"deduplicated":false}

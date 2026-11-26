@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3b1ff2da583789231286813198e75a39","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3b1ff2da583789231286813198e75a39","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3b1ff2da583789231286813198e75a39","elapsedMillis":602,"text":"","actions":[{"id":"act_6bbd758a_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"3b1ff2da583789231286813198e75a39","elapsedMillis":602,"actionId":"act_6bbd758a_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":null,"limit":5},"actionKey":"6ab4421d27ab028d3512eed4ecba4f43"}
+{"type":"ActionStarted","runId":"3b1ff2da583789231286813198e75a39","elapsedMillis":602,"actionId":"act_6bbd758a_1","toolName":"search_recipes","actionKey":"6ab4421d27ab028d3512eed4ecba4f43"}
+{"type":"ActionCompleted","runId":"3b1ff2da583789231286813198e75a39","elapsedMillis":602,"actionId":"act_6bbd758a_1","actionKey":"6ab4421d27ab028d3512eed4ecba4f43","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"3b1ff2da583789231286813198e75a39","elapsedMillis":603,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3b1ff2da583789231286813198e75a39","elapsedMillis":1090,"text":"Are there any vegetarian recipes that do not contain mushrooms?","actions":[]}
+{"type":"RunFinished","runId":"3b1ff2da583789231286813198e75a39","elapsedMillis":1090,"terminal":"awaiting_input","question":"Are there any vegetarian recipes that do not contain mushrooms?"}
+{"type":"trace","runId":"3b1ff2da583789231286813198e75a39","actionId":"act_6bbd758a_1","actionKey":"6ab4421d27ab028d3512eed4ecba4f43","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

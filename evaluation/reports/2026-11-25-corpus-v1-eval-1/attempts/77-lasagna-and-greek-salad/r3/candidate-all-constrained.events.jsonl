@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"07f67e80323c935548101c464b01b74a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"07f67e80323c935548101c464b01b74a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"07f67e80323c935548101c464b01b74a","elapsedMillis":606,"text":"","actions":[{"id":"act_19893495_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"07f67e80323c935548101c464b01b74a","elapsedMillis":606,"actionId":"act_19893495_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"15a08b12505706966db05c68c5b3d18c"}
+{"type":"ActionStarted","runId":"07f67e80323c935548101c464b01b74a","elapsedMillis":606,"actionId":"act_19893495_1","toolName":"search_recipes","actionKey":"15a08b12505706966db05c68c5b3d18c"}
+{"type":"ActionCompleted","runId":"07f67e80323c935548101c464b01b74a","elapsedMillis":606,"actionId":"act_19893495_1","actionKey":"15a08b12505706966db05c68c5b3d18c","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"07f67e80323c935548101c464b01b74a","elapsedMillis":606,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"07f67e80323c935548101c464b01b74a","elapsedMillis":1149,"text":"Do you want me to search for recipes with a different query or tags?","actions":[]}
+{"type":"RunFinished","runId":"07f67e80323c935548101c464b01b74a","elapsedMillis":1149,"terminal":"awaiting_input","question":"Do you want me to search for recipes with a different query or tags?"}
+{"type":"trace","runId":"07f67e80323c935548101c464b01b74a","actionId":"act_19893495_1","actionKey":"15a08b12505706966db05c68c5b3d18c","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

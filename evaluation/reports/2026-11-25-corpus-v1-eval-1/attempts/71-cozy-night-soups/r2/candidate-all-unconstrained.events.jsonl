@@ -1,0 +1,38 @@
+{"type":"RunStarted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":0}
+{"type":"TurnStarted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":343,"text":"","actions":[{"id":"act_5b3e86f5_1","toolName":"search_recipes","arguments":{"query":"soup","tags":["vegetarian","gluten_free"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":343,"actionId":"act_5b3e86f5_1","toolName":"search_recipes","arguments":{"query":"soup","tags":["vegetarian","gluten_free"],"maxPrepMinutes":30,"limit":2},"actionKey":"cacc585d889e41e6867568cbf8bb264e"}
+{"type":"ActionStarted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":343,"actionId":"act_5b3e86f5_1","toolName":"search_recipes","actionKey":"cacc585d889e41e6867568cbf8bb264e"}
+{"type":"ActionCompleted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":343,"actionId":"act_5b3e86f5_1","actionKey":"cacc585d889e41e6867568cbf8bb264e","outcome":{"type":"success","output":{"recipes":[{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":343,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":628,"text":"","actions":[{"id":"act_5b3e86f5_2","toolName":"get_recipe","arguments":{"recipeId":"veg-lentil-soup"}}]}
+{"type":"ActionValidated","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":628,"actionId":"act_5b3e86f5_2","toolName":"get_recipe","arguments":{"recipeId":"veg-lentil-soup"},"actionKey":"67f76772e19b39046cffc7f1aca41d27"}
+{"type":"ActionStarted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":628,"actionId":"act_5b3e86f5_2","toolName":"get_recipe","actionKey":"67f76772e19b39046cffc7f1aca41d27"}
+{"type":"ActionCompleted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":628,"actionId":"act_5b3e86f5_2","actionKey":"67f76772e19b39046cffc7f1aca41d27","outcome":{"type":"success","output":{"id":"veg-lentil-soup","title":"Red lentil soup","tags":["vegetarian","vegan","gluten_free","dairy_free","quick"],"prepMinutes":20,"baseServings":4,"ingredients":[{"name":"red lentils","quantity":"200 g"},{"name":"carrot","quantity":"2"},{"name":"onion","quantity":"1"},{"name":"vegetable stock","quantity":"1 l"},{"name":"cumin","quantity":"1 tsp"}]}}}
+{"type":"TurnStarted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":629,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1040,"text":"","actions":[{"id":"act_5b3e86f5_3","toolName":"save_plan","arguments":{"planId":"cozy-night","baseRevision":0,"servings":4,"recipeIds":["veg-lentil-soup"]}}]}
+{"type":"ActionValidated","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1041,"actionId":"act_5b3e86f5_3","toolName":"save_plan","arguments":{"planId":"cozy-night","baseRevision":0,"servings":4,"recipeIds":["veg-lentil-soup"]},"actionKey":"ddcb11186ce0fca081234cd7d90062bc"}
+{"type":"ActionStarted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1041,"actionId":"act_5b3e86f5_3","toolName":"save_plan","actionKey":"ddcb11186ce0fca081234cd7d90062bc"}
+{"type":"ActionCompleted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1041,"actionId":"act_5b3e86f5_3","actionKey":"ddcb11186ce0fca081234cd7d90062bc","outcome":{"type":"success","output":{"planId":"cozy-night","revision":1,"recipeCount":1}}}
+{"type":"TurnStarted","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1041,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1292,"text":"Saved"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1297,"text":" the"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1302,"text":" cozy"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1308,"text":"-night"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1313,"text":" plan"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1318,"text":" with"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1324,"text":" Red"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1329,"text":" lent"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1334,"text":"il"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1339,"text":" soup"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1345,"text":" for"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1350,"text":" "}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1355,"text":"4"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1361,"text":" people"}
+{"type":"TextDelta","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1366,"text":"."}
+{"type":"AssistantMessage","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1376,"text":"Saved the cozy-night plan with Red lentil soup for 4 people.","actions":[]}
+{"type":"RunFinished","runId":"4ac81d9d29cb36569333212d0b1df5c4","elapsedMillis":1376,"terminal":"completed"}
+{"type":"trace","runId":"4ac81d9d29cb36569333212d0b1df5c4","actionId":"act_5b3e86f5_1","actionKey":"cacc585d889e41e6867568cbf8bb264e","toolName":"search_recipes","arguments":{"query":"soup","tags":["vegetarian","gluten_free"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"4ac81d9d29cb36569333212d0b1df5c4","actionId":"act_5b3e86f5_2","actionKey":"67f76772e19b39046cffc7f1aca41d27","toolName":"get_recipe","arguments":{"recipeId":"veg-lentil-soup"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"4ac81d9d29cb36569333212d0b1df5c4","actionId":"act_5b3e86f5_3","actionKey":"ddcb11186ce0fca081234cd7d90062bc","toolName":"save_plan","arguments":{"planId":"cozy-night","baseRevision":0,"servings":4,"recipeIds":["veg-lentil-soup"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"cozy-night@1","planId":"cozy-night","revision":1,"servings":4,"recipeIds":["veg-lentil-soup"],"idempotencyKey":"save_plan@1:cozy-night@1","committedAtMillis":1795636642427}

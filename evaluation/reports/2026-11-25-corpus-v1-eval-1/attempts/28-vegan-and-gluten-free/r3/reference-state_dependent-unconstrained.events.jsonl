@@ -1,0 +1,57 @@
+{"type":"RunStarted","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":0}
+{"type":"TurnStarted","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":2795,"text":"","actions":[{"id":"act_196dbfda_1","toolName":"search_recipes","arguments":{"tags":["vegan","gluten_free"],"limit":10}}]}
+{"type":"ActionValidated","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":2795,"actionId":"act_196dbfda_1","toolName":"search_recipes","arguments":{"tags":["vegan","gluten_free"],"limit":10},"actionKey":"1d156d7613114279d1c14c4c234cebed"}
+{"type":"ActionStarted","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":2795,"actionId":"act_196dbfda_1","toolName":"search_recipes","actionKey":"1d156d7613114279d1c14c4c234cebed"}
+{"type":"ActionCompleted","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":2795,"actionId":"act_196dbfda_1","actionKey":"1d156d7613114279d1c14c4c234cebed","outcome":{"type":"success","output":{"recipes":[{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-stuffed-peppers","title":"Quinoa stuffed peppers","prepMinutes":40,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-ratatouille","title":"Ratatouille","prepMinutes":45,"tags":["vegetarian","vegan","gluten_free","dairy_free"]}]}}}
+{"type":"TurnStarted","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":2795,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":7340,"text":"","actions":[{"id":"act_196dbfda_2","toolName":"save_plan","arguments":{"planId":"vg-gf","baseRevision":0,"servings":4,"recipeIds":["veg-lentil-soup","veg-chickpea-curry","veg-stuffed-peppers"]}}]}
+{"type":"ActionValidated","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":7340,"actionId":"act_196dbfda_2","toolName":"save_plan","arguments":{"planId":"vg-gf","baseRevision":0,"servings":4,"recipeIds":["veg-lentil-soup","veg-chickpea-curry","veg-stuffed-peppers"]},"actionKey":"d380ed97d0a94692f9f02cb9de79189c"}
+{"type":"ActionStarted","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":7340,"actionId":"act_196dbfda_2","toolName":"save_plan","actionKey":"d380ed97d0a94692f9f02cb9de79189c"}
+{"type":"ActionCompleted","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":7340,"actionId":"act_196dbfda_2","actionKey":"d380ed97d0a94692f9f02cb9de79189c","outcome":{"type":"success","output":{"planId":"vg-gf","revision":1,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":7340,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10675,"text":"Saved"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10707,"text":" plan"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10739,"text":" vg"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10771,"text":"-g"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10803,"text":"f"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10835,"text":" ("}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10867,"text":"revision"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10899,"text":" "}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10931,"text":"1"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10963,"text":")"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":10995,"text":" for"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11028,"text":" "}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11059,"text":"4"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11091,"text":" people"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11123,"text":" with"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11155,"text":" "}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11187,"text":"3"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11219,"text":" vegan"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11251,"text":","}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11282,"text":" gluten"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11314,"text":"-free"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11346,"text":" dinners"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11378,"text":":"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11410,"text":" Red"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11442,"text":" lent"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11475,"text":"il"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11507,"text":" soup"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11539,"text":","}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11571,"text":" Chick"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11604,"text":"pe"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11636,"text":"a"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11668,"text":" coconut"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11700,"text":" curry"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11732,"text":","}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11764,"text":" and"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11796,"text":" Qu"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11828,"text":"inoa"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11859,"text":" stuffed"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11891,"text":" peppers"}
+{"type":"TextDelta","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11922,"text":"."}
+{"type":"AssistantMessage","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11984,"text":"Saved plan vg-gf (revision 1) for 4 people with 3 vegan, gluten-free dinners: Red lentil soup, Chickpea coconut curry, and Quinoa stuffed peppers.","actions":[]}
+{"type":"RunFinished","runId":"41163f1d0682dd860d5822725a1e2588","elapsedMillis":11984,"terminal":"completed"}
+{"type":"trace","runId":"41163f1d0682dd860d5822725a1e2588","actionId":"act_196dbfda_1","actionKey":"1d156d7613114279d1c14c4c234cebed","toolName":"search_recipes","arguments":{"tags":["vegan","gluten_free"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"41163f1d0682dd860d5822725a1e2588","actionId":"act_196dbfda_2","actionKey":"d380ed97d0a94692f9f02cb9de79189c","toolName":"save_plan","arguments":{"planId":"vg-gf","baseRevision":0,"servings":4,"recipeIds":["veg-lentil-soup","veg-chickpea-curry","veg-stuffed-peppers"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"vg-gf@1","planId":"vg-gf","revision":1,"servings":4,"recipeIds":["veg-lentil-soup","veg-chickpea-curry","veg-stuffed-peppers"],"idempotencyKey":"save_plan@1:vg-gf@1","committedAtMillis":1795650839579}

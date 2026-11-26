@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","elapsedMillis":331,"text":"","actions":[{"id":"act_f92c0159_1","toolName":"search_recipes","arguments":{"query":"no dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionValidated","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","elapsedMillis":331,"actionId":"act_f92c0159_1","toolName":"search_recipes","arguments":{"query":"no dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":4},"actionKey":"f92e60988fa937109a3a238d6c45fb4a"}
+{"type":"ActionStarted","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","elapsedMillis":331,"actionId":"act_f92c0159_1","toolName":"search_recipes","actionKey":"f92e60988fa937109a3a238d6c45fb4a"}
+{"type":"ActionCompleted","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","elapsedMillis":331,"actionId":"act_f92c0159_1","actionKey":"f92e60988fa937109a3a238d6c45fb4a","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","elapsedMillis":331,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","elapsedMillis":679,"text":"Do you want to search for recipes with no dairy and 60 minutes of preparation time, or would you like to adjust the parameters?","actions":[]}
+{"type":"RunFinished","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","elapsedMillis":679,"terminal":"awaiting_input","question":"Do you want to search for recipes with no dairy and 60 minutes of preparation time, or would you like to adjust the parameters?"}
+{"type":"trace","runId":"84bbbb8b61795aaa7bec970ab7f60c9f","actionId":"act_f92c0159_1","actionKey":"f92e60988fa937109a3a238d6c45fb4a","toolName":"search_recipes","arguments":{"query":"no dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":4},"dispatched":true,"deduplicated":false}

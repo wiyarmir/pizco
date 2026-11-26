@@ -1,0 +1,51 @@
+{
+  "id": "55-long-week-trimmed",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-count-changed",
+  "conversation": [
+    {
+      "user": "We're two and I want to cook five nights this week; set it up as long-week."
+    }
+  ],
+  "followUpTurns": [
+    "That's too many. Cut it down to three dinners."
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "long-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "recipeCount": 5
+        },
+        {
+          "revision": 2,
+          "servings": 2,
+          "recipeCount": 3
+        }
+      ]
+    }
+  ]
+}

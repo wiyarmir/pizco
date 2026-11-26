@@ -1,0 +1,42 @@
+{
+  "id": "49-eggless-veg",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-single-ingredient-aversion",
+  "conversation": [
+    {
+      "user": "Eggs are off the menu for me. Could you find four vegetarian dinners for two without any egg in them? Save it as eggless."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "eggless",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "vegetarian"
+      ],
+      "excludesIngredients": [
+        "egg"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

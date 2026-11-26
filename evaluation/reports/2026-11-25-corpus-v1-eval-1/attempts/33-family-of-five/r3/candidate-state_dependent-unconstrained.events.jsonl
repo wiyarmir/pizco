@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5243bf959cdac274afbc3cc851b91a96","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5243bf959cdac274afbc3cc851b91a96","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5243bf959cdac274afbc3cc851b91a96","elapsedMillis":312,"text":"","actions":[{"id":"act_5e8e8d07_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionValidated","runId":"5243bf959cdac274afbc3cc851b91a96","elapsedMillis":312,"actionId":"act_5e8e8d07_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"actionKey":"31eccd0eb098263f849a1dd6e6571916"}
+{"type":"ActionStarted","runId":"5243bf959cdac274afbc3cc851b91a96","elapsedMillis":312,"actionId":"act_5e8e8d07_1","toolName":"search_recipes","actionKey":"31eccd0eb098263f849a1dd6e6571916"}
+{"type":"ActionCompleted","runId":"5243bf959cdac274afbc3cc851b91a96","elapsedMillis":312,"actionId":"act_5e8e8d07_1","actionKey":"31eccd0eb098263f849a1dd6e6571916","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5243bf959cdac274afbc3cc851b91a96","elapsedMillis":312,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5243bf959cdac274afbc3cc851b91a96","elapsedMillis":569,"text":"Do you want to adjust the preparation time or the number of people?","actions":[]}
+{"type":"RunFinished","runId":"5243bf959cdac274afbc3cc851b91a96","elapsedMillis":569,"terminal":"awaiting_input","question":"Do you want to adjust the preparation time or the number of people?"}
+{"type":"trace","runId":"5243bf959cdac274afbc3cc851b91a96","actionId":"act_5e8e8d07_1","actionKey":"31eccd0eb098263f849a1dd6e6571916","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"dispatched":true,"deduplicated":false}

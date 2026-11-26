@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"ac594085e138f92da2dd02f3c192df01","elapsedMillis":0}
+{"type":"TurnStarted","runId":"ac594085e138f92da2dd02f3c192df01","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ac594085e138f92da2dd02f3c192df01","elapsedMillis":335,"text":"","actions":[{"id":"act_ffc39f19_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionValidated","runId":"ac594085e138f92da2dd02f3c192df01","elapsedMillis":336,"actionId":"act_ffc39f19_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4},"actionKey":"7ddc4c0bda92a78df03cdfc70f0a5e88"}
+{"type":"ActionStarted","runId":"ac594085e138f92da2dd02f3c192df01","elapsedMillis":336,"actionId":"act_ffc39f19_1","toolName":"search_recipes","actionKey":"7ddc4c0bda92a78df03cdfc70f0a5e88"}
+{"type":"ActionCompleted","runId":"ac594085e138f92da2dd02f3c192df01","elapsedMillis":336,"actionId":"act_ffc39f19_1","actionKey":"7ddc4c0bda92a78df03cdfc70f0a5e88","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"ac594085e138f92da2dd02f3c192df01","elapsedMillis":336,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ac594085e138f92da2dd02f3c192df01","elapsedMillis":608,"text":"Are there any gluten-free recipes available for three dinners for four people?","actions":[]}
+{"type":"RunFinished","runId":"ac594085e138f92da2dd02f3c192df01","elapsedMillis":608,"terminal":"awaiting_input","question":"Are there any gluten-free recipes available for three dinners for four people?"}
+{"type":"trace","runId":"ac594085e138f92da2dd02f3c192df01","actionId":"act_ffc39f19_1","actionKey":"7ddc4c0bda92a78df03cdfc70f0a5e88","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4},"dispatched":true,"deduplicated":false}

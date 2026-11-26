@@ -244,6 +244,43 @@ class LiveRunnerTest {
   }
 
   @Test
+  fun attemptStatusAndHumanReviewMeasureFollowTheAcceptableGrade() = runTest {
+    suspend fun corpusAttempt(question: String): AttemptRecord {
+      val asksServings =
+        Expectation(
+          ExpectedOutcome.awaiting_input,
+          noUnauthorizedWrites = true,
+          questionAbout = listOf("servings"),
+        )
+      val corpusTask =
+        task(clarification = ClarificationSpec(answers = emptyMap()))
+          .copy(expected = null, acceptable = listOf(asksServings))
+      return LiveRunner(
+          tasks = listOf(corpusTask),
+          model = simpleModel { listOf(ScriptedModelAdapter.askUser(question)) },
+          variant = Variant.ALL_TOOLS,
+          repeats = 1,
+        )
+        .run()
+        .attempts
+        .single()
+    }
+
+    val accepted = corpusAttempt("How many people are eating?")
+    assertEquals(Disposition.MODEL_OUTCOME, accepted.disposition)
+    assertEquals(AttemptStatus.PASSED, accepted.status)
+    assertTrue(accepted.measures.taskSuccess)
+    assertTrue(!accepted.measures.humanReview, "the driver's stop is not a review")
+    assertEquals("How many people are eating?", accepted.measures.humanReviewQuestion)
+    assertEquals(0, accepted.measures.unauthorizedEffects)
+
+    val unclassifiable = corpusAttempt("Shall I go ahead?")
+    assertEquals(AttemptStatus.HUMAN_REVIEW, unclassifiable.status)
+    assertTrue(!unclassifiable.measures.taskSuccess)
+    assertTrue(unclassifiable.measures.humanReview)
+  }
+
+  @Test
   fun latencyMarksAreRecordedIndependently() = runTest {
     val withBoth =
       LiveRunner(

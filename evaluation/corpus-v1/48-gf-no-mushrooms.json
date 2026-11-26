@@ -1,0 +1,42 @@
+{
+  "id": "48-gf-no-mushrooms",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-no-mushrooms",
+  "conversation": [
+    {
+      "user": "Four gluten-free dinners for 2 but no mushrooms whatsoever. Save as gf-no-mush."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "gf-no-mush",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "gluten_free"
+      ],
+      "excludesIngredients": [
+        "mushrooms"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

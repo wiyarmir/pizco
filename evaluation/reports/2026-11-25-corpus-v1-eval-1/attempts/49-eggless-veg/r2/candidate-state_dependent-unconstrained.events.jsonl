@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","elapsedMillis":0}
+{"type":"TurnStarted","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","elapsedMillis":315,"text":"","actions":[{"id":"act_722f12c8_1","toolName":"search_recipes","arguments":{"query":"eggs","tags":["vegetarian"],"maxPrepMinutes":45,"limit":4}}]}
+{"type":"ActionValidated","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","elapsedMillis":315,"actionId":"act_722f12c8_1","toolName":"search_recipes","arguments":{"query":"eggs","tags":["vegetarian"],"maxPrepMinutes":45,"limit":4},"actionKey":"1a9d258496997a3706bfe076b2a1345f"}
+{"type":"ActionStarted","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","elapsedMillis":315,"actionId":"act_722f12c8_1","toolName":"search_recipes","actionKey":"1a9d258496997a3706bfe076b2a1345f"}
+{"type":"ActionCompleted","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","elapsedMillis":315,"actionId":"act_722f12c8_1","actionKey":"1a9d258496997a3706bfe076b2a1345f","outcome":{"type":"success","output":{"recipes":[{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","elapsedMillis":315,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","elapsedMillis":627,"text":"Do you want to save these recipes as 'eggless' and specify the number of people?","actions":[]}
+{"type":"RunFinished","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","elapsedMillis":627,"terminal":"awaiting_input","question":"Do you want to save these recipes as 'eggless' and specify the number of people?"}
+{"type":"trace","runId":"77ad7a58b2c9cc6f2aa60801e5ac0811","actionId":"act_722f12c8_1","actionKey":"1a9d258496997a3706bfe076b2a1345f","toolName":"search_recipes","arguments":{"query":"eggs","tags":["vegetarian"],"maxPrepMinutes":45,"limit":4},"dispatched":true,"deduplicated":false}

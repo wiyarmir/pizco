@@ -1,0 +1,37 @@
+{
+  "id": "10-twenty-minute-ceiling",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-time-capped",
+  "conversation": [
+    {
+      "user": "Three dinners for two with nothing over 20 minutes of prep. Save as twenty-max."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "twenty-max",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "maxPrepMinutesExclusive": 21,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

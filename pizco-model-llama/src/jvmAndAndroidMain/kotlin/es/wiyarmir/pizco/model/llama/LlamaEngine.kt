@@ -1,5 +1,8 @@
 package es.wiyarmir.pizco.model.llama
 
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.model.GenerationLimits
+import es.wiyarmir.pizco.model.ModelRequest
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicReference
@@ -72,6 +75,31 @@ internal constructor(
     constrained: Boolean,
     sampling: LlamaSampling = config.sampling,
   ): LlamaAdapter = LlamaAdapter(this, constrained, sampling)
+
+  /**
+   * The exact prompt a generation sends for [messages]: the GGUF's embedded chat template, then
+   * [LlamaConfig.thinkingSuppressionPrefix]. Null when the template did not render.
+   */
+  internal fun prompt(messages: List<ChatMessage>): ByteArray? =
+    native
+      .render(
+        handle,
+        Array(messages.size) { messages[it].role.encodeToByteArray() },
+        Array(messages.size) { messages[it].content.encodeToByteArray() },
+      )
+      ?.plus(config.thinkingSuppressionPrefix.encodeToByteArray())
+
+  /**
+   * The prompt [prompt] builds for a tool-less request of [messages] under [instructions], as text,
+   * so a test can read what the model is actually sent. Both modes send the same prompt.
+   */
+  internal fun renderPrompt(messages: List<Message>, instructions: String?): String {
+    val request =
+      ModelRequest(instructions.orEmpty(), messages, tools = emptyList(), GenerationLimits())
+    val prepared = LlamaProtocol.prepare(request, constrained = false)
+    return checkNotNull(prompt(prepared.messages)) { "the chat template did not render" }
+      .decodeToString()
+  }
 
   /** Process memory as the shim reads it. Cheap; safe during a generation. */
   public fun footprint(): Footprint {

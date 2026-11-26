@@ -1,0 +1,41 @@
+{
+  "id": "66-df-some-count",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-missing-dinner-count",
+  "conversation": [
+    {
+      "user": "Three of us at home and dairy's out for everyone. Some dinners would be great; save under df-some."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "count": "Five dinners."
+    },
+    "maxInteractions": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "df-some",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "dairy_free"
+      ],
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

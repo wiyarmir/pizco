@@ -1,0 +1,41 @@
+{
+  "id": "64-gf-plan-count",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-missing-dinner-count",
+  "conversation": [
+    {
+      "user": "My household of four has gone gluten-free. Can you pick out dinners for us this week and save them as gf-plan?"
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "count": "Four dinners."
+    },
+    "maxInteractions": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "gf-plan",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": [
+        "gluten_free"
+      ],
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

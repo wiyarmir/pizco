@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","elapsedMillis":333,"text":"","actions":[{"id":"act_86d617c3_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","elapsedMillis":334,"actionId":"act_86d617c3_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"actionKey":"92579803a5732a0dcd88f34a3415960c"}
+{"type":"ActionStarted","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","elapsedMillis":334,"actionId":"act_86d617c3_1","toolName":"search_recipes","actionKey":"92579803a5732a0dcd88f34a3415960c"}
+{"type":"ActionCompleted","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","elapsedMillis":334,"actionId":"act_86d617c3_1","actionKey":"92579803a5732a0dcd88f34a3415960c","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","elapsedMillis":334,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","elapsedMillis":638,"text":"Did the search for vegetarian dinners with a maximum preparation time of 30 minutes return any recipes?","actions":[]}
+{"type":"RunFinished","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","elapsedMillis":638,"terminal":"awaiting_input","question":"Did the search for vegetarian dinners with a maximum preparation time of 30 minutes return any recipes?"}
+{"type":"trace","runId":"d1a7b59bec9c17aa60dd7e7fbe1304e7","actionId":"act_86d617c3_1","actionKey":"92579803a5732a0dcd88f34a3415960c","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

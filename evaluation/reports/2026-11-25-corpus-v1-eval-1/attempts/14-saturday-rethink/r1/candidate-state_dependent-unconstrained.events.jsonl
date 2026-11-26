@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"c8ef47c27f61b8da7f136d37eed62278","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c8ef47c27f61b8da7f136d37eed62278","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c8ef47c27f61b8da7f136d37eed62278","elapsedMillis":286,"text":"","actions":[{"id":"act_840591f6_1","toolName":"search_recipes","arguments":{"query":"any","tags":"null","maxPrepMinutes":"null","limit":4}}]}
+{"type":"ActionRejected","runId":"c8ef47c27f61b8da7f136d37eed62278","elapsedMillis":286,"actionId":"act_840591f6_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array), SchemaViolation(path=$.maxPrepMinutes, message=expected an integer)","actionKey":"9cfd5ddd816f78800b4f09b3beaa09a1"}
+{"type":"TurnStarted","runId":"c8ef47c27f61b8da7f136d37eed62278","elapsedMillis":286,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c8ef47c27f61b8da7f136d37eed62278","elapsedMillis":596,"text":"Can you provide more details about the type of recipes you're looking for, such as dietary preferences or specific cuisines?","actions":[]}
+{"type":"RunFinished","runId":"c8ef47c27f61b8da7f136d37eed62278","elapsedMillis":597,"terminal":"awaiting_input","question":"Can you provide more details about the type of recipes you're looking for, such as dietary preferences or specific cuisines?"}
+{"type":"trace","runId":"c8ef47c27f61b8da7f136d37eed62278","actionId":"act_840591f6_1","actionKey":"9cfd5ddd816f78800b4f09b3beaa09a1","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

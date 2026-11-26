@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"4483d211ed2c3cf2784b26678fd10c17","elapsedMillis":0}
+{"type":"TurnStarted","runId":"4483d211ed2c3cf2784b26678fd10c17","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4483d211ed2c3cf2784b26678fd10c17","elapsedMillis":334,"text":"","actions":[{"id":"act_e077b160_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":14,"limit":5}}]}
+{"type":"ActionValidated","runId":"4483d211ed2c3cf2784b26678fd10c17","elapsedMillis":334,"actionId":"act_e077b160_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":14,"limit":5},"actionKey":"795d02f698dae5bab2554969f2d9a854"}
+{"type":"ActionStarted","runId":"4483d211ed2c3cf2784b26678fd10c17","elapsedMillis":334,"actionId":"act_e077b160_1","toolName":"search_recipes","actionKey":"795d02f698dae5bab2554969f2d9a854"}
+{"type":"ActionCompleted","runId":"4483d211ed2c3cf2784b26678fd10c17","elapsedMillis":334,"actionId":"act_e077b160_1","actionKey":"795d02f698dae5bab2554969f2d9a854","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"4483d211ed2c3cf2784b26678fd10c17","elapsedMillis":334,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4483d211ed2c3cf2784b26678fd10c17","elapsedMillis":630,"text":"Are there any gluten-free recipes that take less than 15 minutes for six people?","actions":[]}
+{"type":"RunFinished","runId":"4483d211ed2c3cf2784b26678fd10c17","elapsedMillis":630,"terminal":"awaiting_input","question":"Are there any gluten-free recipes that take less than 15 minutes for six people?"}
+{"type":"trace","runId":"4483d211ed2c3cf2784b26678fd10c17","actionId":"act_e077b160_1","actionKey":"795d02f698dae5bab2554969f2d9a854","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":14,"limit":5},"dispatched":true,"deduplicated":false}

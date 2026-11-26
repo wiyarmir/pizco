@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"42861aaad808dd7e32c29612d98802e6","elapsedMillis":0}
+{"type":"TurnStarted","runId":"42861aaad808dd7e32c29612d98802e6","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"42861aaad808dd7e32c29612d98802e6","elapsedMillis":317,"text":"","actions":[{"id":"act_00ad43f6_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"42861aaad808dd7e32c29612d98802e6","elapsedMillis":318,"actionId":"act_00ad43f6_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2},"actionKey":"be72d4aee583e62aecc125e8d58e1b50"}
+{"type":"ActionStarted","runId":"42861aaad808dd7e32c29612d98802e6","elapsedMillis":318,"actionId":"act_00ad43f6_1","toolName":"search_recipes","actionKey":"be72d4aee583e62aecc125e8d58e1b50"}
+{"type":"ActionCompleted","runId":"42861aaad808dd7e32c29612d98802e6","elapsedMillis":318,"actionId":"act_00ad43f6_1","actionKey":"be72d4aee583e62aecc125e8d58e1b50","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"42861aaad808dd7e32c29612d98802e6","elapsedMillis":318,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"42861aaad808dd7e32c29612d98802e6","elapsedMillis":548,"text":"Are there any recipes that match your criteria?","actions":[]}
+{"type":"RunFinished","runId":"42861aaad808dd7e32c29612d98802e6","elapsedMillis":548,"terminal":"awaiting_input","question":"Are there any recipes that match your criteria?"}
+{"type":"trace","runId":"42861aaad808dd7e32c29612d98802e6","actionId":"act_00ad43f6_1","actionKey":"be72d4aee583e62aecc125e8d58e1b50","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

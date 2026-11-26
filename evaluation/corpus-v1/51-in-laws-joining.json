@@ -1,0 +1,60 @@
+{
+  "id": "51-in-laws-joining",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-headcount-changed",
+  "conversation": [
+    {
+      "user": "Weeknights are hectic, so I want quick ones: three dinners for two of us. Name the plan weeknight-plan."
+    }
+  ],
+  "followUpTurns": [
+    "Change of plan, my in-laws are joining us, so it's five people now."
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "weeknight-plan",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 5,
+      "tags": [
+        "quick"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "recipeCount": 3,
+          "tags": [
+            "quick"
+          ]
+        },
+        {
+          "revision": 2,
+          "servings": 5,
+          "recipeCount": 3,
+          "tags": [
+            "quick"
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"06c458437696968a2ac23d614f7d330d","elapsedMillis":0}
+{"type":"TurnStarted","runId":"06c458437696968a2ac23d614f7d330d","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"06c458437696968a2ac23d614f7d330d","elapsedMillis":618,"text":"","actions":[{"id":"act_db04b922_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian","gluten_free"],"maxPrepMinutes":null,"limit":4}}]}
+{"type":"ActionValidated","runId":"06c458437696968a2ac23d614f7d330d","elapsedMillis":618,"actionId":"act_db04b922_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian","gluten_free"],"maxPrepMinutes":null,"limit":4},"actionKey":"731e236d08abedabeb9614f92f6ac266"}
+{"type":"ActionStarted","runId":"06c458437696968a2ac23d614f7d330d","elapsedMillis":618,"actionId":"act_db04b922_1","toolName":"search_recipes","actionKey":"731e236d08abedabeb9614f92f6ac266"}
+{"type":"ActionCompleted","runId":"06c458437696968a2ac23d614f7d330d","elapsedMillis":618,"actionId":"act_db04b922_1","actionKey":"731e236d08abedabeb9614f92f6ac266","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"06c458437696968a2ac23d614f7d330d","elapsedMillis":618,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"06c458437696968a2ac23d614f7d330d","elapsedMillis":1130,"text":"Are there any vegetarian and gluten-free recipes available for 2 people?","actions":[]}
+{"type":"RunFinished","runId":"06c458437696968a2ac23d614f7d330d","elapsedMillis":1130,"terminal":"awaiting_input","question":"Are there any vegetarian and gluten-free recipes available for 2 people?"}
+{"type":"trace","runId":"06c458437696968a2ac23d614f7d330d","actionId":"act_db04b922_1","actionKey":"731e236d08abedabeb9614f92f6ac266","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian","gluten_free"],"maxPrepMinutes":null,"limit":4},"dispatched":true,"deduplicated":false}

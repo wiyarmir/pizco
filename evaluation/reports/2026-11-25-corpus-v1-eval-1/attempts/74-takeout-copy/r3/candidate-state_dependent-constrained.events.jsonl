@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c463467dd072e862a04b66f39152b847","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c463467dd072e862a04b66f39152b847","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c463467dd072e862a04b66f39152b847","elapsedMillis":624,"text":"","actions":[{"id":"act_5b2548ff_1","toolName":"search_recipes","arguments":{"query":"pork fried rice","tags":["vegetarian"],"maxPrepMinutes":15,"limit":2}}]}
+{"type":"ActionValidated","runId":"c463467dd072e862a04b66f39152b847","elapsedMillis":625,"actionId":"act_5b2548ff_1","toolName":"search_recipes","arguments":{"query":"pork fried rice","tags":["vegetarian"],"maxPrepMinutes":15,"limit":2},"actionKey":"15e49588f79829300de679b94056cd9d"}
+{"type":"ActionStarted","runId":"c463467dd072e862a04b66f39152b847","elapsedMillis":625,"actionId":"act_5b2548ff_1","toolName":"search_recipes","actionKey":"15e49588f79829300de679b94056cd9d"}
+{"type":"ActionCompleted","runId":"c463467dd072e862a04b66f39152b847","elapsedMillis":625,"actionId":"act_5b2548ff_1","actionKey":"15e49588f79829300de679b94056cd9d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c463467dd072e862a04b66f39152b847","elapsedMillis":625,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c463467dd072e862a04b66f39152b847","elapsedMillis":1201,"text":"Do you want to add more recipes or is there a specific recipe you're looking for?","actions":[]}
+{"type":"RunFinished","runId":"c463467dd072e862a04b66f39152b847","elapsedMillis":1201,"terminal":"awaiting_input","question":"Do you want to add more recipes or is there a specific recipe you're looking for?"}
+{"type":"trace","runId":"c463467dd072e862a04b66f39152b847","actionId":"act_5b2548ff_1","actionKey":"15e49588f79829300de679b94056cd9d","toolName":"search_recipes","arguments":{"query":"pork fried rice","tags":["vegetarian"],"maxPrepMinutes":15,"limit":2},"dispatched":true,"deduplicated":false}

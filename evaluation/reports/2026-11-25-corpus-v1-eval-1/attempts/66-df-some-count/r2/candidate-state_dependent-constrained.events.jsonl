@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"acb9cb3688fb6ff31c0831d939076e71","elapsedMillis":0}
+{"type":"TurnStarted","runId":"acb9cb3688fb6ff31c0831d939076e71","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"acb9cb3688fb6ff31c0831d939076e71","elapsedMillis":600,"text":"","actions":[{"id":"act_91d490e5_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"acb9cb3688fb6ff31c0831d939076e71","elapsedMillis":600,"actionId":"act_91d490e5_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3},"actionKey":"2bfe96d4a6be296435bfb7229b3ae61b"}
+{"type":"ActionStarted","runId":"acb9cb3688fb6ff31c0831d939076e71","elapsedMillis":600,"actionId":"act_91d490e5_1","toolName":"search_recipes","actionKey":"2bfe96d4a6be296435bfb7229b3ae61b"}
+{"type":"ActionCompleted","runId":"acb9cb3688fb6ff31c0831d939076e71","elapsedMillis":600,"actionId":"act_91d490e5_1","actionKey":"2bfe96d4a6be296435bfb7229b3ae61b","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"acb9cb3688fb6ff31c0831d939076e71","elapsedMillis":600,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"acb9cb3688fb6ff31c0831d939076e71","elapsedMillis":1237,"text":"Are there any recipes that meet the criteria of being dairy-free and under 30 minutes to prepare?","actions":[]}
+{"type":"RunFinished","runId":"acb9cb3688fb6ff31c0831d939076e71","elapsedMillis":1237,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being dairy-free and under 30 minutes to prepare?"}
+{"type":"trace","runId":"acb9cb3688fb6ff31c0831d939076e71","actionId":"act_91d490e5_1","actionKey":"2bfe96d4a6be296435bfb7229b3ae61b","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

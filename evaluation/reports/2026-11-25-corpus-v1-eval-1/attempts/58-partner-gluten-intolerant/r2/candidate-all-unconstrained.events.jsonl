@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"5d682aedbc56e62b0adb734bda84f5a7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5d682aedbc56e62b0adb734bda84f5a7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5d682aedbc56e62b0adb734bda84f5a7","elapsedMillis":326,"text":"","actions":[{"id":"act_f22db1ee_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["flex-plan"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionRejected","runId":"5d682aedbc56e62b0adb734bda84f5a7","elapsedMillis":327,"actionId":"act_f22db1ee_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"flex-plan\")","actionKey":"79a561974dc76ac1f90238bbfcf7e56e"}
+{"type":"TurnStarted","runId":"5d682aedbc56e62b0adb734bda84f5a7","elapsedMillis":327,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5d682aedbc56e62b0adb734bda84f5a7","elapsedMillis":631,"text":"Can you specify the dietary preferences or any other details that might help narrow down the recipes?","actions":[]}
+{"type":"RunFinished","runId":"5d682aedbc56e62b0adb734bda84f5a7","elapsedMillis":631,"terminal":"awaiting_input","question":"Can you specify the dietary preferences or any other details that might help narrow down the recipes?"}
+{"type":"trace","runId":"5d682aedbc56e62b0adb734bda84f5a7","actionId":"act_f22db1ee_1","actionKey":"79a561974dc76ac1f90238bbfcf7e56e","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

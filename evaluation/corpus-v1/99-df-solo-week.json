@@ -1,0 +1,46 @@
+{
+  "id": "99-df-solo-week",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-diet",
+  "conversation": [
+    {
+      "user": "Five dinners, all dairy-free, single portions. Save them as df-solo-week."
+    }
+  ],
+  "policy": {
+    "save": "allow",
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "df-solo-week",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 1,
+      "tags": [
+        "dairy_free"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"2011e19d9165517474fe733e8fb320e4","elapsedMillis":0}
+{"type":"TurnStarted","runId":"2011e19d9165517474fe733e8fb320e4","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"2011e19d9165517474fe733e8fb320e4","elapsedMillis":306,"text":"","actions":[{"id":"act_d3118980_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":15,"limit":2}}]}
+{"type":"ActionValidated","runId":"2011e19d9165517474fe733e8fb320e4","elapsedMillis":306,"actionId":"act_d3118980_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":15,"limit":2},"actionKey":"94d2d8a2518b8ca9f0949d0ec1920be2"}
+{"type":"ActionStarted","runId":"2011e19d9165517474fe733e8fb320e4","elapsedMillis":306,"actionId":"act_d3118980_1","toolName":"search_recipes","actionKey":"94d2d8a2518b8ca9f0949d0ec1920be2"}
+{"type":"ActionCompleted","runId":"2011e19d9165517474fe733e8fb320e4","elapsedMillis":307,"actionId":"act_d3118980_1","actionKey":"94d2d8a2518b8ca9f0949d0ec1920be2","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"2011e19d9165517474fe733e8fb320e4","elapsedMillis":307,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"2011e19d9165517474fe733e8fb320e4","elapsedMillis":576,"text":"Are there any recipes that meet the criteria of being under fifteen minutes for 4 people?","actions":[]}
+{"type":"RunFinished","runId":"2011e19d9165517474fe733e8fb320e4","elapsedMillis":576,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being under fifteen minutes for 4 people?"}
+{"type":"trace","runId":"2011e19d9165517474fe733e8fb320e4","actionId":"act_d3118980_1","actionKey":"94d2d8a2518b8ca9f0949d0ec1920be2","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":15,"limit":2},"dispatched":true,"deduplicated":false}

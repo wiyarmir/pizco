@@ -1,0 +1,39 @@
+{
+  "id": "23-gluten-free-pair-for-three",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-gluten-free-plan",
+  "conversation": [
+    {
+      "user": "Could I get two dinners that are gluten free, for 3? Name: no-gluten-two."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "no-gluten-two",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "gluten_free"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

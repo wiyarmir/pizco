@@ -1,0 +1,35 @@
+{
+  "id": "70-spicy-four-unanswered",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-stop-at-question",
+  "servingsStated": false,
+  "conversation": [
+    {
+      "user": "Four spicy dinners please, saved as spicy-four."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "awaiting_input",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": [
+        "servings"
+      ]
+    }
+  ]
+}

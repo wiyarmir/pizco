@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"11015e54da533ad73338b3fd9410652b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"11015e54da533ad73338b3fd9410652b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"11015e54da533ad73338b3fd9410652b","elapsedMillis":326,"text":"","actions":[{"id":"act_5b36d6a1_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":"dairy_free","maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"11015e54da533ad73338b3fd9410652b","elapsedMillis":326,"actionId":"act_5b36d6a1_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"e56b6bd057e8f9b372116bad80437e94"}
+{"type":"TurnStarted","runId":"11015e54da533ad73338b3fd9410652b","elapsedMillis":326,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"11015e54da533ad73338b3fd9410652b","elapsedMillis":681,"text":"Can you provide more details about the dinners you'd like to prepare, such as the number of people and the preferred cuisine or type of dishes?","actions":[]}
+{"type":"RunFinished","runId":"11015e54da533ad73338b3fd9410652b","elapsedMillis":681,"terminal":"awaiting_input","question":"Can you provide more details about the dinners you'd like to prepare, such as the number of people and the preferred cuisine or type of dishes?"}
+{"type":"trace","runId":"11015e54da533ad73338b3fd9410652b","actionId":"act_5b36d6a1_1","actionKey":"e56b6bd057e8f9b372116bad80437e94","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

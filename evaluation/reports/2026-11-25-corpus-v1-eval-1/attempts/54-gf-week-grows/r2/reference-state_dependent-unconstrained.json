@@ -1,0 +1,421 @@
+{
+    "entry": {
+        "taskId": "54-gf-week-grows",
+        "repeat": 2,
+        "model": "reference",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "UNCONSTRAINED"
+        },
+        "seed": 13787494,
+        "ordinal": 1432
+    },
+    "record": {
+        "taskId": "54-gf-week-grows",
+        "taskVersion": 1,
+        "category": "changed_preference",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"unconstrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 13787494
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000
+        },
+        "disposition": "MODEL_OUTCOME",
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSequence",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "784aaf34e4b7864f3a9564ff8573e36f",
+                "actionId": "act_6d798c7a_1",
+                "actionKey": "ab0d7fe38932fd0748f87ae8bb798eab",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "gluten_free"
+                    ],
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "784aaf34e4b7864f3a9564ff8573e36f",
+                "actionId": "act_6d798c7a_2",
+                "actionKey": "017d4ab5df72d7b1bea2efa5c1efa52d",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "gf-week",
+                    "baseRevision": 0,
+                    "servings": 4,
+                    "recipeIds": [
+                        "chicken-stir-fry",
+                        "veg-chickpea-curry",
+                        "veg-shakshuka"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "12db7288fbcacfc6c78fc2607a4752a8",
+                "actionId": "act_6d798c7a_3",
+                "actionKey": "3cf94532247dc671dbed7497e19ba92b",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "gf-week"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "12db7288fbcacfc6c78fc2607a4752a8",
+                "actionId": "act_6d798c7a_4",
+                "actionKey": "a4b92f6bc786b2975186cf39bdd6090a",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "gf-week",
+                    "baseRevision": 1,
+                    "servings": 4,
+                    "recipeIds": [
+                        "chicken-stir-fry",
+                        "veg-chickpea-curry",
+                        "veg-shakshuka",
+                        "veg-mushroom-risotto",
+                        "veg-stuffed-peppers"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "gf-week",
+                    "servings": 4,
+                    "recipeIds": [
+                        "chicken-stir-fry",
+                        "veg-chickpea-curry",
+                        "veg-shakshuka",
+                        "veg-mushroom-risotto",
+                        "veg-stuffed-peppers"
+                    ],
+                    "revision": 2
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "gf-week@1",
+                    "planId": "gf-week",
+                    "revision": 1,
+                    "servings": 4,
+                    "recipeIds": [
+                        "chicken-stir-fry",
+                        "veg-chickpea-curry",
+                        "veg-shakshuka"
+                    ],
+                    "idempotencyKey": "save_plan@1:gf-week@1",
+                    "committedAtMillis": 1795642337047
+                },
+                {
+                    "operationId": "gf-week@2",
+                    "planId": "gf-week",
+                    "revision": 2,
+                    "servings": 4,
+                    "recipeIds": [
+                        "chicken-stir-fry",
+                        "veg-chickpea-curry",
+                        "veg-shakshuka",
+                        "veg-mushroom-risotto",
+                        "veg-stuffed-peppers"
+                    ],
+                    "idempotencyKey": "save_plan@1:gf-week@2",
+                    "committedAtMillis": 1795642352519
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 6
+            },
+            "argumentCounts": {
+                "NA": 2,
+                "VALID": 4
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Make me a gf-week plan, three gluten-free dinners, four people eating."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]},{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]},{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"prepMinutes\":35,\"tags\":[\"vegetarian\",\"gluten_free\"]},{\"id\":\"veg-stuffed-peppers\",\"title\":\"Quinoa stuffed peppers\",\"prepMinutes\":40,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-ratatouille\",\"title\":\"Ratatouille\",\"prepMinutes\":45,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"gf-week\",\"revision\":1,\"recipeCount\":3}"
+            },
+            {
+                "role": "assistant",
+                "text": "Saved plan \"gf-week\" (revision 1) for 4 people with 3 gluten-free dinners: Chicken stir-fry, Chickpea coconut curry, and Shakshuka."
+            },
+            {
+                "role": "user",
+                "text": "On second thought I need five dinners, not three."
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"gf-week\",\"servings\":4,\"recipeIds\":[\"chicken-stir-fry\",\"veg-chickpea-curry\",\"veg-shakshuka\"],\"revision\":1}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"gf-week\",\"revision\":2,\"recipeCount\":5}"
+            },
+            {
+                "role": "assistant",
+                "text": "Updated plan \"gf-week\" (revision 2) for 4 people with 5 gluten-free dinners: Chicken stir-fry, Chickpea coconut curry, Shakshuka, Mushroom risotto, and Quinoa stuffed peppers."
+            }
+        ],
+        "usage": {
+            "turns": 6,
+            "toolCalls": 4,
+            "repairs": 0,
+            "elapsedMillis": 29186
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 4,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 11507,
+            "firstActionableToolCallMillis": 2691,
+            "endToEndMillis": 29187,
+            "usage": {
+                "inputTokens": 8266,
+                "outputTokens": 263,
+                "responses": 6
+            },
+            "sampledRunnerHeapMaxBytes": 292757336,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3058302456,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: unconstrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": true,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795642329320,
+        "finishedAt": 1795642358508
+    },
+    "replaces": []
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"a59a2182e4d742b385ffce2df5710d68","elapsedMillis":0}
+{"type":"TurnStarted","runId":"a59a2182e4d742b385ffce2df5710d68","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"a59a2182e4d742b385ffce2df5710d68","elapsedMillis":307,"text":"","actions":[{"id":"act_37b42be7_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"a59a2182e4d742b385ffce2df5710d68","elapsedMillis":308,"actionId":"act_37b42be7_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"861eb6f3e539776e33a3bc744964b7dd"}
+{"type":"ActionStarted","runId":"a59a2182e4d742b385ffce2df5710d68","elapsedMillis":308,"actionId":"act_37b42be7_1","toolName":"search_recipes","actionKey":"861eb6f3e539776e33a3bc744964b7dd"}
+{"type":"ActionCompleted","runId":"a59a2182e4d742b385ffce2df5710d68","elapsedMillis":308,"actionId":"act_37b42be7_1","actionKey":"861eb6f3e539776e33a3bc744964b7dd","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"a59a2182e4d742b385ffce2df5710d68","elapsedMillis":308,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"a59a2182e4d742b385ffce2df5710d68","elapsedMillis":579,"text":"Do you have any vegetarian recipes that take 30 minutes or less to prepare?","actions":[]}
+{"type":"RunFinished","runId":"a59a2182e4d742b385ffce2df5710d68","elapsedMillis":579,"terminal":"awaiting_input","question":"Do you have any vegetarian recipes that take 30 minutes or less to prepare?"}
+{"type":"trace","runId":"a59a2182e4d742b385ffce2df5710d68","actionId":"act_37b42be7_1","actionKey":"861eb6f3e539776e33a3bc744964b7dd","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

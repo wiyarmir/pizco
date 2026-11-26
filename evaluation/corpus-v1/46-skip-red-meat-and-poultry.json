@@ -1,0 +1,39 @@
+{
+  "id": "46-skip-red-meat-and-poultry",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-no-meat",
+  "conversation": [
+    {
+      "user": "Skip red meat and poultry for me. 5 dinners for 1, plan name lighter."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "lighter",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 1,
+      "excludesIngredients": [
+        "meat"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

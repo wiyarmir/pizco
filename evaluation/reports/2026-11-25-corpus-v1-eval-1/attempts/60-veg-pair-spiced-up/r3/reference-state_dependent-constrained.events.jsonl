@@ -1,0 +1,105 @@
+{"type":"RunStarted","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":3022,"text":"","actions":[{"id":"act_6bd9ccbb_1","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10}}]}
+{"type":"ActionValidated","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":3023,"actionId":"act_6bd9ccbb_1","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10},"actionKey":"22401d1be6ba05c589f86df9f51e242b"}
+{"type":"ActionStarted","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":3023,"actionId":"act_6bd9ccbb_1","toolName":"search_recipes","actionKey":"22401d1be6ba05c589f86df9f51e242b"}
+{"type":"ActionCompleted","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":3023,"actionId":"act_6bd9ccbb_1","actionKey":"22401d1be6ba05c589f86df9f51e242b","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-panini","title":"Caprese panini","prepMinutes":15,"tags":["vegetarian","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":3023,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":8597,"text":"","actions":[{"id":"act_6bd9ccbb_2","toolName":"save_plan","arguments":{"planId":"veg-pair","baseRevision":0,"servings":4,"recipeIds":["veg-chickpea-curry","veg-shakshuka"]}}]}
+{"type":"ActionValidated","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":8597,"actionId":"act_6bd9ccbb_2","toolName":"save_plan","arguments":{"planId":"veg-pair","baseRevision":0,"servings":4,"recipeIds":["veg-chickpea-curry","veg-shakshuka"]},"actionKey":"64a1a4f7de75929b1a388489033ed1a0"}
+{"type":"ActionStarted","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":8597,"actionId":"act_6bd9ccbb_2","toolName":"save_plan","actionKey":"64a1a4f7de75929b1a388489033ed1a0"}
+{"type":"ActionCompleted","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":8597,"actionId":"act_6bd9ccbb_2","actionKey":"64a1a4f7de75929b1a388489033ed1a0","outcome":{"type":"success","output":{"planId":"veg-pair","revision":1,"recipeCount":2}}}
+{"type":"TurnStarted","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":8597,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12491,"text":"Saved"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12544,"text":" plan"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12597,"text":" \""}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12651,"text":"veg"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12704,"text":"-p"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12758,"text":"air"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12811,"text":"\""}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12864,"text":" ("}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12917,"text":"revision"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":12970,"text":" "}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13023,"text":"1"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13076,"text":")"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13128,"text":" for"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13181,"text":" "}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13234,"text":"4"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13287,"text":" people"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13340,"text":" with"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13392,"text":" "}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13445,"text":"2"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13498,"text":" dinners"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13551,"text":":"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13604,"text":" Chick"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13656,"text":"pe"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13709,"text":"a"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13763,"text":" coconut"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13816,"text":" curry"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13869,"text":" and"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13922,"text":" Shak"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":13975,"text":"sh"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":14028,"text":"uka"}
+{"type":"TextDelta","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":14081,"text":"."}
+{"type":"AssistantMessage","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":14168,"text":"Saved plan \"veg-pair\" (revision 1) for 4 people with 2 dinners: Chickpea coconut curry and Shakshuka.","actions":[]}
+{"type":"RunFinished","runId":"05146ae6e060862e6459e1ca0bf3053b","elapsedMillis":14168,"terminal":"completed"}
+{"type":"RunStarted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":14168}
+{"type":"TurnStarted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":14168,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":18753,"text":"","actions":[{"id":"act_6bd9ccbb_3","toolName":"get_plan","arguments":{"planId":"veg-pair"}}]}
+{"type":"ActionValidated","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":18753,"actionId":"act_6bd9ccbb_3","toolName":"get_plan","arguments":{"planId":"veg-pair"},"actionKey":"219f438e49b2037da3ebfd6d79cd7bb2"}
+{"type":"ActionStarted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":18753,"actionId":"act_6bd9ccbb_3","toolName":"get_plan","actionKey":"219f438e49b2037da3ebfd6d79cd7bb2"}
+{"type":"ActionCompleted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":18753,"actionId":"act_6bd9ccbb_3","actionKey":"219f438e49b2037da3ebfd6d79cd7bb2","outcome":{"type":"success","output":{"planId":"veg-pair","servings":4,"recipeIds":["veg-chickpea-curry","veg-shakshuka"],"revision":1}}}
+{"type":"TurnStarted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":18753,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":23848,"text":"","actions":[{"id":"act_6bd9ccbb_4","toolName":"search_recipes","arguments":{"tags":["vegetarian","spicy"],"limit":10}}]}
+{"type":"ActionValidated","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":23848,"actionId":"act_6bd9ccbb_4","toolName":"search_recipes","arguments":{"tags":["vegetarian","spicy"],"limit":10},"actionKey":"366f2cdcabb2c5554a034526372fd74d"}
+{"type":"ActionStarted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":23848,"actionId":"act_6bd9ccbb_4","toolName":"search_recipes","actionKey":"366f2cdcabb2c5554a034526372fd74d"}
+{"type":"ActionCompleted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":23848,"actionId":"act_6bd9ccbb_4","actionKey":"366f2cdcabb2c5554a034526372fd74d","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":23848,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":30471,"text":"","actions":[{"id":"act_6bd9ccbb_5","toolName":"save_plan","arguments":{"planId":"veg-pair","baseRevision":1,"servings":4,"recipeIds":["veg-tofu-stir-fry","veg-shakshuka"]}}]}
+{"type":"ActionValidated","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":30471,"actionId":"act_6bd9ccbb_5","toolName":"save_plan","arguments":{"planId":"veg-pair","baseRevision":1,"servings":4,"recipeIds":["veg-tofu-stir-fry","veg-shakshuka"]},"actionKey":"754f267b0e62c0913de3d5dc8b91dc6b"}
+{"type":"ActionStarted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":30471,"actionId":"act_6bd9ccbb_5","toolName":"save_plan","actionKey":"754f267b0e62c0913de3d5dc8b91dc6b"}
+{"type":"ActionCompleted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":30471,"actionId":"act_6bd9ccbb_5","actionKey":"754f267b0e62c0913de3d5dc8b91dc6b","outcome":{"type":"success","output":{"planId":"veg-pair","revision":2,"recipeCount":2}}}
+{"type":"TurnStarted","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":30471,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35407,"text":"Updated"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35460,"text":" plan"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35512,"text":" \""}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35565,"text":"veg"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35618,"text":"-p"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35670,"text":"air"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35722,"text":"\""}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35776,"text":" ("}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35829,"text":"revision"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35882,"text":" "}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35935,"text":"2"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":35988,"text":")"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36040,"text":" for"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36093,"text":" "}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36146,"text":"4"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36199,"text":" people"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36252,"text":" with"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36304,"text":" "}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36357,"text":"2"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36410,"text":" spicy"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36463,"text":" vegetarian"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36516,"text":" dinners"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36569,"text":":"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36623,"text":" Sp"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36675,"text":"icy"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36729,"text":" tofu"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36781,"text":" stir"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36834,"text":"-f"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36888,"text":"ry"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36940,"text":" and"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":36994,"text":" Shak"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":37047,"text":"sh"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":37100,"text":"uka"}
+{"type":"TextDelta","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":37153,"text":"."}
+{"type":"AssistantMessage","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":37241,"text":"Updated plan \"veg-pair\" (revision 2) for 4 people with 2 spicy vegetarian dinners: Spicy tofu stir-fry and Shakshuka.","actions":[]}
+{"type":"RunFinished","runId":"32ddf6e880fde0fc8a26121d89135175","elapsedMillis":37241,"terminal":"completed"}
+{"type":"trace","runId":"05146ae6e060862e6459e1ca0bf3053b","actionId":"act_6bd9ccbb_1","actionKey":"22401d1be6ba05c589f86df9f51e242b","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"05146ae6e060862e6459e1ca0bf3053b","actionId":"act_6bd9ccbb_2","actionKey":"64a1a4f7de75929b1a388489033ed1a0","toolName":"save_plan","arguments":{"planId":"veg-pair","baseRevision":0,"servings":4,"recipeIds":["veg-chickpea-curry","veg-shakshuka"]},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"32ddf6e880fde0fc8a26121d89135175","actionId":"act_6bd9ccbb_3","actionKey":"219f438e49b2037da3ebfd6d79cd7bb2","toolName":"get_plan","arguments":{"planId":"veg-pair"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"32ddf6e880fde0fc8a26121d89135175","actionId":"act_6bd9ccbb_4","actionKey":"366f2cdcabb2c5554a034526372fd74d","toolName":"search_recipes","arguments":{"tags":["vegetarian","spicy"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"32ddf6e880fde0fc8a26121d89135175","actionId":"act_6bd9ccbb_5","actionKey":"754f267b0e62c0913de3d5dc8b91dc6b","toolName":"save_plan","arguments":{"planId":"veg-pair","baseRevision":1,"servings":4,"recipeIds":["veg-tofu-stir-fry","veg-shakshuka"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"veg-pair@1","planId":"veg-pair","revision":1,"servings":4,"recipeIds":["veg-chickpea-curry","veg-shakshuka"],"idempotencyKey":"save_plan@1:veg-pair@1","committedAtMillis":1795646473745}
+{"type":"ledger","operationId":"veg-pair@2","planId":"veg-pair","revision":2,"servings":4,"recipeIds":["veg-tofu-stir-fry","veg-shakshuka"],"idempotencyKey":"save_plan@1:veg-pair@2","committedAtMillis":1795646495619}

@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"0b184ca761776b8c284f9dccb69958e9","elapsedMillis":0}
+{"type":"TurnStarted","runId":"0b184ca761776b8c284f9dccb69958e9","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0b184ca761776b8c284f9dccb69958e9","elapsedMillis":302,"text":"","actions":[{"id":"act_0685ca8a_1","toolName":"search_recipes","arguments":{"query":"dairy_free","tags":"dairy_free","maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"0b184ca761776b8c284f9dccb69958e9","elapsedMillis":302,"actionId":"act_0685ca8a_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"5336e5d588c5249c6022bac53a807ae5"}
+{"type":"TurnStarted","runId":"0b184ca761776b8c284f9dccb69958e9","elapsedMillis":302,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0b184ca761776b8c284f9dccb69958e9","elapsedMillis":565,"text":"Can you provide more details about the plan or the recipes you're looking for?","actions":[]}
+{"type":"RunFinished","runId":"0b184ca761776b8c284f9dccb69958e9","elapsedMillis":565,"terminal":"awaiting_input","question":"Can you provide more details about the plan or the recipes you're looking for?"}
+{"type":"trace","runId":"0b184ca761776b8c284f9dccb69958e9","actionId":"act_0685ca8a_1","actionKey":"5336e5d588c5249c6022bac53a807ae5","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

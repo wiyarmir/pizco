@@ -1,0 +1,40 @@
+{
+  "id": "67-cousins-visit",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-missing-count-and-servings",
+  "servingsStated": false,
+  "conversation": [
+    {
+      "user": "Help me plan dinners for when my cousins visit, save as cousins."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Five people.",
+      "count": "Two dinners."
+    },
+    "maxInteractions": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "cousins",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 5,
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

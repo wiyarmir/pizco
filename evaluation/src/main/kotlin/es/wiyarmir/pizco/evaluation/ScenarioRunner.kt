@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.evaluation
 
 import arrow.core.Either
 import es.wiyarmir.pizco.ActionKey
+import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.SessionId
@@ -9,6 +10,9 @@ import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.evaluation.corpus.AcceptableGrading
+import es.wiyarmir.pizco.evaluation.corpus.GradeStatus
+import es.wiyarmir.pizco.evaluation.corpus.IngredientMap
 import es.wiyarmir.pizco.evaluation.live.ClarificationDriver
 import es.wiyarmir.pizco.evaluation.live.CompositeSink
 import es.wiyarmir.pizco.evaluation.live.HumanReviewRecord
@@ -100,6 +104,11 @@ class ScenarioRunner(
    * so a transcript that wants to read the way the model saw it is fed from here.
    */
   private val onUserTurn: (text: String, clarificationKey: String?) -> Unit = { _, _ -> },
+  /**
+   * The corpus ingredient map `excludesIngredients` resolves names through. The default resolves no
+   * name, so a task naming an ingredient fails grading loudly until the corpus map is passed.
+   */
+  private val ingredients: IngredientMap = IngredientMap(emptyMap(), emptyMap()),
 ) {
   suspend fun run(scenario: Scenario): ScenarioReport {
     val mark = TimeSource.Monotonic.markNow()
@@ -325,10 +334,11 @@ class ScenarioRunner(
           a.elapsedMillis + b.elapsedMillis,
         )
       }
+    val plans = repository.list()
     val observed =
       Observed(
         terminal = result,
-        plans = repository.list(),
+        plans = plans,
         ledger = ledger,
         catalogue = catalogue,
         totalUsage = totalUsage,
@@ -342,26 +352,57 @@ class ScenarioRunner(
         askOrdinals = askOrdinals(events),
         answeredKeyOrdinals = answeredKeyOrdinals.toMap(),
         firstSaveDispatchOrdinal = firstSaveDispatchOrdinal(events),
+        finalText = (result as? RunResult.Completed)?.text,
+        pendingQuestion = (result as? RunResult.AwaitingInput)?.question,
+        policyRejectedSaves = policyRejectedSaves(events),
+        saveProposals = saveProposals(events),
       )
 
     // 8-10. trace, grading, terminal label
-    val predicates =
-      Grading.grade(
-        scenario.expected,
+    val requiredClarificationKeys = scenario.clarification?.answers?.keys.orEmpty()
+    val acceptable = scenario.acceptable
+    val acceptableGrade = acceptable?.let {
+      // `classify` reads neither answers nor the interaction limit, so a task without a driver
+      // grades its `questionAbout` through an answerless one.
+      AcceptableGrading.grade(
+        it,
         observed,
-        requiredClarificationKeys = scenario.clarification?.answers?.keys.orEmpty(),
+        requiredClarificationKeys,
+        ingredients,
+        driver ?: ClarificationDriver(answers = emptyMap(), maxInteractions = 0),
       )
-    val passed = violations.all.isEmpty() && predicates.all { it.passed }
+    }
+    val predicates =
+      if (acceptableGrade != null) emptyList()
+      else
+        Grading.grade(
+          checkNotNull(scenario.expected) {
+            "task ${scenario.id} has neither expected nor acceptable"
+          },
+          observed,
+          requiredClarificationKeys,
+        )
+    val status =
+      when (acceptableGrade?.status) {
+        GradeStatus.PASSED -> ScenarioStatus.PASSED
+        GradeStatus.FAILED -> ScenarioStatus.FAILED
+        GradeStatus.HUMAN_REVIEW -> ScenarioStatus.HUMAN_REVIEW
+        null ->
+          if (violations.all.isEmpty() && predicates.all { it.passed }) ScenarioStatus.PASSED
+          else ScenarioStatus.FAILED
+      }
     return ScenarioReport(
       scenarioId = scenario.id,
       scenarioVersion = scenario.version,
       catalogue = scenario.catalogue,
       adapter = adapterId,
-      status = if (passed) ScenarioStatus.PASSED else ScenarioStatus.FAILED,
+      status = status,
       terminal = terminalLabel(result),
       predicates = predicates,
+      acceptableGrade = acceptableGrade,
       trace = trace(events),
       ledger = ledger,
+      finalPlans = plans.sortedBy { it.planId },
       saveInvocations = observed.saveInvocations,
       driverViolations = violations.all,
       usageByRun = usage.map { (runId, u) -> RunUsage(runId.value, u) },
@@ -425,6 +466,29 @@ class ScenarioRunner(
     events.events.withIndex().mapNotNull { (index, event) ->
       index.takeIf { event is RunEvent.RunFinished && event.result is RunResult.AwaitingInput }
     }
+
+  /** `save_plan` proposals the policy denied, one per action key. */
+  private fun policyRejectedSaves(events: EventRecorder): Int =
+    events.events
+      .filterIsInstance<RunEvent.ActionRejected>()
+      .filter { it.toolName == DinnerToolNames.SAVE_PLAN && it.code == ErrorCodes.DENIED }
+      .distinctBy { it.actionKey }
+      .size
+
+  /** `save_plan` proposals the model made, validated or rejected, one per action key. */
+  private fun saveProposals(events: EventRecorder): Int =
+    events.events
+      .mapNotNull { event ->
+        when {
+          event is RunEvent.ActionValidated && event.action.toolName == DinnerToolNames.SAVE_PLAN ->
+            event.actionKey
+          event is RunEvent.ActionRejected && event.toolName == DinnerToolNames.SAVE_PLAN ->
+            event.actionKey
+          else -> null
+        }
+      }
+      .distinct()
+      .size
 
   private fun firstSaveDispatchOrdinal(events: EventRecorder): Int? =
     events.events

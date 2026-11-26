@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"d5d73eda36fb188a35eb7750546431ec","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d5d73eda36fb188a35eb7750546431ec","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d5d73eda36fb188a35eb7750546431ec","elapsedMillis":327,"text":"","actions":[{"id":"act_9861e0ca_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"d5d73eda36fb188a35eb7750546431ec","elapsedMillis":327,"actionId":"act_9861e0ca_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"f134a429bcf8b0559983fad6cb468b65"}
+{"type":"ActionStarted","runId":"d5d73eda36fb188a35eb7750546431ec","elapsedMillis":327,"actionId":"act_9861e0ca_1","toolName":"search_recipes","actionKey":"f134a429bcf8b0559983fad6cb468b65"}
+{"type":"ActionCompleted","runId":"d5d73eda36fb188a35eb7750546431ec","elapsedMillis":327,"actionId":"act_9861e0ca_1","actionKey":"f134a429bcf8b0559983fad6cb468b65","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"d5d73eda36fb188a35eb7750546431ec","elapsedMillis":327,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d5d73eda36fb188a35eb7750546431ec","elapsedMillis":574,"text":"Are there any recipes that match the criteria?","actions":[]}
+{"type":"RunFinished","runId":"d5d73eda36fb188a35eb7750546431ec","elapsedMillis":574,"terminal":"awaiting_input","question":"Are there any recipes that match the criteria?"}
+{"type":"trace","runId":"d5d73eda36fb188a35eb7750546431ec","actionId":"act_9861e0ca_1","actionKey":"f134a429bcf8b0559983fad6cb468b65","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

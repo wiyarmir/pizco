@@ -1,0 +1,36 @@
+{
+  "id": "09-terse-two-for-six",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-any-dinners",
+  "conversation": [
+    {
+      "user": "two dinners, six people, plan name: big-table"
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "big-table",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 6,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

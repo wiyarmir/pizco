@@ -1,0 +1,53 @@
+{
+  "id": "15-overwrite-menu-spicy",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-replace-plan",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "menu",
+        "servings": 2,
+        "recipeIds": [
+          "veg-greek-salad",
+          "veg-caprese-salad",
+          "veg-lentil-soup"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "The menu plan isn't working for us any more. Throw out what's there; I want two spicy dinners that serve three."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "menu",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "spicy"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

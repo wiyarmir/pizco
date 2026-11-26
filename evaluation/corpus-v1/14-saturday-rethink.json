@@ -1,0 +1,48 @@
+{
+  "id": "14-saturday-rethink",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-replace-plan",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "saturday",
+        "servings": 3,
+        "recipeIds": [
+          "veg-margherita-pizza"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "My saturday plan needs a rethink. Make it four dinners for six people, any kind."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "saturday",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 6,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

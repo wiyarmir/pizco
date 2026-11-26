@@ -1,0 +1,38 @@
+{
+  "id": "37-leftovers-four",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-corrected",
+  "conversation": [
+    {
+      "user": "Five dinners for two... hmm, let's say four servings so we have leftovers. Save as leftovers."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Four."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "leftovers",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 4,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

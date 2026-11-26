@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"ef51c0b7832745f9f1c689674b33946a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"ef51c0b7832745f9f1c689674b33946a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ef51c0b7832745f9f1c689674b33946a","elapsedMillis":325,"text":"","actions":[{"id":"act_f2b0080c_1","toolName":"search_recipes","arguments":{"query":"half hour","tags":["quick"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"ef51c0b7832745f9f1c689674b33946a","elapsedMillis":325,"actionId":"act_f2b0080c_1","toolName":"search_recipes","arguments":{"query":"half hour","tags":["quick"],"maxPrepMinutes":30,"limit":4},"actionKey":"f7d8d90116b5f3f505df9efb1d0a8c00"}
+{"type":"ActionStarted","runId":"ef51c0b7832745f9f1c689674b33946a","elapsedMillis":325,"actionId":"act_f2b0080c_1","toolName":"search_recipes","actionKey":"f7d8d90116b5f3f505df9efb1d0a8c00"}
+{"type":"ActionCompleted","runId":"ef51c0b7832745f9f1c689674b33946a","elapsedMillis":325,"actionId":"act_f2b0080c_1","actionKey":"f7d8d90116b5f3f505df9efb1d0a8c00","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"ef51c0b7832745f9f1c689674b33946a","elapsedMillis":325,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ef51c0b7832745f9f1c689674b33946a","elapsedMillis":669,"text":"Are there any recipes that fit the criteria of being quick, under 30 minutes, and suitable for four dinners for five people?","actions":[]}
+{"type":"RunFinished","runId":"ef51c0b7832745f9f1c689674b33946a","elapsedMillis":669,"terminal":"awaiting_input","question":"Are there any recipes that fit the criteria of being quick, under 30 minutes, and suitable for four dinners for five people?"}
+{"type":"trace","runId":"ef51c0b7832745f9f1c689674b33946a","actionId":"act_f2b0080c_1","actionKey":"f7d8d90116b5f3f505df9efb1d0a8c00","toolName":"search_recipes","arguments":{"query":"half hour","tags":["quick"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

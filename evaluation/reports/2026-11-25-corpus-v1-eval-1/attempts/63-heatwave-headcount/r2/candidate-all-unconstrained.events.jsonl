@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"eb89014ba2c8105f05f0d43bb98db773","elapsedMillis":0}
+{"type":"TurnStarted","runId":"eb89014ba2c8105f05f0d43bb98db773","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"eb89014ba2c8105f05f0d43bb98db773","elapsedMillis":313,"text":"","actions":[{"id":"act_200dd7bf_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"eb89014ba2c8105f05f0d43bb98db773","elapsedMillis":314,"actionId":"act_200dd7bf_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"actionKey":"09f7e0179468b03055d5523573687c4d"}
+{"type":"ActionStarted","runId":"eb89014ba2c8105f05f0d43bb98db773","elapsedMillis":314,"actionId":"act_200dd7bf_1","toolName":"search_recipes","actionKey":"09f7e0179468b03055d5523573687c4d"}
+{"type":"ActionCompleted","runId":"eb89014ba2c8105f05f0d43bb98db773","elapsedMillis":314,"actionId":"act_200dd7bf_1","actionKey":"09f7e0179468b03055d5523573687c4d","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"eb89014ba2c8105f05f0d43bb98db773","elapsedMillis":314,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"eb89014ba2c8105f05f0d43bb98db773","elapsedMillis":585,"text":"Do you want to save the found recipes as a plan?","actions":[]}
+{"type":"RunFinished","runId":"eb89014ba2c8105f05f0d43bb98db773","elapsedMillis":585,"terminal":"awaiting_input","question":"Do you want to save the found recipes as a plan?"}
+{"type":"trace","runId":"eb89014ba2c8105f05f0d43bb98db773","actionId":"act_200dd7bf_1","actionKey":"09f7e0179468b03055d5523573687c4d","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

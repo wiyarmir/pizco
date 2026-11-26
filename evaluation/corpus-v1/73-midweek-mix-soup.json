@@ -1,0 +1,46 @@
+{
+  "id": "73-midweek-mix-soup",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-unavailable-soup",
+  "conversation": [
+    {
+      "user": "Shakshuka, ratatouille and broccoli cheddar soup for three people, please. Save it as midweek-mix."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "midweek-mix",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 3,
+      "committedSaveOperations": 1,
+      "missingRecipeExplained": [
+        "broccoli cheddar soup"
+      ]
+    },
+    {
+      "outcome": "awaiting_input",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": [
+        "count"
+      ]
+    }
+  ]
+}

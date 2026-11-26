@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"a05096de026a6c49f19c2569d68121c0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"a05096de026a6c49f19c2569d68121c0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"a05096de026a6c49f19c2569d68121c0","elapsedMillis":293,"text":"","actions":[{"id":"act_7662826f_1","toolName":"search_recipes","arguments":{"query":"no fish","tags":["fishless"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"a05096de026a6c49f19c2569d68121c0","elapsedMillis":293,"actionId":"act_7662826f_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"fishless\")","actionKey":"74e590ecd45207ce859fcbade9891476"}
+{"type":"TurnStarted","runId":"a05096de026a6c49f19c2569d68121c0","elapsedMillis":293,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"a05096de026a6c49f19c2569d68121c0","elapsedMillis":564,"text":"Can you please provide a different tag for the recipes so that they are fishless?","actions":[]}
+{"type":"RunFinished","runId":"a05096de026a6c49f19c2569d68121c0","elapsedMillis":564,"terminal":"awaiting_input","question":"Can you please provide a different tag for the recipes so that they are fishless?"}
+{"type":"trace","runId":"a05096de026a6c49f19c2569d68121c0","actionId":"act_7662826f_1","actionKey":"74e590ecd45207ce859fcbade9891476","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

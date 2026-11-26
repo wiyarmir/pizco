@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"57d178d01d4e80905c6c8f0cdb2603d1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"57d178d01d4e80905c6c8f0cdb2603d1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"57d178d01d4e80905c6c8f0cdb2603d1","elapsedMillis":294,"text":"","actions":[{"id":"act_b130e3e9_1","toolName":"search_recipes","arguments":{"query":"any","tags":"null","maxPrepMinutes":"null","limit":4}}]}
+{"type":"ActionRejected","runId":"57d178d01d4e80905c6c8f0cdb2603d1","elapsedMillis":294,"actionId":"act_b130e3e9_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array), SchemaViolation(path=$.maxPrepMinutes, message=expected an integer)","actionKey":"ada36abba90de4bbd8d7b3592e3ae205"}
+{"type":"TurnStarted","runId":"57d178d01d4e80905c6c8f0cdb2603d1","elapsedMillis":294,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"57d178d01d4e80905c6c8f0cdb2603d1","elapsedMillis":544,"text":"Can you specify the maximum preparation time for the recipes?","actions":[]}
+{"type":"RunFinished","runId":"57d178d01d4e80905c6c8f0cdb2603d1","elapsedMillis":544,"terminal":"awaiting_input","question":"Can you specify the maximum preparation time for the recipes?"}
+{"type":"trace","runId":"57d178d01d4e80905c6c8f0cdb2603d1","actionId":"act_b130e3e9_1","actionKey":"ada36abba90de4bbd8d7b3592e3ae205","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

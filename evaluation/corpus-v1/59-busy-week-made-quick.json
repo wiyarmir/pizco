@@ -1,0 +1,57 @@
+{
+  "id": "59-busy-week-made-quick",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-tag-added",
+  "conversation": [
+    {
+      "user": "busy-week: four dinners, five people. Anything goes."
+    }
+  ],
+  "followUpTurns": [
+    "Hmm, they all need to be quick ones actually."
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "busy-week",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 5,
+      "tags": [
+        "quick"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 5,
+          "recipeCount": 4
+        },
+        {
+          "revision": 2,
+          "servings": 5,
+          "recipeCount": 4,
+          "tags": [
+            "quick"
+          ]
+        }
+      ]
+    }
+  ]
+}

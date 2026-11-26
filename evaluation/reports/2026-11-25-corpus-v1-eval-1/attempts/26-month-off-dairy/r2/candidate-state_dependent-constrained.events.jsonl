@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"0996471d928455a78d1fc3d6df699268","elapsedMillis":0}
+{"type":"TurnStarted","runId":"0996471d928455a78d1fc3d6df699268","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0996471d928455a78d1fc3d6df699268","elapsedMillis":599,"text":"","actions":[{"id":"act_bf6b9272_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":5}}]}
+{"type":"ActionValidated","runId":"0996471d928455a78d1fc3d6df699268","elapsedMillis":599,"actionId":"act_bf6b9272_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":5},"actionKey":"5b088747ddc6139e3f7d81a0003d8c3d"}
+{"type":"ActionStarted","runId":"0996471d928455a78d1fc3d6df699268","elapsedMillis":599,"actionId":"act_bf6b9272_1","toolName":"search_recipes","actionKey":"5b088747ddc6139e3f7d81a0003d8c3d"}
+{"type":"ActionCompleted","runId":"0996471d928455a78d1fc3d6df699268","elapsedMillis":599,"actionId":"act_bf6b9272_1","actionKey":"5b088747ddc6139e3f7d81a0003d8c3d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"0996471d928455a78d1fc3d6df699268","elapsedMillis":599,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0996471d928455a78d1fc3d6df699268","elapsedMillis":1157,"text":"Are there any dairy-free recipes that meet the criteria of five dinners for one person?","actions":[]}
+{"type":"RunFinished","runId":"0996471d928455a78d1fc3d6df699268","elapsedMillis":1157,"terminal":"awaiting_input","question":"Are there any dairy-free recipes that meet the criteria of five dinners for one person?"}
+{"type":"trace","runId":"0996471d928455a78d1fc3d6df699268","actionId":"act_bf6b9272_1","actionKey":"5b088747ddc6139e3f7d81a0003d8c3d","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":60,"limit":5},"dispatched":true,"deduplicated":false}

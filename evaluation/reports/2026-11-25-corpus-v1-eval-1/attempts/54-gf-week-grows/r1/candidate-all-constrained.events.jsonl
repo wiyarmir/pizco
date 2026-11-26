@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","elapsedMillis":611,"text":"","actions":[{"id":"act_e6a30b3b_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionValidated","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","elapsedMillis":611,"actionId":"act_e6a30b3b_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4},"actionKey":"64c0287ecf766829d9b1fd43dcc84aa2"}
+{"type":"ActionStarted","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","elapsedMillis":611,"actionId":"act_e6a30b3b_1","toolName":"search_recipes","actionKey":"64c0287ecf766829d9b1fd43dcc84aa2"}
+{"type":"ActionCompleted","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","elapsedMillis":611,"actionId":"act_e6a30b3b_1","actionKey":"64c0287ecf766829d9b1fd43dcc84aa2","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","elapsedMillis":611,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","elapsedMillis":1132,"text":"Are there any gluten-free recipes available for three dinners for four people?","actions":[]}
+{"type":"RunFinished","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","elapsedMillis":1133,"terminal":"awaiting_input","question":"Are there any gluten-free recipes available for three dinners for four people?"}
+{"type":"trace","runId":"bc3ee4b08a8a442a35834e68dc6ee44f","actionId":"act_e6a30b3b_1","actionKey":"64c0287ecf766829d9b1fd43dcc84aa2","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":4},"dispatched":true,"deduplicated":false}

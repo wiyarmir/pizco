@@ -3,6 +3,9 @@ package es.wiyarmir.pizco.evaluation.live
 import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.evaluation.PredicateResult
 import es.wiyarmir.pizco.evaluation.TraceEntry
+import es.wiyarmir.pizco.evaluation.corpus.AcceptableGrade
+import es.wiyarmir.pizco.examples.dinner.CommittedOperation
+import es.wiyarmir.pizco.examples.dinner.Plan
 import es.wiyarmir.pizco.model.llama.AttemptGrades
 import kotlinx.serialization.Serializable
 
@@ -17,6 +20,10 @@ import kotlinx.serialization.Serializable
 const val UNAVAILABLE: String = "unavailable"
 
 const val NOT_MEASURED: String = "not measured"
+
+/** What [Measures.footprintMaxBytes] is, and what it is not; it travels with every record. */
+const val FOOTPRINT_LABEL: String =
+  "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory"
 
 /** The harness measures this mark; the attempt produced no event for it. */
 const val NOT_OBSERVED: String = "not observed"
@@ -152,8 +159,10 @@ data class UsageRecord(
  * and [AttemptRecord.labels] carries `usage: unavailable`. The runtime's own turn/tool/repair
  * counters are carried separately in [AttemptRecord.usage]. [sampledRunnerHeapMaxBytes] is the
  * harness process's heap, not the model's, hence [sampledRunnerHeapLabel]; the model's own peak
- * memory is [NOT_MEASURED]. No ordering is assumed between [firstStreamedOutputMillis] and
- * [firstActionableToolCallMillis]; either may be absent.
+ * memory is [NOT_MEASURED]. [footprintMaxBytes] is the process's peak physical footprint, which
+ * [footprintLabel] says is not the model's memory; [modelFileBytes] is the weights file's size. No
+ * ordering is assumed between [firstStreamedOutputMillis] and [firstActionableToolCallMillis];
+ * either may be absent.
  */
 @Serializable
 data class Measures(
@@ -174,7 +183,17 @@ data class Measures(
   val sampledRunnerHeapMaxBytes: Long = 0,
   val sampledRunnerHeapLabel: String = "sampled runner heap, not model",
   val modelPeakMemory: String = NOT_MEASURED,
+  val footprintMaxBytes: Long? = null,
+  val footprintLabel: String = FOOTPRINT_LABEL,
+  val modelFileBytes: Long? = null,
 )
+
+/**
+ * The domain state an attempt left behind: the repository's plans in id order and every committed
+ * operation of its ledger. A reader judges the attempt from these, never by re-running it.
+ */
+@Serializable
+data class FinalStateRecord(val plans: List<Plan>, val ledger: List<CommittedOperation>)
 
 /**
  * One attempt, complete: everything a reader needs to judge it without the harness that produced
@@ -199,7 +218,11 @@ data class AttemptRecord(
   val status: AttemptStatus? = null,
   val terminal: String? = null,
   val predicates: List<PredicateResult> = emptyList(),
+  /** A corpus task's any-of grade, entry by entry; null for a development task. */
+  val acceptableGrade: AcceptableGrade? = null,
   val trace: List<TraceEntry> = emptyList(),
+  /** Null when no report was produced (a harness defect), and in every record before M4.3. */
+  val finalState: FinalStateRecord? = null,
   /**
    * The per-response grades of design §6.2, or null when there was no model response to grade: a
    * baseline attempt runs a scripted planner, and a run set recorded before M3.3 carries none.

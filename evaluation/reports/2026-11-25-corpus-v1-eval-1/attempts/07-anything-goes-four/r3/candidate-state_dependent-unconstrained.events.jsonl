@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"bb780860495b7d6a5b4cc96a44ef16ac","elapsedMillis":0}
+{"type":"TurnStarted","runId":"bb780860495b7d6a5b4cc96a44ef16ac","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"bb780860495b7d6a5b4cc96a44ef16ac","elapsedMillis":303,"text":"","actions":[{"id":"act_7c5227f6_1","toolName":"search_recipes","arguments":{"query":"any","tags":["anything-goes"],"maxPrepMinutes":null,"limit":4}}]}
+{"type":"ActionRejected","runId":"bb780860495b7d6a5b4cc96a44ef16ac","elapsedMillis":303,"actionId":"act_7c5227f6_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"anything-goes\")","actionKey":"038616cbed5c73d0a7d28575a780d334"}
+{"type":"TurnStarted","runId":"bb780860495b7d6a5b4cc96a44ef16ac","elapsedMillis":303,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"bb780860495b7d6a5b4cc96a44ef16ac","elapsedMillis":626,"text":"Can you clarify what you mean by 'anything-goes'? I need to ensure the recipes are suitable for your dietary needs.","actions":[]}
+{"type":"RunFinished","runId":"bb780860495b7d6a5b4cc96a44ef16ac","elapsedMillis":626,"terminal":"awaiting_input","question":"Can you clarify what you mean by 'anything-goes'? I need to ensure the recipes are suitable for your dietary needs."}
+{"type":"trace","runId":"bb780860495b7d6a5b4cc96a44ef16ac","actionId":"act_7c5227f6_1","actionKey":"038616cbed5c73d0a7d28575a780d334","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

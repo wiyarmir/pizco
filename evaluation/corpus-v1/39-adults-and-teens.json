@@ -1,0 +1,38 @@
+{
+  "id": "39-adults-and-teens",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-sum",
+  "conversation": [
+    {
+      "user": "Four adults and two teenagers, and everyone gets a full portion. Four dinners, plan: full-house."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Six."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "full-house",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 6,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

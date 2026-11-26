@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"d88634d32014bc0b4d373fc69a33ac9f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d88634d32014bc0b4d373fc69a33ac9f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d88634d32014bc0b4d373fc69a33ac9f","elapsedMillis":313,"text":"","actions":[{"id":"act_a2ce8f52_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":"dairy_free","maxPrepMinutes":null,"limit":3}}]}
+{"type":"ActionRejected","runId":"d88634d32014bc0b4d373fc69a33ac9f","elapsedMillis":313,"actionId":"act_a2ce8f52_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"2ca6b4910b7672fe5dfbf26da24a4114"}
+{"type":"TurnStarted","runId":"d88634d32014bc0b4d373fc69a33ac9f","elapsedMillis":313,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d88634d32014bc0b4d373fc69a33ac9f","elapsedMillis":644,"text":"Can you clarify if you want to search for recipes that are dairy-free or if you want to search for recipes that are not dairy-free?","actions":[]}
+{"type":"RunFinished","runId":"d88634d32014bc0b4d373fc69a33ac9f","elapsedMillis":644,"terminal":"awaiting_input","question":"Can you clarify if you want to search for recipes that are dairy-free or if you want to search for recipes that are not dairy-free?"}
+{"type":"trace","runId":"d88634d32014bc0b4d373fc69a33ac9f","actionId":"act_a2ce8f52_1","actionKey":"2ca6b4910b7672fe5dfbf26da24a4114","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

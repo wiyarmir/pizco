@@ -5,6 +5,7 @@ import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.GenerationLimits
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelRequest
+import es.wiyarmir.pizco.model.Usage
 import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.tool.ToolSpec
 import java.util.concurrent.atomic.AtomicInteger
@@ -178,6 +179,33 @@ class LlamaAdapterContractTest {
     assertTrue(assertNotNull(stats.firstTokenNanos) > 0, "first token is after generate start")
     assertTrue(assertNotNull(stats.decodeNanos) >= 0, "decode wall time excludes the prompt")
     assertEquals(listOf(stats), adapter.diagnostics.generations())
+  }
+
+  @Test
+  fun aCompletedGenerationReportsPromptAndGeneratedTokensAsUsage() = runTest {
+    val pieces =
+      listOf("""{"action":"respond",""", """"text":"hi"""", "}").map { it.encodeToByteArray() }
+    val fake = FakeNative(listOf(FakeNative.Script(pieces = pieces, promptTokens = 17)))
+    val adapter = engine(fake).adapter(constrained = true)
+
+    val events = adapter.generate(request()).toList()
+
+    val complete = assertIs<ModelEvent.Complete>(events.last())
+    assertEquals("hi", complete.response.text)
+    assertEquals(Usage(inputTokens = 17, outputTokens = 3), complete.response.usage)
+  }
+
+  @Test
+  fun aGenerationRecordsWhetherItWasConstrained() = runTest {
+    val envelope = """{"action":"respond","text":"hi"}""".encodeToByteArray()
+    for (constrained in listOf(true, false)) {
+      val fake = FakeNative(listOf(FakeNative.Script(pieces = listOf(envelope))))
+      val adapter = engine(fake).adapter(constrained = constrained)
+
+      adapter.generate(request()).toList()
+
+      assertEquals(constrained, assertNotNull(adapter.diagnostics.lastGeneration).constrained)
+    }
   }
 
   @Test

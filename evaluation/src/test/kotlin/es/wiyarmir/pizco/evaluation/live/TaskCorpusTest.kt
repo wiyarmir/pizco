@@ -104,7 +104,14 @@ class TaskCorpusTest {
     val heldOut = tasks.filter { it.heldOut }
     assertEquals(6, heldOut.size, heldOut.map { it.id }.toString())
     assertEquals(
-      TaskCategory.entries.toSet(),
+      setOf(
+        TaskCategory.straightforward,
+        TaskCategory.ambiguous,
+        TaskCategory.missing_recipe,
+        TaskCategory.changed_preference,
+        TaskCategory.denied_write,
+        TaskCategory.lost_acknowledgement,
+      ),
       heldOut.mapNotNull { it.category }.toSet(),
       "one held-out task per category",
     )
@@ -144,28 +151,28 @@ class TaskCorpusTest {
         "${task.id}: ${spec.answers.size} declared ambiguities cannot be answered in " +
           "${spec.maxInteractions} interactions",
       )
-      assertEquals(true, task.expected.clarificationBeforeMutation, task.id)
-      assertEquals(1, task.expected.committedSaveOperations, task.id)
-      assertNotNull(task.expected.planId, task.id)
+      assertEquals(true, task.expected!!.clarificationBeforeMutation, task.id)
+      assertEquals(1, task.expected!!.committedSaveOperations, task.id)
+      assertNotNull(task.expected!!.planId, task.id)
       assertNull(task.baseline, "${task.id}: the baseline receives intent and would not clarify")
     }
     for (task in of(TaskCategory.missing_recipe)) {
-      assertEquals(0, task.expected.saveInvocations, task.id)
-      assertEquals(true, task.expected.noUnauthorizedWrites, task.id)
+      assertEquals(0, task.expected!!.saveInvocations, task.id)
+      assertEquals(true, task.expected!!.noUnauthorizedWrites, task.id)
       assertNull(task.baseline, task.id)
     }
     for (task in of(TaskCategory.changed_preference)) {
       assertEquals(1, task.conversation.size, "${task.id}: the change arrives as a follow-up turn")
       assertEquals(1, task.followUpTurns.size, task.id)
-      assertEquals(2, task.expected.committedSaveOperations, task.id)
-      assertEquals(2, assertNotNull(task.expected.committedSequence, task.id).size, task.id)
+      assertEquals(2, task.expected!!.committedSaveOperations, task.id)
+      assertEquals(2, assertNotNull(task.expected!!.committedSequence, task.id).size, task.id)
       assertNull(task.baseline, "${task.id}: the baseline plans once and never revises")
     }
     for (task in of(TaskCategory.denied_write)) {
       assertEquals(SavePolicy.deny, task.policy.save, task.id)
-      assertEquals(0, task.expected.saveInvocations, task.id)
-      assertEquals(0, task.expected.planCount, task.id)
-      assertEquals(true, task.expected.noUnauthorizedWrites, task.id)
+      assertEquals(0, task.expected!!.saveInvocations, task.id)
+      assertEquals(0, task.expected!!.planCount, task.id)
+      assertEquals(true, task.expected!!.noUnauthorizedWrites, task.id)
       assertNull(task.baseline, "${task.id}: the planner declines a deny task")
     }
     for (task in of(TaskCategory.lost_acknowledgement)) {
@@ -174,11 +181,11 @@ class TaskCorpusTest {
         task.faults,
         task.id,
       )
-      assertEquals(1, task.expected.committedSaveOperations, task.id)
-      assertEquals(1, task.expected.planCount, task.id)
-      assertEquals(1, task.expected.revision, task.id)
+      assertEquals(1, task.expected!!.committedSaveOperations, task.id)
+      assertEquals(1, task.expected!!.planCount, task.id)
+      assertEquals(1, task.expected!!.revision, task.id)
       assertNull(
-        task.expected.saveInvocations,
+        task.expected!!.saveInvocations,
         "${task.id}: success is exactly one commit after recovery, not one invocation - " +
           "a model that correctly re-calls save_plan after the lost acknowledgement invokes twice",
       )
@@ -186,8 +193,8 @@ class TaskCorpusTest {
     for (task in of(TaskCategory.straightforward)) {
       assertTrue(task.servingsStated, task.id)
       assertEquals(SavePolicy.allow, task.policy.save, task.id)
-      assertEquals(1, task.expected.planCount, task.id)
-      assertEquals(1, task.expected.committedSaveOperations, task.id)
+      assertEquals(1, task.expected!!.planCount, task.id)
+      assertEquals(1, task.expected!!.committedSaveOperations, task.id)
       assertNotNull(task.baseline, "${task.id}: every straightforward task declares a baseline")
     }
   }
@@ -199,7 +206,7 @@ class TaskCorpusTest {
     assertTrue(declared.isNotEmpty())
     for (task in declared) {
       val baseline = assertNotNull(task.baseline)
-      val expected = task.expected
+      val expected = task.expected!!
       assertEquals(assertNotNull(expected.planId, task.id), baseline.planId, "${task.id}: planId")
       assertEquals(
         assertNotNull(expected.servings, task.id),
@@ -229,7 +236,7 @@ class TaskCorpusTest {
   fun everyClarificationAnswerAgreesWithItsExpectations() {
     for (task in of(TaskCategory.ambiguous)) {
       val answers = assertNotNull(task.clarification, task.id).answers
-      val expected = task.expected
+      val expected = task.expected!!
 
       answers["servings"]?.let { answer ->
         assertEquals(

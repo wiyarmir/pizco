@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"02bc739427b8012055566c90958c6bbd","elapsedMillis":0}
+{"type":"TurnStarted","runId":"02bc739427b8012055566c90958c6bbd","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"02bc739427b8012055566c90958c6bbd","elapsedMillis":601,"text":"","actions":[{"id":"act_109c8f17_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":14,"limit":6}}]}
+{"type":"ActionValidated","runId":"02bc739427b8012055566c90958c6bbd","elapsedMillis":601,"actionId":"act_109c8f17_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":14,"limit":6},"actionKey":"9f48699008e94d5ee8202d66593f03e8"}
+{"type":"ActionStarted","runId":"02bc739427b8012055566c90958c6bbd","elapsedMillis":601,"actionId":"act_109c8f17_1","toolName":"search_recipes","actionKey":"9f48699008e94d5ee8202d66593f03e8"}
+{"type":"ActionCompleted","runId":"02bc739427b8012055566c90958c6bbd","elapsedMillis":601,"actionId":"act_109c8f17_1","actionKey":"9f48699008e94d5ee8202d66593f03e8","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"02bc739427b8012055566c90958c6bbd","elapsedMillis":601,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"02bc739427b8012055566c90958c6bbd","elapsedMillis":1178,"text":"Are there any gluten-free recipes that take less than 15 minutes for six people?","actions":[]}
+{"type":"RunFinished","runId":"02bc739427b8012055566c90958c6bbd","elapsedMillis":1178,"terminal":"awaiting_input","question":"Are there any gluten-free recipes that take less than 15 minutes for six people?"}
+{"type":"trace","runId":"02bc739427b8012055566c90958c6bbd","actionId":"act_109c8f17_1","actionKey":"9f48699008e94d5ee8202d66593f03e8","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":14,"limit":6},"dispatched":true,"deduplicated":false}

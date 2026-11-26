@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c287c83a0a9677ad0c6f26cb12f46698","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c287c83a0a9677ad0c6f26cb12f46698","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c287c83a0a9677ad0c6f26cb12f46698","elapsedMillis":650,"text":"","actions":[{"id":"act_e649a055_1","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":["dairy_free"],"maxPrepMinutes":20,"limit":3}}]}
+{"type":"ActionValidated","runId":"c287c83a0a9677ad0c6f26cb12f46698","elapsedMillis":650,"actionId":"act_e649a055_1","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":["dairy_free"],"maxPrepMinutes":20,"limit":3},"actionKey":"44e596cb877dd93ed3ef895ec62e0be1"}
+{"type":"ActionStarted","runId":"c287c83a0a9677ad0c6f26cb12f46698","elapsedMillis":650,"actionId":"act_e649a055_1","toolName":"search_recipes","actionKey":"44e596cb877dd93ed3ef895ec62e0be1"}
+{"type":"ActionCompleted","runId":"c287c83a0a9677ad0c6f26cb12f46698","elapsedMillis":650,"actionId":"act_e649a055_1","actionKey":"44e596cb877dd93ed3ef895ec62e0be1","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c287c83a0a9677ad0c6f26cb12f46698","elapsedMillis":650,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c287c83a0a9677ad0c6f26cb12f46698","elapsedMillis":1505,"text":"No recipes were found for dairy-free dinners that are 20 minutes or less. Would you like me to try a different query or adjust the parameters?","actions":[]}
+{"type":"RunFinished","runId":"c287c83a0a9677ad0c6f26cb12f46698","elapsedMillis":1505,"terminal":"awaiting_input","question":"No recipes were found for dairy-free dinners that are 20 minutes or less. Would you like me to try a different query or adjust the parameters?"}
+{"type":"trace","runId":"c287c83a0a9677ad0c6f26cb12f46698","actionId":"act_e649a055_1","actionKey":"44e596cb877dd93ed3ef895ec62e0be1","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":["dairy_free"],"maxPrepMinutes":20,"limit":3},"dispatched":true,"deduplicated":false}

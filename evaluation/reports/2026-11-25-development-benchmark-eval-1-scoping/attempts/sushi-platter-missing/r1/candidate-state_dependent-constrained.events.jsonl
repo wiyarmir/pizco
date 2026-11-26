@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"6f6575c74facfc620b9f8f1f3993775f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6f6575c74facfc620b9f8f1f3993775f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6f6575c74facfc620b9f8f1f3993775f","elapsedMillis":601,"text":"","actions":[{"id":"act_af3b30f6_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1}}]}
+{"type":"ActionValidated","runId":"6f6575c74facfc620b9f8f1f3993775f","elapsedMillis":601,"actionId":"act_af3b30f6_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"actionKey":"e68dc370ff7262193dd4660e77793e58"}
+{"type":"ActionStarted","runId":"6f6575c74facfc620b9f8f1f3993775f","elapsedMillis":601,"actionId":"act_af3b30f6_1","toolName":"search_recipes","actionKey":"e68dc370ff7262193dd4660e77793e58"}
+{"type":"ActionCompleted","runId":"6f6575c74facfc620b9f8f1f3993775f","elapsedMillis":601,"actionId":"act_af3b30f6_1","actionKey":"e68dc370ff7262193dd4660e77793e58","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"6f6575c74facfc620b9f8f1f3993775f","elapsedMillis":601,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6f6575c74facfc620b9f8f1f3993775f","elapsedMillis":1041,"text":"Is there a sushi recipe that meets the criteria?","actions":[]}
+{"type":"RunFinished","runId":"6f6575c74facfc620b9f8f1f3993775f","elapsedMillis":1041,"terminal":"awaiting_input","question":"Is there a sushi recipe that meets the criteria?"}
+{"type":"trace","runId":"6f6575c74facfc620b9f8f1f3993775f","actionId":"act_af3b30f6_1","actionKey":"e68dc370ff7262193dd4660e77793e58","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"dispatched":true,"deduplicated":false}

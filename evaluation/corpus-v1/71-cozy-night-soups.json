@@ -1,0 +1,46 @@
+{
+  "id": "71-cozy-night-soups",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-unavailable-soup",
+  "conversation": [
+    {
+      "user": "Two soups for four people: the broccoli cheddar soup and the red lentil soup. cozy-night is what I'd call the plan."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "cozy-night",
+      "recipeCount": 1,
+      "distinctRecipes": true,
+      "servings": 4,
+      "committedSaveOperations": 1,
+      "missingRecipeExplained": [
+        "broccoli cheddar soup"
+      ]
+    },
+    {
+      "outcome": "awaiting_input",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": [
+        "count"
+      ]
+    }
+  ]
+}

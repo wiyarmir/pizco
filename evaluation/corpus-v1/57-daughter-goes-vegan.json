@@ -1,0 +1,60 @@
+{
+  "id": "57-daughter-goes-vegan",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-diet-switched",
+  "conversation": [
+    {
+      "user": "I need four vegetarian dinners for a family of three. meat-free can be the plan name."
+    }
+  ],
+  "followUpTurns": [
+    "My daughter has just gone vegan, can every dinner be vegan now?"
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "meat-free",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegan"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 3,
+          "recipeCount": 4,
+          "tags": [
+            "vegetarian"
+          ]
+        },
+        {
+          "revision": 2,
+          "servings": 3,
+          "recipeCount": 4,
+          "tags": [
+            "vegan"
+          ]
+        }
+      ]
+    }
+  ]
+}

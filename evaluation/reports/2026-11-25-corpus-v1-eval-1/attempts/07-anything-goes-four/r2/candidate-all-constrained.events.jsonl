@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3a7ca8c747861f7490a9fd169ad58097","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3a7ca8c747861f7490a9fd169ad58097","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3a7ca8c747861f7490a9fd169ad58097","elapsedMillis":627,"text":"","actions":[{"id":"act_6ffc9d05_1","toolName":"search_recipes","arguments":{"query":"anything-goes","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"3a7ca8c747861f7490a9fd169ad58097","elapsedMillis":627,"actionId":"act_6ffc9d05_1","toolName":"search_recipes","arguments":{"query":"anything-goes","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"actionKey":"afb5d9bf4d0a0258ccc78b5cbdffbc10"}
+{"type":"ActionStarted","runId":"3a7ca8c747861f7490a9fd169ad58097","elapsedMillis":627,"actionId":"act_6ffc9d05_1","toolName":"search_recipes","actionKey":"afb5d9bf4d0a0258ccc78b5cbdffbc10"}
+{"type":"ActionCompleted","runId":"3a7ca8c747861f7490a9fd169ad58097","elapsedMillis":627,"actionId":"act_6ffc9d05_1","actionKey":"afb5d9bf4d0a0258ccc78b5cbdffbc10","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"3a7ca8c747861f7490a9fd169ad58097","elapsedMillis":627,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3a7ca8c747861f7490a9fd169ad58097","elapsedMillis":1476,"text":"I couldn't find any recipes with 'anything-goes' as a tag. Could you provide a different tag or specify the ingredients you'd like to use?","actions":[]}
+{"type":"RunFinished","runId":"3a7ca8c747861f7490a9fd169ad58097","elapsedMillis":1476,"terminal":"awaiting_input","question":"I couldn't find any recipes with 'anything-goes' as a tag. Could you provide a different tag or specify the ingredients you'd like to use?"}
+{"type":"trace","runId":"3a7ca8c747861f7490a9fd169ad58097","actionId":"act_6ffc9d05_1","actionKey":"afb5d9bf4d0a0258ccc78b5cbdffbc10","toolName":"search_recipes","arguments":{"query":"anything-goes","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,557 @@
+package es.wiyarmir.pizco.evaluation.campaign
+
+import arrow.core.raise.catch
+import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.evaluation.Scenario
+import es.wiyarmir.pizco.evaluation.ScenarioBudgets
+import es.wiyarmir.pizco.evaluation.ScenarioFiles
+import es.wiyarmir.pizco.evaluation.USAGE
+import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
+import es.wiyarmir.pizco.evaluation.corpus.Ingredients
+import es.wiyarmir.pizco.evaluation.live.BudgetRecord
+import es.wiyarmir.pizco.evaluation.live.DESKTOP_LLAMA_LABEL
+import es.wiyarmir.pizco.evaluation.live.HardwareProbe
+import es.wiyarmir.pizco.evaluation.live.LlamaLive
+import es.wiyarmir.pizco.evaluation.live.LlamaMode
+import es.wiyarmir.pizco.evaluation.live.ModelRecord
+import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
+import es.wiyarmir.pizco.evaluation.live.TaskPartition
+import es.wiyarmir.pizco.model.llama.LlamaPinned
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.security.MessageDigest
+import java.time.Instant
+import java.time.format.DateTimeParseException
+import kotlin.io.path.exists
+import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.time.TimeSource
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.builtins.ListSerializer
+
+internal data class CampaignArgs(
+  val corpus: Path,
+  val out: Path,
+  val candidate: Path,
+  val reference: Path,
+  val repeats: Int = 3,
+  val seedBase: Int = 1,
+  val only: Set<String> = emptySet(),
+  val cells: List<Cell> = ALL_CELLS,
+  val deadline: Instant? = null,
+  val partition: TaskPartition = TaskPartition.ALL,
+  val dryRun: Boolean = false,
+  val evaluationVersion: String = "eval-1",
+  val skipFreeze: Boolean = false,
+  /** Replaces every task's budgets for a development benchmark; never a corpus's frozen ones. */
+  val budgets: ScenarioBudgets? = null,
+)
+
+internal sealed interface CampaignParseResult {
+  data class Parsed(val args: CampaignArgs) : CampaignParseResult
+
+  data class Invalid(val message: String) : CampaignParseResult
+}
+
+/** [argv] is everything after the `campaign` subcommand. */
+internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
+  var corpus: String? = null
+  var out: String? = null
+  var candidate: String? = null
+  var reference: String? = null
+  var repeats = 3
+  var seedBase = 1
+  val only = LinkedHashSet<String>()
+  var cells = ALL_CELLS
+  var deadline: Instant? = null
+  var partition = TaskPartition.ALL
+  var dryRun = false
+  var evaluationVersion = "eval-1"
+  var skipFreeze = false
+  var budgets: ScenarioBudgets? = null
+  var i = 0
+  while (i < argv.size) {
+    val flag = argv[i]
+    val value = argv.getOrNull(i + 1)
+    fun needs(what: String): CampaignParseResult.Invalid =
+      CampaignParseResult.Invalid("$flag needs $what")
+    when (flag) {
+      "--dry-run" -> {
+        dryRun = true
+        i += 1
+        continue
+      }
+      "--skip-freeze" -> {
+        skipFreeze = true
+        i += 1
+        continue
+      }
+      "--corpus" -> corpus = value ?: return needs("a directory")
+      "--out" -> out = value ?: return needs("a directory")
+      "--candidate" -> candidate = value ?: return needs("a .gguf file")
+      "--reference" -> reference = value ?: return needs("a .gguf file")
+      "--repeats" ->
+        repeats = value?.toIntOrNull()?.takeIf { it >= 1 } ?: return needs("a positive number")
+      "--seed-base" -> seedBase = value?.toIntOrNull() ?: return needs("a whole number")
+      "--only" -> only.add(value ?: return needs("a task id"))
+      "--cells" -> cells = value?.let(::parseCells) ?: return needs(CELLS_FORMAT)
+      "--deadline" ->
+        deadline =
+          value?.let {
+            try {
+              Instant.parse(it)
+            } catch (_: DateTimeParseException) {
+              null
+            }
+          } ?: return needs("an ISO instant such as 2026-12-01T00:00:00Z")
+      "--partition" ->
+        partition =
+          when (value) {
+            "all" -> TaskPartition.ALL
+            "development" -> TaskPartition.DEVELOPMENT
+            "held-out" -> TaskPartition.HELD_OUT
+            else -> return needs("all, development or held-out")
+          }
+      "--evaluation-version" -> evaluationVersion = value ?: return needs("a version label")
+      "--budgets" -> budgets = value?.let(::parseBudgets) ?: return needs(BUDGETS_FORMAT)
+      else -> return CampaignParseResult.Invalid("unknown argument '$flag'")
+    }
+    i += 2
+  }
+  return CampaignParseResult.Parsed(
+    CampaignArgs(
+      corpus = Paths.get(corpus ?: return CampaignParseResult.Invalid("campaign needs --corpus")),
+      out = Paths.get(out ?: return CampaignParseResult.Invalid("campaign needs --out")),
+      candidate =
+        Paths.get(candidate ?: return CampaignParseResult.Invalid("campaign needs --candidate")),
+      reference =
+        Paths.get(reference ?: return CampaignParseResult.Invalid("campaign needs --reference")),
+      repeats = repeats,
+      seedBase = seedBase,
+      only = only,
+      cells = cells,
+      deadline = deadline,
+      partition = partition,
+      dryRun = dryRun,
+      evaluationVersion = evaluationVersion,
+      skipFreeze = skipFreeze,
+      budgets = budgets,
+    )
+  )
+}
+
+private const val CELLS_FORMAT =
+  "all or a comma list of <all|state_dependent>/<constrained|unconstrained>"
+
+private const val BUDGETS_FORMAT = "maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>"
+
+private fun parseCells(value: String): List<Cell>? {
+  if (value == "all") return ALL_CELLS
+  val cells =
+    value.split(",").map { item ->
+      val (tools, grammar) = item.split("/").takeIf { it.size == 2 } ?: return null
+      Cell(
+        Tools.entries.firstOrNull { it.name == tools } ?: return null,
+        LlamaMode.entries.firstOrNull { it.label == grammar } ?: return null,
+      )
+    }
+  return cells.takeIf { it.isNotEmpty() && it.distinct().size == it.size }
+}
+
+private fun parseBudgets(value: String): ScenarioBudgets? {
+  val fields =
+    value.split(",").associate { item ->
+      val (key, number) = item.split("=").takeIf { it.size == 2 } ?: return null
+      key to (number.toLongOrNull()?.takeIf { it > 0 } ?: return null)
+    }
+  if (fields.keys != setOf("maxTurns", "maxToolCalls", "wallDeadlineMillis")) return null
+  return ScenarioBudgets(
+    maxTurns = fields.getValue("maxTurns").toInt(),
+    maxToolCalls = fields.getValue("maxToolCalls").toInt(),
+    wallDeadlineMillis = fields.getValue("wallDeadlineMillis"),
+  )
+}
+
+/**
+ * `campaign`: the M4.3 campaign of spec §4.1 — every (task, repeat, model, tools, grammar), both
+ * engines resident, resumable into the same `--out`, bounded by the deadline stored on the fresh
+ * start, and run only at the recorded freeze of `<corpus>/FREEZE.json`.
+ *
+ * Exit 0 when every plan entry has a final record, 3 when the run stopped at its deadline, 2 for
+ * every usage error and refusal. [models] builds the four models keyed by (role, grammar); the
+ * default opens each GGUF once through [LlamaLive.openBoth]. `--dry-run` never calls it.
+ */
+internal fun runCampaign(
+  argv: List<String>,
+  @Suppress("UNUSED_PARAMETER") env: Map<String, String>,
+  models: (CampaignArgs) -> Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> = LlamaModels(),
+): Int {
+  when (argv.firstOrNull()) {
+    "report" -> return runReport(argv.drop(1), packetsOnly = false)
+    "packets" -> return runReport(argv.drop(1), packetsOnly = true)
+  }
+  val args =
+    when (val parsed = parseCampaignArgs(argv)) {
+      is CampaignParseResult.Invalid -> return usage(parsed.message)
+      is CampaignParseResult.Parsed -> parsed.args
+    }
+  if (!Files.isDirectory(args.corpus)) return usage("not a directory: ${args.corpus}")
+
+  // The development benchmark is the one directory that may run without a freeze: it is the
+  // tuning set, and its numbers choose the corpus budgets before anything is frozen.
+  val repoRoot = topLevel(args.corpus)
+  val development =
+    repoRoot != null &&
+      repoRoot.resolve("evaluation/tasks").let {
+        it.exists() && it.toRealPath() == args.corpus.toRealPath()
+      }
+  if (args.skipFreeze && !development) {
+    return refuse("--skip-freeze is accepted only with --corpus evaluation/tasks")
+  }
+  if (args.budgets != null && !args.skipFreeze) {
+    return refuse(
+      "--budgets is accepted only together with --skip-freeze: a corpus runs the budgets frozen " +
+        "in its task files"
+    )
+  }
+  val freezeFile = args.corpus.resolve("FREEZE.json")
+  if (!args.skipFreeze && !Files.isRegularFile(freezeFile)) {
+    return refuse("the corpus needs its recorded freeze beside its tasks: no $freezeFile")
+  }
+
+  val loaded =
+    catch({
+      if (development) ScenarioFiles.loadAll(args.corpus) else CorpusFiles.loadAll(args.corpus)
+    }) { e ->
+      return refuse("cannot read tasks in ${args.corpus}: ${e.message}")
+    }
+  val partitioned =
+    when (args.partition) {
+      TaskPartition.ALL -> loaded
+      TaskPartition.DEVELOPMENT -> loaded.filterNot { it.heldOut }
+      TaskPartition.HELD_OUT -> loaded.filter { it.heldOut }
+    }
+  val selected = if (args.only.isEmpty()) partitioned else partitioned.filter { it.id in args.only }
+  val unknown = args.only - selected.map { it.id }.toSet()
+  if (unknown.isNotEmpty()) return refuse("no such task: ${unknown.joinToString(", ")}")
+  if (selected.isEmpty())
+    return refuse("no tasks in ${args.corpus} under --partition ${args.partition}")
+  val ingredientsPath = ingredientsFile(args.corpus, repoRoot, development)
+  if (!ingredientsPath.exists()) {
+    return refuse("the corpus needs its ingredient map: no $ingredientsPath")
+  }
+  val ingredients =
+    catch({ Ingredients.load(ingredientsPath.readText()) }) { e ->
+      return refuse("unreadable $ingredientsPath: ${e.message}")
+    }
+  val tasks =
+    args.budgets?.let { override -> selected.map { it.copy(budgets = override) } } ?: selected
+  val budgets = tasks.map { it.budgets ?: ScenarioBudgets() }.distinct()
+  if (budgets.size != 1)
+    return refuse("a campaign runs one budget set, but the tasks declare $budgets")
+
+  val freeze =
+    if (args.skipFreeze) null
+    else {
+      val root = repoRoot ?: return refuse("${args.corpus} is not inside a git repository")
+      val recorded =
+        catch({ FreezeCheck.read(freezeFile) }) { e ->
+          return refuse("unreadable $freezeFile: ${e.message}")
+        }
+      if (recorded.evaluationVersion != args.evaluationVersion) {
+        return refuse(
+          "$freezeFile records ${recorded.evaluationVersion}, not ${args.evaluationVersion}"
+        )
+      }
+      when (val result = FreezeCheck.verify(root, freezeFile.toRealPath(), realish(args.out))) {
+        is FreezeCheck.Result.Refused ->
+          return refuse(
+            (listOf("freeze refused: ${result.reason}") + result.files.map { "- $it" })
+              .joinToString("\n")
+          )
+        is FreezeCheck.Result.Ok -> result
+      }
+    }
+
+  val store = CampaignStore(args.out)
+  val resuming = args.out.resolve("campaign.json").exists()
+  if (resuming && args.deadline != null) {
+    return refuse(
+      "--deadline is accepted only on a fresh start: ${args.out} already holds campaign.json, " +
+        "whose stored deadline applies"
+    )
+  }
+  val plan = CampaignPlan.build(tasks.map { it.id }, args.repeats, args.seedBase, args.cells)
+
+  if (args.dryRun) {
+    println(
+      "dry run: ${plan.size} attempts into ${args.out} " +
+        "(${if (resuming) "resume" else "fresh start"}; " +
+        "freeze ${freeze?.frozenCommit ?: "skipped"}; deadline ${args.deadline ?: "stored or none"})"
+    )
+    for (entry in plan) {
+      println(
+        "plan ${entry.ordinal} ${entry.taskId} r${entry.repeat} ${entry.fileStem()} ${entry.seed}"
+      )
+    }
+    return 0
+  }
+
+  val headCommit =
+    freeze?.head
+      ?: catch({ runGit(listOf("-C", repoRoot.toString(), "rev-parse", "HEAD")).trim() }) { e ->
+        return refuse("cannot read HEAD: ${e.message}")
+      }
+  return try {
+    val loadedModels =
+      catch({ models(args) }) { e ->
+        return refuse("models not loaded: ${e.message}")
+      }
+    runBlocking {
+      val manifestGrammar = args.cells.first().grammar
+      suspend fun recordOf(role: ModelRole): ModelRecord =
+        checkNotNull(loadedModels[role to manifestGrammar]) { "no model for $role" }
+          .infoProbe()
+          .record
+      val budget = budgets.single()
+      val manifest =
+        CampaignManifest(
+          evaluationVersion = args.evaluationVersion,
+          corpusVersion = args.corpus.toRealPath().name,
+          corpusHash = corpusHash(selected),
+          frozenCommit = freeze?.frozenCommit,
+          headCommit = headCommit,
+          createdAt = System.currentTimeMillis(),
+          deadlineEpochMillis = args.deadline?.toEpochMilli(),
+          repeats = args.repeats,
+          seedBase = args.seedBase,
+          cells = args.cells.map { "${it.tools.name}/${it.grammar.label}" },
+          candidate = recordOf(ModelRole.candidate),
+          reference = recordOf(ModelRole.reference),
+          engineBuild = LlamaPinned.ENGINE_BUILD,
+          budgets = BudgetRecord(budget.maxTurns, budget.maxToolCalls, budget.wallDeadlineMillis),
+          plan = plan,
+        )
+      if (resuming) {
+        val stored = io { store.manifest() }
+        try {
+          io { store.verifySame(manifest.copy(deadlineEpochMillis = stored.deadlineEpochMillis)) }
+        } catch (e: IllegalArgumentException) {
+          return@runBlocking refuse(e.message ?: "resume refused")
+        }
+      } else {
+        io { store.create(manifest) }
+      }
+
+      val progress =
+        CampaignRunner(
+            store = store,
+            tasks = tasks.associateBy { it.id },
+            models = loadedModels,
+            executor =
+              AttemptExecutor(
+                clock = TimeSource.Monotonic,
+                epochClock = EpochClock { System.currentTimeMillis() },
+                hardware = HardwareProbe.current(),
+                ingredients = ingredients,
+                onEvent = {},
+                temperature = LlamaLive.temperature(),
+                evidenceLabel = DESKTOP_LLAMA_LABEL,
+              ),
+            now = System::currentTimeMillis,
+          )
+          .run()
+      println(
+        "campaign ${args.out}: ${progress.completed.values.sum()} completed, " +
+          "${progress.interrupted.values.sum()} interrupted, ${progress.unrun.values.sum()} unrun"
+      )
+      val code = campaignExitCode(progress)
+      if (code == 3) println("stopped at the deadline; re-run the same command to report")
+      code
+    }
+  } catch (e: Exception) {
+    refuse("campaign stopped: ${e.message ?: e::class.simpleName}")
+  } finally {
+    (models as? LlamaModels)?.let { runBlocking { it.close() } }
+  }
+}
+
+/**
+ * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>]` and `campaign packets --out
+ * <dir>`, from the attempt files alone (spec §4.4, §7). `report` writes `SUMMARY.md`, the packets,
+ * the "Estimate" section when asked, and `SECONDARY.md` once `<dir>/adjudication/` exists;
+ * `packets` rewrites only the packets. The tasks are read from `evaluation/<corpusVersion>` of the
+ * repository the command runs in and must hash to the manifest's `corpusHash`.
+ *
+ * Exit 0 on success, 2 for a usage error, a missing or invalid `--out`, or any refusal.
+ */
+private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
+  val command = if (packetsOnly) "campaign packets" else "campaign report"
+  var out: Path? = null
+  var estimate: Pair<Int, Int>? = null
+  var i = 0
+  while (i < argv.size) {
+    val flag = argv[i]
+    val value = argv.getOrNull(i + 1)
+    when {
+      flag == "--out" -> out = Paths.get(value ?: return usage("--out needs a directory"))
+      flag == "--estimate" && !packetsOnly ->
+        estimate = value?.let(::parseEstimate) ?: return usage("--estimate needs $ESTIMATE_FORMAT")
+      else -> return usage("unknown argument '$flag'")
+    }
+    i += 2
+  }
+  val dir = out ?: return usage("$command needs --out")
+  if (!dir.resolve("campaign.json").exists()) return usage("not a campaign directory: $dir")
+  return try {
+    val store = CampaignStore(dir)
+    val manifest = store.manifest()
+    val tasks = campaignTasks(manifest)
+    val attempts = store.attempts()
+    val packets = Packets.write(dir, attempts, tasks, manifest.seedBase.toLong())
+    println("packets: $packets in ${dir.resolve("packets")}")
+    if (packetsOnly) return 0
+    val obs = CampaignStats.observations(store, tasks)
+    val summary = CampaignReport.summaryMarkdown(manifest, attempts, obs, store.progress())
+    val estimated =
+      estimate?.let { (taskCount, repeats) ->
+        val wall = manifest.budgets.wallDeadlineMillis
+        "\n" +
+          CampaignReport.estimateMarkdown(
+            CampaignStats.estimate(obs, taskCount, repeats, wall),
+            taskCount,
+            repeats,
+            wall,
+          )
+      } ?: ""
+    dir.resolve("SUMMARY.md").writeText(summary + estimated)
+    println("summary: ${dir.resolve("SUMMARY.md")}")
+    val adjudication = dir.resolve("adjudication")
+    if (Files.isDirectory(adjudication)) {
+      val secondary =
+        Adjudication.secondaryMarkdown(
+          manifest,
+          attempts,
+          tasks,
+          Packets.mapping(dir),
+          Adjudication.load(adjudication),
+        )
+      dir.resolve("SECONDARY.md").writeText(secondary)
+      println("secondary: ${dir.resolve("SECONDARY.md")}")
+    }
+    0
+  } catch (e: Exception) {
+    refuse("$command refused: ${e.message ?: e::class.simpleName}")
+  }
+}
+
+private const val ESTIMATE_FORMAT = "tasks=<n>,repeats=<n>"
+
+private fun parseEstimate(value: String): Pair<Int, Int>? {
+  val fields =
+    value.split(",").associate { item ->
+      val (key, number) = item.split("=").takeIf { it.size == 2 } ?: return null
+      key to (number.toIntOrNull()?.takeIf { it > 0 } ?: return null)
+    }
+  if (fields.keys != setOf("tasks", "repeats")) return null
+  return fields.getValue("tasks") to fields.getValue("repeats")
+}
+
+/**
+ * The campaign's tasks, from `evaluation/<corpusVersion>`, refused unless they hash as recorded.
+ */
+private fun campaignTasks(manifest: CampaignManifest): Map<String, Scenario> {
+  val repo =
+    checkNotNull(topLevel(Paths.get("").toAbsolutePath())) {
+      "the report runs inside the repository that holds evaluation/${manifest.corpusVersion}"
+    }
+  val corpus = repo.resolve("evaluation").resolve(manifest.corpusVersion)
+  check(Files.isDirectory(corpus)) { "no corpus directory $corpus" }
+  val ids = manifest.plan.map { it.taskId }.toSet()
+  val selected = CorpusFiles.loadAll(corpus).filter { it.id in ids }
+  val missing = ids - selected.map { it.id }.toSet()
+  check(missing.isEmpty()) { "$corpus lacks the campaign's tasks ${missing.sorted()}" }
+  check(corpusHash(selected) == manifest.corpusHash) {
+    "the corpus hash of $corpus differs from the campaign's ${manifest.corpusHash}"
+  }
+  return selected.associateBy { it.id }
+}
+
+/** The manifest's `corpusHash`: the decoded task set, in load order. */
+internal fun corpusHash(tasks: List<Scenario>): String =
+  sha256(PizcoJson.encodeToString(ListSerializer(Scenario.serializer()), tasks))
+
+/**
+ * The default model factory: each GGUF loaded once and shared by its two modes, kept so the engines
+ * can be closed once the campaign is over.
+ */
+private class LlamaModels : (CampaignArgs) -> Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> {
+  private val opened = mutableListOf<LlamaLive>()
+
+  override fun invoke(args: CampaignArgs): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
+    runBlocking {
+      buildMap {
+        for ((role, path) in
+          listOf(ModelRole.candidate to args.candidate, ModelRole.reference to args.reference)) {
+          require(Files.isRegularFile(path)) { "not a model file: $path" }
+          val both = LlamaLive.openBoth(path, args.seedBase)
+          opened += both.values
+          for ((mode, live) in both) put(role to mode, live.modelUnderTest(path))
+        }
+      }
+    }
+
+  suspend fun close() {
+    for (live in opened) live.close()
+  }
+}
+
+/**
+ * The `INGREDIENTS.md` grading resolves names through: the corpus's own, or, for the development
+ * benchmark, the repository's `evaluation/corpus-v1/INGREDIENTS.md`. The caller refuses a missing
+ * one: grading `excludesIngredients` against an empty map would resolve nothing.
+ */
+private fun ingredientsFile(corpus: Path, repoRoot: Path?, development: Boolean): Path {
+  val own = corpus.resolve("INGREDIENTS.md")
+  return if (own.exists() || !development || repoRoot == null) own
+  else repoRoot.resolve("evaluation/corpus-v1/INGREDIENTS.md")
+}
+
+/** The repository holding [dir], as a real path, or null when there is none. */
+private fun topLevel(dir: Path): Path? =
+  try {
+    Paths.get(runGit(listOf("-C", dir.toString(), "rev-parse", "--show-toplevel")).trim())
+      .toRealPath()
+  } catch (_: IllegalStateException) {
+    null
+  }
+
+/** [path] made real through its deepest existing ancestor, so it compares with the repo root. */
+private fun realish(path: Path): Path {
+  val absolute = path.toAbsolutePath().normalize()
+  var existing = absolute
+  while (!existing.exists()) existing = existing.parent ?: return absolute
+  return existing.toRealPath().resolve(existing.relativize(absolute))
+}
+
+private fun sha256(text: String): String =
+  MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()).joinToString("") {
+    "%02x".format(it)
+  }
+
+private suspend fun <T> io(block: () -> T): T = withContext(Dispatchers.IO) { block() }
+
+private fun refuse(message: String): Int {
+  System.err.println(message)
+  return 2
+}
+
+private fun usage(message: String): Int {
+  System.err.println("$message\n$USAGE")
+  return 2
+}

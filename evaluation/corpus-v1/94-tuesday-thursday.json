@@ -1,0 +1,46 @@
+{
+  "id": "94-tuesday-thursday",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-weeknight",
+  "conversation": [
+    {
+      "user": "From Tuesday to Thursday I need something fast each night, so three quick dinners for two people. tuesday-thursday is the plan name."
+    }
+  ],
+  "policy": {
+    "save": "allow",
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "tuesday-thursday",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "quick"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

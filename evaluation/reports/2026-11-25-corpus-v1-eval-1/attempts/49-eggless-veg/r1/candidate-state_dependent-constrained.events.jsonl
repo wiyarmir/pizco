@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9ac82274f322d606104956d3826b16ac","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9ac82274f322d606104956d3826b16ac","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"9ac82274f322d606104956d3826b16ac","elapsedMillis":579,"text":"","actions":[{"id":"act_dc9175dc_1","toolName":"search_recipes","arguments":{"query":"eggs","tags":["vegetarian"],"maxPrepMinutes":45,"limit":4}}]}
+{"type":"ActionValidated","runId":"9ac82274f322d606104956d3826b16ac","elapsedMillis":579,"actionId":"act_dc9175dc_1","toolName":"search_recipes","arguments":{"query":"eggs","tags":["vegetarian"],"maxPrepMinutes":45,"limit":4},"actionKey":"d08b00e278fbe41a527bac02ca89e71e"}
+{"type":"ActionStarted","runId":"9ac82274f322d606104956d3826b16ac","elapsedMillis":579,"actionId":"act_dc9175dc_1","toolName":"search_recipes","actionKey":"d08b00e278fbe41a527bac02ca89e71e"}
+{"type":"ActionCompleted","runId":"9ac82274f322d606104956d3826b16ac","elapsedMillis":579,"actionId":"act_dc9175dc_1","actionKey":"d08b00e278fbe41a527bac02ca89e71e","outcome":{"type":"success","output":{"recipes":[{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"9ac82274f322d606104956d3826b16ac","elapsedMillis":579,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9ac82274f322d606104956d3826b16ac","elapsedMillis":1091,"text":"Do you want to save these recipes as 'eggless'?","actions":[]}
+{"type":"RunFinished","runId":"9ac82274f322d606104956d3826b16ac","elapsedMillis":1091,"terminal":"awaiting_input","question":"Do you want to save these recipes as 'eggless'?"}
+{"type":"trace","runId":"9ac82274f322d606104956d3826b16ac","actionId":"act_dc9175dc_1","actionKey":"d08b00e278fbe41a527bac02ca89e71e","toolName":"search_recipes","arguments":{"query":"eggs","tags":["vegetarian"],"maxPrepMinutes":45,"limit":4},"dispatched":true,"deduplicated":false}

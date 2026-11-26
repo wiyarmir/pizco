@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"00cae6445037fb135f828329d85bc47d","elapsedMillis":0}
+{"type":"TurnStarted","runId":"00cae6445037fb135f828329d85bc47d","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"00cae6445037fb135f828329d85bc47d","elapsedMillis":316,"text":"","actions":[{"id":"act_2ed9836b_1","toolName":"search_recipes","arguments":{"query":"garlic","tags":["no_garlic"],"maxPrepMinutes":null,"limit":3}}]}
+{"type":"ActionRejected","runId":"00cae6445037fb135f828329d85bc47d","elapsedMillis":316,"actionId":"act_2ed9836b_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"no_garlic\")","actionKey":"85f8cb35489034a647fdbd6a443c7d62"}
+{"type":"TurnStarted","runId":"00cae6445037fb135f828329d85bc47d","elapsedMillis":316,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"00cae6445037fb135f828329d85bc47d","elapsedMillis":599,"text":"Can you clarify what 'no_garlic' means in the context of the recipe tags?","actions":[]}
+{"type":"RunFinished","runId":"00cae6445037fb135f828329d85bc47d","elapsedMillis":599,"terminal":"awaiting_input","question":"Can you clarify what 'no_garlic' means in the context of the recipe tags?"}
+{"type":"trace","runId":"00cae6445037fb135f828329d85bc47d","actionId":"act_2ed9836b_1","actionKey":"85f8cb35489034a647fdbd6a443c7d62","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

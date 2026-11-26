@@ -1,0 +1,39 @@
+{
+  "id": "43-nothing-fishy-five",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-no-fish",
+  "conversation": [
+    {
+      "user": "Fish is a no for us, and that includes fish sauce. Could we have five dinners for four people? Save it as no-fish-five."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "no-fish-five",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 4,
+      "excludesIngredients": [
+        "fish"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

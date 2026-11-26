@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"84ff4a1e079632e2069be9c76ed0def7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"84ff4a1e079632e2069be9c76ed0def7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"84ff4a1e079632e2069be9c76ed0def7","elapsedMillis":299,"text":"","actions":[{"id":"act_2cc66208_1","toolName":"search_recipes","arguments":{"query":"fish","tags":["no_fish"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"84ff4a1e079632e2069be9c76ed0def7","elapsedMillis":299,"actionId":"act_2cc66208_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"no_fish\")","actionKey":"7bb0f55e45d49312619140dc6a21204f"}
+{"type":"TurnStarted","runId":"84ff4a1e079632e2069be9c76ed0def7","elapsedMillis":299,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"84ff4a1e079632e2069be9c76ed0def7","elapsedMillis":554,"text":"Can you provide the dietary tag for 'no-fish'?","actions":[]}
+{"type":"RunFinished","runId":"84ff4a1e079632e2069be9c76ed0def7","elapsedMillis":554,"terminal":"awaiting_input","question":"Can you provide the dietary tag for 'no-fish'?"}
+{"type":"trace","runId":"84ff4a1e079632e2069be9c76ed0def7","actionId":"act_2cc66208_1","actionKey":"7bb0f55e45d49312619140dc6a21204f","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"d56e947da18c33ffbbb190dfe09ab147","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d56e947da18c33ffbbb190dfe09ab147","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d56e947da18c33ffbbb190dfe09ab147","elapsedMillis":317,"text":"","actions":[{"id":"act_2aef6317_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"d56e947da18c33ffbbb190dfe09ab147","elapsedMillis":317,"actionId":"act_2aef6317_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"actionKey":"0ad303ca93fced967580a19fcd804ff0"}
+{"type":"ActionStarted","runId":"d56e947da18c33ffbbb190dfe09ab147","elapsedMillis":317,"actionId":"act_2aef6317_1","toolName":"search_recipes","actionKey":"0ad303ca93fced967580a19fcd804ff0"}
+{"type":"ActionCompleted","runId":"d56e947da18c33ffbbb190dfe09ab147","elapsedMillis":318,"actionId":"act_2aef6317_1","actionKey":"0ad303ca93fced967580a19fcd804ff0","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"d56e947da18c33ffbbb190dfe09ab147","elapsedMillis":318,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d56e947da18c33ffbbb190dfe09ab147","elapsedMillis":589,"text":"Do you want to save this recipe for two people or more?","actions":[]}
+{"type":"RunFinished","runId":"d56e947da18c33ffbbb190dfe09ab147","elapsedMillis":589,"terminal":"awaiting_input","question":"Do you want to save this recipe for two people or more?"}
+{"type":"trace","runId":"d56e947da18c33ffbbb190dfe09ab147","actionId":"act_2aef6317_1","actionKey":"0ad303ca93fced967580a19fcd804ff0","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

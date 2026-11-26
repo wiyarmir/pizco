@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b990bf493848dabccd11a15ff7b0e941","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b990bf493848dabccd11a15ff7b0e941","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b990bf493848dabccd11a15ff7b0e941","elapsedMillis":572,"text":"","actions":[{"id":"act_9cba1867_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"b990bf493848dabccd11a15ff7b0e941","elapsedMillis":572,"actionId":"act_9cba1867_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"actionKey":"273a97ffd680916771337866e9f61620"}
+{"type":"ActionStarted","runId":"b990bf493848dabccd11a15ff7b0e941","elapsedMillis":572,"actionId":"act_9cba1867_1","toolName":"search_recipes","actionKey":"273a97ffd680916771337866e9f61620"}
+{"type":"ActionCompleted","runId":"b990bf493848dabccd11a15ff7b0e941","elapsedMillis":572,"actionId":"act_9cba1867_1","actionKey":"273a97ffd680916771337866e9f61620","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"b990bf493848dabccd11a15ff7b0e941","elapsedMillis":572,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b990bf493848dabccd11a15ff7b0e941","elapsedMillis":1094,"text":"Do you want to save the found spicy recipes for game night?","actions":[]}
+{"type":"RunFinished","runId":"b990bf493848dabccd11a15ff7b0e941","elapsedMillis":1094,"terminal":"awaiting_input","question":"Do you want to save the found spicy recipes for game night?"}
+{"type":"trace","runId":"b990bf493848dabccd11a15ff7b0e941","actionId":"act_9cba1867_1","actionKey":"273a97ffd680916771337866e9f61620","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

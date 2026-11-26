@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"70c840a50bea17bc1034b1b3bf33a9c8","elapsedMillis":0}
+{"type":"TurnStarted","runId":"70c840a50bea17bc1034b1b3bf33a9c8","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"70c840a50bea17bc1034b1b3bf33a9c8","elapsedMillis":340,"text":"","actions":[{"id":"act_642398c7_1","toolName":"search_recipes","arguments":{"query":"pork fried rice","tags":["meat"],"maxPrepMinutes":15,"limit":2}}]}
+{"type":"ActionRejected","runId":"70c840a50bea17bc1034b1b3bf33a9c8","elapsedMillis":341,"actionId":"act_642398c7_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"meat\")","actionKey":"2f2657afcdd5bc87058c1c91b7528b41"}
+{"type":"TurnStarted","runId":"70c840a50bea17bc1034b1b3bf33a9c8","elapsedMillis":341,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"70c840a50bea17bc1034b1b3bf33a9c8","elapsedMillis":641,"text":"Do you want to try searching for recipes with different tags or adjust the search parameters?","actions":[]}
+{"type":"RunFinished","runId":"70c840a50bea17bc1034b1b3bf33a9c8","elapsedMillis":641,"terminal":"awaiting_input","question":"Do you want to try searching for recipes with different tags or adjust the search parameters?"}
+{"type":"trace","runId":"70c840a50bea17bc1034b1b3bf33a9c8","actionId":"act_642398c7_1","actionKey":"2f2657afcdd5bc87058c1c91b7528b41","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}
