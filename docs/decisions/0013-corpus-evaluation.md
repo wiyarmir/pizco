@@ -42,8 +42,9 @@ states each of the five or leaves it not stated: an absent field means not state
 falls back to core's default at run time and is printed as "not recorded", never as the default;
 the uncapped limit is printed as "uncapped (bounded by `nCtx` 4096 and `wallDeadlineMillis`)".
 `campaign --budgets` takes all five. The M4.4 sets (smoke, development copy, corpus-v2) must state
-all five (`SmokeSetTest`, `DevelopmentCopyTest`, `CorpusV2Test`). corpus-v1 states the first three, so eval-1 ran with core's defaults for
-the other two and its records print them as not recorded (R-339).
+all five (`SmokeSetTest`, `DevelopmentCopyTest`, `CorpusV2Test`). corpus-v1 states the first
+three, so eval-1 ran with core's defaults for the other two and its records print them as not
+recorded (R-339).
 
 ### Any-of grading
 
@@ -113,10 +114,9 @@ batches (R-375, R-376).
 
 `evaluation/corpus-campaign.sh` takes the corpus directory and the evaluation version its
 `FREEZE.json` records (`PIZCO_CORPUS`, `PIZCO_EVALUATION_VERSION`, no defaults), hashes both GGUF
-files against the expected SHA-256 values, builds
-the launcher with `installDist`, passes a 48-hour deadline on a fresh start, tees `run.log` into
-the campaign directory, and runs `campaign report` after a complete (exit 0) or deadline-stopped
-(exit 3) campaign.
+files against the expected SHA-256 values, builds the launcher with `installDist`, passes a
+48-hour deadline on a fresh start, tees `run.log` into the campaign directory, and runs
+`campaign report` after a complete (exit 0) or deadline-stopped (exit 3) campaign.
 
 ### Freeze scheme
 
@@ -144,9 +144,8 @@ forbidden.
   evaluation.
 - **Development copy** (`evaluation/development-v2/`): a corpus-graded copy of the 14 development
   tasks with the five stated budgets, run with `--skip-freeze`, whose grading changes were each
-  reviewed by another session (`DEVELOPMENT.md`, R-356…R-358). It is M4.4's selection set; its
-  experiment is fixed by the
-  [pre-registration](../superpowers/specs/2026-11-26-m4-4-preregistration.md).
+  reviewed by another session (`DEVELOPMENT.md`, R-356…R-358). It is M4.4's selection set, run
+  as the [pre-registration](../superpowers/specs/2026-11-26-m4-4-preregistration.md) fixes.
 
 ### Denominators and bootstrap
 

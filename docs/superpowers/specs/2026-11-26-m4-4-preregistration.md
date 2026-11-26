@@ -1,6 +1,6 @@
 # M4.4 pre-registration: the development experiment
 
-- Status: **binding from this commit.** Nothing in this document changes after batch 1 starts. A
+- Status: **binding.** Nothing in this document changes after batch 1 starts. A
   defect found during the experiment follows M4.3 §8: it is recorded, fixed and rerun as a new
   experiment, and no attempt is edited or dropped. A change of wording, rule, threshold, budget,
   seed, engine, setting or task grading is a new, separately pre-registered experiment, which is
@@ -173,9 +173,9 @@ and output contract (descriptor SHA-256):
 
 The pattern is the claim of each arm: A changes only `search_recipes`'s description and input
 schema (its property descriptions), B only its version, description and output, C its version and
-input schema (the `query` description), A+B A's interface and B's output. A resume refuses any
-difference in the three identities, and `campaign select` refuses batches whose A0 identities
-differ (R-375).
+input schema (the `query` description), A+B version 2, A's input schema, A's tool description
+plus the hint sentence, and B's output. A resume refuses any difference in the three
+identities, and `campaign select` refuses batches whose A0 identities differ (R-375).
 
 ## 5. The development copy and its review log (§1.9)
 

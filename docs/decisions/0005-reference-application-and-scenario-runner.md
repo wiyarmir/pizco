@@ -90,14 +90,13 @@ every consumer runs today's contract until the selected one ships
 | `A` | 1 | as A0; the descriptions steer tag and time words into `tags` and `maxPrepMinutes` | as A0 |
 | `B` | 2 | as A0 | adds `matchesWithoutQuery` and `queryMatchedNothing` when `query` is supplied and no recipe is returned |
 | `C` | 2 | title, ingredient name or canonical tag, case-insensitive substring, no alias table | as A0 |
-| `A+B` | 2 | as A0, with A's descriptions | as B |
+| `A+B` | 2 | as A0; A's input schema, and A's descriptions with B's hint sentence ending the tool description | as B |
 
 The input structure and bounds, the ordering, the limit, availability filtering and the other three
 tools are identical in every arm, and every supplied filter must hold. `DinnerService.search` takes
 the matching rule, and `DinnerService.countWithoutQuery` counts the available recipes meeting the
-other filters before any query or limit, for B's hint. A contract
-without feedback encodes through the `RecipesOnly` surrogate, so its advertised output shape has no
-hint field (R-371). `ToolIdentity` renders the input schema and the output descriptor behind the
+other filters before any query or limit, for B's hint. A contract without feedback encodes through
+the `RecipesOnly` surrogate, so its advertised output shape has no hint field (R-371). `ToolIdentity` renders the input schema and the output descriptor behind the
 advertised-interface and output-contract hashes that `campaign` records per arm. The
 `SearchArm*Test` suites pin each arm's behaviour on every target. Shipping removes the parameter and
 the losing arms (spec §2.7, §5).
