@@ -372,14 +372,6 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
 - **`identity` prints the conversion keys**: extend `evaluation identity` to print
   `general.source.*`, `general.repo_url` and `general.sampling.*` (or "not present in header"),
   so spec §2.2's conversion details come from the command rather than a separate script.
-- **eval-1 adjudication confirmed in the maintainer's stead** (2026-11-26, R-344): the maintainer
-  delegated confirmation to codex, and a blind codex pass confirmed all 286
-  `adjudication/<caseId>.json` decisions (`confirmedBy` set; no human adjudication). The
-  maintainer can still override a case by editing its `decision` and `reason`, removing
-  `adjudicator` and `confirmedBy`, and rerunning `campaign report`. Residual behavioural tells
-  remain in the packets (the candidate's fixed argument key set and order; the reference's more
-  calls, longer transcripts and 12 packets with no tool call), so an adjudicator can still guess
-  the model from behaviour.
 - **`RUBRIC.md` of the next corpus version states that "unclassifiable" is the driver's limit, not
   an adjudication outcome** (R-341), so the category lines cannot be read as making every
   classifier miss indeterminate.

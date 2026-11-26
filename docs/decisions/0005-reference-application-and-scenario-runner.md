@@ -76,6 +76,32 @@ CONFIRM returns `RequireConfirmation` with a message naming the plan, the revisi
 the recipe count and the servings, so a host has enough to render an approval prompt without
 re-deriving it from the arguments.
 
+### `search_recipes` contract arms (M4.4, until the selected contract ships)
+
+During milestone 4.4's development experiment `search_recipes` takes a `SearchContract`
+(`SearchContract.kt`): its tool `version`, its five descriptions, its matching rule and whether the
+output carries recovery hints. `SearchRecipesTool` and `DinnerTools.registry` default it to A0, so
+every consumer runs today's contract until the selected one ships
+([pre-registration](../superpowers/specs/2026-11-26-m4-4-preregistration.md), R-370):
+
+| arm | version | matching of `query` | output |
+|---|---|---|---|
+| `A0` | 1 | title or ingredient name | `{"recipes":[…]}` |
+| `A` | 1 | as A0; the descriptions steer tag and time words into `tags` and `maxPrepMinutes` | as A0 |
+| `B` | 2 | as A0 | adds `matchesWithoutQuery` and `queryMatchedNothing` when `query` is supplied and no recipe is returned |
+| `C` | 2 | title, ingredient name or canonical tag, case-insensitive substring, no alias table | as A0 |
+| `A+B` | 2 | as A0, with A's descriptions | as B |
+
+The input structure and bounds, the ordering, the limit, availability filtering and the other three
+tools are identical in every arm, and every supplied filter must hold. `DinnerService.search` takes
+the matching rule, and `DinnerService.countWithoutQuery` counts the available recipes meeting the
+other filters before any query or limit, for B's hint. A contract
+without feedback encodes through the `RecipesOnly` surrogate, so its advertised output shape has no
+hint field (R-371). `ToolIdentity` renders the input schema and the output descriptor behind the
+advertised-interface and output-contract hashes that `campaign` records per arm. The
+`SearchArm*Test` suites pin each arm's behaviour on every target. Shipping removes the parameter and
+the losing arms (spec §2.7, §5).
+
 ### Scenario format
 
 JSON, decoded with `PizcoJson` (strict — an unknown key fails the file, R-38). Predicates are

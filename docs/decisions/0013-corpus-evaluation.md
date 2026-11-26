@@ -15,7 +15,10 @@ ADR is roadmap row 4.3: a frozen 100-task corpus and a campaign runner that meas
 over it with stated denominators and intervals.
 
 The binding design is `docs/superpowers/specs/2026-11-04-m4-3-held-out-corpus-design.md`; the
-rulings taken while building it are R-322…R-343 in [rulings.md](rulings.md).
+rulings taken while building it are R-322…R-343 in [rulings.md](rulings.md). Milestone 4.4
+(`docs/superpowers/specs/2026-11-26-m4-4-search-contract-design.md`, R-345 onward) extends the
+harness with five stated budgets, contract identities, a stop record, an infrastructure-failure
+policy, a contract plan factor, and smoke, exploratory and development runs, described below.
 
 ## Decision
 
@@ -32,10 +35,15 @@ rubric and lists the frozen answer phrase sets; `INGREDIENTS.md` maps every cata
 to one canonical name and defines the groups a request may exclude. A task edit after the freeze
 is a new task `version` and, when it changes what a run measured, a new corpus version.
 
-Budgets are identical for every corpus task and both models (R-331): `maxTurns` 13,
-`maxToolCalls` 12, `wallDeadlineMillis` 90000. A task's budgets set nothing else, so `maxRepairs`
-is core's default 1 and `maxOutputTokens` is uncapped (bounded by the context and the wall
-deadline); the manifest does not record either (R-339).
+Budgets are identical for every corpus task and both models: `maxTurns` 13, `maxToolCalls` 12,
+`wallDeadlineMillis` 90000 (R-331), `maxRepairs` 1 and `maxOutputTokens` uncapped. A task file
+states each of the five or leaves it not stated: an absent field means not stated, and
+`maxOutputTokens` is a positive integer or the string `"uncapped"` (R-362). A not-stated value
+falls back to core's default at run time and is printed as "not recorded", never as the default;
+the uncapped limit is printed as "uncapped (bounded by `nCtx` 4096 and `wallDeadlineMillis`)".
+`campaign --budgets` takes all five. The M4.4 sets (smoke, development copy, corpus-v2) must state
+all five (`SmokeSetTest`, `DevelopmentCopyTest`, `CorpusV2Test`). corpus-v1 states the first three, so eval-1 ran with core's defaults for
+the other two and its records print them as not recorded (R-339).
 
 ### Any-of grading
 
@@ -73,9 +81,39 @@ entries, refuses mismatched settings and an undecodable final record, and quaran
 interrupted attempt as `<stem>.interrupted-<n>.*` before re-running it with the same seed and a
 `replaces` link (R-336). `--deadline` is accepted only on a fresh start and stored; no attempt
 starts at or after it (R-324). `progress.json` holds completed, interrupted and unrun counts per
-model × cell. The shared per-attempt driver is `AttemptExecutor` (R-326).
+model × cell. The shared per-attempt driver is `AttemptExecutor` (R-326). The attempt record keeps
+the adapter's last failure code, never its message, and `SUMMARY.md` counts attempts by code per
+model × cell (R-363).
 
-`evaluation/corpus-campaign.sh` hashes both GGUF files against the expected SHA-256 values, builds
+**Stop record.** Each invocation appends a `start` line to the campaign-root `runner.jsonl` before
+it plans anything, and a `stop` line (`complete`, `deadline`, `error`, or `bound` for a smoke) on an
+orderly exit; no line is rewritten. A killed invocation leaves a start without a stop.
+`progress.json` derives `stops` from it and keeps `lastAttemptFinishedAt` apart from any stop
+(R-364).
+
+**Infrastructure failures and completeness.** A final record with disposition infrastructure
+failure is retired under `<stem>.retry-<n>.*` and the entry re-executed with the same seed, at most
+twice, each retry passing the deadline check first; a harness defect is never retried (R-365). An
+entry is resolved only when its counting final record is a model outcome, and a campaign is
+complete only when every planned entry is resolved. `progress.json` adds resolved and unresolved
+counts by cause per model × cell and a `complete` flag; `SUMMARY.md` prints them beside every rate
+and lists every retry and unresolved entry (R-366).
+
+**Contracts and identities.** `campaign --contracts <ids>` names the `search_recipes` arms
+([ADR 0005](0005-reference-application-and-scenario-runner.md)) as a plan factor beside model and
+cell; the rotation covers contracts × models × cells within a task and every arm of a (task,
+repeat) shares one seed (R-373). `campaign.json` records the system prompt hash and, per contract,
+each tool's version, description hash, input-schema hash and output-contract hash; a resume refuses
+any difference, and a reordered list. A campaign without the option records the shipped contract;
+a legacy record reads as A0 with its identities "not recorded" (R-372). A multi-contract `SUMMARY.md`
+prints its sections per contract, and `campaign report` also writes `ARMS.md`: per-arm completion,
+paired deltas against A0, effects, retries, mechanism measures and, for `development-v2`, the
+pre-registered selection rule. `campaign select` applies that rule across comparable development
+batches (R-375, R-376).
+
+`evaluation/corpus-campaign.sh` takes the corpus directory and the evaluation version its
+`FREEZE.json` records (`PIZCO_CORPUS`, `PIZCO_EVALUATION_VERSION`, no defaults), hashes both GGUF
+files against the expected SHA-256 values, builds
 the launcher with `installDist`, passes a 48-hour deadline on a fresh start, tees `run.log` into
 the campaign directory, and runs `campaign report` after a complete (exit 0) or deadline-stopped
 (exit 3) campaign.
@@ -91,6 +129,24 @@ defect found after the start is recorded in `INVALIDATION.md` of the affected re
 fixed, and run as a new evaluation version with a new freeze and a new report directory; no
 attempt is edited, deleted or silently rerun. Tuning against the corpus after the freeze is
 forbidden.
+
+### Smoke, exploratory and development runs
+
+- **Smoke** (`campaign --smoke`, `evaluation/smoke-v1/`): a never-scored live integration check. Its
+  coverage is fixed (every task × the five arms × both models × four cells, one repeat, R-352); it
+  grades nothing, and `campaign report` writes only `CHECKS.md`, five harness checks with no
+  completion, pass count or rate. All smoke runs share one root, where `bounds.json` fixes an
+  absolute deadline of the first execution plus two hours and a bound of 600 started records
+  (R-379); no execution starts past either bound, and one in flight finishes.
+- **Exploratory replay** (`campaign --exploratory`): a labelled diagnostic over corpus-v1 at a
+  fixed plan, without a freeze, on a tree clean except `--out` (R-353, R-380); every report opens
+  with its label, and an incomplete replay marks every rate (R-354, R-355). It is never an
+  evaluation.
+- **Development copy** (`evaluation/development-v2/`): a corpus-graded copy of the 14 development
+  tasks with the five stated budgets, run with `--skip-freeze`, whose grading changes were each
+  reviewed by another session (`DEVELOPMENT.md`, R-356…R-358). It is M4.4's selection set; its
+  experiment is fixed by the
+  [pre-registration](../superpowers/specs/2026-11-26-m4-4-preregistration.md).
 
 ### Denominators and bootstrap
 
