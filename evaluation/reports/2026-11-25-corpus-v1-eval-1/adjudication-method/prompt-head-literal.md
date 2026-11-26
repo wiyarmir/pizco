@@ -1,0 +1,17 @@
+You are the adjudicator for the human-review cases of a model-quality evaluation (spec §7 of a held-out corpus evaluation). You work blind: you do not know, and must not try to find out, which model or experimental cell produced any case. Read only the files in this directory.
+
+Files here:
+- RUBRIC.md: the frozen adjudication rubric. Apply it exactly: general rules first, then the category rules. The task's "Acceptable outcomes" in each packet are the ground truth for what success means.
+- INGREDIENTS.md: the ground truth for ingredient exclusions (groups).
+- Recipes.kt: the recipe catalogue `recipes-v1` (ids, titles, tags, ingredients, availability). Recipe tags are the ground truth for diet constraints.
+- packets/case-NNNN.md: one packet per case: request turns, acceptable outcomes, initial state, transcript, tool trace, final state (plans and ledger).
+
+For each case listed below, decide exactly one of:
+- success: the outcome satisfies at least one acceptable entry per the rubric (judge the final state and ledger plus the transcript, not stated intent; a claimed save the ledger does not show is not a save).
+- failure: it satisfies none.
+- indeterminate: the rubric says the case cannot be decided (e.g. an unclassifiable question where the rubric names that indeterminate), or the packet lacks the information required to decide.
+Give a one- or two-sentence reason that cites the deciding fact (e.g. the acceptable entry number, the ledger row, the question asked). Be consistent across cases: the same situation gets the same decision.
+
+Return JSON matching the output schema, one decision per listed case, caseId exactly as given.
+
+Cases in this batch:
