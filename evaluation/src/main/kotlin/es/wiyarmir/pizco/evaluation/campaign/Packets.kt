@@ -40,8 +40,8 @@ data class CaseMapping(
  * case ids resolve only through `packets/mapping.json`, which is append-only: a regeneration keeps
  * every existing case id and numbers only attempts not yet mapped, so an adjudication that names a
  * case is never re-pointed. Tool arguments are normalised (object fields whose value is JSON null
- * are dropped, recursively) so that presentation carries no model tell: one model's records spell
- * absent optionals as explicit nulls, the other's omit them.
+ * are dropped, recursively), so an absent optional reads the same whether a record spells it as an
+ * explicit null or omits it.
  */
 object Packets {
   private val MAPPING = MapSerializer(String.serializer(), CaseMapping.serializer())

@@ -32,6 +32,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.junit.jupiter.api.io.TempDir
@@ -281,7 +282,7 @@ class PacketsTest {
     assertTrue(Files.isRegularFile(root.resolve("packets/mapping.json")))
   }
 
-  private fun withArguments(entry: PlanEntry, arguments: kotlinx.serialization.json.JsonObject?) =
+  private fun withArguments(entry: PlanEntry, arguments: JsonObject?) =
     humanReview(entry).let { it.copy(trace = it.trace.map { t -> t.copy(arguments = arguments) }) }
 
   @Test
