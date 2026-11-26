@@ -48,4 +48,7 @@ data class Progress(
   val unrun: Map<String, Int>,
   val lastStartAt: Long?,
   val finishedAt: Long?,
+  val lastAttemptFinishedAt: Long? = null,
+  val stops: List<StopRecord>? = null,
+  val runnerLogTruncated: Boolean? = null,
 )

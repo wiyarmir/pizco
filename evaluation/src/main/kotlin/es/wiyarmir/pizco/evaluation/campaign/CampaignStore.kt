@@ -153,7 +153,19 @@ class CampaignStore(val root: Path) {
       }
     }
     val done = plan.isNotEmpty() && completed.values.sum() == plan.size
-    return Progress(completed, interrupted, unrun, lastStartAt, if (done) finishedAt else null)
+    val log = RunnerLog(root)
+    // A campaign written before `runner.jsonl` existed has no stop record: the fields stay absent.
+    val runner = if (log.path.exists()) log.read() else null
+    return Progress(
+      completed = completed,
+      interrupted = interrupted,
+      unrun = unrun,
+      lastStartAt = lastStartAt,
+      finishedAt = if (done) finishedAt else null,
+      lastAttemptFinishedAt = finishedAt,
+      stops = runner?.stops,
+      runnerLogTruncated = runner?.truncatedLastLine,
+    )
   }
 
   fun writeProgress() {

@@ -303,6 +303,55 @@ class CampaignRunnerTest {
   }
 
   @Test
+  fun aDeadlineStopMidCampaignRecordsDeadlineAndItsInstant() = runBlocking {
+    val store = store(listOf("a", "b"), deadline = 1_000)
+
+    val progress =
+      runner(store, listOf("a", "b"), now = { if (served.size >= 2) 1_500 else 999 }).run("first")
+
+    val attempts = store.attempts()
+    assertEquals(2, attempts.size)
+    assertEquals(
+      listOf(StopRecord("first", 999, 1_500, StopReason.deadline)),
+      progress.stops,
+      "the stop is the runner's clock at the deadline check, not an attempt's time",
+    )
+    assertEquals(attempts[1].record.finishedAt, progress.lastAttemptFinishedAt)
+    assertEquals(null, progress.finishedAt)
+    assertEquals(
+      progress.stops,
+      ReportJson.decodeFromString(Progress.serializer(), root.resolve("progress.json").readText())
+        .stops,
+    )
+  }
+
+  @Test
+  fun aResumeStartedAfterTheDeadlineRecordsADeadlineStopAndNoNewFinalRecord() = runBlocking {
+    val ids = listOf("a", "b")
+    val store = store(ids, deadline = 1_000)
+    runner(store, ids, now = { if (served.size >= 2) 1_500 else 999 }).run("first")
+    val finals = {
+      store.manifest().plan.count { it.dir(root).resolve("${it.fileStem()}.json").exists() }
+    }
+    assertEquals(2, finals())
+    served.clear()
+
+    val progress = runner(CampaignStore(root), ids, now = { 5_000 }).run("late")
+
+    assertEquals(emptyList(), served.toList(), "a resume after the deadline runs nothing")
+    assertEquals(2, finals(), "no new final record")
+    assertEquals(
+      listOf(
+        StopRecord("first", 999, 1_500, StopReason.deadline),
+        StopRecord("late", 5_000, 5_000, StopReason.deadline),
+      ),
+      progress.stops,
+    )
+    assertEquals(store.attempts()[1].record.finishedAt, progress.lastAttemptFinishedAt)
+    assertEquals(4, root.resolve("runner.jsonl").readText().lines().count { it.isNotEmpty() })
+  }
+
+  @Test
   fun anInFlightAttemptFinishesPastTheDeadline() = runBlocking {
     val store = store(listOf("a"), deadline = 1_000)
     val time = AtomicLong(999)

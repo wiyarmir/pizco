@@ -489,6 +489,27 @@ class CampaignCliTest {
   }
 
   @Test
+  fun dryRunAppendsNoRunnerLine() {
+    val only = arrayOf("--skip-freeze", "--only", "quick-vegetarian-week", "--repeats", "1")
+    val fresh = run(*common(), *only, "--dry-run")
+    assertEquals(0, fresh.code, fresh.stderr)
+    assertFalse(out.resolve("runner.jsonl").exists(), "a fresh dry run appends no runner line")
+
+    val real = run(*common(), *only, models = { fakes() })
+    assertEquals(0, real.code, real.stderr)
+    val runnerLog = out.resolve("runner.jsonl")
+    assertTrue(runnerLog.exists(), "a real run appends to runner.jsonl")
+    assertEquals(2, runnerLog.readText().lines().count { it.isNotEmpty() }, "one start, one stop")
+    val before = runnerLog.readBytes()
+
+    val resumed = run(*common(), *only, "--dry-run")
+
+    assertEquals(0, resumed.code, resumed.stderr)
+    assertContains(resumed.stdout, "resume")
+    assertTrue(before.contentEquals(runnerLog.readBytes()), "a resumed dry run appends nothing")
+  }
+
+  @Test
   fun onlyFiltersTheTaskList() {
     val run =
       run(

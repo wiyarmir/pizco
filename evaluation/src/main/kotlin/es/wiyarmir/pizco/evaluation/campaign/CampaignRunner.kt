@@ -4,6 +4,8 @@ import es.wiyarmir.pizco.evaluation.Scenario
 import es.wiyarmir.pizco.evaluation.live.AttemptRecord
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
+import java.util.UUID
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
@@ -34,7 +36,37 @@ class CampaignRunner(
   val now: () -> Long,
 ) {
 
-  suspend fun run(): Progress {
+  private val log = RunnerLog(store.root)
+
+  /**
+   * Appends this [invocation]'s `start` to `runner.jsonl` before reading the plan, and its `stop`
+   * on exit: `complete` at the end of the plan, `deadline` when the deadline stopped it (at the
+   * runner's own clock), `error` when an exception leaves (rethrown). Cancellation writes no stop.
+   */
+  suspend fun run(invocation: String = UUID.randomUUID().toString()): Progress {
+    io { log.start(invocation, now()) }
+    val (reason, stoppedAt) =
+      try {
+        runPlan()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        try {
+          io { log.stop(invocation, now(), StopReason.error) }
+        } catch (suppressed: Exception) {
+          e.addSuppressed(suppressed)
+        }
+        throw e
+      }
+    return io {
+      log.stop(invocation, stoppedAt, reason)
+      store.writeProgress()
+      store.progress()
+    }
+  }
+
+  /** Runs the plan until its end or the deadline; returns why it stopped and when. */
+  private suspend fun runPlan(): Pair<StopReason, Long> {
     val manifest = io { store.manifest() }
     val deadline = manifest.deadlineEpochMillis
     val records = models.mapValues { (_, model) -> model.infoProbe().record }
@@ -51,7 +83,10 @@ class CampaignRunner(
     for (entry in manifest.plan) {
       val state = io { store.stateOf(entry) }
       if (state is EntryState.Completed) continue
-      if (deadline != null && now() >= deadline) break
+      if (deadline != null) {
+        val at = now()
+        if (at >= deadline) return StopReason.deadline to at
+      }
       if (state is EntryState.Interrupted) io { store.quarantineInterrupted(entry) }
       // Read after any quarantine, so it lists every retained interruption of this entry,
       // including those a previous invocation quarantined before it stopped.
@@ -76,10 +111,7 @@ class CampaignRunner(
       }
       io { store.writeProgress() }
     }
-    return io {
-      store.writeProgress()
-      store.progress()
-    }
+    return StopReason.complete to now()
   }
 
   internal suspend fun execute(

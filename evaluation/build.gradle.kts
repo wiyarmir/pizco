@@ -83,6 +83,11 @@ tasks.test {
     )
     .withPropertyName("reports/2026-11-25-corpus-v1-eval-1/attempt")
     .withPathSensitivity(PathSensitivity.RELATIVE)
+  // `RunnerLogTest.historicalProgressDecodesIdentically` (M4.4 §1.4) re-encodes eval-1's progress.
+  inputs
+    .file(reports.file("2026-11-25-corpus-v1-eval-1/progress.json"))
+    .withPropertyName("reports/2026-11-25-corpus-v1-eval-1/progress.json")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("reports.dir", reports.asFile.path)
   // The M4.3 corpus and its records (`CORPUS.md`, `INGREDIENTS.md`), read from the source tree.
   val corpus = layout.projectDirectory.dir("corpus-v1")
