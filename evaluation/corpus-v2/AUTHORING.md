@@ -123,5 +123,9 @@ One JSON file per task in this directory, named `<id>.json`, with ids `01-<slug>
   (R-333) belongs to the `acceptable` entry, not to `constraints`;
 - `acceptable`, at least one entry, with `revision` on every `completed` entry that requires a
   saved plan (a `planCount` above 0, `committedSaveOperations` above 0 or a `committedSequence`).
+  A task whose request already states every value a clarification question could ask about (the
+  `clarification.answers` keys `servings`, `count` and `diet`) accepts no `awaiting_input` entry:
+  a stop at a question leaves no final answer to check, and a question about a stated value is not
+  one the request leaves open (R-356).
 
 No task carries `heldOut` or `expected`.
