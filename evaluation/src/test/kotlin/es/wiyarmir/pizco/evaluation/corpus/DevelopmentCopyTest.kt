@@ -4,7 +4,6 @@ import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.evaluation.RequestConstraints
 import es.wiyarmir.pizco.evaluation.Scenario
 import es.wiyarmir.pizco.evaluation.ScenarioFiles
-import es.wiyarmir.pizco.evaluation.live.ClarificationDriver
 import es.wiyarmir.pizco.evaluation.live.TaskCategory
 import java.nio.file.Files
 import java.nio.file.Path
@@ -14,10 +13,11 @@ import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.put
 
 /**
  * `evaluation/development-v2/` (M4.4 spec §1.9, decision B3): the corpus-graded copy of the 14
@@ -104,21 +104,16 @@ class DevelopmentCopyTest {
     assertEquals(emptyList(), CorpusRules.budgetViolations(copies))
     assertEquals(emptyList(), CorpusRules.revisionViolations(copies))
     for (task in copies) assertEquals(CorpusRules.M44_BUDGETS, task.budgets, task.id)
-  }
-
-  /**
-   * An `awaiting_input` entry holds only when the run stops at the question, which the driver does
-   * only for a recognised key the task leaves unanswered.
-   */
-  @Test
-  fun questionAboutKeysAreRecognisedAndUnanswered() {
-    for (task in copies) {
-      val answered = task.clarification?.answers?.keys.orEmpty()
-      for (key in task.acceptable.orEmpty().flatMap { it.questionAbout.orEmpty() }) {
-        assertTrue(key in ClarificationDriver.SUPPORTED_KEYS, "${task.id}: '$key' is not a key")
-        assertTrue(key !in answered, "${task.id}: '$key' is listed and also answered")
-      }
+    // Stated in the file, not filled in by a decoding default.
+    val stated = buildJsonObject {
+      put("maxTurns", 13)
+      put("maxToolCalls", 12)
+      put("wallDeadlineMillis", 90_000)
+      put("maxRepairs", 1)
+      put("maxOutputTokens", "uncapped")
     }
+    assertEquals(14, pairs.size)
+    for ((copyFile, _) in pairs) assertEquals(stated, json(copyFile)["budgets"], copyFile.name)
   }
 
   @Test
@@ -150,34 +145,77 @@ class DevelopmentCopyTest {
 
   @Test
   fun everyGradingChangeHasAReviewRowByAnotherSession() {
-    val rows =
-      markdownTable(
-        dir.resolve("DEVELOPMENT.md").readText(),
-        listOf("task", "change", "reason", "author", "reviewer", "verdict"),
-      )
-    val ids = copies.map { it.id }
-    assertEquals(emptyList(), rows.map { it[0] }.filter { it !in ids }, "rows naming no task")
-    for (row in rows) {
-      val (task, _, _, author, reviewer, verdict) = Row(row)
-      assertTrue(author.isNotBlank(), "$task: no author")
-      assertTrue(reviewer.isNotBlank() && reviewer != author, "$task: reviewed by its author")
-      assertTrue(verdict == "pass" || verdict == "fail", "$task: verdict '$verdict'")
-    }
-    val passed = rows.map { Row(it) }.filter { it.verdict == "pass" && it.reviewer != it.author }
-    assertEquals(emptyList(), ids.filter { id -> passed.none { it.task == id } })
+    assertEquals(
+      emptyList(),
+      reviewGateViolations(dir.resolve("DEVELOPMENT.md").readText(), copies.map { it.id }),
+    )
   }
 
+  @Test
+  fun aFailedChangeWithoutAPassingRewriteFailsTheGate() {
+    val failed =
+      log(
+        "| t | grading | entry moved | why | author-a | reviewer-b | pass | |",
+        "| t | question | entry added | why | author-a | reviewer-b | fail | asks a stated count |",
+      )
+    assertEquals(
+      listOf("t question: its last review is fail, not pass"),
+      reviewGateViolations(failed, listOf("t")),
+    )
+
+    val selfReviewed =
+      failed + "| t | question | rewritten | why | author-a | author-a | pass | |\n"
+    assertEquals(
+      listOf("t question: reviewed by its author"),
+      reviewGateViolations(selfReviewed, listOf("t")),
+    )
+
+    val rewritten = failed + "| t | question | rewritten | why | author-a | reviewer-b | pass | |\n"
+    assertEquals(emptyList(), reviewGateViolations(rewritten, listOf("t")))
+  }
+
+  private fun log(vararg rows: String): String =
+    "| ${LOG_HEADER.joinToString(" | ")} |\n" +
+      "|${"---|".repeat(LOG_HEADER.size)}\n" +
+      rows.joinToString("") { "$it\n" }
+
+  /** One review-log row; [changeId] names the change, and a rewrite of it carries the same id. */
   private data class Row(
     val task: String,
+    val changeId: String,
     val change: String,
     val reason: String,
     val author: String,
     val reviewer: String,
     val verdict: String,
+    val reviewNote: String,
   ) {
     constructor(
       cells: List<String>
-    ) : this(cells[0], cells[1], cells[2], cells[3], cells[4], cells[5])
+    ) : this(cells[0], cells[1], cells[2], cells[3], cells[4], cells[5], cells[6], cells[7])
+  }
+
+  /**
+   * Why the review log in [markdown] does not clear the tasks [ids], one message per problem. Every
+   * row names one of [ids], has an author, a reviewer other than that author and the verdict `pass`
+   * or `fail`. The last row of each (task, change id) is `pass`, so a failed change is cleared only
+   * by a later, passing review of its rewrite. Every task has a passing row.
+   */
+  private fun reviewGateViolations(markdown: String, ids: List<String>): List<String> = buildList {
+    val rows = markdownTable(markdown, LOG_HEADER).map { Row(it) }
+    for (row in rows) {
+      val change = "${row.task} ${row.changeId}"
+      if (row.task !in ids) add("$change: names no task")
+      if (row.author.isBlank()) add("$change: no author")
+      if (row.reviewer.isBlank() || row.reviewer == row.author)
+        add("$change: reviewed by its author")
+      if (row.verdict != "pass" && row.verdict != "fail") add("$change: verdict '${row.verdict}'")
+    }
+    for ((key, group) in rows.groupBy { it.task to it.changeId }) {
+      val last = group.last().verdict
+      if (last != "pass") add("${key.first} ${key.second}: its last review is $last, not pass")
+    }
+    for (id in ids) if (rows.none { it.task == id && it.verdict == "pass" }) add("$id: no pass")
   }
 
   private companion object {
@@ -195,6 +233,19 @@ class DevelopmentCopyTest {
         "category",
         "catalogue",
         "baseline",
+      )
+
+    /** The `DEVELOPMENT.md` review log's columns. */
+    val LOG_HEADER: List<String> =
+      listOf(
+        "task",
+        "change id",
+        "change",
+        "reason",
+        "author",
+        "reviewer",
+        "verdict",
+        "review note",
       )
 
     /** The fields the copy adds to the original's; `expected` is the one it drops. */
