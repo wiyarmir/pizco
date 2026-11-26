@@ -230,7 +230,11 @@ class CampaignReportTest {
       markdown.substringAfter("## Adapter failure codes").substringBefore("\n## ").lines().filter {
         it.startsWith("| ") && !it.startsWith("| model |")
       }
-    assertEquals(8, table.size, "one row per model × cell without a code: $table")
+    assertEquals(
+      8,
+      table.size,
+      "one row per model × cell, as each cell has at most one code here: $table",
+    )
   }
 
   @Test

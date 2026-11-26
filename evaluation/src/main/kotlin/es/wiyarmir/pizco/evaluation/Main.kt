@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.evaluation.campaign.BUDGETS_FORMAT
 import es.wiyarmir.pizco.evaluation.campaign.runCampaign
 import es.wiyarmir.pizco.evaluation.drivers.ScriptedDrivers
 import es.wiyarmir.pizco.evaluation.live.runCompare
@@ -32,7 +33,7 @@ internal const val USAGE =
     "[--repeats <n>] [--seed-base <n>] [--only <task id>]...\n" +
     "         [--cells all|<tools>/<grammar>,...] [--deadline <ISO instant>] " +
     "[--partition all|development|held-out] [--evaluation-version <label>] [--dry-run]\n" +
-    "         [--skip-freeze --budgets maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>]\n" +
+    "         [--skip-freeze --budgets $BUDGETS_FORMAT]\n" +
     "       evaluation campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>]\n" +
     "       evaluation campaign packets --out <dir>\n" +
     "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +

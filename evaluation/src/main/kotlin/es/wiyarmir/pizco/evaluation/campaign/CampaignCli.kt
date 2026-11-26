@@ -149,7 +149,8 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
 private const val CELLS_FORMAT =
   "all or a comma list of <all|state_dependent>/<constrained|unconstrained>"
 
-private const val BUDGETS_FORMAT =
+/** The one spelling of the `--budgets` format: the refusal and [USAGE] both print it. */
+internal const val BUDGETS_FORMAT =
   "maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>,maxRepairs=<n>," +
     "maxOutputTokens=<n|uncapped>"
 
@@ -179,15 +180,17 @@ private fun parseBudgets(value: String): ScenarioBudgets? {
   ) {
     return null
   }
-  fun positive(key: String): Long? = fields.getValue(key).toLongOrNull()?.takeIf { it > 0 }
+  fun int(key: String): Int? = fields.getValue(key).toIntOrNull()
   val outputTokens =
     if (fields.getValue("maxOutputTokens") == "uncapped") OutputTokenLimit.Uncapped
-    else OutputTokenLimit.Capped(positive("maxOutputTokens")?.toInt() ?: return null)
+    else OutputTokenLimit.Capped(int("maxOutputTokens")?.takeIf { it > 0 } ?: return null)
   return ScenarioBudgets(
-    maxTurns = positive("maxTurns")?.toInt() ?: return null,
-    maxToolCalls = positive("maxToolCalls")?.toInt() ?: return null,
-    wallDeadlineMillis = positive("wallDeadlineMillis") ?: return null,
-    maxRepairs = positive("maxRepairs")?.toInt() ?: return null,
+    maxTurns = int("maxTurns")?.takeIf { it > 0 } ?: return null,
+    maxToolCalls = int("maxToolCalls")?.takeIf { it > 0 } ?: return null,
+    wallDeadlineMillis =
+      fields.getValue("wallDeadlineMillis").toLongOrNull()?.takeIf { it > 0 } ?: return null,
+    // Zero is core's "no repair", which a task file may state too.
+    maxRepairs = int("maxRepairs")?.takeIf { it >= 0 } ?: return null,
     maxOutputTokens = outputTokens,
   )
 }

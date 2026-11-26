@@ -11,7 +11,9 @@ import es.wiyarmir.pizco.evaluation.live.ModelProbe
 import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
 import es.wiyarmir.pizco.evaluation.live.TaskPartition
+import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
+import es.wiyarmir.pizco.testing.ScriptedStep
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -82,15 +84,17 @@ class CampaignCliTest {
   private fun planned(stdout: String): List<List<String>> =
     stdout.lines().filter { it.startsWith("plan ") }.map { it.split(" ") }
 
-  private fun fakes(): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
+  private fun fakes(
+    steps: (ModelRole, LlamaMode) -> List<ScriptedStep> = { _, _ ->
+      listOf(ScriptedModelAdapter.text("Ok."))
+    }
+  ): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
     ModelRole.entries
       .flatMap { role -> LlamaMode.entries.map { role to it } }
       .associateWith { (role, mode) ->
         ModelUnderTest(
           name = role.name,
-          adapterFactory = { _, _ ->
-            ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("Ok.")))
-          },
+          adapterFactory = { _, _ -> ScriptedModelAdapter(steps(role, mode)) },
           infoProbe = {
             ModelProbe(
               ModelRecord(
@@ -363,13 +367,103 @@ class CampaignCliTest {
       )
 
     assertEquals(2, run.code)
-    assertContains(
-      run.stderr,
+    val fiveKeys =
       "maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>,maxRepairs=<n>," +
-        "maxOutputTokens=<n|uncapped>",
-    )
+        "maxOutputTokens=<n|uncapped>"
+    assertContains(run.stderr, fiveKeys)
+    // The refusal and the usage text below it both name the format, and only the five-key one.
+    val named = Regex(Regex.escape("maxTurns=<n>")).findAll(run.stderr).count()
+    assertEquals(2, named, run.stderr)
+    assertEquals(named, Regex(Regex.escape(fiveKeys)).findAll(run.stderr).count(), run.stderr)
     assertTrue(planned(run.stdout).isEmpty())
     assertFalse(out.exists())
+  }
+
+  private fun budgetsArg(budgets: String): CampaignParseResult =
+    parseCampaignArgs(
+      listOf("--corpus", "c", "--out", "o", "--candidate", "a", "--reference", "b") +
+        listOf("--budgets", budgets)
+    )
+
+  @Test
+  fun maxRepairsZeroIsAcceptedAndNegativeRefused() {
+    val zero =
+      budgetsArg("maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=0,maxOutputTokens=1")
+    assertEquals(0, assertIs<CampaignParseResult.Parsed>(zero).args.budgets?.maxRepairs)
+    assertIs<CampaignParseResult.Invalid>(
+      budgetsArg("maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=-1,maxOutputTokens=1")
+    )
+    assertIs<CampaignParseResult.Invalid>(
+      budgetsArg("maxTurns=0,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=0,maxOutputTokens=1"),
+      "the other four stay positive",
+    )
+    assertIs<CampaignParseResult.Invalid>(
+      budgetsArg("maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=0,maxOutputTokens=0")
+    )
+  }
+
+  @Test
+  fun anIntBudgetBeyondIntRangeIsRefusedNotWrapped() {
+    for (budgets in
+      listOf(
+        "maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=1,maxOutputTokens=3000000000",
+        "maxTurns=3000000000,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=1,maxOutputTokens=1",
+        "maxTurns=1,maxToolCalls=3000000000,wallDeadlineMillis=1,maxRepairs=1,maxOutputTokens=1",
+        "maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=3000000000,maxOutputTokens=1",
+      )) {
+      assertIs<CampaignParseResult.Invalid>(budgetsArg(budgets), budgets)
+    }
+    val long =
+      budgetsArg(
+        "maxTurns=1,maxToolCalls=1,wallDeadlineMillis=3000000000,maxRepairs=1,maxOutputTokens=1"
+      )
+    assertEquals(
+      3_000_000_000L,
+      assertIs<CampaignParseResult.Parsed>(long).args.budgets?.wallDeadlineMillis,
+      "the deadline is a Long",
+    )
+  }
+
+  @Test
+  fun aScriptedAdapterFailureReachesTheSummaryTable() {
+    val failing = fakes { role, mode ->
+      if (role == ModelRole.candidate && mode == LlamaMode.CONSTRAINED) {
+        listOf(ScriptedStep.Fail(ModelFailure("llama_deadline", "deadline at /tmp/x")))
+      } else listOf(ScriptedModelAdapter.text("Ok."))
+    }
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--repeats",
+        "1",
+        models = { failing },
+      )
+    assertEquals(0, run.code, run.stderr)
+    val codes =
+      CampaignStore(out).attempts().associate {
+        it.entry.fileStem() to it.record.adapterFailureCode
+      }
+    assertEquals(
+      setOf("candidate-all-constrained", "candidate-state_dependent-constrained"),
+      codes.filterValues { it == "llama_deadline" }.keys,
+      codes.toString(),
+    )
+
+    val report = run("report", "--out", out.toString())
+
+    assertEquals(0, report.code, report.stderr)
+    val summary = out.resolve("SUMMARY.md").readText()
+    val rows = summary.lines()
+    assertTrue("| candidate | all / constrained | llama_deadline | 1 |" in rows, summary)
+    assertTrue(
+      "| candidate | state_dependent / constrained | llama_deadline | 1 |" in rows,
+      summary,
+    )
+    assertTrue("| candidate | all / unconstrained | none | 0 |" in rows, summary)
+    assertFalse("/tmp/x" in summary, "the adapter's message is never reported")
   }
 
   @Test

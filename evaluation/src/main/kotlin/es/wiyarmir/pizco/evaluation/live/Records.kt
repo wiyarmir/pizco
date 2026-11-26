@@ -247,7 +247,8 @@ data class AttemptRecord(
   val dispositionReason: String? = null,
   /**
    * The code the adapter reported with its failure, null when it reported none and in every record
-   * before M4.4. The message is never recorded: it can carry host paths.
+   * before M4.4. It is the last code the adapter reported during the attempt, so it may differ from
+   * what [terminal] says ended the run. The message is never recorded: it can carry host paths.
    */
   val adapterFailureCode: String? = null,
   val status: AttemptStatus? = null,
