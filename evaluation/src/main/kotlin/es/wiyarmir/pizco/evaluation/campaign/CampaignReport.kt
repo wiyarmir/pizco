@@ -74,6 +74,7 @@ object CampaignReport {
     }
     appendLine()
     appendResolution(obs)
+    appendUnresolvedEntries(manifest.plan, obs)
 
     appendAdapterCodes(attempts)
 
@@ -134,7 +135,7 @@ object CampaignReport {
     appendLatency(obs)
     appendResources(obs)
     appendInterrupted(obs)
-    appendRetries(obs)
+    appendRetries(manifest.plan, obs)
   }
 
   /** The "Estimate" section `report --estimate tasks=<n>,repeats=<r>` appends. */
@@ -225,6 +226,18 @@ object CampaignReport {
     for ((model, cell) in modelCells()) {
       val group = obs.filter { it.model == model && it.cell == cell }
       if (group.isNotEmpty()) row("${model.name} / ${cellLabel(cell)}", group)
+    }
+    appendLine()
+  }
+
+  /** Every unresolved plan entry, in plan order, with its cause and its retries (M4.4 §1.7). */
+  private fun StringBuilder.appendUnresolvedEntries(plan: List<PlanEntry>, obs: List<Obs>) {
+    appendLine("### Unresolved entries")
+    appendLine()
+    val unresolved = obs.filter { it.unresolved != null }
+    if (unresolved.isEmpty()) appendLine("none")
+    for (o in unresolved) {
+      appendLine("- ${entryLabel(plan, o)}: ${o.unresolved}, retries ${o.retries}")
     }
     appendLine()
   }
@@ -439,7 +452,7 @@ object CampaignReport {
   }
 
   /** Every entry with a retired infrastructure failure, in plan order, with its final outcome. */
-  private fun StringBuilder.appendRetries(obs: List<Obs>) {
+  private fun StringBuilder.appendRetries(plan: List<PlanEntry>, obs: List<Obs>) {
     appendLine()
     appendLine("## Retries")
     appendLine()
@@ -448,7 +461,7 @@ object CampaignReport {
     for (o in obs.filter { it.retries > 0 }) {
       val final = o.disposition?.name?.lowercase()?.replace('_', ' ') ?: "no final record"
       appendLine(
-        "- ${o.taskId} r${o.repeat} ${o.model.name}-${o.cell.tools.name}-${o.cell.grammar.label}: " +
+        "- ${entryLabel(plan, o)}: " +
           (1..o.retries).joinToString(", ") { "retry-$it" } +
           " → $final"
       )
@@ -476,6 +489,17 @@ object CampaignReport {
   }
 
   private fun pairKey(o: Obs): Any = o.taskId to o.repeat
+
+  /**
+   * `<task> r<repeat> <stem>` of the plan entry [o] observes; a stem is unique only per task and
+   * repeat.
+   */
+  private fun entryLabel(plan: List<PlanEntry>, o: Obs): String {
+    val entry = plan.single {
+      it.taskId == o.taskId && it.repeat == o.repeat && it.model == o.model && it.cell == o.cell
+    }
+    return "${entry.taskId} r${entry.repeat} ${entry.fileStem()}"
+  }
 
   private fun modelCells(): List<Pair<ModelRole, Cell>> =
     ModelRole.entries.flatMap { model -> ALL_CELLS.map { model to it } }

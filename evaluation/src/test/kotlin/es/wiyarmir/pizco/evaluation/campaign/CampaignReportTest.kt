@@ -424,4 +424,65 @@ class CampaignReportTest {
       "a retry that passed resolves its entry",
     )
   }
+
+  private fun unresolvedEntries(markdown: String): List<String> =
+    markdown.substringAfter("### Unresolved entries\n").substringBefore("\n#").lines().filter {
+      it.isNotBlank()
+    }
+
+  @Test
+  fun summaryListsEveryUnresolvedEntryWithItsCauseAndRetries() {
+    val plan = TwoTaskCampaign.plan
+    val infra = Disposition.INFRASTRUCTURE_FAILURE
+    val causes =
+      mapOf(
+        plan[1] to Planned.Done(recordFor(plan[1], disposition = infra)),
+        plan[2] to Planned.Done(recordFor(plan[2], disposition = Disposition.HARNESS_DEFECT)),
+        plan[3] to
+          Planned.Done(recordFor(plan[3], disposition = Disposition.UNSUPPORTED_CAPABILITY)),
+        plan[4] to Planned.Unfinished,
+        plan[5] to Planned.NeverStarted,
+      )
+    val store = writeCampaign(root, plan) { causes[it] ?: Planned.Done(recordFor(it)) }
+    // The infrastructure failure was retried once and failed the same way.
+    store.retireForRetry(plan[1])
+    store
+      .begin(plan[1], 100)
+      .complete(recordFor(plan[1], disposition = infra), store.priorRetries(plan[1]))
+
+    val markdown = summary(store)
+
+    fun line(e: PlanEntry, cause: String, retries: Int) =
+      "- ${e.taskId} r${e.repeat} ${e.fileStem()}: $cause, retries $retries"
+    assertEquals(
+      listOf(
+        line(plan[1], "infrastructure_failure", 1),
+        line(plan[2], "harness_defect", 0),
+        line(plan[3], "unsupported_capability", 0),
+        line(plan[4], "interrupted", 0),
+        line(plan[5], "unrun", 0),
+      ),
+      unresolvedEntries(markdown),
+      "one line per unresolved entry, in plan order",
+    )
+    assertContains(markdown, "### Unresolved entries")
+    assertTrue(
+      markdown
+        .substringAfter("### Resolution\n")
+        .substringBefore("### Unresolved entries")
+        .lines()
+        .none { it.startsWith("#") },
+      "directly after the Resolution table",
+    )
+    assertContains(
+      markdown,
+      "- ${plan[1].taskId} r1 ${plan[1].fileStem()}: retry-1 → infrastructure failure",
+    )
+  }
+
+  @Test
+  fun aCompleteCampaignListsNoUnresolvedEntry() {
+    val store = writeCampaign(root, TwoTaskCampaign.plan) { Planned.Done(recordFor(it)) }
+    assertEquals(listOf("none"), unresolvedEntries(summary(store)))
+  }
 }
