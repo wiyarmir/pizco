@@ -99,11 +99,13 @@ request that states a dairy intolerance in words also excludes `cheese` (R-333).
 ## Generation
 
 `./gradlew :evaluation:test --tests '*OverlapReferenceGenerator*' -Doverlap.generate=true -i`,
-run on 2026-11-26 on `98eaa37` with this commit's `Overlap.wordShares` (R-346), wrote `OVERLAP.md`
-over corpus-v1 and the 20 files of `evaluation/tasks/` (no smoke set exists yet; the file is
-byte-identical to the one first written at `28999a6`) and printed
+run on 2026-11-26 on `d5f1da5` with the smoke set `evaluation/smoke-v1/` added in the working tree
+(committed with this regeneration), wrote `OVERLAP.md` over corpus-v1, the 20 files of
+`evaluation/tasks/` and the four smoke tasks, and printed
 `corpus-v1 word shares: WordShares(requests=113, withTagWord=64, withTitleWord=10)`, the corpus-v1
-row below.
+row below. The regeneration added only the four `smoke-v1` rows; the earlier rows are unchanged
+from the reference first written at `28999a6`. `CorpusV2Test.theOverlapReferenceIsCurrent` fails
+whenever `OVERLAP.md` differs from what this command would write.
 
 ## Request word shares
 

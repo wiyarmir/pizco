@@ -104,6 +104,11 @@ tasks.test {
     .withPropertyName("development")
     .withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("development.dir", development.asFile.path)
+  // The never-scored smoke set (M4.4 §1.10): `SmokeSetTest`, and the overlap reference and its
+  // currency test, which list the smoke tasks among the prior sets.
+  val smoke = layout.projectDirectory.dir("smoke-v1")
+  inputs.dir(smoke).withPropertyName("smoke").withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("smoke.dir", smoke.asFile.path)
   // `-Dcorpus.generate=true` runs the on-demand candidate generator (`CorpusGenerator`).
   providers.systemProperty("corpus.generate").orNull?.let { systemProperty("corpus.generate", it) }
   // `-Doverlap.generate=true` writes `corpus-v2/OVERLAP.md` (`OverlapReferenceGenerator`).
