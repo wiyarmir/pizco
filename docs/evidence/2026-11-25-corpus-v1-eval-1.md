@@ -7,7 +7,9 @@ acceptance (R-213). Started 2026-11-25. Spec:
 `docs/superpowers/specs/2026-11-04-m4-3-held-out-corpus-design.md` §5.3, §6, §8.
 
 > On a frozen 100-task corpus, Pizco's small local model completed 0% of tasks (0 / 1,200
-> executed attempts) versus 55.0% (660 / 1,200) for the reference model; controlled comparisons
+> executed attempts) versus 55.0% (660 / 1,200) for the reference model (per-model figures are
+> sums of the four cells, with no interval; per cell the reference ranges 0.533–0.570, each with
+> its interval below); controlled comparisons
 > measured how much tool restriction and constrained generation helped, with failures,
 > human-review cases, latency and resource costs reported separately.
 
@@ -30,12 +32,17 @@ Raw attempts, manifest, progress, `SUMMARY.md`, `run.log` and the adjudication p
   `e7580d01a31e48370727480944f403ac1abd50f88cae2afc51a339dda854ecca`.
 - Plan: 100 tasks × 3 repeats × 2 models × 4 cells (tools `all` / `state_dependent` × grammar
   `constrained` / `unconstrained`) = 2,400 attempts, seed base 1, one seed per (task, repeat).
-- Budgets (R-331): `maxTurns` 13, `maxToolCalls` 12, `wallDeadlineMillis` 90000.
+- Budgets (R-331): `maxTurns` 13, `maxToolCalls` 12, `wallDeadlineMillis` 90000. Also in force
+  (R-339): `maxRepairs` 1 (core's default; the task budgets do not set it) and `maxOutputTokens`
+  uncapped (no per-response cap; bounded by `nCtx` and the wall deadline). `campaign.json`
+  `budgets` and the `SUMMARY.md` budgets line omit both; they print the three task budgets only.
 - Engine pin: llama.cpp `b10978` (`engineBuild` in the manifest). Serving: `nCtx` 4096, `nBatch`
   512, temperature 0.2, top-p 0.95, Metal, each model's embedded ChatML template.
 - `PIZCO_OUT` was fixed on the first start as `evaluation/reports/2026-11-25-corpus-v1-eval-1`.
   `PIZCO_LAUNCHER` was **unset** (the launcher was built by `./gradlew :evaluation:installDist`
-  inside the script); the launcher command actually used is the first lines of `run.log`:
+  inside the script); the launcher command actually used is the first lines of `run.log`, which
+  the operator's wrapper prepended (the script does not write them); it sets no
+  `PIZCO_CANDIDATE`, so the script's default candidate path was used, hash-checked as below:
 
 ```sh
 PIZCO_OUT=evaluation/reports/2026-11-25-corpus-v1-eval-1 PIZCO_REFERENCE=~/models/Qwen3.8-27B-Q4_K_M.gguf PIZCO_REFERENCE_SHA256=e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520 PIZCO_CANDIDATE_SHA256=b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897 evaluation/corpus-campaign.sh
@@ -133,6 +140,13 @@ points with intervals above zero; restricting tools by state raised it by 1.0 an
 intervals that include zero; no interaction is resolved. For the candidate nothing can move: it
 completed no attempt in any cell.
 
+The grammar effect is measured under a one-repair budget (`maxRepairs` 1, R-339). 52 attempts end
+`exhausted(REPAIRS)` with one repair spent: reference all/unconstrained 23, state_dependent/
+unconstrained 18, all/constrained 1, state_dependent/constrained 1; candidate all/unconstrained 3,
+state_dependent/unconstrained 6. 41 of the 52 are reference attempts without grammar
+constraints, so part of the reference's grammar effect is the repair limit stopping unconstrained
+output, not constrained generation alone.
+
 ### Why the candidate completes nothing
 
 Read from the attempt records and event logs: 1,156 of the candidate's 1,200 attempts end
@@ -214,10 +228,17 @@ These timings are of a desktop host, not of a phone.
 
 ## Adjudication packets
 
-`campaign report` wrote **286** blinded packets, `packets/case-0001.md` … `case-0286.md`, one
-per human-review attempt (candidate 200, reference 86 by the summary counts), shuffled from the
+`campaign report` wrote **286** packets, `packets/case-0001.md` … `case-0286.md`, one per
+human-review attempt (candidate 200, reference 86 by `packets/mapping.json`), shuffled from the
 manifest's seed base, with `packets/mapping.json` beside them. A text search of the packets for
 the model names, the role words and the cell names found none.
+
+**The packets are not fully blinded.** The tool-trace column prints arguments verbatim, and the
+candidate sends explicit `null` arguments (for example `"maxPrepMinutes":null`): **64 of the 200
+candidate packets** contain `:null,` or `:null}`, **0 of the 86 reference packets** do (counted
+against `packets/mapping.json`). An adjudicator who sees one knows the packet is the candidate's.
+The committed packets must not be adjudicated as they stand: they are re-rendered without the
+`null` arguments, under a recorded ruling, before adjudication starts (`docs/roadmap.md`, Task 12).
 
 ## Invalidations
 

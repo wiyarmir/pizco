@@ -194,8 +194,10 @@ and [2026-11-25-development-benchmark-eval-1](2026-11-25-development-benchmark-e
 `f769ccd` (frozen `cbd5488`), complete: 2,400 of 2,400 attempts, 0 interrupted, 0 unrun. Candidate
 Qwen3-1.7B Q4_K_M 0 / 1,200 passed; reference Qwen3.8-27B Q4_K_M (a new configuration, not a
 reproduction of the September Ollama reference) 660 / 1,200; 286 human-review packets,
-adjudication pending. Labelled *desktop llama.cpp on macOS, model-quality evidence, not device
-evidence*. Executed from the repository root, with `PIZCO_LAUNCHER` unset:
+adjudication pending (64 candidate packets show explicit `null` tool arguments, a model tell; the
+packets must be re-rendered before adjudication). Labelled *desktop llama.cpp on macOS,
+model-quality evidence, not device evidence*. Executed from the repository root, with
+`PIZCO_LAUNCHER` unset:
 
 ```sh
 PIZCO_OUT=evaluation/reports/2026-11-25-corpus-v1-eval-1 PIZCO_REFERENCE=~/models/Qwen3.8-27B-Q4_K_M.gguf PIZCO_REFERENCE_SHA256=e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520 PIZCO_CANDIDATE_SHA256=b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897 evaluation/corpus-campaign.sh

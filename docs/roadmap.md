@@ -14,7 +14,7 @@ Status: living document · started 2026-09-06. Binds the [testing strategy](test
 | **3.3** — code, simulator and emulator evidence landed on the branch; **Android device acceptance closed (Pixel run4); iPhone spike and death cases passed, R-150 confirmed; held-out corpus complete at 71c2f69; iOS embedded acceptance closed October 5 (R-237); ready for final review** | 5 — on-device inference | `pizco-model-llama`: one shared Kotlin action protocol (envelope, history, schema-to-GBNF, incremental extraction) on `jvm`, `android`, Apple and `js`, with the whole generation implemented once as a C ABI over llama.cpp b10978 and thin JNI and Swift bindings; `LlamaEngine`/`LlamaAdapter` with non-queuing admission, close refused while generating and cancellation that awaits the native loop's exit; `LlamaBridge` in the existing `Pizco.xcframework` (no second framework) and the `PizcoLlama` SwiftPM product; durable file-backed domain and ledger in both example apps; process-death tests at two gates driven from a separate process (`examples/android/deathtest` with UI Automator, XCUITest on iOS); `evaluation --adapter llama` with per-response envelope/argument/effect grading, `compare --dimension mode` and `evaluation/desktop-llama.sh`; four shared device scenarios and one `DeviceAttempt` schema; the device scripts ([ADR 0010](decisions/0010-embedded-inference.md), R-150…R-238) | **Landed on the branch:** `./gradlew ktfmtCheck jvmTest :evaluation:test testAndroidHostTest iosSimulatorArm64Test macosArm64Test jsNodeTest :pizco-interop-apple:headerCheck :tools:apple-header-check:test` (exit 0); `examples/android/build.sh` (exit 0) — `pizco-core-android`, `pizco-model-http-android` and `pizco-model-llama-android` at 0.1.0 resolved from a `mktemp -d` evidence repository and checksum-matched on all five classpaths, then **94 JVM unit tests** (0 skipped) and, on the headless Pixel 6 / API 34 AOSP arm64-v8a managed device `dev34_default_arm64-v8a_Pixel_6`, **23 instrumented cases** (`ConsumerSubsetTest` 18, `ActivityConsumerTest` 5) and the **two process-death cases** of `deathtest`'s `ProcessDeathTest`, 0 failures — with `EmbeddedLiveTest` (1) and `LiveSubsetTest` (4) reported as skipped, never passed; `examples/ios/build.sh` (exit 0) — **43 unit tests** (1 skipped: the embedded subset, which cannot build for the simulator) and the **two XCUITest death cases** on an iPhone 16 / iOS 18.4 Simulator, plus the assertions that the simulator app links no llama.cpp symbols and the release binary carries no gate or launch argument; `swift/PizcoSwift/build.sh` (exit 0) — against the packaged XCFramework, `PizcoLlama` linked on macOS and correctly absent on the simulator; the macOS package suite holds 55 cases, and with the pinned model enabled 51 passed and the four HTTP live cases skipped ([2026-10-05 summary](evidence/2026-10-05-iphone-13-mini/macos-tests-summary.json)); `./gradlew :pizco-model-llama:jvmTest --rerun-tasks` without `PIZCO_LLAMA_MODEL` (exit 0) — the 9 model-gated cases (`NativeGrammarTest` 4, `LlamaSmokeTest` 5) print their skip reason, which the CI step greps for; `spikes/swift-probe/run.sh` and its committed log unchanged (exit 0). **Current evidence:** simulator/emulator checks above retain their labels. Physical Pixel runs through [run4](evidence/2026-09-30-pixel-11-pro-llama-run4.md) and the 84-attempt desktop development reports are committed; their results are summarized below. Pixel run4 (2026-09-30) completed all 24 attempts, all six cancellation/reuse checks and both death cases with no harness failures, after R-232 repaired the record pull, so **Android device acceptance is closed**; model quality is 6 passed / 12 failed on the 18 non-cancellation tasks. On the [physical iPhone 13 mini](evidence/2026-09-30-iphone-13-mini-llama.md) the feasibility spike completed for both 1.7B candidates, confirming the unchanged Q4 pin (R-228), and both process-death cases passed. **Desktop corpus complete:** the [36 held-out attempts](evidence/2026-09-30-desktop-llama-held-out.md) ran at frozen commit `71c2f69` (R-234), with 0 passed, 24 failed and 12 human review. **iOS embedded acceptance closed:** the [October 5 matrix](evidence/2026-10-05-iphone-13-mini-llama.md) completes all 24 attempts with zero harness failures and six passing cancellation/reuse checks after R-235/R-236. Model quality: 12 passed / 6 failed; six cancellation cases separate. All maintainer evidence is recorded (R-237). |
 | **4.1** — done pending merge of PR #11 | 6 — broaden evidence | Generated operation sequences in `pizco-testing` (`GeneratedSequenceTest`): kotest-property choice lists interpreted against an independent reference model; `LedgerTool`/`CountingStore` fixtures; invariants I1–I6; refusal table; cancellation guarantee; mandatory coverage; symbolic regressions ([ADR 0011](decisions/0011-generated-sequences-and-reference-model.md), R-243…R-269) | Run 2026-10-07 at `faca963`, all exit 0: `./gradlew ktfmtCheck`; `./gradlew :pizco-testing:jvmTest`; `./gradlew :pizco-testing:testAndroidHostTest :pizco-testing:iosSimulatorArm64Test :pizco-testing:macosArm64Test :pizco-testing:jsNodeTest`; `./gradlew :pizco-testing:compileTestKotlinIosArm64`. 187/187 tests on each of the five executing targets at `faca963`; the jvm row was re-executed with `./gradlew :pizco-testing:jvmTest --rerun` on 2026-10-07 at `61b16d7`, exit 0, 188/188 (0 failures, 0 errors, 0 skipped), and the other four targets' figures stay from the `faca963` run; coverage satisfied; no defects found in this run ([evidence](evidence/README.md)) |
 | **4.2** — done (PR #13, `dc8466b`) | 6 — broaden evidence | Kotlin/JS browser consumer (`examples/browser`), IndexedDB persistence, headless-Chrome library suites, Playwright lifecycle and HTTP evidence; live path opt-in ([ADR 0012](decisions/0012-browser-consumer-and-indexeddb-persistence.md), R-271…R-321) | `examples/browser/build.sh` run 2026-11-04 at `d55a24a`, clean tree, exit 0: four published JS modules resolved from a fresh evidence repository, all SHA-256 matched; consumer unit suite 47 executed, 0 skipped, 0 failed (Karma / headless Chrome 156.0.8078.81); Playwright 11/11 deterministic scenarios passed (Playwright / bundled Chromium 156.0.8078.4). Library suites in headless Chrome: `./gradlew :pizco-core:jsBrowserTest :pizco-testing:jsBrowserTest :pizco-model-http:jsBrowserTest :examples:shared-domain:jsBrowserTest`. First green CI run 37798938241 at `103f0aa`; agent run pending maintainer acceptance (R-213); no live model run ([evidence](evidence/2026-10-08-browser-consumer.md)) |
-| **4.3** — done pending merge; adjudication pending | 6 — broaden evidence | Held-out 100-task corpus `corpus-v1` (100 tasks, 37 families, two strata, ten categories), any-of grading with frozen answer validators, the resumable `campaign` runner with `report` and blinded `packets`, the two-commit freeze, family-bootstrap statistics ([ADR 0013](decisions/0013-corpus-evaluation.md), R-322…R-338) | Campaign `eval-1` run 2026-11-25 by `evaluation/corpus-campaign.sh` at recording commit `f769ccd` (frozen `cbd5488`), exit 0: 2,400 of 2,400 attempts, 0 interrupted, 0 unrun; completion candidate (Qwen3-1.7B Q4_K_M) 0 / 1,200, reference (Qwen3.8-27B Q4_K_M, a new configuration) 660 / 1,200; the brief's four gate measures answered; duplicate effects 0; 286 blinded packets. Desktop model-quality evidence, not device evidence; agent run pending maintainer acceptance (R-213) ([evidence](evidence/2026-11-25-corpus-v1-eval-1.md)) |
+| **4.3** — done pending merge; adjudication pending | 6 — broaden evidence | Held-out 100-task corpus `corpus-v1` (100 tasks, 37 families, two strata, ten categories), any-of grading with frozen answer validators, the resumable `campaign` runner with `report` and blinded `packets`, the two-commit freeze, family-bootstrap statistics ([ADR 0013](decisions/0013-corpus-evaluation.md), R-322…R-339) | Campaign `eval-1` run 2026-11-25 by `evaluation/corpus-campaign.sh` at recording commit `f769ccd` (frozen `cbd5488`), exit 0: 2,400 of 2,400 attempts, 0 interrupted, 0 unrun; completion candidate (Qwen3-1.7B Q4_K_M) 0 / 1,200, reference (Qwen3.8-27B Q4_K_M, a new configuration) 660 / 1,200; the brief's four gate measures answered; duplicate effects 0; 286 packets (64 candidate packets carry a `null`-argument model tell; re-rendered before adjudication). Desktop model-quality evidence, not device evidence; agent run pending maintainer acceptance (R-213) ([evidence](evidence/2026-11-25-corpus-v1-eval-1.md)) |
 
 ## Milestone 2 follow-ups (recorded 2026-09-09, from the PR #2 final review)
 
@@ -373,9 +373,13 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   so spec §2.2's conversion details come from the command rather than a separate script.
 - **Adjudication secondary (Task 12)**: pending the maintainer's `adjudication/<caseId>.json`
   decisions for the 286 eval-1 packets; then `campaign report --out <dir>` writes `SECONDARY.md`
-  and the evidence record gains the adjudicated tables. Before adjudication starts, read the real
-  packets for blinding leaks (anything that reveals model or cell beyond the names, such as tool
-  lists, timings or the shape of the transcript).
+  and the evidence record gains the adjudicated tables. **Precondition**: the committed packets
+  leak the model — the tool-trace column prints arguments verbatim and 64 of the 200 candidate
+  packets show explicit `null` arguments (`:null,` / `:null}`), none of the 86 reference packets
+  do. Re-render the packets with normalised arguments (null fields dropped) under a recorded
+  ruling before adjudication starts (presentation only; the append-only mapping keeps the case
+  ids), then have someone other than the adjudicator re-scan them by model from `mapping.json`
+  for other tells (tool lists, timings, the shape of the transcript).
 - **Record the adapter failure code**: a `failed(model_error)` attempt record keeps neither the
   adapter's code (`llama_context_overflow`, `llama_deadline`, …) nor its message, so the five
   eval-1 cases are explained from timings only; add the code to the attempt record.
@@ -395,6 +399,39 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   from the loser; assert the create-only refusal itself.
 - **`revision` on `ambiguous` and `missing_recipe` entries**: their `completed` entries carry no
   `revision` predicate; a next corpus version should add it where a save is expected.
+- **Record `maxRepairs` and `maxOutputTokens` in the manifest**: eval-1 ran with `maxRepairs` 1
+  (core's default) and `maxOutputTokens` uncapped, and neither `campaign.json` `budgets`
+  (`BudgetRecord`) nor the `SUMMARY.md` budgets line shows them (R-339). Record both, and set them
+  explicitly from the task budgets, in the next evaluation version (harness change, eval-2).
+- **`progress.json` on a deadline stop**: `Progress.finishedAt` is set only when every entry is
+  complete, so the actual end of a deadline-stopped campaign (spec §4.1) is recoverable only from
+  the attempt records; record it.
+- **`excludesIngredients` checks every plan**: the predicate iterates all of `observed.plans`, not
+  the plan the entry selects; no corpus-v1 task combines it with an initial plan, but a corpus-v2
+  task would.
+- **Harness deferred minors from the M4.3 build** (none affects an eval-1 record):
+  - `ScenarioRunner` has no test of the `saveProposals` / `policyRejectedSaves` event counting
+    that feeds `answerReportsDenial`.
+  - `Main.kt`'s summary does not count `HUMAN_REVIEW` and its detail is empty for `acceptable`
+    tasks (corpus runs go through `LiveRunner`, not that summary).
+  - `missingRecipeExplained(emptyList())` is silently indeterminate; a `require` would catch the
+    authoring defect.
+  - `templateFamily` is a pinned `chatml` constant, printed for the reference's template too;
+    derive it from the template (the template SHA-256 stays the identity).
+  - The llama cancellation smoke test awaits `firstDelta` without a timeout, so a throwing
+    `generate` hangs a maintainer run (model-gated; not CI).
+  - The footprint sampler runs outside the attempt's catch: a read that throws aborts the campaign
+    with exit 2 and leaves the entry interrupted (recoverable) instead of a `HARNESS_DEFECT`
+    record.
+  - `FREEZE.json`'s `frozenTree` is read but never compared with the frozen commit's tree.
+  - Exit codes: a missing `git` is a stack trace, not exit 2; mid-run failures exit 2 like usage
+    errors; exit 3 is not tested through `runCampaign`; a failed `installDist` in
+    `corpus-campaign.sh` exits 1, which the script header (refusals exit 2) does not document.
+  - `campaign report` loads tasks with `CorpusFiles.loadAll` while `runCampaign` uses
+    `ScenarioFiles` for `evaluation/tasks`; they agree today, and a mismatch is a hash refusal,
+    not a wrong report.
+  - `runCampaign` takes an unused `env` parameter (`@Suppress("UNUSED_PARAMETER")`); drop it or
+    document why the dispatcher signature needs it.
 
 ## Decisions taken for this roadmap
 

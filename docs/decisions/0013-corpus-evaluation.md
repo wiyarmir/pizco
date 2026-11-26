@@ -15,7 +15,7 @@ ADR is roadmap row 4.3: a frozen 100-task corpus and a campaign runner that meas
 over it with stated denominators and intervals.
 
 The binding design is `docs/superpowers/specs/2026-11-04-m4-3-held-out-corpus-design.md`; the
-rulings taken while building it are R-322…R-338 in [rulings.md](rulings.md).
+rulings taken while building it are R-322…R-339 in [rulings.md](rulings.md).
 
 ## Decision
 
@@ -33,7 +33,9 @@ to one canonical name and defines the groups a request may exclude. A task edit 
 is a new task `version` and, when it changes what a run measured, a new corpus version.
 
 Budgets are identical for every corpus task and both models (R-331): `maxTurns` 13,
-`maxToolCalls` 12, `wallDeadlineMillis` 90000.
+`maxToolCalls` 12, `wallDeadlineMillis` 90000. A task's budgets set nothing else, so `maxRepairs`
+is core's default 1 and `maxOutputTokens` is uncapped (bounded by the context and the wall
+deadline); the manifest does not record either (R-339).
 
 ### Any-of grading
 
@@ -127,4 +129,6 @@ append-only `packets/mapping.json`. The maintainer's `adjudication/<caseId>.json
 
 [`docs/evidence/2026-11-25-corpus-v1-eval-1.md`](../evidence/2026-11-25-corpus-v1-eval-1.md):
 2,400 of 2,400 attempts at `f769ccd`; candidate 0 / 1,200 passed, reference 660 / 1,200; 286
-packets; adjudication pending.
+packets; adjudication pending. The packets name no model or cell, but print tool arguments
+verbatim, and 64 of the 200 candidate packets show explicit `null` arguments that no reference
+packet has; they must be re-rendered before adjudication (`docs/roadmap.md`).

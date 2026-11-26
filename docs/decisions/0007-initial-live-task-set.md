@@ -2,7 +2,8 @@
 
 - Status: Accepted
 - Date: 2026-09-10
-- The held-out 100-task corpus evaluation is [ADR 0013](0013-corpus-evaluation.md).
+- The held-out 100-task corpus evaluation is [ADR 0013](0013-corpus-evaluation.md); for its
+  `acceptable` tasks a driver stop is evidence and grading sets the status (R-323).
 
 ## Context
 

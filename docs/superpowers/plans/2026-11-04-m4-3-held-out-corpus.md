@@ -320,3 +320,13 @@ Then whole-branch review, push, mark PR #14 ready, let the required `build` chec
   interruption indices (R-336); `pairedDelta` and `SECONDARY.md` left pairs with neither arm
   executed out of the incomplete count, contrary to spec §6.4 (`interaction` already counted them);
   the freeze check excluded `--out` without checking it held no tracked file (R-334).
+- 2026-11-25, Task 11 step 5: the plan expected `spikes/swift-probe/direct-probe.log` unchanged
+  (no shim change). It changed: the self-hosted runner's Xcode moved from 27.0 to 27.2, the log's
+  toolchain line differs, and CI's "Swift probe log is current" step failed; the log was
+  regenerated in `a619fd5` (`chore(spike): regenerate the direct-export probe log under Xcode
+  27.2`), which touches no shim, harness or corpus file.
+- 2026-11-25, Task 11 step 1: the run was to start "from the recording commit" with the milestone
+  branch in place. When it started, the branch tip was `a619fd5` on top of `f769ccd`, and the
+  freeze check refuses that tip (it changes a file outside the freeze record, as spec §5.2
+  requires), so the run was made at a detached checkout of `f769ccd` and the branch restored
+  afterwards (R-337).
