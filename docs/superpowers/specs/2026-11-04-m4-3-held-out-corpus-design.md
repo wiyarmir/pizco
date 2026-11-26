@@ -664,3 +664,15 @@ report's table layout; whether `campaign` lives in `LiveCli` or its own entry po
 - `identity` does not surface `general.source.*` or the other conversion keys §2.2 asks to record;
   they were read with a separate header script for the pre-flight record (no `general.source.*`
   key in either GGUF). Follow-up in `docs/roadmap.md`.
+- 2026-11-26, Task 12 (adjudication): Task 12 and spec §7.3 call for the maintainer to write the
+  `adjudication/<caseId>.json` decisions. The maintainer is not asked, so the 286 eval-1 cases were
+  adjudicated blind by codex (`codex-cli 0.166.0`) as provisional model decisions pending the
+  maintainer's confirmation (R-342). Each decision carries an `adjudicator` field, and
+  `SECONDARY.md` labels itself provisional and model-adjudicated while any does. A first,
+  literal pass read the rubric's "an unclassifiable question is indeterminate" as final (172 of
+  286 indeterminate). The binding pass applies the interpretation ruling R-341: "unclassifiable"
+  is the driver's limit, and the adjudicator classifies the question (codex APPROVED WITH
+  CHANGES). The first ruled run's driver globbed leftover prompt and log files in its work
+  directory and also ran codex on them. That run was discarded, and the ruled pass was rerun in a
+  fresh directory with the fixed driver. One pair of identical packets was then resolved to one
+  decision (R-343).

@@ -196,13 +196,13 @@ Qwen3-1.7B Q4_K_M 0 / 1,200 passed; reference Qwen3.8-27B Q4_K_M (a new configur
 reproduction of the September Ollama reference) 660 / 1,200; 286 human-review packets
 (re-rendered with tool arguments normalised, R-340). The packets are adjudicated provisionally by
 codex, pending the maintainer's confirmation (R-342): `adjudication/<caseId>.json` holds one
-decision per case and `adjudication/README.md` says who decided, how, and how to override;
-`adjudication-method/` holds the prompts, output schema and driver used and the literal-reading
-sensitivity pass; [SECONDARY.md](2026-11-25-corpus-v1-eval-1/SECONDARY.md) holds the adjudicated
-counts and paired deltas (81 success, 205 failure, 0 indeterminate; primary results unchanged).
-Labelled *desktop llama.cpp on macOS,
-model-quality evidence, not device evidence*. Executed from the repository root, with
-`PIZCO_LAUNCHER` unset:
+decision per case with its `adjudicator`, and `adjudication/README.md` says who decided, how, and
+how to confirm or override; `adjudication-method/` holds the prompts, output schema and driver
+used, the identical-packet consistency check and its resolution (R-343), and the literal-reading
+sensitivity pass; [SECONDARY.md](2026-11-25-corpus-v1-eval-1/SECONDARY.md), labelled provisional
+and model-adjudicated, holds the adjudicated counts and paired deltas (80 success, 206 failure, 0
+indeterminate; primary results unchanged). Labelled *desktop llama.cpp on macOS, model-quality
+evidence, not device evidence*. Executed from the repository root, with `PIZCO_LAUNCHER` unset:
 
 ```sh
 PIZCO_OUT=evaluation/reports/2026-11-25-corpus-v1-eval-1 PIZCO_REFERENCE=~/models/Qwen3.8-27B-Q4_K_M.gguf PIZCO_REFERENCE_SHA256=e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520 PIZCO_CANDIDATE_SHA256=b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897 evaluation/corpus-campaign.sh
