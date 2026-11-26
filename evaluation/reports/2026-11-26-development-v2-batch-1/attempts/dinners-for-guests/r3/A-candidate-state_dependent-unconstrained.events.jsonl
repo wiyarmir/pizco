@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"f6682db6f72f578a4926432c6843c827","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f6682db6f72f578a4926432c6843c827","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f6682db6f72f578a4926432c6843c827","elapsedMillis":321,"text":"","actions":[{"id":"act_acdb80b2_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"f6682db6f72f578a4926432c6843c827","elapsedMillis":322,"actionId":"act_acdb80b2_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"a2ca1c523f30246d94d4af966728d213"}
+{"type":"ActionStarted","runId":"f6682db6f72f578a4926432c6843c827","elapsedMillis":322,"actionId":"act_acdb80b2_1","toolName":"search_recipes","actionKey":"a2ca1c523f30246d94d4af966728d213"}
+{"type":"ActionCompleted","runId":"f6682db6f72f578a4926432c6843c827","elapsedMillis":322,"actionId":"act_acdb80b2_1","actionKey":"a2ca1c523f30246d94d4af966728d213","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"f6682db6f72f578a4926432c6843c827","elapsedMillis":322,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f6682db6f72f578a4926432c6843c827","elapsedMillis":616,"text":"Are there any recipes that meet the criteria of vegetarian and preparation time of 30 minutes?","actions":[]}
+{"type":"RunFinished","runId":"f6682db6f72f578a4926432c6843c827","elapsedMillis":616,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of vegetarian and preparation time of 30 minutes?"}
+{"type":"trace","runId":"f6682db6f72f578a4926432c6843c827","actionId":"act_acdb80b2_1","actionKey":"a2ca1c523f30246d94d4af966728d213","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

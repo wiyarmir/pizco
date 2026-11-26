@@ -1,0 +1,11 @@
+{"type":"RunStarted","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":305,"text":"","actions":[{"id":"act_da41ef75_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":305,"actionId":"act_da41ef75_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"actionKey":"43adf489332e6be53346b5333ff4a483"}
+{"type":"ActionStarted","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":305,"actionId":"act_da41ef75_1","toolName":"search_recipes","actionKey":"43adf489332e6be53346b5333ff4a483"}
+{"type":"ActionCompleted","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":305,"actionId":"act_da41ef75_1","actionKey":"43adf489332e6be53346b5333ff4a483","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":305,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"RepairRequested","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":783,"reason":"model reported an error finish reason"}
+{"type":"RepairRequested","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":1264,"reason":"model reported an error finish reason"}
+{"type":"RunFinished","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","elapsedMillis":1264,"terminal":"exhausted(REPAIRS)"}
+{"type":"trace","runId":"d1ca4c9576c8587d1537c1be11e5bb3d","actionId":"act_da41ef75_1","actionKey":"43adf489332e6be53346b5333ff4a483","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

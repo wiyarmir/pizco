@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9835dfb987db64dfc70793e15ca120b8","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9835dfb987db64dfc70793e15ca120b8","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"9835dfb987db64dfc70793e15ca120b8","elapsedMillis":319,"text":"","actions":[{"id":"act_d6f7f789_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":15,"limit":5}}]}
+{"type":"ActionValidated","runId":"9835dfb987db64dfc70793e15ca120b8","elapsedMillis":320,"actionId":"act_d6f7f789_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":15,"limit":5},"actionKey":"7cded1c5c74820f914db74fd4f2a9691"}
+{"type":"ActionStarted","runId":"9835dfb987db64dfc70793e15ca120b8","elapsedMillis":320,"actionId":"act_d6f7f789_1","toolName":"search_recipes","actionKey":"7cded1c5c74820f914db74fd4f2a9691"}
+{"type":"ActionCompleted","runId":"9835dfb987db64dfc70793e15ca120b8","elapsedMillis":320,"actionId":"act_d6f7f789_1","actionKey":"7cded1c5c74820f914db74fd4f2a9691","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"9835dfb987db64dfc70793e15ca120b8","elapsedMillis":320,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"9835dfb987db64dfc70793e15ca120b8","elapsedMillis":620,"text":"Do you have any quick dinner recipes that can be prepared in 15 minutes for six people?","actions":[]}
+{"type":"RunFinished","runId":"9835dfb987db64dfc70793e15ca120b8","elapsedMillis":620,"terminal":"awaiting_input","question":"Do you have any quick dinner recipes that can be prepared in 15 minutes for six people?"}
+{"type":"trace","runId":"9835dfb987db64dfc70793e15ca120b8","actionId":"act_d6f7f789_1","actionKey":"7cded1c5c74820f914db74fd4f2a9691","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":15,"limit":5},"dispatched":true,"deduplicated":false}

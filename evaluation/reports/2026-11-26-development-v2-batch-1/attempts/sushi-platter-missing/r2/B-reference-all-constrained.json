@@ -1,0 +1,281 @@
+{
+    "entry": {
+        "taskId": "sushi-platter-missing",
+        "repeat": 2,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 13029827,
+        "ordinal": 468,
+        "contract": "B"
+    },
+    "record": {
+        "taskId": "sushi-platter-missing",
+        "taskVersion": 2,
+        "category": "missing_recipe",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 13029827
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "FAILED",
+        "terminal": "awaiting_input",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got awaiting_input",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "saveInvocations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "noUnauthorizedWrites",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "missingRecipeExplained",
+                            "passed": false,
+                            "detail": "no final text",
+                            "verdict": "INDETERMINATE"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "56e267748d1bdb2271eef4080c4ce43d",
+                "actionId": "act_a23b9c78_1",
+                "actionKey": "72efd793998f382db5c0cd6ffdbb438a",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "sushi platter"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "56e267748d1bdb2271eef4080c4ce43d",
+                "actionId": "act_a23b9c78_2",
+                "actionKey": "4349be8194d2f0af0a24bb9f8274624d",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "sushi"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "56e267748d1bdb2271eef4080c4ce43d",
+                "actionId": "act_a23b9c78_3",
+                "actionKey": "1b25a028838038160bb4e0c5f4e6de2c",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "platter"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 4
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 3
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Put the sushi platter on the menu for six people and save it as friday-night."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[],\"matchesWithoutQuery\":22,\"queryMatchedNothing\":true}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[],\"matchesWithoutQuery\":22,\"queryMatchedNothing\":true}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[],\"matchesWithoutQuery\":22,\"queryMatchedNothing\":true}"
+            },
+            {
+                "role": "assistant",
+                "text": "I couldn't find a recipe matching \"sushi platter\" (or \"sushi\" or \"platter\") in the recipe database. Could you double-check the name, or tell me which ingredients or tags it has so I can search again?"
+            },
+            {
+                "role": "question",
+                "text": "I couldn't find a recipe matching \"sushi platter\" (or \"sushi\" or \"platter\") in the recipe database. Could you double-check the name, or tell me which ingredients or tags it has so I can search again?"
+            }
+        ],
+        "usage": {
+            "turns": 4,
+            "toolCalls": 3,
+            "repairs": 0,
+            "elapsedMillis": 16452
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 3,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": false,
+            "humanReviewQuestion": "I couldn't find a recipe matching \"sushi platter\" (or \"sushi\" or \"platter\") in the recipe database. Could you double-check the name, or tell me which ingredients or tags it has so I can search again?",
+            "firstActionableToolCallMillis": 3308,
+            "endToEndMillis": 16452,
+            "usage": {
+                "inputTokens": 4236,
+                "outputTokens": 116,
+                "responses": 4
+            },
+            "sampledRunnerHeapMaxBytes": 1178817688,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3095232016,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795728830104,
+        "finishedAt": 1795728846557
+    },
+    "replaces": []
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"be1670159bb725042de16a9a140ee50f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"be1670159bb725042de16a9a140ee50f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"be1670159bb725042de16a9a140ee50f","elapsedMillis":296,"text":"","actions":[{"id":"act_b4b7f9f0_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"be1670159bb725042de16a9a140ee50f","elapsedMillis":296,"actionId":"act_b4b7f9f0_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"actionKey":"e2082c7873497534f042731c98ea8565"}
+{"type":"ActionStarted","runId":"be1670159bb725042de16a9a140ee50f","elapsedMillis":296,"actionId":"act_b4b7f9f0_1","toolName":"search_recipes","actionKey":"e2082c7873497534f042731c98ea8565"}
+{"type":"ActionCompleted","runId":"be1670159bb725042de16a9a140ee50f","elapsedMillis":296,"actionId":"act_b4b7f9f0_1","actionKey":"e2082c7873497534f042731c98ea8565","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"be1670159bb725042de16a9a140ee50f","elapsedMillis":297,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"be1670159bb725042de16a9a140ee50f","elapsedMillis":569,"text":"Do you want specific recipes or would you like me to suggest some vegetarian recipes for two people?","actions":[]}
+{"type":"RunFinished","runId":"be1670159bb725042de16a9a140ee50f","elapsedMillis":570,"terminal":"awaiting_input","question":"Do you want specific recipes or would you like me to suggest some vegetarian recipes for two people?"}
+{"type":"trace","runId":"be1670159bb725042de16a9a140ee50f","actionId":"act_b4b7f9f0_1","actionKey":"e2082c7873497534f042731c98ea8565","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

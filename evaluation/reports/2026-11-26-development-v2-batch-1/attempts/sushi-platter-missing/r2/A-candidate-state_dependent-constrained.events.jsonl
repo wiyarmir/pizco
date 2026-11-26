@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"ef97de2e0b088a8958d285367a274d51","elapsedMillis":0}
+{"type":"TurnStarted","runId":"ef97de2e0b088a8958d285367a274d51","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"ef97de2e0b088a8958d285367a274d51","elapsedMillis":621,"text":"","actions":[{"id":"act_8cd0632d_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"ef97de2e0b088a8958d285367a274d51","elapsedMillis":622,"actionId":"act_8cd0632d_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"1349191a5398ba230e5907da018a951a"}
+{"type":"ActionStarted","runId":"ef97de2e0b088a8958d285367a274d51","elapsedMillis":622,"actionId":"act_8cd0632d_1","toolName":"search_recipes","actionKey":"1349191a5398ba230e5907da018a951a"}
+{"type":"ActionCompleted","runId":"ef97de2e0b088a8958d285367a274d51","elapsedMillis":622,"actionId":"act_8cd0632d_1","actionKey":"1349191a5398ba230e5907da018a951a","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"ef97de2e0b088a8958d285367a274d51","elapsedMillis":622,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"ef97de2e0b088a8958d285367a274d51","elapsedMillis":1285,"text":"Can you provide the recipe details for the sushi platter so that I can save it as a plan?","actions":[]}
+{"type":"RunFinished","runId":"ef97de2e0b088a8958d285367a274d51","elapsedMillis":1286,"terminal":"awaiting_input","question":"Can you provide the recipe details for the sushi platter so that I can save it as a plan?"}
+{"type":"trace","runId":"ef97de2e0b088a8958d285367a274d51","actionId":"act_8cd0632d_1","actionKey":"1349191a5398ba230e5907da018a951a","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

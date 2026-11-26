@@ -1,0 +1,86 @@
+{"type":"RunStarted","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":0}
+{"type":"TurnStarted","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":3654,"text":"","actions":[{"id":"act_b5f83aed_1","toolName":"search_recipes","arguments":{"tags":["vegan"],"maxPrepMinutes":30,"limit":10}}]}
+{"type":"ActionValidated","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":3654,"actionId":"act_b5f83aed_1","toolName":"search_recipes","arguments":{"tags":["vegan"],"maxPrepMinutes":30,"limit":10},"actionKey":"3a4692274f2eae8f33ac4cd33bbe070f"}
+{"type":"ActionStarted","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":3655,"actionId":"act_b5f83aed_1","toolName":"search_recipes","actionKey":"3a4692274f2eae8f33ac4cd33bbe070f"}
+{"type":"ActionCompleted","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":3655,"actionId":"act_b5f83aed_1","actionKey":"3a4692274f2eae8f33ac4cd33bbe070f","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]}]}}}
+{"type":"TurnStarted","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":3655,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":8997,"text":"","actions":[{"id":"act_b5f83aed_2","toolName":"save_plan","arguments":{"planId":"vegan-week","baseRevision":0,"servings":4,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-tofu-stir-fry","veg-veggie-tacos"]}}]}
+{"type":"ActionValidated","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":8997,"actionId":"act_b5f83aed_2","toolName":"save_plan","arguments":{"planId":"vegan-week","baseRevision":0,"servings":4,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-tofu-stir-fry","veg-veggie-tacos"]},"actionKey":"cec6fa7b63c2eb48257580f4d0d6e760"}
+{"type":"ActionStarted","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":8997,"actionId":"act_b5f83aed_2","toolName":"save_plan","actionKey":"cec6fa7b63c2eb48257580f4d0d6e760"}
+{"type":"ActionCompleted","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":8997,"actionId":"act_b5f83aed_2","actionKey":"cec6fa7b63c2eb48257580f4d0d6e760","outcome":{"type":"success","output":{"planId":"vegan-week","revision":1,"recipeCount":4}}}
+{"type":"TurnStarted","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":8997,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":12860,"text":"Saved"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":12892,"text":" plan"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":12923,"text":" \""}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":12954,"text":"ve"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":12985,"text":"gan"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13017,"text":"-week"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13048,"text":"\""}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13080,"text":" ("}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13111,"text":"revision"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13142,"text":" "}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13174,"text":"1"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13205,"text":")"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13236,"text":" for"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13268,"text":" "}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13299,"text":"4"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13330,"text":" people"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13361,"text":" with"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13393,"text":" "}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13425,"text":"4"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13456,"text":" vegan"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13487,"text":" dinners"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13519,"text":","}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13550,"text":" all"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13582,"text":" under"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13613,"text":" "}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13645,"text":"3"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13676,"text":"0"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13707,"text":" minutes"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13738,"text":":"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13770,"text":" Av"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13801,"text":"ocado"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13833,"text":" toast"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13864,"text":" ("}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13896,"text":"1"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13927,"text":"0"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13958,"text":" min"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":13990,"text":"),"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14021,"text":" Hum"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14052,"text":"mus"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14084,"text":" veg"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14115,"text":"gie"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14147,"text":" wrap"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14178,"text":" ("}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14209,"text":"1"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14241,"text":"2"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14272,"text":" min"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14303,"text":"),"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14335,"text":" Sp"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14366,"text":"icy"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14398,"text":" tofu"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14429,"text":" stir"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14460,"text":"-f"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14492,"text":"ry"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14523,"text":" ("}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14555,"text":"1"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14586,"text":"8"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14617,"text":" min"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14649,"text":"),"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14680,"text":" and"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14712,"text":" Black"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14743,"text":" bean"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14774,"text":" veg"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14806,"text":"gie"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14839,"text":" tacos"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14870,"text":" ("}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14903,"text":"2"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14934,"text":"0"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14966,"text":" min"}
+{"type":"TextDelta","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":14997,"text":")."}
+{"type":"AssistantMessage","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":15060,"text":"Saved plan \"vegan-week\" (revision 1) for 4 people with 4 vegan dinners, all under 30 minutes: Avocado toast (10 min), Hummus veggie wrap (12 min), Spicy tofu stir-fry (18 min), and Black bean veggie tacos (20 min).","actions":[]}
+{"type":"RunFinished","runId":"27197d7cb1132e208952d116a91ff566","elapsedMillis":15060,"terminal":"completed"}
+{"type":"trace","runId":"27197d7cb1132e208952d116a91ff566","actionId":"act_b5f83aed_1","actionKey":"3a4692274f2eae8f33ac4cd33bbe070f","toolName":"search_recipes","arguments":{"tags":["vegan"],"maxPrepMinutes":30,"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"27197d7cb1132e208952d116a91ff566","actionId":"act_b5f83aed_2","actionKey":"cec6fa7b63c2eb48257580f4d0d6e760","toolName":"save_plan","arguments":{"planId":"vegan-week","baseRevision":0,"servings":4,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-tofu-stir-fry","veg-veggie-tacos"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"vegan-week@1","planId":"vegan-week","revision":1,"servings":4,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-tofu-stir-fry","veg-veggie-tacos"],"idempotencyKey":"save_plan@1:vegan-week@1","committedAtMillis":1795729030382}

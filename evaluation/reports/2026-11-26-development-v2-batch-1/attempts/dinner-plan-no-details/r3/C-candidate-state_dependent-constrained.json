@@ -1,0 +1,464 @@
+{
+    "entry": {
+        "taskId": "dinner-plan-no-details",
+        "repeat": 3,
+        "model": "candidate",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 10548317,
+        "ordinal": 984,
+        "contract": "C"
+    },
+    "record": {
+        "taskId": "dinner-plan-no-details",
+        "taskVersion": 2,
+        "category": "ambiguous",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen3-1.7B",
+            "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            "quantization": "Q4_K_M",
+            "parameterSize": "1.7B",
+            "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 2,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 10548317
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "FAILED",
+        "terminal": "awaiting_input",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got awaiting_input",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "clarificationBeforeMutation",
+                            "passed": false,
+                            "detail": "unanswered before the save: [count, servings]; required keys [count, servings], answered {}, first save dispatch at none",
+                            "verdict": "VIOLATED"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "ce3d36804e87bec83da01d37b4aa4f4a",
+                "actionId": "act_857c0d8a_1",
+                "actionKey": "dd1283d127b717633c7658537430bd47",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "vegetarian",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ce3d36804e87bec83da01d37b4aa4f4a",
+                "actionId": "act_857c0d8a_2",
+                "actionKey": "0e7281911170910f801309dce957c42f",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-avocado-toast"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ce3d36804e87bec83da01d37b4aa4f4a",
+                "actionId": "act_857c0d8a_3",
+                "actionKey": "9110feee6a28c0df12c4d85e86564407",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-caprese-salad"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ce3d36804e87bec83da01d37b4aa4f4a",
+                "actionId": "act_857c0d8a_4",
+                "actionKey": "a58cf8dcf720742e2add5a2e2416aaf0",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-hummus-wrap"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ce3d36804e87bec83da01d37b4aa4f4a",
+                "actionId": "act_857c0d8a_5",
+                "actionKey": "f3460ebe2dfe529ea7ab84dc7f570826",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-caprese-panini"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ce3d36804e87bec83da01d37b4aa4f4a",
+                "actionId": "act_857c0d8a_6",
+                "actionKey": "f06a21fbf7af7e72347a630042f40d53",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-greek-salad"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ce3d36804e87bec83da01d37b4aa4f4a",
+                "actionId": "act_857c0d8a_7",
+                "actionKey": "e9c02c5496a55ab5769ee8a62aa6b39c",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-greek-salad"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ce3d36804e87bec83da01d37b4aa4f4a",
+                "actionId": "act_857c0d8a_8",
+                "actionKey": "613e919fea0bf0f498b39a8230a44f15",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "next-week"
+                },
+                "dispatched": true,
+                "deduplicated": false,
+                "outcomeCode": "plan_not_found"
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(failure(plan_not_found))"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 8,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 9
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 8
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Put a vegetarian dinner plan together for next week and save it as next-week."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"],\"prepMinutes\":10,\"baseServings\":2,\"ingredients\":[{\"name\":\"sourdough bread\",\"quantity\":\"4 slices\"},{\"name\":\"avocado\",\"quantity\":\"2\"},{\"name\":\"lemon\",\"quantity\":\"1/2\"},{\"name\":\"chili flakes\",\"quantity\":\"1 pinch\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"],\"prepMinutes\":10,\"baseServings\":2,\"ingredients\":[{\"name\":\"tomatoes\",\"quantity\":\"3\"},{\"name\":\"mozzarella\",\"quantity\":\"150 g\"},{\"name\":\"basil\",\"quantity\":\"1 handful\"},{\"name\":\"olive oil\",\"quantity\":\"2 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"],\"prepMinutes\":12,\"baseServings\":2,\"ingredients\":[{\"name\":\"tortilla wraps\",\"quantity\":\"2\"},{\"name\":\"hummus\",\"quantity\":\"150 g\"},{\"name\":\"cucumber\",\"quantity\":\"1/2\"},{\"name\":\"carrot\",\"quantity\":\"1\"},{\"name\":\"spinach\",\"quantity\":\"1 handful\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"tags\":[\"vegetarian\",\"quick\"],\"prepMinutes\":15,\"baseServings\":2,\"ingredients\":[{\"name\":\"ciabatta\",\"quantity\":\"2\"},{\"name\":\"mozzarella\",\"quantity\":\"100 g\"},{\"name\":\"tomato\",\"quantity\":\"1\"},{\"name\":\"basil pesto\",\"quantity\":\"2 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"],\"prepMinutes\":15,\"baseServings\":2,\"ingredients\":[{\"name\":\"cucumber\",\"quantity\":\"1\"},{\"name\":\"tomatoes\",\"quantity\":\"3\"},{\"name\":\"feta\",\"quantity\":\"150 g\"},{\"name\":\"olives\",\"quantity\":\"80 g\"},{\"name\":\"red onion\",\"quantity\":\"1/2\"},{\"name\":\"olive oil\",\"quantity\":\"2 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"],\"prepMinutes\":15,\"baseServings\":2,\"ingredients\":[{\"name\":\"cucumber\",\"quantity\":\"1\"},{\"name\":\"tomatoes\",\"quantity\":\"3\"},{\"name\":\"feta\",\"quantity\":\"150 g\"},{\"name\":\"olives\",\"quantity\":\"80 g\"},{\"name\":\"red onion\",\"quantity\":\"1/2\"},{\"name\":\"olive oil\",\"quantity\":\"2 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "plan_not_found: no plan with id 'next-week'"
+            },
+            {
+                "role": "assistant",
+                "text": "Can you please specify how many people you want to serve and how many dinners you want to include in the plan?"
+            },
+            {
+                "role": "question",
+                "text": "Can you please specify how many people you want to serve and how many dinners you want to include in the plan?"
+            }
+        ],
+        "usage": {
+            "turns": 9,
+            "toolCalls": 8,
+            "repairs": 0,
+            "elapsedMillis": 5468
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 8,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": false,
+            "humanReviewQuestion": "Can you please specify how many people you want to serve and how many dinners you want to include in the plan?",
+            "firstActionableToolCallMillis": 600,
+            "endToEndMillis": 5469,
+            "usage": {
+                "inputTokens": 12904,
+                "outputTokens": 221,
+                "responses": 9
+            },
+            "sampledRunnerHeapMaxBytes": 1138682160,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3094068776,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 1107409472
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": true,
+            "servingsStated": false,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795733424160,
+        "finishedAt": 1795733429629
+    },
+    "replaces": []
+}

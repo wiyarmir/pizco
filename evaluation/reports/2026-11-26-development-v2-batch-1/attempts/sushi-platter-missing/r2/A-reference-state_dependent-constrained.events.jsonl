@@ -1,0 +1,16 @@
+{"type":"RunStarted","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":3228,"text":"","actions":[{"id":"act_2b030f8f_1","toolName":"search_recipes","arguments":{"query":"sushi platter"}}]}
+{"type":"ActionValidated","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":3228,"actionId":"act_2b030f8f_1","toolName":"search_recipes","arguments":{"query":"sushi platter"},"actionKey":"a7b8859562fb14cae17302c78cf9b3ca"}
+{"type":"ActionStarted","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":3228,"actionId":"act_2b030f8f_1","toolName":"search_recipes","actionKey":"a7b8859562fb14cae17302c78cf9b3ca"}
+{"type":"ActionCompleted","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":3228,"actionId":"act_2b030f8f_1","actionKey":"a7b8859562fb14cae17302c78cf9b3ca","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":3228,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":6503,"text":"","actions":[{"id":"act_2b030f8f_2","toolName":"search_recipes","arguments":{"query":"sushi"}}]}
+{"type":"ActionValidated","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":6503,"actionId":"act_2b030f8f_2","toolName":"search_recipes","arguments":{"query":"sushi"},"actionKey":"616a2f3a5b2f6786791e86b8924da0ed"}
+{"type":"ActionStarted","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":6504,"actionId":"act_2b030f8f_2","toolName":"search_recipes","actionKey":"616a2f3a5b2f6786791e86b8924da0ed"}
+{"type":"ActionCompleted","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":6504,"actionId":"act_2b030f8f_2","actionKey":"616a2f3a5b2f6786791e86b8924da0ed","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":6504,"turn":3,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":12040,"text":"I couldn't find a recipe called \"sushi platter\" (or any sushi recipe) in the recipe database. Could you double-check the name, or tell me which ingredients or style you'd like so I can search more broadly?","actions":[]}
+{"type":"RunFinished","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","elapsedMillis":12040,"terminal":"awaiting_input","question":"I couldn't find a recipe called \"sushi platter\" (or any sushi recipe) in the recipe database. Could you double-check the name, or tell me which ingredients or style you'd like so I can search more broadly?"}
+{"type":"trace","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","actionId":"act_2b030f8f_1","actionKey":"a7b8859562fb14cae17302c78cf9b3ca","toolName":"search_recipes","arguments":{"query":"sushi platter"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"b6cd7f779a3dd638c6cf6cf3b32b4c0b","actionId":"act_2b030f8f_2","actionKey":"616a2f3a5b2f6786791e86b8924da0ed","toolName":"search_recipes","arguments":{"query":"sushi"},"dispatched":true,"deduplicated":false}

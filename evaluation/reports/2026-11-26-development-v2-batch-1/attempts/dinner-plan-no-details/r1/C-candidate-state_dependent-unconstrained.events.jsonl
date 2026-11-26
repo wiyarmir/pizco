@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"650a6717aaf5a9f4c52fc9024d1d5cbd","elapsedMillis":0}
+{"type":"TurnStarted","runId":"650a6717aaf5a9f4c52fc9024d1d5cbd","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"650a6717aaf5a9f4c52fc9024d1d5cbd","elapsedMillis":306,"text":"","actions":[{"id":"act_fb58f7e3_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":"vegetarian","maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionRejected","runId":"650a6717aaf5a9f4c52fc9024d1d5cbd","elapsedMillis":306,"actionId":"act_fb58f7e3_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"2b765a45c35e9ab5a87240aa583ced4e"}
+{"type":"TurnStarted","runId":"650a6717aaf5a9f4c52fc9024d1d5cbd","elapsedMillis":306,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"650a6717aaf5a9f4c52fc9024d1d5cbd","elapsedMillis":627,"text":"Can you provide more details about the vegetarian dinner plan you'd like to create, such as the number of people and the number of dinners?","actions":[]}
+{"type":"RunFinished","runId":"650a6717aaf5a9f4c52fc9024d1d5cbd","elapsedMillis":627,"terminal":"awaiting_input","question":"Can you provide more details about the vegetarian dinner plan you'd like to create, such as the number of people and the number of dinners?"}
+{"type":"trace","runId":"650a6717aaf5a9f4c52fc9024d1d5cbd","actionId":"act_fb58f7e3_1","actionKey":"2b765a45c35e9ab5a87240aa583ced4e","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

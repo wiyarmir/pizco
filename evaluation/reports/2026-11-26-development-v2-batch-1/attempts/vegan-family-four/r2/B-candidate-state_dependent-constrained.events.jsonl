@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","elapsedMillis":0}
+{"type":"TurnStarted","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","elapsedMillis":605,"text":"","actions":[{"id":"act_f2830028_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","elapsedMillis":606,"actionId":"act_f2830028_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"actionKey":"da5bdca46dde8f9c28a6e7997e01449f"}
+{"type":"ActionStarted","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","elapsedMillis":606,"actionId":"act_f2830028_1","toolName":"search_recipes","actionKey":"da5bdca46dde8f9c28a6e7997e01449f"}
+{"type":"ActionCompleted","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","elapsedMillis":606,"actionId":"act_f2830028_1","actionKey":"da5bdca46dde8f9c28a6e7997e01449f","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":6,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","elapsedMillis":606,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","elapsedMillis":1193,"text":"Do you want me to generate the recipes or do you have specific recipes in mind?","actions":[]}
+{"type":"RunFinished","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","elapsedMillis":1193,"terminal":"awaiting_input","question":"Do you want me to generate the recipes or do you have specific recipes in mind?"}
+{"type":"trace","runId":"ab37b49abdf5437b1c9b9c0ba4950d18","actionId":"act_f2830028_1","actionKey":"da5bdca46dde8f9c28a6e7997e01449f","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

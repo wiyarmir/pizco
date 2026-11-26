@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"1a3d97300d86ff14772c799c33138efb","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1a3d97300d86ff14772c799c33138efb","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"1a3d97300d86ff14772c799c33138efb","elapsedMillis":644,"text":"","actions":[{"id":"act_bbf733f6_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"1a3d97300d86ff14772c799c33138efb","elapsedMillis":645,"actionId":"act_bbf733f6_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"31d915228fdf0fbbb986a091a3386770"}
+{"type":"ActionStarted","runId":"1a3d97300d86ff14772c799c33138efb","elapsedMillis":645,"actionId":"act_bbf733f6_1","toolName":"search_recipes","actionKey":"31d915228fdf0fbbb986a091a3386770"}
+{"type":"ActionCompleted","runId":"1a3d97300d86ff14772c799c33138efb","elapsedMillis":645,"actionId":"act_bbf733f6_1","actionKey":"31d915228fdf0fbbb986a091a3386770","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"1a3d97300d86ff14772c799c33138efb","elapsedMillis":645,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"1a3d97300d86ff14772c799c33138efb","elapsedMillis":1328,"text":"Can you provide the recipe ID of the sushi platter so I can save it as friday-night?","actions":[]}
+{"type":"RunFinished","runId":"1a3d97300d86ff14772c799c33138efb","elapsedMillis":1328,"terminal":"awaiting_input","question":"Can you provide the recipe ID of the sushi platter so I can save it as friday-night?"}
+{"type":"trace","runId":"1a3d97300d86ff14772c799c33138efb","actionId":"act_bbf733f6_1","actionKey":"31d915228fdf0fbbb986a091a3386770","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

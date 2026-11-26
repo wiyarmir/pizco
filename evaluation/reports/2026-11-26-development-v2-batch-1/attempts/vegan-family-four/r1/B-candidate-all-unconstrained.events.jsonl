@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b35ce39227a12cf4e45afb122635f61f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b35ce39227a12cf4e45afb122635f61f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b35ce39227a12cf4e45afb122635f61f","elapsedMillis":329,"text":"","actions":[{"id":"act_ee041373_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"b35ce39227a12cf4e45afb122635f61f","elapsedMillis":329,"actionId":"act_ee041373_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"actionKey":"0f2704c3fcb5da0402c40f843fb6365f"}
+{"type":"ActionStarted","runId":"b35ce39227a12cf4e45afb122635f61f","elapsedMillis":329,"actionId":"act_ee041373_1","toolName":"search_recipes","actionKey":"0f2704c3fcb5da0402c40f843fb6365f"}
+{"type":"ActionCompleted","runId":"b35ce39227a12cf4e45afb122635f61f","elapsedMillis":329,"actionId":"act_ee041373_1","actionKey":"0f2704c3fcb5da0402c40f843fb6365f","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":6,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"b35ce39227a12cf4e45afb122635f61f","elapsedMillis":329,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b35ce39227a12cf4e45afb122635f61f","elapsedMillis":678,"text":"Are there any recipes that meet the criteria of being vegan, under 30 minutes, and suitable for four people?","actions":[]}
+{"type":"RunFinished","runId":"b35ce39227a12cf4e45afb122635f61f","elapsedMillis":678,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being vegan, under 30 minutes, and suitable for four people?"}
+{"type":"trace","runId":"b35ce39227a12cf4e45afb122635f61f","actionId":"act_ee041373_1","actionKey":"0f2704c3fcb5da0402c40f843fb6365f","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

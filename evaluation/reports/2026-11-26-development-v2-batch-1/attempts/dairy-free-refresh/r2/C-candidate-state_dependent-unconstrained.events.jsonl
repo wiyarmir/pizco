@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"ffa7102308e9c1219454284f12e8cb2b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"ffa7102308e9c1219454284f12e8cb2b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"ffa7102308e9c1219454284f12e8cb2b","elapsedMillis":310,"text":"","actions":[{"id":"act_cbbaf40a_1","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":"dairy_free","maxPrepMinutes":20,"limit":3}}]}
+{"type":"ActionRejected","runId":"ffa7102308e9c1219454284f12e8cb2b","elapsedMillis":311,"actionId":"act_cbbaf40a_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"2c3eee447c00d3926b9bc1db80f552b5"}
+{"type":"TurnStarted","runId":"ffa7102308e9c1219454284f12e8cb2b","elapsedMillis":311,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"ffa7102308e9c1219454284f12e8cb2b","elapsedMillis":588,"text":"Can you clarify if you want to replace the entire plan or just update a specific dinner?","actions":[]}
+{"type":"RunFinished","runId":"ffa7102308e9c1219454284f12e8cb2b","elapsedMillis":588,"terminal":"awaiting_input","question":"Can you clarify if you want to replace the entire plan or just update a specific dinner?"}
+{"type":"trace","runId":"ffa7102308e9c1219454284f12e8cb2b","actionId":"act_cbbaf40a_1","actionKey":"2c3eee447c00d3926b9bc1db80f552b5","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

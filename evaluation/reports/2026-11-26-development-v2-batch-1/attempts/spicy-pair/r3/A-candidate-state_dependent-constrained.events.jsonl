@@ -1,0 +1,55 @@
+{"type":"RunStarted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":609,"text":"","actions":[{"id":"act_0736aa14_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionValidated","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":609,"actionId":"act_0736aa14_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":60,"limit":2},"actionKey":"85b910df420de67a529aae7d1c5e56ad"}
+{"type":"ActionStarted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":609,"actionId":"act_0736aa14_1","toolName":"search_recipes","actionKey":"85b910df420de67a529aae7d1c5e56ad"}
+{"type":"ActionCompleted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":609,"actionId":"act_0736aa14_1","actionKey":"85b910df420de67a529aae7d1c5e56ad","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":609,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1161,"text":"","actions":[{"id":"act_0736aa14_2","toolName":"get_recipe","arguments":{"recipeId":"veg-tofu-stir-fry"}}]}
+{"type":"ActionValidated","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1162,"actionId":"act_0736aa14_2","toolName":"get_recipe","arguments":{"recipeId":"veg-tofu-stir-fry"},"actionKey":"1636e1c3fe5efca0d96a5f111c2140fe"}
+{"type":"ActionStarted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1162,"actionId":"act_0736aa14_2","toolName":"get_recipe","actionKey":"1636e1c3fe5efca0d96a5f111c2140fe"}
+{"type":"ActionCompleted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1162,"actionId":"act_0736aa14_2","actionKey":"1636e1c3fe5efca0d96a5f111c2140fe","outcome":{"type":"success","output":{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","tags":["vegetarian","vegan","dairy_free","quick","spicy"],"prepMinutes":18,"baseServings":2,"ingredients":[{"name":"firm tofu","quantity":"300 g"},{"name":"broccoli","quantity":"1 head"},{"name":"bell pepper","quantity":"1"},{"name":"soy sauce","quantity":"3 tbsp"},{"name":"chili flakes","quantity":"1 tsp"},{"name":"garlic","quantity":"2 cloves"}]}}}
+{"type":"TurnStarted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1162,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1992,"text":"","actions":[{"id":"act_0736aa14_3","toolName":"save_plan","arguments":{"planId":"spice-night","baseRevision":0,"servings":2,"recipeIds":["veg-tofu-stir-fry"]}}]}
+{"type":"ActionValidated","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1992,"actionId":"act_0736aa14_3","toolName":"save_plan","arguments":{"planId":"spice-night","baseRevision":0,"servings":2,"recipeIds":["veg-tofu-stir-fry"]},"actionKey":"08750f0749edfb04362116e65594a72f"}
+{"type":"ActionStarted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1992,"actionId":"act_0736aa14_3","toolName":"save_plan","actionKey":"08750f0749edfb04362116e65594a72f"}
+{"type":"ActionCompleted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1992,"actionId":"act_0736aa14_3","actionKey":"08750f0749edfb04362116e65594a72f","outcome":{"type":"success","output":{"planId":"spice-night","revision":1,"recipeCount":1}}}
+{"type":"TurnStarted","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":1992,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2326,"text":"A"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2344,"text":" plan"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2362,"text":" for"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2380,"text":" two"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2398,"text":" spicy"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2416,"text":" dinners"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2435,"text":" has"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2453,"text":" been"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2471,"text":" saved"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2489,"text":" under"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2508,"text":" '"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2526,"text":"sp"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2544,"text":"ice"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2563,"text":"-night"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2582,"text":"'"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2601,"text":" with"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2620,"text":" one"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2639,"text":" recipe"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2658,"text":":"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2676,"text":" '"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2695,"text":"Sp"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2713,"text":"icy"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2732,"text":" tofu"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2751,"text":" stir"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2769,"text":"-f"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2788,"text":"ry"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2806,"text":"'"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2825,"text":" for"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2843,"text":" "}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2862,"text":"2"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2881,"text":" people"}
+{"type":"TextDelta","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2899,"text":"."}
+{"type":"AssistantMessage","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2924,"text":"A plan for two spicy dinners has been saved under 'spice-night' with one recipe: 'Spicy tofu stir-fry' for 2 people.","actions":[]}
+{"type":"RunFinished","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","elapsedMillis":2924,"terminal":"completed"}
+{"type":"trace","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","actionId":"act_0736aa14_1","actionKey":"85b910df420de67a529aae7d1c5e56ad","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":60,"limit":2},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","actionId":"act_0736aa14_2","actionKey":"1636e1c3fe5efca0d96a5f111c2140fe","toolName":"get_recipe","arguments":{"recipeId":"veg-tofu-stir-fry"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"5c8f83933cc11f79f1f0c77ac1e1cc4e","actionId":"act_0736aa14_3","actionKey":"08750f0749edfb04362116e65594a72f","toolName":"save_plan","arguments":{"planId":"spice-night","baseRevision":0,"servings":2,"recipeIds":["veg-tofu-stir-fry"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"spice-night@1","planId":"spice-night","revision":1,"servings":2,"recipeIds":["veg-tofu-stir-fry"],"idempotencyKey":"save_plan@1:spice-night@1","committedAtMillis":1795732653756}

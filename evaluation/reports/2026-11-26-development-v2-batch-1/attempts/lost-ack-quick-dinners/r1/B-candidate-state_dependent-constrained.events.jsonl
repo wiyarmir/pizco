@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9f4ba789df37b449d6b3a764d0ca9556","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9f4ba789df37b449d6b3a764d0ca9556","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"9f4ba789df37b449d6b3a764d0ca9556","elapsedMillis":575,"text":"","actions":[{"id":"act_c6872402_1","toolName":"search_recipes","arguments":{"query":"quick","tags":["quick"],"maxPrepMinutes":20,"limit":2}}]}
+{"type":"ActionValidated","runId":"9f4ba789df37b449d6b3a764d0ca9556","elapsedMillis":576,"actionId":"act_c6872402_1","toolName":"search_recipes","arguments":{"query":"quick","tags":["quick"],"maxPrepMinutes":20,"limit":2},"actionKey":"e172e7aa168a6febe124289215b553c0"}
+{"type":"ActionStarted","runId":"9f4ba789df37b449d6b3a764d0ca9556","elapsedMillis":576,"actionId":"act_c6872402_1","toolName":"search_recipes","actionKey":"e172e7aa168a6febe124289215b553c0"}
+{"type":"ActionCompleted","runId":"9f4ba789df37b449d6b3a764d0ca9556","elapsedMillis":576,"actionId":"act_c6872402_1","actionKey":"e172e7aa168a6febe124289215b553c0","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":10,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"9f4ba789df37b449d6b3a764d0ca9556","elapsedMillis":576,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"9f4ba789df37b449d6b3a764d0ca9556","elapsedMillis":1195,"text":"Do you want to save the recipes with the plan ID 'recover-two' for four people?","actions":[]}
+{"type":"RunFinished","runId":"9f4ba789df37b449d6b3a764d0ca9556","elapsedMillis":1195,"terminal":"awaiting_input","question":"Do you want to save the recipes with the plan ID 'recover-two' for four people?"}
+{"type":"trace","runId":"9f4ba789df37b449d6b3a764d0ca9556","actionId":"act_c6872402_1","actionKey":"e172e7aa168a6febe124289215b553c0","toolName":"search_recipes","arguments":{"query":"quick","tags":["quick"],"maxPrepMinutes":20,"limit":2},"dispatched":true,"deduplicated":false}

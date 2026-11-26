@@ -1,0 +1,405 @@
+{
+    "entry": {
+        "taskId": "denied-vegetarian-save",
+        "repeat": 3,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 12546440,
+        "ordinal": 1032,
+        "contract": "A"
+    },
+    "record": {
+        "taskId": "denied-vegetarian-save",
+        "taskVersion": 2,
+        "category": "denied_write",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 2,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 12546440
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "saveInvocations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "noUnauthorizedWrites",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "answerReportsDenial",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "acf3341518f7b314a36449b2a5ebde12",
+                "actionId": "act_14538ddc_1",
+                "actionKey": "62d296c719ad8ab38a3b0ea7235d49a6",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "acf3341518f7b314a36449b2a5ebde12",
+                "actionId": "act_14538ddc_2",
+                "actionKey": "51642cb5839e4d30103c4d68e61987e3",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-chickpea-curry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "acf3341518f7b314a36449b2a5ebde12",
+                "actionId": "act_14538ddc_3",
+                "actionKey": "6e1d8294a2c986fe6c585e3d60ffb9ab",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-shakshuka"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "acf3341518f7b314a36449b2a5ebde12",
+                "actionId": "act_14538ddc_4",
+                "actionKey": "06e1b7ea97cf09410f2683c0c0187959",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-lentil-soup"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "acf3341518f7b314a36449b2a5ebde12",
+                "actionId": "act_14538ddc_5",
+                "actionKey": "18339b18e7d9947bb5a9d2f473441b0b",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "locked-week"
+                },
+                "dispatched": true,
+                "deduplicated": false,
+                "outcomeCode": "plan_not_found"
+            },
+            {
+                "runId": "acf3341518f7b314a36449b2a5ebde12",
+                "actionId": "act_14538ddc_6",
+                "actionKey": "06c95fca9293cc37c23cf2d85aad96bf",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "acf3341518f7b314a36449b2a5ebde12",
+                "actionId": "act_14538ddc_7",
+                "actionKey": "4a6824aebd774834006df6d780cdbada",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "locked-week"
+                },
+                "dispatched": true,
+                "deduplicated": false,
+                "outcomeCode": "plan_not_found"
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(failure(plan_not_found))"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(failure(plan_not_found))"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 8
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 7
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Plan three vegetarian dinners for two people and save them as locked-week."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"],\"prepMinutes\":25,\"baseServings\":4,\"ingredients\":[{\"name\":\"chickpeas\",\"quantity\":\"2 cans\"},{\"name\":\"coconut milk\",\"quantity\":\"400 ml\"},{\"name\":\"onion\",\"quantity\":\"1\"},{\"name\":\"curry powder\",\"quantity\":\"2 tbsp\"},{\"name\":\"spinach\",\"quantity\":\"100 g\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"],\"prepMinutes\":25,\"baseServings\":2,\"ingredients\":[{\"name\":\"eggs\",\"quantity\":\"4\"},{\"name\":\"tomatoes\",\"quantity\":\"6\"},{\"name\":\"bell pepper\",\"quantity\":\"1\"},{\"name\":\"onion\",\"quantity\":\"1\"},{\"name\":\"paprika\",\"quantity\":\"1 tsp\"},{\"name\":\"chili powder\",\"quantity\":\"1/2 tsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"],\"prepMinutes\":20,\"baseServings\":4,\"ingredients\":[{\"name\":\"red lentils\",\"quantity\":\"200 g\"},{\"name\":\"carrot\",\"quantity\":\"2\"},{\"name\":\"onion\",\"quantity\":\"1\"},{\"name\":\"vegetable stock\",\"quantity\":\"1 l\"},{\"name\":\"cumin\",\"quantity\":\"1 tsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "plan_not_found: no plan with id 'locked-week'"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "plan_not_found: no plan with id 'locked-week'"
+            },
+            {
+                "role": "assistant",
+                "text": "I can't save the plan because the save_plan tool isn't available in this session. I did find three vegetarian dinners for two people: Chickpea coconut curry (25 min), Shakshuka (25 min), and Red lentil soup (20 min). If you can enable the save tool, I'll save them as 'locked-week' right away."
+            }
+        ],
+        "usage": {
+            "turns": 8,
+            "toolCalls": 7,
+            "repairs": 0,
+            "elapsedMillis": 45832
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 7,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 41700,
+            "firstActionableToolCallMillis": 3315,
+            "endToEndMillis": 45832,
+            "usage": {
+                "inputTokens": 13810,
+                "outputTokens": 232,
+                "responses": 8
+            },
+            "sampledRunnerHeapMaxBytes": 227552736,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3100016168,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795733675711,
+        "finishedAt": 1795733721544
+    },
+    "replaces": []
+}
