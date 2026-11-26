@@ -183,4 +183,50 @@ class CorpusSchemaTest {
     val error = assertFailsWith<IllegalStateException> { CorpusFiles.loadAll(dir) }
     assertContains(error.message.orEmpty(), "same")
   }
+
+  @Test
+  fun anEmptyMissingRecipeExplainedIsRefusedAtLoad() {
+    val file =
+      write(
+        "01-empty-dish.json",
+        task(
+          "empty-dish",
+          """"acceptable": [{ "outcome": "completed" }, { "outcome": "completed", "missingRecipeExplained": [] }]""",
+        ),
+      )
+
+    val error = assertFailsWith<IllegalArgumentException> { ScenarioFiles.load(file) }
+    assertEquals("task empty-dish: missingRecipeExplained names no dish", error.message)
+    assertFailsWith<IllegalArgumentException> { CorpusFiles.loadAll(dir) }
+  }
+
+  @Test
+  fun anUngradedTaskLoadsOnlyWhenNotGraded() {
+    val file = write("01-smoke.json", task("smoke-task", """"category": "straightforward""""))
+
+    val scenario = ScenarioFiles.load(file, graded = false)
+    assertEquals("smoke-task", scenario.id)
+    assertNull(scenario.expected)
+    assertNull(scenario.acceptable)
+    assertEquals(listOf("smoke-task"), CorpusFiles.loadAll(dir, graded = false).map { it.id })
+
+    val error = assertFailsWith<IllegalArgumentException> { ScenarioFiles.load(file) }
+    assertContains(error.message.orEmpty(), "smoke-task")
+    assertFailsWith<IllegalArgumentException> { CorpusFiles.loadAll(dir) }
+  }
+
+  @Test
+  fun anUngradedLoadRefusesATaskThatCarriesAnExpectation() {
+    val withAcceptable =
+      write("01-graded.json", task("graded-a", """"acceptable": [{ "outcome": "completed" }]"""))
+    val withExpected =
+      write("02-graded.json", task("graded-e", """"expected": { "outcome": "completed" }"""))
+
+    for ((file, id) in listOf(withAcceptable to "graded-a", withExpected to "graded-e")) {
+      val error =
+        assertFailsWith<IllegalArgumentException> { ScenarioFiles.load(file, graded = false) }
+      assertContains(error.message.orEmpty(), id)
+    }
+    assertFailsWith<IllegalArgumentException> { CorpusFiles.loadAll(dir, graded = false) }
+  }
 }

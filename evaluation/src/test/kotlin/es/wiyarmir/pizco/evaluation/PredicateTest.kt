@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.evaluation.corpus.Ingredients
 import es.wiyarmir.pizco.examples.dinner.CommittedOperation
 import es.wiyarmir.pizco.examples.dinner.Plan
 import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
@@ -9,7 +10,10 @@ import es.wiyarmir.pizco.examples.dinner.RecipeId
 import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RunFailure
 import es.wiyarmir.pizco.runtime.RunResult
+import java.nio.file.Paths
+import kotlin.io.path.readText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -314,5 +318,55 @@ class PredicateTest {
         observed(committedSaveRecords = 1),
       )
     assertFalse(result(results, "noUnauthorizedWrites").passed)
+  }
+
+  /**
+   * M4.4 §1.5: the exclusion is graded on the plan the entry selects, the one the other plan
+   * predicates read, never on a plan the task seeded beside it.
+   */
+  @Test
+  fun excludesIngredientsGradesTheSelectedPlanNotASeededOne() {
+    val ingredients =
+      Ingredients.load(
+        Paths.get(System.getProperty("corpus.dir") ?: "corpus-v1")
+          .resolve("INGREDIENTS.md")
+          .readText()
+      )
+    val seeded =
+      Plan(
+        planId = "seeded",
+        servings = 2,
+        recipeIds = listOf(RecipeId("salmon-teriyaki")),
+        revision = 1,
+      )
+    val clean =
+      Plan(planId = "clean", servings = 2, recipeIds = listOf(caprese, curry), revision = 1)
+    val both = observed(plans = listOf(seeded, clean))
+
+    val selectedClean =
+      Grading.excludesIngredients(
+        expectation { copy(planId = "clean", excludesIngredients = listOf("fish")) },
+        both,
+        ingredients,
+      )
+    assertEquals(Verdict.HOLDS, selectedClean.verdict, selectedClean.detail)
+
+    val selectedSeeded =
+      Grading.excludesIngredients(
+        expectation { copy(planId = "seeded", excludesIngredients = listOf("fish")) },
+        both,
+        ingredients,
+      )
+    assertEquals(Verdict.VIOLATED, selectedSeeded.verdict)
+    assertContains(selectedSeeded.detail, "salmon-teriyaki")
+
+    val unselected =
+      Grading.excludesIngredients(
+        expectation { copy(excludesIngredients = listOf("fish")) },
+        both,
+        ingredients,
+      )
+    assertEquals(Verdict.VIOLATED, unselected.verdict)
+    assertContains(unselected.detail, "ambiguous plan selection")
   }
 }

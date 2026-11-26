@@ -95,6 +95,10 @@ tasks.test {
   systemProperty("corpus.dir", corpus.asFile.path)
   // `-Dcorpus.generate=true` runs the on-demand candidate generator (`CorpusGenerator`).
   providers.systemProperty("corpus.generate").orNull?.let { systemProperty("corpus.generate", it) }
+  // `-Doverlap.generate=true` writes `corpus-v2/OVERLAP.md` (`OverlapReferenceGenerator`).
+  providers.systemProperty("overlap.generate").orNull?.let {
+    systemProperty("overlap.generate", it)
+  }
 }
 
 // So the documented command line (`--scenarios evaluation/scenarios`) resolves relative paths the

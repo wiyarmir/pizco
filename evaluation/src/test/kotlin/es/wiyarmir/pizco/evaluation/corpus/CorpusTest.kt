@@ -9,7 +9,6 @@ import es.wiyarmir.pizco.evaluation.live.Stratum
 import es.wiyarmir.pizco.evaluation.live.TaskCategory
 import es.wiyarmir.pizco.evaluation.live.stratum
 import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
-import es.wiyarmir.pizco.examples.dinner.RecipeTags
 import java.nio.file.Path
 import java.nio.file.Paths
 import kotlin.io.path.readText
@@ -138,12 +137,12 @@ class CorpusTest {
     val development =
       ScenarioFiles.loadAll(Paths.get(System.getProperty("tasks.dir") ?: "tasks"))
         .flatMap { requests(it) }
-        .map { frame(it) }
+        .map { Overlap.frame(it) }
         .toSet()
     for (task in tasks) {
       for (request in requests(task)) {
         assertTrue(
-          frame(request) !in development,
+          Overlap.frame(request) !in development,
           "${task.id}: '$request' reuses a development frame",
         )
       }
@@ -178,15 +177,4 @@ class CorpusTest {
 
   private fun requests(task: Scenario): List<String> =
     task.conversation.map { it.user } + task.followUpTurns
-
-  /** The request with case, digits and tag words removed: what is left is its sentence frame. */
-  private fun frame(request: String): String {
-    var text = request.lowercase().replace(Regex("[0-9]"), " ")
-    for (tag in RecipeTags.ALL) {
-      for (form in setOf(tag, tag.replace('_', ' '), tag.replace('_', '-'))) {
-        text = text.replace(Regex("\\b${Regex.escape(form)}\\b"), " ")
-      }
-    }
-    return text.replace(Regex("\\s+"), " ").trim()
-  }
 }

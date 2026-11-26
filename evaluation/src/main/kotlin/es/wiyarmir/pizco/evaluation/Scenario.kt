@@ -40,6 +40,11 @@ data class Scenario(
   val acceptable: List<Expectation>? = null,
   /** Corpus tasks: the underlying problem this task is a variation of (M4.3 §1.5). */
   val family: String? = null,
+  /**
+   * What the request text asks for (M4.4 §6.2), written from the request and never read from
+   * [expected] or [acceptable]. Null is never encoded, so a task without it hashes as before.
+   */
+  val constraints: RequestConstraints? = null,
   // Live task metadata (M2.2); absent from the scripted scenarios.
   val category: TaskCategory? = null,
   val heldOut: Boolean = false,
@@ -51,6 +56,22 @@ data class Scenario(
    */
   val followUpTurns: List<String> = emptyList(),
   val baseline: BaselineSpec? = null,
+)
+
+/**
+ * The outcome-free constraint metadata of a request (M4.4 §6.2): canonical [tags], canonical
+ * ingredient names or groups in [exclusions], a preparation ceiling in minutes, the dinner [count],
+ * the [servings], and [followUpChange], the names of the fields a follow-up turn changes (from
+ * `servings`, `count`, `tags`, `exclusions`, `maxPrepMinutes`).
+ */
+@Serializable
+data class RequestConstraints(
+  val tags: List<String> = emptyList(),
+  val exclusions: List<String> = emptyList(),
+  val maxPrepMinutes: Int? = null,
+  val count: Int? = null,
+  val servings: Int? = null,
+  val followUpChange: List<String> = emptyList(),
 )
 
 @Serializable data class InitialState(val plans: List<Plan> = emptyList())
@@ -205,10 +226,25 @@ enum class ExpectedOutcome {
 }
 
 object ScenarioFiles {
-  fun load(path: Path): Scenario {
+  /**
+   * A [graded] task carries exactly one of `expected` and `acceptable`; an ungraded one (the smoke
+   * set, M4.4 §1.10) carries neither. Either way no entry's `missingRecipeExplained` is empty.
+   */
+  fun load(path: Path, graded: Boolean = true): Scenario {
     val scenario = PizcoJson.decodeFromString<Scenario>(Files.readString(path))
-    require((scenario.expected == null) != (scenario.acceptable == null)) {
-      "task ${scenario.id}: exactly one of expected or acceptable"
+    if (graded) {
+      require((scenario.expected == null) != (scenario.acceptable == null)) {
+        "task ${scenario.id}: exactly one of expected or acceptable"
+      }
+    } else {
+      require(scenario.expected == null && scenario.acceptable == null) {
+        "task ${scenario.id}: an ungraded task carries neither expected nor acceptable"
+      }
+    }
+    for (entry in listOfNotNull(scenario.expected) + scenario.acceptable.orEmpty()) {
+      require(entry.missingRecipeExplained?.isEmpty() != true) {
+        "task ${scenario.id}: missingRecipeExplained names no dish"
+      }
     }
     return scenario
   }

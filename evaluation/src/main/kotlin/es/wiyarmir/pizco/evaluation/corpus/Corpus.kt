@@ -11,19 +11,20 @@ import kotlin.io.path.name
 
 /**
  * Reads `evaluation/corpus-v1/`. Only `<nn>-<slug>.json` files are tasks: the freeze record and the
- * Markdown records beside them are never decoded as scenarios.
+ * Markdown records beside them are never decoded as scenarios. [graded] is [ScenarioFiles.load]'s:
+ * false reads an ungraded set such as the smoke set.
  */
 object CorpusFiles {
   val TASK_FILE: Regex = Regex("""\d{2,3}-[a-z0-9-]+\.json""")
 
-  fun loadAll(dir: Path): List<Scenario> {
+  fun loadAll(dir: Path, graded: Boolean = true): List<Scenario> {
     val files =
       Files.list(dir).use { stream ->
         stream.filter { TASK_FILE.matches(it.name) }.sorted(compareBy { it.name }).toList()
       }
     val filesById = mutableMapOf<String, Path>()
     return files.map { file ->
-      val scenario = ScenarioFiles.load(file)
+      val scenario = ScenarioFiles.load(file, graded)
       val previous = filesById.put(scenario.id, file)
       check(previous == null) { "duplicate scenario id '${scenario.id}' in $previous and $file" }
       scenario
