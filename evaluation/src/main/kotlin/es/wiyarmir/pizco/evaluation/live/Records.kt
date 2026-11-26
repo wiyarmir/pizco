@@ -1,7 +1,9 @@
 package es.wiyarmir.pizco.evaluation.live
 
 import es.wiyarmir.pizco.budget.BudgetUsage
+import es.wiyarmir.pizco.evaluation.OutputTokenLimit
 import es.wiyarmir.pizco.evaluation.PredicateResult
+import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.TraceEntry
 import es.wiyarmir.pizco.evaluation.corpus.AcceptableGrade
 import es.wiyarmir.pizco.examples.dinner.CommittedOperation
@@ -102,12 +104,40 @@ data class Hardware(
   val osVersion: String = UNAVAILABLE,
 )
 
+/** What a budget the record does not carry prints as: never its run-time default (M4.4 §1.2). */
+const val NOT_RECORDED: String = "not recorded"
+
+/** How a stated uncapped output limit prints: what bounds it instead of a cap. */
+const val UNCAPPED_LABEL: String = "uncapped (bounded by `nCtx` 4096 and `wallDeadlineMillis`)"
+
+/**
+ * [maxRepairs] and [maxOutputTokens] are null when the task did not state them, and in every record
+ * written before M4.4; [line] prints them as [NOT_RECORDED].
+ */
 @Serializable
 data class BudgetRecord(
   val maxTurns: Int,
   val maxToolCalls: Int,
   val wallDeadlineMillis: Long,
+  val maxRepairs: Int? = null,
+  val maxOutputTokens: OutputTokenLimit? = null,
 )
+
+/** The record of the budgets a task states, the not-stated ones left null. */
+fun ScenarioBudgets.record(): BudgetRecord =
+  BudgetRecord(maxTurns, maxToolCalls, wallDeadlineMillis, maxRepairs, maxOutputTokens)
+
+/** All five budgets on one line, as `SUMMARY.md` prints them. */
+fun BudgetRecord.line(): String {
+  val outputTokens =
+    when (val limit = maxOutputTokens) {
+      null -> NOT_RECORDED
+      OutputTokenLimit.Uncapped -> UNCAPPED_LABEL
+      is OutputTokenLimit.Capped -> "${limit.tokens}"
+    }
+  return "maxTurns $maxTurns, maxToolCalls $maxToolCalls, wallDeadlineMillis $wallDeadlineMillis, " +
+    "maxRepairs ${maxRepairs ?: NOT_RECORDED}, maxOutputTokens $outputTokens"
+}
 
 /** One model-visible message. Tool outputs are truncated to [TRANSCRIPT_OUTPUT_LIMIT] bytes. */
 @Serializable data class TranscriptEntry(val role: String, val text: String)
@@ -215,6 +245,11 @@ data class AttemptRecord(
   val budgets: BudgetRecord,
   val disposition: Disposition,
   val dispositionReason: String? = null,
+  /**
+   * The code the adapter reported with its failure, null when it reported none and in every record
+   * before M4.4. The message is never recorded: it can carry host paths.
+   */
+  val adapterFailureCode: String? = null,
   val status: AttemptStatus? = null,
   val terminal: String? = null,
   val predicates: List<PredicateResult> = emptyList(),

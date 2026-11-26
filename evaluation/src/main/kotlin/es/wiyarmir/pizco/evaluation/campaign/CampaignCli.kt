@@ -3,13 +3,13 @@ package es.wiyarmir.pizco.evaluation.campaign
 import arrow.core.raise.catch
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.evaluation.OutputTokenLimit
 import es.wiyarmir.pizco.evaluation.Scenario
 import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.ScenarioFiles
 import es.wiyarmir.pizco.evaluation.USAGE
 import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
 import es.wiyarmir.pizco.evaluation.corpus.Ingredients
-import es.wiyarmir.pizco.evaluation.live.BudgetRecord
 import es.wiyarmir.pizco.evaluation.live.DESKTOP_LLAMA_LABEL
 import es.wiyarmir.pizco.evaluation.live.HardwareProbe
 import es.wiyarmir.pizco.evaluation.live.LlamaLive
@@ -17,6 +17,7 @@ import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
 import es.wiyarmir.pizco.evaluation.live.TaskPartition
+import es.wiyarmir.pizco.evaluation.live.record
 import es.wiyarmir.pizco.model.llama.LlamaPinned
 import java.nio.file.Files
 import java.nio.file.Path
@@ -148,7 +149,9 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
 private const val CELLS_FORMAT =
   "all or a comma list of <all|state_dependent>/<constrained|unconstrained>"
 
-private const val BUDGETS_FORMAT = "maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>"
+private const val BUDGETS_FORMAT =
+  "maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>,maxRepairs=<n>," +
+    "maxOutputTokens=<n|uncapped>"
 
 private fun parseCells(value: String): List<Cell>? {
   if (value == "all") return ALL_CELLS
@@ -163,17 +166,29 @@ private fun parseCells(value: String): List<Cell>? {
   return cells.takeIf { it.isNotEmpty() && it.distinct().size == it.size }
 }
 
+/** All five keys, each stated: an override never leaves a budget to a run-time default. */
 private fun parseBudgets(value: String): ScenarioBudgets? {
   val fields =
     value.split(",").associate { item ->
-      val (key, number) = item.split("=").takeIf { it.size == 2 } ?: return null
-      key to (number.toLongOrNull()?.takeIf { it > 0 } ?: return null)
+      val (key, text) = item.split("=").takeIf { it.size == 2 } ?: return null
+      key to text
     }
-  if (fields.keys != setOf("maxTurns", "maxToolCalls", "wallDeadlineMillis")) return null
+  if (
+    fields.keys !=
+      setOf("maxTurns", "maxToolCalls", "wallDeadlineMillis", "maxRepairs", "maxOutputTokens")
+  ) {
+    return null
+  }
+  fun positive(key: String): Long? = fields.getValue(key).toLongOrNull()?.takeIf { it > 0 }
+  val outputTokens =
+    if (fields.getValue("maxOutputTokens") == "uncapped") OutputTokenLimit.Uncapped
+    else OutputTokenLimit.Capped(positive("maxOutputTokens")?.toInt() ?: return null)
   return ScenarioBudgets(
-    maxTurns = fields.getValue("maxTurns").toInt(),
-    maxToolCalls = fields.getValue("maxToolCalls").toInt(),
-    wallDeadlineMillis = fields.getValue("wallDeadlineMillis"),
+    maxTurns = positive("maxTurns")?.toInt() ?: return null,
+    maxToolCalls = positive("maxToolCalls")?.toInt() ?: return null,
+    wallDeadlineMillis = positive("wallDeadlineMillis") ?: return null,
+    maxRepairs = positive("maxRepairs")?.toInt() ?: return null,
+    maxOutputTokens = outputTokens,
   )
 }
 
@@ -334,7 +349,7 @@ internal fun runCampaign(
           candidate = recordOf(ModelRole.candidate),
           reference = recordOf(ModelRole.reference),
           engineBuild = LlamaPinned.ENGINE_BUILD,
-          budgets = BudgetRecord(budget.maxTurns, budget.maxToolCalls, budget.wallDeadlineMillis),
+          budgets = budget.record(),
           plan = plan,
         )
       if (resuming) {

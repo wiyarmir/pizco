@@ -4,6 +4,7 @@ import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.FOOTPRINT_LABEL
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.UNAVAILABLE
+import es.wiyarmir.pizco.evaluation.live.line
 import java.time.Instant
 import java.util.Locale
 
@@ -35,10 +36,7 @@ object CampaignReport {
     appendLine("- candidate: ${manifest.candidate.name} (`${manifest.candidate.digest}`)")
     appendLine("- reference: ${manifest.reference.name} (`${manifest.reference.digest}`)")
     appendLine("- engine build: ${manifest.engineBuild}")
-    appendLine(
-      "- budgets: maxTurns ${manifest.budgets.maxTurns}, maxToolCalls " +
-        "${manifest.budgets.maxToolCalls}, wallDeadlineMillis ${manifest.budgets.wallDeadlineMillis}"
-    )
+    appendLine("- budgets: ${manifest.budgets.line()}")
     appendLine("- repeats: ${manifest.repeats}, seed base: ${manifest.seedBase}")
     appendLine("- cells: ${manifest.cells.joinToString(", ")}")
     appendLine()
@@ -73,6 +71,8 @@ object CampaignReport {
       if (group.isNotEmpty()) appendRate("${model.name} / ${cellLabel(cell)}", group)
     }
     appendLine()
+
+    appendAdapterCodes(attempts)
 
     appendLine("## Tools effect at fixed grammar")
     appendLine()
@@ -190,6 +190,32 @@ object CampaignReport {
         "${r.executed}/${r.planned} | ${r.infrastructure} | ${r.harnessDefect} | " +
         "${r.unsupported} | ${r.unrun} | ${r.interruptedExecutions} | $interval |"
     )
+  }
+
+  /** Final records by the code the adapter reported, per model × cell (M4.4 §1.1). */
+  private fun StringBuilder.appendAdapterCodes(attempts: List<CampaignAttempt>) {
+    appendLine("## Adapter failure codes")
+    appendLine()
+    appendLine(
+      "Final records by the code the adapter reported with its failure, whatever their " +
+        "disposition; `none` with 0 where no attempt of the cell reported one. The adapter's " +
+        "message is not recorded."
+    )
+    appendLine()
+    appendLine("| model | cell | code | attempts |")
+    appendLine("|---|---|---|---|")
+    for ((model, cell) in modelCells()) {
+      val codes =
+        attempts
+          .filter { it.entry.model == model && it.entry.cell == cell }
+          .mapNotNull { it.record.adapterFailureCode }
+          .groupingBy { it }
+          .eachCount()
+          .toSortedMap()
+      if (codes.isEmpty()) appendLine("| ${model.name} | ${cellLabel(cell)} | none | 0 |")
+      for ((code, n) in codes) appendLine("| ${model.name} | ${cellLabel(cell)} | $code | $n |")
+    }
+    appendLine()
   }
 
   private fun StringBuilder.appendDeltaHeader(first: String, fixed: String) {

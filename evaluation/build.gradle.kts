@@ -29,7 +29,9 @@ dependencies {
 tasks.test {
   useJUnitPlatform()
   systemProperty("scenarios.dir", layout.projectDirectory.dir("scenarios").asFile.path)
-  systemProperty("tasks.dir", layout.projectDirectory.dir("tasks").asFile.path)
+  val taskDir = layout.projectDirectory.dir("tasks")
+  inputs.dir(taskDir).withPropertyName("tasks").withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("tasks.dir", taskDir.asFile.path)
   // `DesktopLlamaScriptTest` dry-runs the committed script from the repository root, which is
   // where a maintainer runs it; declared as an input so editing it re-runs the suite.
   val desktopLlama = layout.projectDirectory.file("desktop-llama.sh")
@@ -60,6 +62,27 @@ tasks.test {
       .withPropertyName("reports/$set")
       .withPathSensitivity(PathSensitivity.RELATIVE)
   }
+  // `HistoricalCompatibilityTest` (M4.4 §1.8) decodes the three 2026-11-25 manifests and one eval-1
+  // attempt record, and hashes the development tasks against them.
+  for (set in
+    listOf(
+      "2026-11-25-corpus-v1-eval-1",
+      "2026-11-25-development-benchmark-eval-1",
+      "2026-11-25-development-benchmark-eval-1-scoping",
+    )) {
+    inputs
+      .file(reports.file("$set/campaign.json"))
+      .withPropertyName("reports/$set/campaign.json")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+  }
+  inputs
+    .file(
+      reports.file(
+        "2026-11-25-corpus-v1-eval-1/attempts/01-quick-trio-for-two/r1/candidate-all-constrained.json"
+      )
+    )
+    .withPropertyName("reports/2026-11-25-corpus-v1-eval-1/attempt")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("reports.dir", reports.asFile.path)
   // The M4.3 corpus and its records (`CORPUS.md`, `INGREDIENTS.md`), read from the source tree.
   val corpus = layout.projectDirectory.dir("corpus-v1")

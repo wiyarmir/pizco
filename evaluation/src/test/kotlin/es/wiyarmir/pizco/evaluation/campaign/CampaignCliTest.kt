@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.evaluation.campaign
 
+import es.wiyarmir.pizco.evaluation.OutputTokenLimit
 import es.wiyarmir.pizco.evaluation.ReportJson
 import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
@@ -143,7 +144,7 @@ class CampaignCliTest {
           "eval-2",
           "--skip-freeze",
           "--budgets",
-          "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000",
+          "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000,maxRepairs=2,maxOutputTokens=256",
         )
       )
 
@@ -166,7 +167,14 @@ class CampaignCliTest {
         dryRun = true,
         evaluationVersion = "eval-2",
         skipFreeze = true,
-        budgets = ScenarioBudgets(maxTurns = 5, maxToolCalls = 9, wallDeadlineMillis = 30_000),
+        budgets =
+          ScenarioBudgets(
+            maxTurns = 5,
+            maxToolCalls = 9,
+            wallDeadlineMillis = 30_000,
+            maxRepairs = 2,
+            maxOutputTokens = OutputTokenLimit.Capped(256),
+          ),
       ),
       assertIs<CampaignParseResult.Parsed>(parsed).args,
     )
@@ -258,7 +266,12 @@ class CampaignCliTest {
 
   @Test
   fun budgetsOverrideIsRefusedWithoutSkipFreeze() {
-    val run = run(*common(corpusDir), "--budgets", "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=1")
+    val run =
+      run(
+        *common(corpusDir),
+        "--budgets",
+        "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=1,maxRepairs=1,maxOutputTokens=uncapped",
+      )
 
     assertEquals(2, run.code)
     assertContains(run.stderr, "--budgets is accepted only together with --skip-freeze")
@@ -280,12 +293,19 @@ class CampaignCliTest {
         "--repeats",
         "1",
         "--budgets",
-        "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000",
+        "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000,maxRepairs=2,maxOutputTokens=256",
         models = { fakes() },
       )
 
     assertEquals(0, run.code, run.stderr)
-    val expected = BudgetRecord(maxTurns = 5, maxToolCalls = 9, wallDeadlineMillis = 30_000)
+    val expected =
+      BudgetRecord(
+        maxTurns = 5,
+        maxToolCalls = 9,
+        wallDeadlineMillis = 30_000,
+        maxRepairs = 2,
+        maxOutputTokens = OutputTokenLimit.Capped(256),
+      )
     val manifest =
       ReportJson.decodeFromString(
         CampaignManifest.serializer(),
@@ -300,6 +320,56 @@ class CampaignCliTest {
       attempts.map { it.record.budgets }.toString(),
     )
     assertEquals(before, digestOf(tasksDir), "the task files are never rewritten")
+  }
+
+  @Test
+  fun budgetsOverrideTakesAllFiveFields() {
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--repeats",
+        "1",
+        "--budgets",
+        "maxTurns=13,maxToolCalls=12,wallDeadlineMillis=90000,maxRepairs=1,maxOutputTokens=uncapped",
+        models = { fakes() },
+      )
+
+    assertEquals(0, run.code, run.stderr)
+    val expected = BudgetRecord(13, 12, 90000, 1, OutputTokenLimit.Uncapped)
+    val text = out.resolve("campaign.json").readText()
+    val manifest = ReportJson.decodeFromString(CampaignManifest.serializer(), text)
+    assertEquals(expected, manifest.budgets)
+    assertContains(text, "\"maxOutputTokens\": \"uncapped\"", message = text)
+    val attempts = CampaignStore(out).attempts()
+    assertEquals(8, attempts.size)
+    assertTrue(
+      attempts.all { it.record.budgets == expected },
+      attempts.map { it.record.budgets }.toString(),
+    )
+  }
+
+  @Test
+  fun aThreeFieldBudgetsOverrideIsRefused() {
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--budgets",
+        "maxTurns=13,maxToolCalls=12,wallDeadlineMillis=90000",
+        "--dry-run",
+      )
+
+    assertEquals(2, run.code)
+    assertContains(
+      run.stderr,
+      "maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>,maxRepairs=<n>," +
+        "maxOutputTokens=<n|uncapped>",
+    )
+    assertTrue(planned(run.stdout).isEmpty())
+    assertFalse(out.exists())
   }
 
   @Test

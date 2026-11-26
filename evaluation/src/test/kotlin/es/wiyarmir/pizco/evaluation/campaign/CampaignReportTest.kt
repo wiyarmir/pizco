@@ -1,12 +1,15 @@
 package es.wiyarmir.pizco.evaluation.campaign
 
+import es.wiyarmir.pizco.evaluation.OutputTokenLimit
 import es.wiyarmir.pizco.evaluation.Scenario
 import es.wiyarmir.pizco.evaluation.live.AttemptRecord
 import es.wiyarmir.pizco.evaluation.live.AttemptStatus
+import es.wiyarmir.pizco.evaluation.live.BudgetRecord
 import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.FOOTPRINT_LABEL
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.TaskCategory
+import es.wiyarmir.pizco.evaluation.live.UNCAPPED_LABEL
 import es.wiyarmir.pizco.evaluation.live.testAttempt
 import java.nio.file.Path
 import kotlin.test.Test
@@ -170,6 +173,64 @@ class CampaignReportTest {
       interaction.startsWith("| candidate | 1 | 1 | 0.000 | 1.000 | 0.000 | 1.000 | +0.000 |"),
       interaction,
     )
+  }
+
+  @Test
+  fun budgetsLinePrintsAllFive() {
+    val store = TwoTaskCampaign.write(root)
+    fun budgetsLine(budgets: BudgetRecord): String =
+      rows(
+          CampaignReport.summaryMarkdown(
+            store.manifest().copy(budgets = budgets),
+            store.attempts(),
+            CampaignStats.observations(store, TwoTaskCampaign.tasks),
+            store.progress(),
+          ),
+          "- budgets:",
+        )
+        .single()
+
+    assertEquals(
+      "- budgets: maxTurns 13, maxToolCalls 12, wallDeadlineMillis 90000, maxRepairs 1, " +
+        "maxOutputTokens $UNCAPPED_LABEL",
+      budgetsLine(BudgetRecord(13, 12, 90000, 1, OutputTokenLimit.Uncapped)),
+    )
+    assertEquals(
+      "- budgets: maxTurns 8, maxToolCalls 12, wallDeadlineMillis 60000, maxRepairs not recorded, " +
+        "maxOutputTokens not recorded",
+      budgetsLine(store.manifest().budgets),
+      "a legacy manifest prints its missing budgets as not recorded, never as the defaults",
+    )
+  }
+
+  @Test
+  fun adapterCodeTableCountsPerModelAndCell() {
+    val deadlined = Cell(Tools.all, LlamaMode.CONSTRAINED)
+    val store =
+      writeCampaign(root, TwoTaskCampaign.plan) { entry ->
+        val record = recordFor(entry, status = AttemptStatus.FAILED)
+        Planned.Done(
+          if (entry.model == ModelRole.candidate && entry.cell == deadlined) {
+            record.copy(adapterFailureCode = "llama_deadline")
+          } else record
+        )
+      }
+    val markdown = summary(store)
+
+    assertContains(markdown, "## Adapter failure codes")
+    assertEquals(
+      listOf("| candidate | all / constrained | llama_deadline | 2 |"),
+      rows(markdown, "| candidate | all / constrained |"),
+    )
+    assertEquals(
+      listOf("| reference | all / constrained | none | 0 |"),
+      rows(markdown, "| reference | all / constrained |"),
+    )
+    val table =
+      markdown.substringAfter("## Adapter failure codes").substringBefore("\n## ").lines().filter {
+        it.startsWith("| ") && !it.startsWith("| model |")
+      }
+    assertEquals(8, table.size, "one row per model × cell without a code: $table")
   }
 
   @Test

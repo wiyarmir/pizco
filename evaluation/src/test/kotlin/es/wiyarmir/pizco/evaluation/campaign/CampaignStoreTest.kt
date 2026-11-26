@@ -213,6 +213,15 @@ class CampaignStoreTest {
   }
 
   @Test
+  fun resumeWithADifferentMaxRepairsIsRefused() {
+    val s = store(manifest().copy(budgets = BudgetRecord(8, 12, 60_000, maxRepairs = 1)))
+    assertFailsWith<IllegalArgumentException> {
+        s.verifySame(manifest().copy(budgets = BudgetRecord(8, 12, 60_000, maxRepairs = 2)))
+      }
+      .also { assertContains(it.message!!, "budgets") }
+  }
+
+  @Test
   fun resumeWithADifferentDeadlineIsRefused() {
     val s = store()
     assertFailsWith<IllegalArgumentException> { s.verifySame(manifest(deadline = 5)) }

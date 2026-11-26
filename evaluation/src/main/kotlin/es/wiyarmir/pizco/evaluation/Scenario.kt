@@ -11,7 +11,18 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 @Serializable
 data class Scenario(
@@ -80,18 +91,78 @@ enum class FaultKind {
   lose_persistence_ack,
 }
 
+/**
+ * A task's budgets. [maxRepairs] and [maxOutputTokens] are null when the file does not state them
+ * (M4.4 §1.2): a not-stated value runs at core's default and is recorded as "not recorded", never
+ * as that default.
+ */
 @Serializable
 data class ScenarioBudgets(
   val maxTurns: Int = 8,
   val maxToolCalls: Int = 8,
   val wallDeadlineMillis: Long = 60_000,
+  val maxRepairs: Int? = null,
+  val maxOutputTokens: OutputTokenLimit? = null,
 ) {
-  fun toBudgets(): Budgets =
-    Budgets(
+  fun toBudgets(): Budgets {
+    val defaults = Budgets()
+    return Budgets(
       maxTurns = maxTurns,
       maxToolCalls = maxToolCalls,
       wallDeadline = wallDeadlineMillis.milliseconds,
+      maxRepairs = maxRepairs ?: defaults.maxRepairs,
+      maxOutputTokens =
+        when (val limit = maxOutputTokens) {
+          null -> defaults.maxOutputTokens
+          OutputTokenLimit.Uncapped -> null
+          is OutputTokenLimit.Capped -> limit.tokens
+        },
     )
+  }
+}
+
+/**
+ * A stated output-token limit: the string `"uncapped"` or a positive integer in a file. Absence is
+ * "not stated", which is a different value from [Uncapped].
+ */
+@Serializable(with = OutputTokenLimitSerializer::class)
+sealed interface OutputTokenLimit {
+  data object Uncapped : OutputTokenLimit
+
+  data class Capped(val tokens: Int) : OutputTokenLimit
+}
+
+internal object OutputTokenLimitSerializer : KSerializer<OutputTokenLimit> {
+  override val descriptor: SerialDescriptor =
+    PrimitiveSerialDescriptor("es.wiyarmir.pizco.evaluation.OutputTokenLimit", PrimitiveKind.STRING)
+
+  private const val UNCAPPED = "uncapped"
+
+  override fun serialize(encoder: Encoder, value: OutputTokenLimit) {
+    val json =
+      encoder as? JsonEncoder ?: throw SerializationException("OutputTokenLimit is JSON only")
+    json.encodeJsonElement(
+      when (value) {
+        OutputTokenLimit.Uncapped -> JsonPrimitive(UNCAPPED)
+        is OutputTokenLimit.Capped -> JsonPrimitive(value.tokens)
+      }
+    )
+  }
+
+  override fun deserialize(decoder: Decoder): OutputTokenLimit {
+    val json =
+      decoder as? JsonDecoder ?: throw SerializationException("OutputTokenLimit is JSON only")
+    val element = json.decodeJsonElement()
+    val primitive = element as? JsonPrimitive
+    return when {
+      primitive == null -> null
+      primitive.isString -> OutputTokenLimit.Uncapped.takeIf { primitive.content == UNCAPPED }
+      else -> primitive.intOrNull?.takeIf { it > 0 }?.let { OutputTokenLimit.Capped(it) }
+    }
+      ?: throw SerializationException(
+        "maxOutputTokens is \"$UNCAPPED\" or a positive integer, not $element"
+      )
+  }
 }
 
 @Serializable
