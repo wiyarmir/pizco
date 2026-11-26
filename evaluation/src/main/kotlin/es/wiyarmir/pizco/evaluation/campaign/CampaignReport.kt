@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.evaluation.campaign
 import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.FOOTPRINT_LABEL
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
+import es.wiyarmir.pizco.evaluation.live.NOT_RECORDED
 import es.wiyarmir.pizco.evaluation.live.UNAVAILABLE
 import es.wiyarmir.pizco.evaluation.live.line
 import java.time.Instant
@@ -12,7 +13,10 @@ import java.util.Locale
  * `SUMMARY.md` of spec §4.4 and §6, regenerated from the attempt files alone: completion rates with
  * pinned denominators and, beside them, the M4.4 §1.7 resolution counts and complete flag, the §3
  * paired comparisons and complete-block interactions, the gate measures, latency and resources,
- * every rate and delta with its family-bootstrap interval, and every interruption and retry.
+ * every rate and delta with its family-bootstrap interval, and every interruption and retry. The
+ * header records the instructions hash and each contract's identities (M4.4 §1.3); a manifest of
+ * several contracts prints every section from the rates on once per contract, under `## Contract
+ * <id>` with the section headings one level down.
  *
  * It takes the [Obs] of [CampaignStats.observations] rather than the tasks: those carry the family
  * and category of every plan entry and the interruptions counted from the store.
@@ -40,6 +44,8 @@ object CampaignReport {
     appendLine("- budgets: ${manifest.budgets.line()}")
     appendLine("- repeats: ${manifest.repeats}, seed base: ${manifest.seedBase}")
     appendLine("- cells: ${manifest.cells.joinToString(", ")}")
+    appendLine("- instructions: ${manifest.instructionsHash ?: NOT_RECORDED}")
+    for (line in contractLines(manifest)) appendLine(line)
     appendLine()
 
     appendLine("## Completion state")
@@ -48,6 +54,56 @@ object CampaignReport {
     appendLine("complete: ${if (progress.complete == true) "yes" else "no"}")
     appendLine()
 
+    val contracts = contractIds(manifest)
+    if (contracts.size <= 1) {
+      appendSections(manifest.plan, attempts, obs)
+    } else {
+      // Every rate section once per contract: the pairings and blocks are within one contract.
+      for ((index, id) in contracts.withIndex()) {
+        if (index > 0) appendLine()
+        appendLine("## Contract $id")
+        appendLine()
+        val sections = buildString {
+          appendSections(
+            manifest.plan.filter { it.contractId == id },
+            attempts.filter { it.entry.contractId == id },
+            obs.filter { it.contract == id },
+          )
+        }
+        append(sections.lines().joinToString("\n") { if (it.startsWith("#")) "#$it" else it })
+      }
+    }
+  }
+
+  /**
+   * The manifest's contract ids in `--contracts` order; a legacy manifest's are its plan's, which
+   * read as [LEGACY_SEARCH_CONTRACT].
+   */
+  private fun contractIds(manifest: CampaignManifest): List<String> =
+    manifest.contracts?.map { it.id } ?: manifest.plan.map { it.contractId }.distinct()
+
+  /** One identity line per contract (M4.4 §1.3); a legacy manifest recorded none. */
+  private fun contractLines(manifest: CampaignManifest): List<String> {
+    val records =
+      manifest.contracts
+        ?: return contractIds(manifest).map { "- contract $it: identities not recorded" }
+    return records.map { record ->
+      val outputs = record.outputContract.associate { it.name to it.descriptorSha256 }
+      "- contract ${record.id}: " +
+        record.toolSpecs.joinToString("; ") { spec ->
+          "${spec.name} v${spec.version} description `${spec.descriptionSha256}`, " +
+            "input schema `${spec.inputSchemaSha256}`, " +
+            "output ${outputs[spec.name]?.let { "`$it`" } ?: NOT_RECORDED}"
+        }
+    }
+  }
+
+  /** Everything from the completion rates on, over one contract's [plan], [attempts] and [obs]. */
+  private fun StringBuilder.appendSections(
+    plan: List<PlanEntry>,
+    attempts: List<CampaignAttempt>,
+    obs: List<Obs>,
+  ) {
     appendLine("## Completion rates")
     appendLine()
     appendLine(
@@ -74,7 +130,7 @@ object CampaignReport {
     }
     appendLine()
     appendResolution(obs)
-    appendUnresolvedEntries(manifest.plan, obs)
+    appendUnresolvedEntries(plan, obs)
 
     appendAdapterCodes(attempts)
 
@@ -134,22 +190,26 @@ object CampaignReport {
     appendGateMeasures(attempts)
     appendLatency(obs)
     appendResources(obs)
-    appendInterrupted(obs)
-    appendRetries(manifest.plan, obs)
+    appendInterrupted(plan, obs)
+    appendRetries(plan, obs)
   }
 
-  /** The "Estimate" section `report --estimate tasks=<n>,repeats=<r>` appends. */
+  /**
+   * The "Estimate" section `report --estimate tasks=<n>,repeats=<r>[,contract=<id>]` appends;
+   * [contract] names the contract whose timings [estimate] was computed from, null when pooled.
+   */
   fun estimateMarkdown(
     estimate: Estimate,
     tasks: Int,
     repeats: Int,
     wallDeadlineMillis: Long,
+    contract: String? = null,
   ): String = buildString {
     appendLine("## Estimate")
     appendLine()
     appendLine(
       "For $tasks tasks × $repeats repeats per model×cell, wall deadline $wallDeadlineMillis ms, " +
-        "from the executed attempts of this campaign."
+        "from the executed attempts ${contract?.let { "of contract $it " } ?: ""}of this campaign."
     )
     appendLine()
     appendLine("- expected: ${hours(estimate.expectedMillis)} h (Σ n × mean)")
@@ -438,16 +498,13 @@ object CampaignReport {
     appendLine()
   }
 
-  private fun StringBuilder.appendInterrupted(obs: List<Obs>) {
+  private fun StringBuilder.appendInterrupted(plan: List<PlanEntry>, obs: List<Obs>) {
     appendLine("## Interrupted executions")
     appendLine()
     appendLine("interrupted executions: ${obs.sumOf { it.interruptions }}")
     appendLine()
     for (o in obs.filter { it.interruptions > 0 }) {
-      appendLine(
-        "- ${o.taskId} r${o.repeat} ${o.model.name}-${o.cell.tools.name}-${o.cell.grammar.label}: " +
-          "${o.interruptions}"
-      )
+      appendLine("- ${entryLabel(plan, o)}: ${o.interruptions}")
     }
   }
 
@@ -496,7 +553,11 @@ object CampaignReport {
    */
   private fun entryLabel(plan: List<PlanEntry>, o: Obs): String {
     val entry = plan.single {
-      it.taskId == o.taskId && it.repeat == o.repeat && it.model == o.model && it.cell == o.cell
+      it.taskId == o.taskId &&
+        it.repeat == o.repeat &&
+        it.model == o.model &&
+        it.cell == o.cell &&
+        it.contractId == o.contract
     }
     return "${entry.taskId} r${entry.repeat} ${entry.fileStem()}"
   }

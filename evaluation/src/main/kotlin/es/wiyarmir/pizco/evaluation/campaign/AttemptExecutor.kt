@@ -45,6 +45,8 @@ import es.wiyarmir.pizco.evaluation.live.record
 import es.wiyarmir.pizco.evaluation.saveMode
 import es.wiyarmir.pizco.examples.dinner.CommittedOperation
 import es.wiyarmir.pizco.examples.dinner.DinnerPolicy
+import es.wiyarmir.pizco.examples.dinner.SearchContract
+import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.llama.Grading
 import es.wiyarmir.pizco.model.llama.GradingRecorder
 import es.wiyarmir.pizco.model.llama.RunTerminal
@@ -116,6 +118,7 @@ class AttemptExecutor(
     )
 
   /**
+   * [contract] is the `search_recipes` contract the attempt's registry is built with (spec §2.7).
    * [onAdapterIdentity] receives the identity of the adapter the runner actually used: the model's
    * under every variant but the baseline, the scripted planner's under it, `unavailable` when
    * construction itself failed.
@@ -129,6 +132,7 @@ class AttemptExecutor(
     modelRecord: ModelRecord,
     loadCondition: String,
     constrainedGeneration: String,
+    contract: SearchContract = SearchContracts.A0,
     onAdapterIdentity: (String) -> Unit = {},
   ): AttemptRecord = coroutineScope {
     val metadata = AtomicReference(ResponseMetadataRecord())
@@ -186,6 +190,7 @@ class AttemptExecutor(
           liveTurns = true,
           onUserTurn = transcript::userTurn,
           ingredients = ingredients,
+          searchContract = contract,
         )
 
       val graded = runner.run(task)

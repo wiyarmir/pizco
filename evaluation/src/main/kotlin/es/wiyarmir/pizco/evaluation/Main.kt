@@ -33,8 +33,9 @@ internal const val USAGE =
     "[--repeats <n>] [--seed-base <n>] [--only <task id>]...\n" +
     "         [--cells all|<tools>/<grammar>,...] [--deadline <ISO instant>] " +
     "[--partition all|development|held-out] [--evaluation-version <label>] [--dry-run]\n" +
-    "         [--skip-freeze --budgets $BUDGETS_FORMAT]\n" +
-    "       evaluation campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>]\n" +
+    "         [--skip-freeze --budgets $BUDGETS_FORMAT] [--contracts <id>,<id>...]\n" +
+    "       evaluation campaign report --out <dir> " +
+    "[--estimate tasks=<n>,repeats=<n>[,contract=<id>]]\n" +
     "       evaluation campaign packets --out <dir>\n" +
     "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +
     "PIZCO_HTTP_API_KEY.\n" +

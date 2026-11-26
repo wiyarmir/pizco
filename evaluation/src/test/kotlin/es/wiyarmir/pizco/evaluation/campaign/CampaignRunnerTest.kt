@@ -21,6 +21,7 @@ import es.wiyarmir.pizco.evaluation.live.TaskCategory
 import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
 import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.examples.dinner.RecipeTags
+import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
@@ -136,8 +137,9 @@ class CampaignRunnerTest {
     taskIds: List<String>,
     repeats: Int = 1,
     deadline: Long? = null,
+    contracts: List<String?> = listOf(null),
   ): CampaignStore {
-    val plan = CampaignPlan.build(taskIds, repeats, seedBase = 1)
+    val plan = CampaignPlan.build(taskIds, repeats, seedBase = 1, contracts = contracts)
     return CampaignStore(root).also {
       it.create(
         CampaignManifest(
@@ -182,6 +184,73 @@ class CampaignRunnerTest {
         ),
       now = now,
     )
+
+  @Test
+  fun eachAttemptRunsTheRegistryOfItsEntrysContract() = runBlocking {
+    val ids = listOf("a")
+    val store = store(ids, contracts = SearchContracts.ALL.map { it.id })
+    val plan = store.manifest().plan
+    val adapters = CopyOnWriteArrayList<ScriptedModelAdapter>()
+    val models =
+      ModelRole.entries
+        .flatMap { role -> LlamaMode.entries.map { role to it } }
+        .associateWith { (role, _) ->
+          ModelUnderTest(
+            name = role.name,
+            adapterFactory = { _, _ -> ScriptedModelAdapter(steps()).also { adapters += it } },
+            infoProbe = { ModelProbe(ModelRecord(name = role.name, digest = "digest")) },
+          )
+        }
+
+    runner(store, ids, models).run()
+
+    assertEquals(40, plan.size)
+    assertEquals(plan.size, adapters.size, "one adapter per entry, in plan order")
+    for ((entry, adapter) in plan.zip(adapters)) {
+      val advertised =
+        adapter.requests
+          .flatMap { it.tools }
+          .filter { it.name == DinnerToolNames.SEARCH }
+          .map { it.description }
+          .distinct()
+      assertEquals(
+        listOf(SearchContracts.byId(entry.contract!!)!!.descriptions.tool),
+        advertised,
+        entry.fileStem(),
+      )
+    }
+    val records = store.attempts()
+    assertEquals(plan, records.map { it.entry }, "each record names its entry's contract")
+  }
+
+  @Test
+  fun aLegacyEntryWithoutAContractRunsA0() = runBlocking {
+    val ids = listOf("a")
+    val store = store(ids)
+    val adapters = CopyOnWriteArrayList<ScriptedModelAdapter>()
+    val models =
+      ModelRole.entries
+        .flatMap { role -> LlamaMode.entries.map { role to it } }
+        .associateWith { (role, _) ->
+          ModelUnderTest(
+            name = role.name,
+            adapterFactory = { _, _ -> ScriptedModelAdapter(steps()).also { adapters += it } },
+            infoProbe = { ModelProbe(ModelRecord(name = role.name, digest = "digest")) },
+          )
+        }
+
+    runner(store, ids, models).run()
+
+    assertEquals(
+      setOf(SearchContracts.A0.descriptions.tool),
+      adapters
+        .flatMap { it.requests }
+        .flatMap { it.tools }
+        .filter { it.name == DinnerToolNames.SEARCH }
+        .map { it.description }
+        .toSet(),
+    )
+  }
 
   @Test
   fun runsEveryEntryInPlanOrderAndWritesOneRecordEach() = runBlocking {

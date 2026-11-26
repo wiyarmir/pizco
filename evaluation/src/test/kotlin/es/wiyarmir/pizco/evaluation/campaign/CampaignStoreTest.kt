@@ -5,6 +5,7 @@ import es.wiyarmir.pizco.evaluation.live.BudgetRecord
 import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.testAttempt
+import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CyclicBarrier
@@ -30,7 +31,15 @@ class CampaignStoreTest {
   private fun manifest(
     seedBase: Int = 1,
     deadline: Long? = null,
-    plan: List<PlanEntry> = CampaignPlan.build(listOf("a", "b"), 1, seedBase),
+    contracts: List<ContractRecord>? = null,
+    plan: List<PlanEntry> =
+      CampaignPlan.build(
+        listOf("a", "b"),
+        1,
+        seedBase,
+        contracts = contracts?.map { it.id } ?: listOf(null),
+      ),
+    instructionsHash: String? = null,
   ) =
     CampaignManifest(
       evaluationVersion = "1",
@@ -48,6 +57,8 @@ class CampaignStoreTest {
       engineBuild = "engine",
       budgets = BudgetRecord(8, 12, 60_000),
       plan = plan,
+      instructionsHash = instructionsHash,
+      contracts = contracts,
     )
 
   private fun store(m: CampaignManifest = manifest()) = CampaignStore(root).also { it.create(m) }
@@ -271,6 +282,100 @@ class CampaignStoreTest {
         s.verifySame(m.copy(reference = m.reference.copy(servingConfig = """{"ctx":8192}""")))
       }
       .also { assertContains(it.message!!, "reference.servingConfig") }
+  }
+
+  private val a0 = ContractIdentities.of(SearchContracts.A0)
+  private val a = ContractIdentities.of(SearchContracts.A)
+  private val b = ContractIdentities.of(SearchContracts.B)
+
+  private fun refusal(stored: CampaignManifest, resumed: CampaignManifest): String {
+    val s = store(stored)
+    return assertFailsWith<IllegalArgumentException> { s.verifySame(resumed) }.message!!
+  }
+
+  @Test
+  fun verifySameAcceptsTheSameContractsAndInstructions() {
+    val m = manifest(contracts = listOf(a0, b), instructionsHash = "i")
+    store(m).verifySame(manifest(contracts = listOf(a0, b), instructionsHash = "i"))
+  }
+
+  @Test
+  fun resumeWithADifferentContractListIsRefused() {
+    val message = refusal(manifest(contracts = listOf(a0, b)), manifest(contracts = listOf(a0, a)))
+    assertContains(message, "contracts differs")
+  }
+
+  @Test
+  fun resumeWithReorderedContractsIsRefused() {
+    // `--contracts A,A0` for `A0,A` would silently re-pair attempts (Review Focus 1).
+    val message = refusal(manifest(contracts = listOf(a0, a)), manifest(contracts = listOf(a, a0)))
+    assertContains(message, "contracts differs")
+  }
+
+  @Test
+  fun resumeWithADifferentInstructionsHashIsRefused() {
+    val message =
+      refusal(
+        manifest(contracts = listOf(a0), instructionsHash = "one"),
+        manifest(contracts = listOf(a0), instructionsHash = "two"),
+      )
+    assertContains(message, "instructionsHash differs")
+  }
+
+  @Test
+  fun resumeWithADifferentToolSpecIdentityIsRefused() {
+    val changed =
+      a0.copy(
+        toolSpecs =
+          a0.toolSpecs.mapIndexed { i, spec ->
+            if (i == 0) spec.copy(inputSchemaSha256 = "0".repeat(64)) else spec
+          }
+      )
+    assertEquals(a0.id, changed.id)
+    val message = refusal(manifest(contracts = listOf(a0)), manifest(contracts = listOf(changed)))
+    assertContains(message, "contracts differs")
+  }
+
+  @Test
+  fun resumeWithADifferentOutputContractIdentityIsRefused() {
+    // The stored and new manifests differ only in one output-contract hash: the input `toolSpecs`
+    // and the plan are identical, so only the separate output identity can refuse the resume.
+    val changed =
+      a0.copy(
+        outputContract =
+          a0.outputContract.mapIndexed { i, output ->
+            if (i == 0) output.copy(descriptorSha256 = "0".repeat(64)) else output
+          }
+      )
+    val stored = manifest(contracts = listOf(a0), instructionsHash = "i")
+    val resumed = manifest(contracts = listOf(changed), instructionsHash = "i")
+    assertEquals(stored.plan, resumed.plan)
+    assertEquals(stored.contracts!!.single().toolSpecs, resumed.contracts!!.single().toolSpecs)
+    assertEquals(stored.copy(contracts = resumed.contracts), resumed, "nothing else differs")
+    assertContains(refusal(stored, resumed), "contracts differs")
+  }
+
+  @Test
+  fun contractEntriesKeepTheirOwnProgressKeysAndStems() {
+    val m = manifest(contracts = listOf(a0, b))
+    val s = store(m)
+    val plan = m.plan
+    val first = plan.first { it.contract == "B" }
+    s.begin(first, 0).complete(testAttempt(taskId = first.taskId))
+    val p = s.progress()
+    assertEquals(
+      setOf("A0", "B")
+        .flatMap { c ->
+          ModelRole.entries.flatMap { model ->
+            ALL_CELLS.map { "$c/${model.name}/${it.tools.name}/${it.grammar.label}" }
+          }
+        }
+        .toSet(),
+      p.completed.keys,
+    )
+    assertEquals(1, p.completed.getValue("B/${first.progressKeyForTest()}"))
+    assertTrue(first.dir(root).resolve("B-${first.copy(contract = null).fileStem()}.json").exists())
+    assertEquals(EntryState.NeverStarted, s.stateOf(first.copy(contract = "A0")))
   }
 
   @Test

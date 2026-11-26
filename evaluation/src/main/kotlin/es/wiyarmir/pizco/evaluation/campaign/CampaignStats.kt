@@ -16,7 +16,8 @@ import kotlin.random.Random
  * is never inflated by interruptions nor shrunk by an unrun attempt. [disposition] is null when the
  * entry has no final record; [status] is set only with [Disposition.MODEL_OUTCOME]; [interruptions]
  * counts the retained interrupted executions of the entry on disk; [retries] counts its retired
- * infrastructure-failure records.
+ * infrastructure-failure records; [contract] is the contract the entry ran,
+ * [LEGACY_SEARCH_CONTRACT] for a legacy entry without one.
  */
 data class Obs(
   val taskId: String,
@@ -36,6 +37,7 @@ data class Obs(
   val inputTokens: Long?,
   val outputTokens: Long?,
   val footprintMaxBytes: Long?,
+  val contract: String = LEGACY_SEARCH_CONTRACT,
 ) {
   val executed: Boolean
     get() = disposition == Disposition.MODEL_OUTCOME
@@ -104,9 +106,15 @@ data class Estimate(
 fun withReplacement(families: List<String>, rng: Random): List<String> =
   List(families.size) { families[rng.nextInt(families.size)] }
 
-/** `"<model>/<tools>/<grammar>"`, the key [Progress] and the estimate use. */
-internal fun cellKey(model: ModelRole, cell: Cell): String =
-  "${model.name}/${cell.tools.name}/${cell.grammar.label}"
+/**
+ * `"<model>/<tools>/<grammar>"`, prefixed `"<contract>/"` when [contract] is given: the key
+ * [Progress] uses with the entry's own contract (null in a legacy record), and the estimate without
+ * one, since it pools or filters the contracts before keying by cell.
+ */
+internal fun cellKey(model: ModelRole, cell: Cell, contract: String? = null): String {
+  val key = "${model.name}/${cell.tools.name}/${cell.grammar.label}"
+  return if (contract == null) key else "$contract/$key"
+}
 
 /** The statistics of spec §6: rates, timings, paired deltas, interactions and the bootstrap. */
 object CampaignStats {
@@ -142,6 +150,7 @@ object CampaignStats {
         inputTokens = record?.measures?.usage?.inputTokens?.toLong(),
         outputTokens = record?.measures?.usage?.outputTokens?.toLong(),
         footprintMaxBytes = record?.measures?.footprintMaxBytes,
+        contract = entry.contractId,
       )
     }
 
@@ -293,7 +302,8 @@ object CampaignStats {
    * Σ n × ((1 − t) × p90 + t × wallDeadlineMillis)`, where `t` is the cell's share of executed
    * attempts that ran out of wall time and `p90` is over the others, so a rare timeout weighs its
    * share of the deadline instead of vanishing below the percentile. A cell with no executed timing
-   * is left out.
+   * is left out. Cells are keyed without a contract: [obs] of several contracts pool per cell, so a
+   * caller wanting one contract's timings filters [obs] first.
    */
   fun estimate(obs: List<Obs>, tasks: Int, repeats: Int, wallDeadlineMillis: Long): Estimate {
     val n = tasks * repeats

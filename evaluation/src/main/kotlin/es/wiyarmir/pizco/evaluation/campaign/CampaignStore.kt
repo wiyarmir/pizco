@@ -246,6 +246,9 @@ class CampaignStore(val root: Path) {
       listOf<Triple<String, Any?, Any?>>(
         Triple("evaluationVersion", stored.evaluationVersion, manifest.evaluationVersion),
         Triple("frozenCommit", stored.frozenCommit, manifest.frozenCommit),
+        Triple("instructionsHash", stored.instructionsHash, manifest.instructionsHash),
+        // The ids in order and every identity of each: a reordered list re-pairs the plan.
+        Triple("contracts", stored.contracts, manifest.contracts),
         Triple("plan", stored.plan, manifest.plan),
         Triple("seedBase", stored.seedBase, manifest.seedBase),
         Triple("repeats", stored.repeats, manifest.repeats),
@@ -298,8 +301,8 @@ class CampaignStore(val root: Path) {
   }
 }
 
-private fun PlanEntry.progressKey(): String =
-  "${model.name}/${cell.tools.name}/${cell.grammar.label}"
+/** `[<contract>/]<model>/<tools>/<grammar>`: a legacy entry without a contract keeps its key. */
+private fun PlanEntry.progressKey(): String = cellKey(model, cell, contract)
 
 /** One running attempt. [event] appends a line and flushes; [complete] seals the final record. */
 class AttemptHandle

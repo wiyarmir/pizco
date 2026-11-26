@@ -28,6 +28,8 @@ import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.examples.dinner.SaveMode
 import es.wiyarmir.pizco.examples.dinner.SaveOperation
 import es.wiyarmir.pizco.examples.dinner.SavedPlan
+import es.wiyarmir.pizco.examples.dinner.SearchContract
+import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.llama.RunTerminal
 import es.wiyarmir.pizco.policy.ExecutionPolicy
@@ -109,6 +111,8 @@ class ScenarioRunner(
    * name, so a task naming an ingredient fails grading loudly until the corpus map is passed.
    */
   private val ingredients: IngredientMap = IngredientMap(emptyMap(), emptyMap()),
+  /** The `search_recipes` contract every attempt's registry is built with (spec §2.7). */
+  private val searchContract: SearchContract = SearchContracts.A0,
 ) {
   suspend fun run(scenario: Scenario): ScenarioReport {
     val mark = TimeSource.Monotonic.markNow()
@@ -136,7 +140,7 @@ class ScenarioRunner(
     val repository = repositoryFactory(scenario)
     val service = DinnerService(catalogue, repository)
     val counter = CountingDecorator()
-    val tools = DinnerTools.registry(service, clock, counter)
+    val tools = DinnerTools.registry(service, clock, counter, searchContract)
     val store = ScenarioFaultStore(scenario.faults)
     val policy = policyFactory(scenario)
     val budgets = scenario.budgets?.toBudgets() ?: Budgets()

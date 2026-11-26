@@ -5,6 +5,7 @@ import es.wiyarmir.pizco.evaluation.live.AttemptRecord
 import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
+import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -23,11 +24,12 @@ const val MAX_INFRASTRUCTURE_RETRIES = 2
  *
  * Every entry is in one of three states on disk (spec §4.1): completed entries are skipped, an
  * interrupted one is quarantined and re-executed with its own seed, and a never-started one is
- * executed. A completed entry whose final record is an infrastructure failure is retired and
- * re-executed with its own seed, at most [MAX_INFRASTRUCTURE_RETRIES] times (M4.4 §1.7); a harness
- * defect is never retried. No execution, retries included, starts at or after the manifest's
- * deadline; one already running finishes, bounded by its own wall budget. Progress is written after
- * every attempt, so a stop at any point leaves the counts on disk.
+ * executed, with the registry of its own contract (a legacy entry without one runs
+ * [LEGACY_SEARCH_CONTRACT]). A completed entry whose final record is an infrastructure failure is
+ * retired and re-executed with its own seed, at most [MAX_INFRASTRUCTURE_RETRIES] times (M4.4
+ * §1.7); a harness defect is never retried. No execution, retries included, starts at or after the
+ * manifest's deadline; one already running finishes, bounded by its own wall budget. Progress is
+ * written after every attempt, so a stop at any point leaves the counts on disk.
  *
  * The store is plain synchronous file I/O; every call to it runs on `Dispatchers.IO`. An attempt's
  * events reach its log through a channel drained by one writer on `Dispatchers.IO`, so the attempt
@@ -111,6 +113,10 @@ class CampaignRunner(
         val key = entry.model to entry.cell.grammar
         val model = checkNotNull(models[key]) { "no model for $key" }
         val task = checkNotNull(tasks[entry.taskId]) { "no task ${entry.taskId}" }
+        val contract =
+          checkNotNull(SearchContracts.byId(entry.contractId)) {
+            "no search contract ${entry.contractId}"
+          }
         val loadCondition = if (warm.add(entry.model)) "cold" else "warm"
         execute(entry, ordinal++, replaces) { onEvent ->
           executor
@@ -124,6 +130,7 @@ class CampaignRunner(
               modelRecord = checkNotNull(records[key]),
               loadCondition = loadCondition,
               constrainedGeneration = entry.cell.grammar.label,
+              contract = contract,
             )
         }
         io { store.writeProgress() }

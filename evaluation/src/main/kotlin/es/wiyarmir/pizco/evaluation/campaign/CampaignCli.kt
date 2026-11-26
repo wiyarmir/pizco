@@ -18,6 +18,7 @@ import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
 import es.wiyarmir.pizco.evaluation.live.TaskPartition
 import es.wiyarmir.pizco.evaluation.live.record
+import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.llama.LlamaPinned
 import java.nio.file.Files
 import java.nio.file.Path
@@ -51,6 +52,8 @@ internal data class CampaignArgs(
   val skipFreeze: Boolean = false,
   /** Replaces every task's budgets for a development benchmark; never a corpus's frozen ones. */
   val budgets: ScenarioBudgets? = null,
+  /** The `search_recipes` contracts, a plan factor in this order (spec §2.7). */
+  val contracts: List<String> = listOf(SHIPPED_SEARCH_CONTRACT),
 )
 
 internal sealed interface CampaignParseResult {
@@ -75,6 +78,7 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
   var evaluationVersion = "eval-1"
   var skipFreeze = false
   var budgets: ScenarioBudgets? = null
+  var contracts = listOf(SHIPPED_SEARCH_CONTRACT)
   var i = 0
   while (i < argv.size) {
     val flag = argv[i]
@@ -120,6 +124,7 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
           }
       "--evaluation-version" -> evaluationVersion = value ?: return needs("a version label")
       "--budgets" -> budgets = value?.let(::parseBudgets) ?: return needs(BUDGETS_FORMAT)
+      "--contracts" -> contracts = value?.let(::parseContracts) ?: return needs(CONTRACTS_FORMAT)
       else -> return CampaignParseResult.Invalid("unknown argument '$flag'")
     }
     i += 2
@@ -142,6 +147,7 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
       evaluationVersion = evaluationVersion,
       skipFreeze = skipFreeze,
       budgets = budgets,
+      contracts = contracts,
     )
   )
 }
@@ -165,6 +171,16 @@ private fun parseCells(value: String): List<Cell>? {
       )
     }
   return cells.takeIf { it.isNotEmpty() && it.distinct().size == it.size }
+}
+
+private val CONTRACTS_FORMAT =
+  "a comma list of distinct contract ids from ${SearchContracts.ALL.joinToString(", ") { it.id }}"
+
+/** Known ids, each once, at least one. */
+private fun parseContracts(value: String): List<String>? {
+  val ids = value.split(",")
+  val known = SearchContracts.ALL.map { it.id }.toSet()
+  return ids.takeIf { it.all { id -> id in known } && it.distinct().size == it.size }
 }
 
 /** All five keys, each stated: an override never leaves a budget to a run-time default. */
@@ -196,9 +212,11 @@ private fun parseBudgets(value: String): ScenarioBudgets? {
 }
 
 /**
- * `campaign`: the M4.3 campaign of spec §4.1 — every (task, repeat, model, tools, grammar), both
- * engines resident, resumable into the same `--out`, bounded by the deadline stored on the fresh
- * start, and run only at the recorded freeze of `<corpus>/FREEZE.json`.
+ * `campaign`: the M4.3 campaign of spec §4.1 — every (task, repeat, contract, model, tools,
+ * grammar), both engines resident, resumable into the same `--out`, bounded by the deadline stored
+ * on the fresh start, and run only at the recorded freeze of `<corpus>/FREEZE.json`. The contracts
+ * are `--contracts`, or [SHIPPED_SEARCH_CONTRACT] alone, recorded the same way either way with the
+ * instructions hash and every contract's identities (M4.4 §1.3, §2.7).
  *
  * Exit 0 when every plan entry has a final record, 3 when the run stopped at its deadline, 2 for
  * every usage error and refusal. [models] builds the four models keyed by (role, grammar); the
@@ -304,7 +322,8 @@ internal fun runCampaign(
         "whose stored deadline applies"
     )
   }
-  val plan = CampaignPlan.build(tasks.map { it.id }, args.repeats, args.seedBase, args.cells)
+  val plan =
+    CampaignPlan.build(tasks.map { it.id }, args.repeats, args.seedBase, args.cells, args.contracts)
 
   if (args.dryRun) {
     println(
@@ -354,6 +373,9 @@ internal fun runCampaign(
           engineBuild = LlamaPinned.ENGINE_BUILD,
           budgets = budget.record(),
           plan = plan,
+          instructionsHash = ContractIdentities.instructionsHash(),
+          contracts =
+            args.contracts.map { ContractIdentities.of(checkNotNull(SearchContracts.byId(it))) },
         )
       if (resuming) {
         val stored = io { store.manifest() }
@@ -400,18 +422,19 @@ internal fun runCampaign(
 }
 
 /**
- * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>]` and `campaign packets --out
- * <dir>`, from the attempt files alone (spec §4.4, §7). `report` writes `SUMMARY.md`, the packets,
- * the "Estimate" section when asked, and `SECONDARY.md` once `<dir>/adjudication/` exists;
- * `packets` rewrites only the packets. The tasks are read from `evaluation/<corpusVersion>` of the
- * repository the command runs in and must hash to the manifest's `corpusHash`.
+ * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>[,contract=<id>]]` and `campaign
+ * packets --out <dir>`, from the attempt files alone (spec §4.4, §7). `report` writes `SUMMARY.md`,
+ * the packets, the "Estimate" section when asked (over one contract's timings when it names one,
+ * one of the campaign's), and `SECONDARY.md` once `<dir>/adjudication/` exists; `packets` rewrites
+ * only the packets. The tasks are read from `evaluation/<corpusVersion>` of the repository the
+ * command runs in and must hash to the manifest's `corpusHash`.
  *
  * Exit 0 on success, 2 for a usage error, a missing or invalid `--out`, or any refusal.
  */
 private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
   val command = if (packetsOnly) "campaign packets" else "campaign report"
   var out: Path? = null
-  var estimate: Pair<Int, Int>? = null
+  var estimate: EstimateRequest? = null
   var i = 0
   while (i < argv.size) {
     val flag = argv[i]
@@ -437,14 +460,23 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
     val obs = CampaignStats.observations(store, tasks)
     val summary = CampaignReport.summaryMarkdown(manifest, attempts, obs, store.progress())
     val estimated =
-      estimate?.let { (taskCount, repeats) ->
+      estimate?.let { request ->
+        val contracts = obs.map { it.contract }.distinct()
+        if (request.contract != null && request.contract !in contracts) {
+          return usage(
+            "--estimate contract=${request.contract} is not one of the campaign's contracts " +
+              contracts.joinToString(", ")
+          )
+        }
+        val timed = obs.filter { request.contract == null || it.contract == request.contract }
         val wall = manifest.budgets.wallDeadlineMillis
         "\n" +
           CampaignReport.estimateMarkdown(
-            CampaignStats.estimate(obs, taskCount, repeats, wall),
-            taskCount,
-            repeats,
+            CampaignStats.estimate(timed, request.tasks, request.repeats, wall),
+            request.tasks,
+            request.repeats,
             wall,
+            request.contract,
           )
       } ?: ""
     dir.resolve("SUMMARY.md").writeText(summary + estimated)
@@ -468,16 +500,25 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
   }
 }
 
-private const val ESTIMATE_FORMAT = "tasks=<n>,repeats=<n>"
+private const val ESTIMATE_FORMAT = "tasks=<n>,repeats=<n>[,contract=<id>]"
 
-private fun parseEstimate(value: String): Pair<Int, Int>? {
+/** [contract], when given, restricts the timing observations to that contract's entries. */
+private data class EstimateRequest(val tasks: Int, val repeats: Int, val contract: String?)
+
+private fun parseEstimate(value: String): EstimateRequest? {
   val fields =
     value.split(",").associate { item ->
-      val (key, number) = item.split("=").takeIf { it.size == 2 } ?: return null
-      key to (number.toIntOrNull()?.takeIf { it > 0 } ?: return null)
+      val (key, text) = item.split("=").takeIf { it.size == 2 } ?: return null
+      key to text
     }
-  if (fields.keys != setOf("tasks", "repeats")) return null
-  return fields.getValue("tasks") to fields.getValue("repeats")
+  if (
+    fields.keys != setOf("tasks", "repeats") && fields.keys != setOf("tasks", "repeats", "contract")
+  )
+    return null
+  fun count(key: String): Int? = fields.getValue(key).toIntOrNull()?.takeIf { it > 0 }
+  val contract = fields["contract"]
+  if (contract != null && contract.isEmpty()) return null
+  return EstimateRequest(count("tasks") ?: return null, count("repeats") ?: return null, contract)
 }
 
 /**
@@ -557,7 +598,7 @@ private fun realish(path: Path): Path {
   return existing.toRealPath().resolve(existing.relativize(absolute))
 }
 
-private fun sha256(text: String): String =
+internal fun sha256(text: String): String =
   MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()).joinToString("") {
     "%02x".format(it)
   }

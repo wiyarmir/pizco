@@ -11,6 +11,7 @@ import es.wiyarmir.pizco.evaluation.live.ModelProbe
 import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
 import es.wiyarmir.pizco.evaluation.live.TaskPartition
+import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
@@ -447,7 +448,7 @@ class CampaignCliTest {
         it.entry.fileStem() to it.record.adapterFailureCode
       }
     assertEquals(
-      setOf("candidate-all-constrained", "candidate-state_dependent-constrained"),
+      setOf("A0-candidate-all-constrained", "A0-candidate-state_dependent-constrained"),
       codes.filterValues { it == "llama_deadline" }.keys,
       codes.toString(),
     )
@@ -471,7 +472,8 @@ class CampaignCliTest {
     val run = run(*common(), "--skip-freeze", "--only", "quick-vegetarian-week", "--dry-run")
 
     assertEquals(0, run.code, run.stderr)
-    val expected = CampaignPlan.build(listOf("quick-vegetarian-week"), 3, 1)
+    val expected =
+      CampaignPlan.build(listOf("quick-vegetarian-week"), 3, 1, contracts = listOf("A0"))
     assertEquals(
       expected.map {
         listOf(
@@ -486,6 +488,102 @@ class CampaignCliTest {
       planned(run.stdout),
     )
     assertFalse(out.exists(), "a dry run creates no directory")
+  }
+
+  @Test
+  fun contractsAreStoredAsAPlanFactor() {
+    val two = arrayOf("--only", "quick-vegetarian-week", "--only", "vegan-family-four")
+    val run =
+      run(*common(), "--skip-freeze", *two, "--repeats", "1", "--contracts", "A0,B", "--dry-run")
+
+    assertEquals(0, run.code, run.stderr)
+    val lines = planned(run.stdout)
+    assertEquals(32, lines.size)
+    val stems = lines.map { it[4] }
+    assertEquals(16, stems.count { it.startsWith("A0-") })
+    assertEquals(16, stems.count { it.startsWith("B-") })
+    val ids = CorpusFiles.loadAll(tasksDir).map { it.id }.filter { it in two }
+    assertEquals(
+      CampaignPlan.build(ids, 1, 1, contracts = listOf("A0", "B")).map {
+        listOf("plan", "${it.ordinal}", it.taskId, "r${it.repeat}", it.fileStem(), "${it.seed}")
+      },
+      lines,
+    )
+    assertFalse(out.exists(), "a dry run creates no directory")
+  }
+
+  @Test
+  fun anUnknownContractIdIsRefused() {
+    for (value in listOf("A0,D", "A0,A0", "", "A0,,B")) {
+      val run =
+        run(*common(), "--skip-freeze", "--only", "quick-vegetarian-week", "--contracts", value)
+      assertEquals(2, run.code, "--contracts '$value': ${run.stdout}")
+      assertContains(run.stderr, "--contracts needs a comma list of distinct contract ids")
+    }
+    val missing = run(*common(), "--skip-freeze", "--contracts")
+    assertEquals(2, missing.code)
+    assertFalse(out.exists(), "a refused contract list writes nothing")
+  }
+
+  @Test
+  fun withoutContractsTheShippedDefaultIsRecorded() {
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--repeats",
+        "1",
+        models = { fakes() },
+      )
+
+    assertEquals(0, run.code, run.stderr)
+    val manifest =
+      ReportJson.decodeFromString(
+        CampaignManifest.serializer(),
+        out.resolve("campaign.json").readText(),
+      )
+    assertEquals(listOf("A0"), manifest.contracts!!.map { it.id })
+    assertEquals(SHIPPED_SEARCH_CONTRACT, manifest.contracts!!.single().id)
+    assertEquals(listOf(ContractIdentities.of(SearchContracts.A0)), manifest.contracts)
+    assertEquals(ContractIdentities.instructionsHash(), manifest.instructionsHash)
+    assertTrue(manifest.plan.all { it.contract == "A0" }, "every entry names its contract")
+    val attempts = CampaignStore(out).attempts()
+    assertEquals(8, attempts.size)
+    assertTrue(attempts.all { it.entry.contract == "A0" })
+    assertTrue(
+      out.resolve("attempts/quick-vegetarian-week/r1/A0-candidate-all-constrained.json").exists()
+    )
+
+    // A resume naming the same default contract explicitly is the same experiment.
+    val resumed =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--repeats",
+        "1",
+        "--contracts",
+        "A0",
+        models = { fakes() },
+      )
+    assertEquals(0, resumed.code, resumed.stderr)
+    val other =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--repeats",
+        "1",
+        "--contracts",
+        "A0,B",
+        models = { fakes() },
+      )
+    assertEquals(2, other.code)
+    assertContains(other.stderr, "resume refused: contracts differs")
   }
 
   @Test

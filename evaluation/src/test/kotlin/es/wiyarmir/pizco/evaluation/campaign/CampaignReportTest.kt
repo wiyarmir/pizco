@@ -1,7 +1,9 @@
 package es.wiyarmir.pizco.evaluation.campaign
 
 import es.wiyarmir.pizco.evaluation.OutputTokenLimit
+import es.wiyarmir.pizco.evaluation.ReportJson
 import es.wiyarmir.pizco.evaluation.Scenario
+import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
 import es.wiyarmir.pizco.evaluation.live.AttemptRecord
 import es.wiyarmir.pizco.evaluation.live.AttemptStatus
 import es.wiyarmir.pizco.evaluation.live.BudgetRecord
@@ -11,10 +13,15 @@ import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.TaskCategory
 import es.wiyarmir.pizco.evaluation.live.UNCAPPED_LABEL
 import es.wiyarmir.pizco.evaluation.live.testAttempt
+import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import java.nio.file.Path
+import java.nio.file.Paths
+import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.jupiter.api.io.TempDir
 
@@ -484,5 +491,142 @@ class CampaignReportTest {
   fun aCompleteCampaignListsNoUnresolvedEntry() {
     val store = writeCampaign(root, TwoTaskCampaign.plan) { Planned.Done(recordFor(it)) }
     assertEquals(listOf("none"), unresolvedEntries(summary(store)))
+  }
+
+  @Test
+  fun aLegacyRecordWithoutContractGroupsAsA0WithIdentitiesNotRecorded() {
+    // The committed development benchmark is such a record: no contract anywhere.
+    val reports = Paths.get(System.getProperty("reports.dir") ?: "reports")
+    val legacy =
+      ReportJson.decodeFromString(
+        CampaignManifest.serializer(),
+        reports.resolve("2026-11-25-development-benchmark-eval-1/campaign.json").readText(),
+      )
+    assertNull(legacy.contracts)
+    assertNull(legacy.instructionsHash)
+    assertTrue(legacy.plan.all { it.contract == null })
+
+    // The synthetic campaign is written the same way.
+    val store = TwoTaskCampaign.write(root)
+    assertNull(store.manifest().contracts)
+    assertTrue(store.manifest().plan.all { it.contract == null })
+    val obs = CampaignStats.observations(store, TwoTaskCampaign.tasks)
+    assertEquals(setOf("A0"), obs.map { it.contract }.toSet())
+
+    val markdown = summary(store)
+    val lines = markdown.lines()
+    assertContains(lines, "- instructions: not recorded")
+    assertContains(lines, "- contract A0: identities not recorded")
+    assertEquals(1, lines.count { it.startsWith("- contract ") })
+    assertFalse("## Contract" in markdown, "one contract: no per-contract sections")
+    assertContains(markdown, "## Completion rates")
+  }
+
+  private val twoContracts = listOf("A0", "B")
+
+  /** Tasks `a` and `b`, contracts A0 and B: A0 passes everything, B fails everything. */
+  private fun twoContractStore(): CampaignStore {
+    val plan = CampaignPlan.build(listOf("a", "b"), 1, 1, contracts = twoContracts)
+    val manifest =
+      syntheticManifest(plan)
+        .copy(
+          instructionsHash = ContractIdentities.instructionsHash(),
+          contracts = twoContracts.map { ContractIdentities.of(SearchContracts.byId(it)!!) },
+        )
+    val store = CampaignStore(root).also { it.create(manifest) }
+    for (entry in plan) {
+      val status = if (entry.contract == "A0") AttemptStatus.PASSED else AttemptStatus.FAILED
+      store.begin(entry, entry.ordinal).complete(recordFor(entry, status))
+    }
+    return store
+  }
+
+  @Test
+  fun aMultiContractSummaryReportsEachContractSeparately() {
+    val store = twoContractStore()
+    val manifest = store.manifest()
+    val markdown = summary(store)
+    val lines = markdown.lines()
+
+    assertContains(lines, "- instructions: ${ContractIdentities.instructionsHash()}")
+    for (record in manifest.contracts!!) {
+      val line = lines.single { it.startsWith("- contract ${record.id}: ") }
+      for (spec in record.toolSpecs) {
+        assertContains(line, "${spec.name} v${spec.version}")
+        assertContains(line, spec.descriptionSha256)
+        assertContains(line, spec.inputSchemaSha256)
+      }
+      for (output in record.outputContract) assertContains(line, output.descriptorSha256)
+    }
+    assertContains(lines, "## Contract A0")
+    assertContains(lines, "## Contract B")
+    assertTrue(markdown.indexOf("## Contract A0") < markdown.indexOf("## Contract B"))
+
+    val a0 = markdown.substringAfter("## Contract A0\n").substringBefore("## Contract B\n")
+    val b = markdown.substringAfter("## Contract B\n")
+    for ((section, value, passed) in listOf(Triple(a0, "1.000", 16), Triple(b, "0.000", 0))) {
+      assertEquals(1, section.lines().count { it == "### Completion rates" })
+      val overall = rows(section, "| overall |").first()
+      assertTrue(overall.startsWith("| overall | $value | $passed | "), overall)
+      assertContains(overall, " | 16/16 | ")
+      assertContains(section, "| all / constrained | candidate − reference | 2 | 0 | +0.000 |")
+      assertContains(section, "#### Resolution")
+    }
+    assertEquals(
+      1,
+      lines.count { it.startsWith("completion state:") },
+      "one completion state for the campaign",
+    )
+    assertContains(lines, "complete: yes")
+    assertTrue(lines.none { it == "## Completion rates" }, "every rate section is per contract")
+  }
+
+  @Test
+  fun estimateFiltersByContract() {
+    val tasksDir = Paths.get(System.getProperty("tasks.dir") ?: "tasks")
+    val selected = CorpusFiles.loadAll(tasksDir).take(2)
+    val plan = CampaignPlan.build(selected.map { it.id }, 1, 1, contracts = twoContracts)
+    val out = root.resolve("campaign")
+    val store = CampaignStore(out)
+    store.create(
+      syntheticManifest(plan, corpusHash = corpusHash(selected), corpusVersion = "tasks")
+        .copy(contracts = twoContracts.map { ContractIdentities.of(SearchContracts.byId(it)!!) })
+    )
+    for (entry in plan) {
+      val millis = if (entry.contract == "A0") 100L else 500L
+      store
+        .begin(entry, entry.ordinal)
+        .complete(
+          testAttempt(
+            taskId = entry.taskId,
+            attemptIndex = entry.repeat - 1,
+            endToEndMillis = millis,
+          )
+        )
+    }
+
+    fun estimate(spec: String): String {
+      val code =
+        runCampaign(listOf("report", "--out", out.toString(), "--estimate", spec), emptyMap())
+      assertEquals(0, code, spec)
+      return out.resolve("SUMMARY.md").readText().substringAfter("## Estimate")
+    }
+    val a0 = estimate("tasks=10,repeats=1,contract=A0")
+    assertContains(a0, "of contract A0")
+    assertContains(a0, "| candidate/all/constrained | 10 | 100.0 | 100 | 0.000 |")
+    val b = estimate("tasks=10,repeats=1,contract=B")
+    assertContains(b, "of contract B")
+    assertContains(b, "| candidate/all/constrained | 10 | 500.0 | 500 | 0.000 |")
+    val pooled = estimate("tasks=10,repeats=1")
+    assertFalse("of contract" in pooled)
+    assertContains(pooled, "| candidate/all/constrained | 10 | 300.0 |")
+
+    for (refused in listOf("tasks=10,repeats=1,contract=C", "tasks=10,repeats=1,contract=")) {
+      assertEquals(
+        2,
+        runCampaign(listOf("report", "--out", out.toString(), "--estimate", refused), emptyMap()),
+        refused,
+      )
+    }
   }
 }

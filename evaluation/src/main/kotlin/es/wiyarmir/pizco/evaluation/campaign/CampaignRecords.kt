@@ -9,6 +9,10 @@ import kotlinx.serialization.Serializable
 /**
  * What a campaign was frozen to. Resuming refuses any difference in the fields
  * [CampaignStore.verifySame] lists, so a resumed campaign is the same experiment.
+ *
+ * [instructionsHash] and [contracts] are the identities of spec §1.3: the system prompt, and per
+ * contract in `--contracts` order its advertised interface and output contract. Both are null in a
+ * campaign written before them, which ran [LEGACY_SEARCH_CONTRACT] with neither recorded.
  */
 @Serializable
 data class CampaignManifest(
@@ -27,6 +31,8 @@ data class CampaignManifest(
   val engineBuild: String,
   val budgets: BudgetRecord,
   val plan: List<PlanEntry>,
+  val instructionsHash: String? = null,
+  val contracts: List<ContractRecord>? = null,
 )
 
 /** Written before an attempt runs, so an attempt that never finishes is still on disk. */
