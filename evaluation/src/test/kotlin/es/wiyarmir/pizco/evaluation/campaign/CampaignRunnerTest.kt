@@ -1,5 +1,11 @@
 package es.wiyarmir.pizco.evaluation.campaign
 
+import arrow.core.raise.either
+import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.RunId
+import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.budget.EpochClock
 import es.wiyarmir.pizco.evaluation.ConversationEntry
 import es.wiyarmir.pizco.evaluation.Expectation
@@ -18,13 +24,22 @@ import es.wiyarmir.pizco.evaluation.live.ModelProbe
 import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
 import es.wiyarmir.pizco.evaluation.live.TaskCategory
+import es.wiyarmir.pizco.examples.dinner.DinnerService
 import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
+import es.wiyarmir.pizco.examples.dinner.DinnerTools
+import es.wiyarmir.pizco.examples.dinner.InMemoryPlanRepository
 import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.examples.dinner.RecipeTags
+import es.wiyarmir.pizco.examples.dinner.SearchContract
 import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
+import es.wiyarmir.pizco.tool.BudgetSnapshot
+import es.wiyarmir.pizco.tool.DecodeFailure
+import es.wiyarmir.pizco.tool.ToolContext
+import es.wiyarmir.pizco.tool.ToolFailure
+import es.wiyarmir.pizco.tool.ToolSpec
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
@@ -37,6 +52,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
@@ -44,8 +60,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import org.junit.jupiter.api.io.TempDir
 
 /**
@@ -185,6 +208,33 @@ class CampaignRunnerTest {
       now = now,
     )
 
+  /** A query no recipe matches, so a feedback contract's output carries its hint fields. */
+  private val emptyingSearch = buildJsonObject {
+    put("query", "no-such-dish")
+    putJsonArray("tags") { add(JsonPrimitive(RecipeTags.VEGETARIAN)) }
+  }
+
+  /** The `search_recipes` spec and output for [arguments] that [contract]'s own registry gives. */
+  private suspend fun advertised(contract: SearchContract, arguments: JsonObject) =
+    DinnerTools.registry(
+        DinnerService(RecipeCatalogues.V1, InMemoryPlanRepository()),
+        EpochClock { 0L },
+        contract = contract,
+      )
+      .get(DinnerToolNames.SEARCH)!!
+      .let { tool ->
+        val decoded = either<DecodeFailure, Any?> { tool.decode(arguments) }.getOrNull()
+        val context =
+          ToolContext(
+            SessionId("s"),
+            RunId("r"),
+            ActionId("a"),
+            "k",
+            BudgetSnapshot(remainingTurns = 8, remainingToolCalls = 8, remainingWall = 60.seconds),
+          )
+        tool.spec to either<ToolFailure, JsonElement> { tool.execute(decoded, context) }.getOrNull()
+      }
+
   @Test
   fun eachAttemptRunsTheRegistryOfItsEntrysContract() = runBlocking {
     val ids = listOf("a")
@@ -197,7 +247,13 @@ class CampaignRunnerTest {
         .associateWith { (role, _) ->
           ModelUnderTest(
             name = role.name,
-            adapterFactory = { _, _ -> ScriptedModelAdapter(steps()).also { adapters += it } },
+            adapterFactory = { _, _ ->
+              ScriptedModelAdapter(
+                  listOf(ScriptedModelAdapter.call(DinnerToolNames.SEARCH, emptyingSearch)) +
+                    steps()
+                )
+                .also { adapters += it }
+            },
             infoProbe = { ModelProbe(ModelRecord(name = role.name, digest = "digest")) },
           )
         }
@@ -206,19 +262,36 @@ class CampaignRunnerTest {
 
     assertEquals(40, plan.size)
     assertEquals(plan.size, adapters.size, "one adapter per entry, in plan order")
+    val distinct = mutableSetOf<Pair<ToolSpec, JsonElement?>>()
     for ((entry, adapter) in plan.zip(adapters)) {
-      val advertised =
+      val contract = SearchContracts.byId(entry.contract!!)!!
+      val (spec, output) = advertised(contract, emptyingSearch)
+      val shown =
         adapter.requests
           .flatMap { it.tools }
           .filter { it.name == DinnerToolNames.SEARCH }
-          .map { it.description }
           .distinct()
+      assertEquals(listOf(spec), shown, "${entry.fileStem()}: name, version, description, schema")
+      val received =
+        adapter.requests
+          .flatMap { it.messages }
+          .filterIsInstance<Message.ToolResult>()
+          .first { it.toolName == DinnerToolNames.SEARCH }
+          .outcome
+      assertNotNull(output)
+      assertEquals(ToolOutcome.Success(output), received, "${entry.fileStem()}: output contract")
       assertEquals(
-        listOf(SearchContracts.byId(entry.contract!!)!!.descriptions.tool),
-        advertised,
-        entry.fileStem(),
+        contract.feedback,
+        output.jsonObject.containsKey("queryMatchedNothing"),
+        "${entry.fileStem()}: the hint fields appear exactly under feedback",
       )
+      distinct += spec to output
     }
+    assertEquals(
+      SearchContracts.ALL.size,
+      distinct.size,
+      "the five arms advertise or return five different interfaces",
+    )
     val records = store.attempts()
     assertEquals(plan, records.map { it.entry }, "each record names its entry's contract")
   }

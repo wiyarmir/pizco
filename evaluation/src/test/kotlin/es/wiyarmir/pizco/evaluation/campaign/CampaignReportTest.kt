@@ -14,8 +14,12 @@ import es.wiyarmir.pizco.evaluation.live.TaskCategory
 import es.wiyarmir.pizco.evaluation.live.UNCAPPED_LABEL
 import es.wiyarmir.pizco.evaluation.live.testAttempt
 import es.wiyarmir.pizco.examples.dinner.SearchContracts
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
 import java.nio.file.Path
 import java.nio.file.Paths
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.readBytes
 import kotlin.io.path.readText
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -581,16 +585,16 @@ class CampaignReportTest {
     assertTrue(lines.none { it == "## Completion rates" }, "every rate section is per contract")
   }
 
-  @Test
-  fun estimateFiltersByContract() {
+  /** Two development tasks under [contracts]: A0 entries take 100 ms, every other 500 ms. */
+  private fun timedCampaign(contracts: List<String>): Path {
     val tasksDir = Paths.get(System.getProperty("tasks.dir") ?: "tasks")
     val selected = CorpusFiles.loadAll(tasksDir).take(2)
-    val plan = CampaignPlan.build(selected.map { it.id }, 1, 1, contracts = twoContracts)
+    val plan = CampaignPlan.build(selected.map { it.id }, 1, 1, contracts = contracts)
     val out = root.resolve("campaign")
     val store = CampaignStore(out)
     store.create(
       syntheticManifest(plan, corpusHash = corpusHash(selected), corpusVersion = "tasks")
-        .copy(contracts = twoContracts.map { ContractIdentities.of(SearchContracts.byId(it)!!) })
+        .copy(contracts = contracts.map { ContractIdentities.of(SearchContracts.byId(it)!!) })
     )
     for (entry in plan) {
       val millis = if (entry.contract == "A0") 100L else 500L
@@ -604,29 +608,81 @@ class CampaignReportTest {
           )
         )
     }
+    return out
+  }
 
-    fun estimate(spec: String): String {
-      val code =
-        runCampaign(listOf("report", "--out", out.toString(), "--estimate", spec), emptyMap())
-      assertEquals(0, code, spec)
-      return out.resolve("SUMMARY.md").readText().substringAfter("## Estimate")
+  private class Report(val code: Int, val stderr: String)
+
+  private fun report(out: Path, estimate: String): Report {
+    val stderr = ByteArrayOutputStream()
+    val original = System.err
+    System.setErr(PrintStream(stderr, true))
+    return try {
+      Report(
+        runCampaign(listOf("report", "--out", out.toString(), "--estimate", estimate), emptyMap()),
+        stderr.toString(),
+      )
+    } finally {
+      System.setErr(original)
     }
-    val a0 = estimate("tasks=10,repeats=1,contract=A0")
+  }
+
+  private fun estimateSection(out: Path, spec: String): String {
+    val run = report(out, spec)
+    assertEquals(0, run.code, "$spec: ${run.stderr}")
+    return out.resolve("SUMMARY.md").readText().substringAfter("## Estimate")
+  }
+
+  @Test
+  fun estimateFiltersByContract() {
+    val out = timedCampaign(twoContracts)
+    val a0 = estimateSection(out, "tasks=10,repeats=1,contract=A0")
     assertContains(a0, "of contract A0")
     assertContains(a0, "| candidate/all/constrained | 10 | 100.0 | 100 | 0.000 |")
-    val b = estimate("tasks=10,repeats=1,contract=B")
+    val b = estimateSection(out, "tasks=10,repeats=1,contract=B")
     assertContains(b, "of contract B")
     assertContains(b, "| candidate/all/constrained | 10 | 500.0 | 500 | 0.000 |")
-    val pooled = estimate("tasks=10,repeats=1")
-    assertFalse("of contract" in pooled)
-    assertContains(pooled, "| candidate/all/constrained | 10 | 300.0 |")
 
+    val written = out.resolve("SUMMARY.md").readBytes()
     for (refused in listOf("tasks=10,repeats=1,contract=C", "tasks=10,repeats=1,contract=")) {
+      assertEquals(2, report(out, refused).code, refused)
+      assertTrue(written.contentEquals(out.resolve("SUMMARY.md").readBytes()), refused)
+    }
+  }
+
+  @Test
+  fun aMultiContractEstimateWithoutAContractIsRefusedAndWritesNothing() {
+    val out = timedCampaign(twoContracts)
+    estimateSection(out, "tasks=10,repeats=1,contract=B")
+    val summary = out.resolve("SUMMARY.md")
+    val written = summary.readBytes()
+    val packets = out.resolve("packets").listDirectoryEntries().associateWith { it.readBytes() }
+
+    val run = report(out, "tasks=10,repeats=1")
+
+    assertEquals(2, run.code)
+    assertContains(run.stderr, "several contracts (A0, B)")
+    assertContains(run.stderr, "contract=<id>")
+    assertTrue(written.contentEquals(summary.readBytes()), "SUMMARY.md is byte-identical")
+    assertEquals(
+      packets.mapValues { it.value.toList() },
+      out.resolve("packets").listDirectoryEntries().associateWith { it.readBytes().toList() },
+      "the packets are untouched too",
+    )
+  }
+
+  @Test
+  fun aSingleContractEstimateNeedsNoContractAndKeepsUnprefixedKeys() {
+    val out = timedCampaign(listOf("A0"))
+    for (spec in listOf("tasks=10,repeats=1", "tasks=10,repeats=1,contract=A0")) {
+      val section = estimateSection(out, spec)
+      assertContains(section, "| candidate/all/constrained | 10 | 100.0 | 100 | 0.000 |")
       assertEquals(
-        2,
-        runCampaign(listOf("report", "--out", out.toString(), "--estimate", refused), emptyMap()),
-        refused,
+        8,
+        section.lines().count { it.matches(Regex("""\| \w+/\w+/\w+ \| 10 \|.*""")) },
+        "every key is <model>/<tools>/<grammar>",
       )
     }
+    assertEquals(2, report(out, "tasks=10,repeats=1,contract=B").code)
   }
 }

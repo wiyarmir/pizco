@@ -424,10 +424,11 @@ internal fun runCampaign(
 /**
  * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>[,contract=<id>]]` and `campaign
  * packets --out <dir>`, from the attempt files alone (spec §4.4, §7). `report` writes `SUMMARY.md`,
- * the packets, the "Estimate" section when asked (over one contract's timings when it names one,
- * one of the campaign's), and `SECONDARY.md` once `<dir>/adjudication/` exists; `packets` rewrites
- * only the packets. The tasks are read from `evaluation/<corpusVersion>` of the repository the
- * command runs in and must hash to the manifest's `corpusHash`.
+ * the packets, the "Estimate" section when asked (over one contract's timings: `contract=` names
+ * one of the campaign's, and is required when it has several), and `SECONDARY.md` once
+ * `<dir>/adjudication/` exists; `packets` rewrites only the packets. The tasks are read from
+ * `evaluation/<corpusVersion>` of the repository the command runs in and must hash to the
+ * manifest's `corpusHash`.
  *
  * Exit 0 on success, 2 for a usage error, a missing or invalid `--out`, or any refusal.
  */
@@ -452,6 +453,21 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
   return try {
     val store = CampaignStore(dir)
     val manifest = store.manifest()
+    // An estimate is over one contract's timings: refused before anything is written.
+    val contracts = manifest.plan.map { it.contractId }.distinct()
+    val estimateContract = estimate?.contract
+    if (estimateContract != null && estimateContract !in contracts) {
+      return refuse(
+        "--estimate contract=$estimateContract is not one of the campaign's contracts " +
+          contracts.joinToString(", ")
+      )
+    }
+    if (estimate != null && estimateContract == null && contracts.size > 1) {
+      return refuse(
+        "--estimate on a campaign with several contracts (${contracts.joinToString(", ")}) " +
+          "needs contract=<id>"
+      )
+    }
     val tasks = campaignTasks(manifest)
     val attempts = store.attempts()
     val packets = Packets.write(dir, attempts, tasks, manifest.seedBase.toLong())
@@ -461,13 +477,6 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
     val summary = CampaignReport.summaryMarkdown(manifest, attempts, obs, store.progress())
     val estimated =
       estimate?.let { request ->
-        val contracts = obs.map { it.contract }.distinct()
-        if (request.contract != null && request.contract !in contracts) {
-          return usage(
-            "--estimate contract=${request.contract} is not one of the campaign's contracts " +
-              contracts.joinToString(", ")
-          )
-        }
         val timed = obs.filter { request.contract == null || it.contract == request.contract }
         val wall = manifest.budgets.wallDeadlineMillis
         "\n" +
@@ -502,7 +511,11 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
 
 private const val ESTIMATE_FORMAT = "tasks=<n>,repeats=<n>[,contract=<id>]"
 
-/** [contract], when given, restricts the timing observations to that contract's entries. */
+/**
+ * [contract], when given, restricts the timing observations to that contract's entries. It is
+ * required on a campaign of several contracts, so an estimate never pools arms; the cell keys then
+ * carry no contract, since every estimate is over exactly one.
+ */
 private data class EstimateRequest(val tasks: Int, val repeats: Int, val contract: String?)
 
 private fun parseEstimate(value: String): EstimateRequest? {
@@ -598,7 +611,7 @@ private fun realish(path: Path): Path {
   return existing.toRealPath().resolve(existing.relativize(absolute))
 }
 
-internal fun sha256(text: String): String =
+private fun sha256(text: String): String =
   MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()).joinToString("") {
     "%02x".format(it)
   }

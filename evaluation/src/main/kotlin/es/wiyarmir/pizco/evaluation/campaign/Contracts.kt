@@ -10,6 +10,7 @@ import es.wiyarmir.pizco.examples.dinner.SearchContract
 import es.wiyarmir.pizco.examples.dinner.ToolDecorator
 import es.wiyarmir.pizco.examples.dinner.ToolIdentity
 import es.wiyarmir.pizco.tool.Tool
+import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 
 /**
@@ -89,4 +90,9 @@ object ContractIdentities {
 
   /** The SHA-256 of `DinnerInstructions.SYSTEM`, the system prompt every contract shares. */
   fun instructionsHash(): String = sha256(DinnerInstructions.SYSTEM)
+
+  private fun sha256(text: String): String =
+    MessageDigest.getInstance("SHA-256").digest(text.encodeToByteArray()).joinToString("") {
+      "%02x".format(it)
+    }
 }

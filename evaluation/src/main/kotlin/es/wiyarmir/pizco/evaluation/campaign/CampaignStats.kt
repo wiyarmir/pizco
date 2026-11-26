@@ -109,7 +109,7 @@ fun withReplacement(families: List<String>, rng: Random): List<String> =
 /**
  * `"<model>/<tools>/<grammar>"`, prefixed `"<contract>/"` when [contract] is given: the key
  * [Progress] uses with the entry's own contract (null in a legacy record), and the estimate without
- * one, since it pools or filters the contracts before keying by cell.
+ * one, since an estimate is always over a single contract.
  */
 internal fun cellKey(model: ModelRole, cell: Cell, contract: String? = null): String {
   val key = "${model.name}/${cell.tools.name}/${cell.grammar.label}"
@@ -302,8 +302,8 @@ object CampaignStats {
    * Σ n × ((1 − t) × p90 + t × wallDeadlineMillis)`, where `t` is the cell's share of executed
    * attempts that ran out of wall time and `p90` is over the others, so a rare timeout weighs its
    * share of the deadline instead of vanishing below the percentile. A cell with no executed timing
-   * is left out. Cells are keyed without a contract: [obs] of several contracts pool per cell, so a
-   * caller wanting one contract's timings filters [obs] first.
+   * is left out. Cells are keyed without a contract: [obs] are one contract's, which `campaign
+   * report` ensures by requiring `contract=` on a campaign of several.
    */
   fun estimate(obs: List<Obs>, tasks: Int, repeats: Int, wallDeadlineMillis: Long): Estimate {
     val n = tasks * repeats
