@@ -40,6 +40,10 @@ data class WordShares(val requests: Int, val withTagWord: Int, val withTitleWord
  * their constraint metadata from the sidecar, keyed `"<set>/<task id>"`.
  */
 object Overlap {
+  /** Title tokens that are never title words (R-346): "with" of "Turkey meatballs with pasta". */
+  val FUNCTION_WORDS: Set<String> =
+    setOf("with", "and", "of", "the", "a", "an", "in", "on", "for", "to")
+
   /** [task]'s own constraints, else its sidecar entry; a task with neither is refused. */
   fun constraintsOf(
     task: Scenario,
@@ -184,8 +188,8 @@ object Overlap {
 
   /**
    * A tag word is a canonical tag, or the tag with `_` replaced by a space or a hyphen; a title
-   * word is a lowercase alphabetic token of four or more letters from a `recipes-v1` title. Both
-   * match case-insensitively on word boundaries.
+   * word is a lowercase alphabetic token of four or more letters from a `recipes-v1` title that is
+   * not one of [FUNCTION_WORDS] (R-346). Both match case-insensitively on word boundaries.
    */
   fun wordShares(tasks: List<Scenario>): WordShares {
     val requests = tasks.flatMap { requests(it) }
@@ -193,7 +197,7 @@ object Overlap {
     val titleWords =
       RecipeCatalogues.V1.recipes
         .flatMap { it.title.lowercase().split(Regex("[^a-z]+")) }
-        .filter { it.length >= 4 }
+        .filter { it.length >= 4 && it !in FUNCTION_WORDS }
         .toSet()
     fun names(request: String, words: Set<String>): Boolean = words.any {
       Regex("\\b${Regex.escape(it)}\\b", RegexOption.IGNORE_CASE).containsMatchIn(request)

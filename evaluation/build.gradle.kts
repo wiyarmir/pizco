@@ -93,6 +93,10 @@ tasks.test {
   val corpus = layout.projectDirectory.dir("corpus-v1")
   inputs.dir(corpus).withPropertyName("corpus").withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("corpus.dir", corpus.asFile.path)
+  // corpus-v2 (M4.4 §6): its records, the prior-constraint sidecar and the overlap reference.
+  val corpus2 = layout.projectDirectory.dir("corpus-v2")
+  inputs.dir(corpus2).withPropertyName("corpus2").withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("corpus2.dir", corpus2.asFile.path)
   // `-Dcorpus.generate=true` runs the on-demand candidate generator (`CorpusGenerator`).
   providers.systemProperty("corpus.generate").orNull?.let { systemProperty("corpus.generate", it) }
   // `-Doverlap.generate=true` writes `corpus-v2/OVERLAP.md` (`OverlapReferenceGenerator`).

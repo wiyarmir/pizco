@@ -379,4 +379,23 @@ class OverlapTest {
       Overlap.wordShares(tasks),
     )
   }
+
+  /**
+   * R-346: a function word of a title ("with" in "Turkey meatballs with pasta") is no title word.
+   */
+  @Test
+  fun aFunctionWordOfATitleIsNotATitleWord() {
+    assertTrue(RecipeCatalogues.V1.recipes.any { it.title == "Turkey meatballs with pasta" })
+    val functionWordOnly = task("f", "Dinner with friends on Friday.")
+    val contentWord = task("c", "Something with meatballs on Friday.")
+
+    assertEquals(
+      WordShares(requests = 1, withTagWord = 0, withTitleWord = 0),
+      Overlap.wordShares(listOf(functionWordOnly)),
+    )
+    assertEquals(
+      WordShares(requests = 1, withTagWord = 0, withTitleWord = 1),
+      Overlap.wordShares(listOf(contentWord)),
+    )
+  }
 }
