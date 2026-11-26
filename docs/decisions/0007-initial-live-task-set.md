@@ -2,6 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-09-10
+- The held-out 100-task corpus evaluation is [ADR 0013](0013-corpus-evaluation.md).
 
 ## Context
 
