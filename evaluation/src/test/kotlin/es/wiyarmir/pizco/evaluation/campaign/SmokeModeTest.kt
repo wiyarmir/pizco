@@ -142,13 +142,16 @@ class SmokeModeTest {
     }
   }
 
-  private fun smokeArgs(repo: Path, run: String, contracts: String, corpus: String = "smoke-v1") =
+  /** The five contracts in spec order: the smoke coverage is fixed (R-352). */
+  private val allContracts = SearchContracts.ALL.joinToString(",") { it.id }
+
+  private fun smokeArgs(repo: Path, run: String, corpus: String = "smoke-v1") =
     arrayOf(
       "--smoke",
       "--corpus",
       repo.resolve("evaluation").resolve(corpus).toString(),
       "--contracts",
-      contracts,
+      allContracts,
       "--repeats",
       "1",
       "--seed-base",
@@ -204,14 +207,12 @@ class SmokeModeTest {
         )
       }
 
-  /** A smoke run of [contracts] into `<smokeRoot>/run-1`, which must exit 0. */
+  /** The smoke plan into `<smokeRoot>/run-1`, which must exit 0. */
   private fun smokeRun(
     repo: Path,
-    contracts: String,
-    vararg extra: String,
     models: Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> = fakes(),
   ): CampaignStore {
-    val run = cli(*smokeArgs(repo, "run-1", contracts), *extra, models = models)
+    val run = cli(*smokeArgs(repo, "run-1"), models = models)
     assertEquals(0, run.code, run.stderr)
     return CampaignStore(smokeRoot.resolve("run-1"))
   }
@@ -248,7 +249,7 @@ class SmokeModeTest {
   @Test
   fun smokeModeGradesNothingAndPrintsNoRate() {
     val repo = smokeRepo()
-    val store = smokeRun(repo, "A0,B")
+    val store = smokeRun(repo)
     val out = store.root
 
     val manifest = store.manifest()
@@ -256,7 +257,7 @@ class SmokeModeTest {
     assertNull(manifest.frozenCommit, "a smoke runs without a freeze")
     assertNull(manifest.deadlineEpochMillis, "its deadline is the shared bounds.json")
     val attempts = store.attempts()
-    assertEquals(2 * 2 * ALL_CELLS.size, attempts.size)
+    assertEquals(SearchContracts.ALL.size * 2 * ALL_CELLS.size, attempts.size)
     for (attempt in attempts) {
       val record = attempt.record
       assertEquals(Disposition.MODEL_OUTCOME, record.disposition, where(attempt))
@@ -267,7 +268,7 @@ class SmokeModeTest {
       assertNull(record.acceptableGrade, where(attempt))
       assertTrue(record.trace.any { it.toolName == DinnerToolNames.SEARCH }, where(attempt))
     }
-    for (contract in listOf("A0", "B")) {
+    for (contract in SearchContracts.ALL.map { it.id }) {
       for (role in ModelRole.entries) {
         for (mode in LlamaMode.entries) {
           val prompt = out.resolve("prompts/$contract-${role.name}-${mode.label}.txt")
@@ -275,7 +276,7 @@ class SmokeModeTest {
         }
       }
     }
-    assertEquals(8, prompts(out).size)
+    assertEquals(SearchContracts.ALL.size * 4, prompts(out).size)
     val bounds =
       PizcoJson.decodeFromString(
         SmokeBoundsRecord.serializer(),
@@ -297,7 +298,7 @@ class SmokeModeTest {
       assertEquals("verified", verdict(markdown, key), markdown)
     }
     assertFalse(out.resolve("SUMMARY.md").exists())
-    assertFalse(out.resolve("ARMS.md").exists(), "two contracts, still no ARMS.md")
+    assertFalse(out.resolve("ARMS.md").exists(), "five contracts, still no ARMS.md")
     assertFalse(out.resolve("packets").exists())
     assertEquals(2, cli("packets", "--out", out.toString(), repository = repo).code)
     assertFalse(out.resolve("packets").exists())
@@ -307,13 +308,13 @@ class SmokeModeTest {
   fun aFourthRunIsRefused() {
     val repo = smokeRepo()
     for (run in listOf("run-4", "run-0", "smoke-1")) {
-      val refused = cli(*smokeArgs(repo, run, "A0"), models = fakes())
+      val refused = cli(*smokeArgs(repo, run), models = fakes())
       assertEquals(2, refused.code, run)
       assertContains(refused.stderr, "run-1, run-2 or run-3")
       assertFalse(smokeRoot.resolve(run).exists(), run)
     }
     val deadline =
-      cli(*smokeArgs(repo, "run-1", "A0"), "--deadline", "2026-12-01T00:00:00Z", models = fakes())
+      cli(*smokeArgs(repo, "run-1"), "--deadline", "2026-12-01T00:00:00Z", models = fakes())
     assertEquals(2, deadline.code)
     assertContains(deadline.stderr, "--deadline")
     assertFalse(smokeRoot.resolve("run-1").exists())
@@ -322,11 +323,76 @@ class SmokeModeTest {
   @Test
   fun smokeIsRefusedForAnyOtherCorpus() {
     val repo = smokeRepo(corpus = "smoke-v2")
-    val refused = cli(*smokeArgs(repo, "run-1", "A0", corpus = "smoke-v2"), models = fakes())
+    val refused = cli(*smokeArgs(repo, "run-1", corpus = "smoke-v2"), models = fakes())
 
     assertEquals(2, refused.code)
     assertContains(refused.stderr, "evaluation/smoke-v1")
     assertFalse(smokeRoot.resolve("run-1").exists())
+  }
+
+  @Test
+  fun anyNarrowingOrChangeOfTheFixedCoverageIsRefused() {
+    val repo = smokeRepo()
+    val cases =
+      listOf(
+        listOf("--repeats", "2"),
+        listOf("--only", "quick-pair"),
+        listOf("--partition", "development"),
+        listOf("--cells", "all/constrained"),
+        listOf("--contracts", "A0,B"),
+        listOf("--contracts", "A+B,A,A0,B,C"),
+        listOf("--seed-base", "2"),
+      )
+    for (case in cases) {
+      // The later value of a repeated option wins, so each case overrides the fixed plan.
+      val refused = cli(*smokeArgs(repo, "run-1"), *case.toTypedArray(), models = fakes())
+      assertEquals(2, refused.code, "$case")
+      assertContains(refused.stderr, case.first(), message = "$case")
+      assertContains(refused.stderr, "the smoke coverage is fixed", message = "$case")
+      assertFalse(smokeRoot.resolve("run-1").exists(), "$case")
+    }
+  }
+
+  @Test
+  fun checksPrintThePlanCoverage() {
+    val repo = smokeRepo()
+    val store = smokeRun(repo)
+
+    assertEquals(0, cli("report", "--out", store.root.toString(), repository = repo).code)
+    val markdown = store.root.resolve("CHECKS.md").readText()
+    val coverage =
+      markdown.lines().dropWhile { it != "## Plan coverage" }.drop(2).takeWhile { it.isNotEmpty() }
+    assertEquals(
+      listOf(
+        "- tasks (1): quick-pair",
+        "- models: candidate, reference",
+        "- cells: all/constrained, all/unconstrained, state_dependent/constrained, " +
+          "state_dependent/unconstrained",
+        "- contracts: A0, A, B, C, A+B",
+        "- repeats: 1",
+        "- planned entries: 40",
+      ),
+      coverage,
+    )
+  }
+
+  @Test
+  fun aSmokeRunIsNeverSelectedOrEstimated() {
+    val repo = smokeRepo()
+    val out = smokeRun(repo).root
+    val selection = temp.resolve("selection.md")
+
+    val select = cli("select", "--batch", out.toString(), "--out", selection.toString())
+    assertEquals(2, select.code)
+    assertContains(select.stderr, "is a smoke run, which is never scored")
+    assertFalse(selection.exists())
+
+    val estimate =
+      cli("report", "--out", out.toString(), "--estimate", "tasks=4,repeats=1", repository = repo)
+    assertEquals(2, estimate.code)
+    assertContains(estimate.stderr, "a smoke run reports CHECKS.md alone")
+    assertFalse(out.resolve("CHECKS.md").exists())
+    assertFalse(out.resolve("SUMMARY.md").exists())
   }
 
   @Test
@@ -337,7 +403,6 @@ class SmokeModeTest {
     val store =
       smokeRun(
         repo,
-        "A0,C",
         models =
           fakes(
             renderer = { request, constrained ->
@@ -352,7 +417,7 @@ class SmokeModeTest {
       List(4) { listOf("C/search_recipes.query") },
       checks.filter { it.contract == "C" }.map { it.missing },
     )
-    assertTrue(checks.filter { it.contract == "A0" }.all { it.missing.isEmpty() }, "$checks")
+    assertTrue(checks.filter { it.contract != "C" }.all { it.missing.isEmpty() }, "$checks")
     assertFalse(
       out
         .resolve("prompts/C-candidate-constrained.txt")
@@ -377,7 +442,7 @@ class SmokeModeTest {
 
   @Test
   fun hintCheckReadsTheSerializedFieldsFromTheTranscript() {
-    val store = smokeRun(smokeRepo(), "A0,B")
+    val store = smokeRun(smokeRepo())
     val attempts = store.attempts()
     assertEquals("verified", verdict(checks(store, attempts), "hints"))
     val b = attempts.first { it.entry.contract == "B" }
@@ -406,7 +471,7 @@ class SmokeModeTest {
 
   @Test
   fun aConstrainedV2EnvelopeDecodeReasonFailsTheGrammarCheck() {
-    val store = smokeRun(smokeRepo(), "A0,B")
+    val store = smokeRun(smokeRepo())
     val attempts = store.attempts()
     fun malformed(attempt: CampaignAttempt): CampaignAttempt {
       val grades = assertNotNull(attempt.record.grades)
@@ -446,14 +511,7 @@ class SmokeModeTest {
       put("query", "pasta")
       put("limit", 50)
     }
-    val store =
-      smokeRun(
-        repo,
-        "B",
-        "--cells",
-        "all/constrained",
-        models = fakes(steps = { searchThenAnswer(outOfBounds) }),
-      )
+    val store = smokeRun(repo, models = fakes(steps = { searchThenAnswer(outOfBounds) }))
 
     for (attempt in store.attempts()) {
       val search = attempt.record.trace.single { it.toolName == DinnerToolNames.SEARCH }
@@ -471,9 +529,6 @@ class SmokeModeTest {
     val store =
       smokeRun(
         smokeRepo(),
-        "A0,B",
-        "--cells",
-        "all/unconstrained,state_dependent/constrained",
         models = fakes(steps = { listOf(ScriptedModelAdapter.text("Nothing to search.")) }),
       )
     val noCall = checks(store)
@@ -513,7 +568,7 @@ class SmokeModeTest {
 
   @Test
   fun aHarnessDefectOrAnUnstatedBudgetFailsItsCheck() {
-    val store = smokeRun(smokeRepo(), "A0")
+    val store = smokeRun(smokeRepo())
     val attempts = store.attempts()
     val defect = attempts[0]
     val unstated = attempts[1]

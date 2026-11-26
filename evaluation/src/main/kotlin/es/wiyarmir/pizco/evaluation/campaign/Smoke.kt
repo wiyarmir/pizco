@@ -48,7 +48,9 @@ internal val SMOKE_RUNS: List<String> = (1..SMOKE_MAX_RUNS).map { "run-$it" }
 
 /**
  * `bounds.json`, beside the smoke run directories: written once, at the first smoke execution's
- * start, and read by every later run, so all of them share its deadline.
+ * start, and read by every later run, so all of them share its deadline. [firstExecutionStartedAt]
+ * is the guard's clock reading just before that execution began, a few milliseconds before its
+ * started record's `startedAt`, so the deadline errs early.
  */
 @Serializable
 data class SmokeBoundsRecord(
@@ -229,7 +231,11 @@ object SmokePrompts {
  * `CHECKS.md`, the whole report of a smoke run (M4.4 §1.10): the five integration checks, each
  * `verified` or `not verified` with what fails it. They are harness properties, read from the
  * records alone, never model outcomes: nothing here is graded, and no completion, pass count or
- * rate is printed.
+ * rate is printed. The header states the plan's coverage, so a narrowed plan shows.
+ *
+ * "Every record decodes" is read off the live final records: an undecodable one makes `campaign
+ * report` refuse (exit 2) rather than print `not verified`, and retired `.retry-<n>` records,
+ * infrastructure failures by construction, are not inspected.
  */
 object SmokeChecks {
   const val FILE = "CHECKS.md"
@@ -248,9 +254,6 @@ object SmokeChecks {
       LlamaCodes.UNKNOWN_TOOL,
       LlamaCodes.MALFORMED_ENVELOPE,
     )
-
-  private const val SEARCH_OUTPUT = "{\"recipes\":"
-  private const val EMPTY_SEARCH_OUTPUT = "{\"recipes\":[]"
 
   private class Check(
     val key: String,
@@ -310,10 +313,20 @@ object SmokeChecks {
       appendLine()
       appendLine(
         "Evaluation version ${manifest.evaluationVersion}, corpus ${manifest.corpusVersion} " +
-          "(${manifest.corpusHash}), head ${manifest.headCommit}, contracts " +
-          CampaignReport.contractIds(manifest).joinToString(", ") +
-          "."
+          "(${manifest.corpusHash}), head ${manifest.headCommit}."
       )
+      appendLine()
+      appendLine("## Plan coverage")
+      appendLine()
+      val tasks = manifest.plan.map { it.taskId }.distinct()
+      appendLine("- tasks (${tasks.size}): ${tasks.joinToString(", ")}")
+      appendLine("- models: ${manifest.plan.map { it.model.name }.distinct().joinToString(", ")}")
+      appendLine("- cells: ${manifest.cells.joinToString(", ")}")
+      appendLine("- contracts: ${CampaignReport.contractIds(manifest).joinToString(", ")}")
+      appendLine("- repeats: ${manifest.repeats}")
+      appendLine("- planned entries: ${manifest.plan.size}")
+      appendLine()
+      appendLine("## Checks")
       appendLine()
       appendLine(
         "Harness properties of M4.4 §1.10, read from the records alone. Nothing here is a model " +
@@ -363,33 +376,20 @@ object SmokeChecks {
       }
     }
 
-  /**
-   * Search arguments from the trace, results from the transcript's search outputs in the same
-   * order, one per successful search, as [Mechanism.of] pairs them.
-   */
+  /** Searches paired with their outputs by [Mechanism.searchResults]; a mismatch fails too. */
   private fun hints(attempts: List<CampaignAttempt>): List<String> =
     attempts
       .filter { it.entry.contractId in HINTED }
       .filterNot { attempt ->
-        val record = attempt.record
-        val searches =
-          record.trace.filter {
-            it.toolName == DinnerToolNames.SEARCH &&
-              (it.dispatched || it.deduplicated) &&
-              it.outcomeCode == null
-          }
-        val outputs =
-          record.redactedTranscript
-            .filter { it.role == "tool" && it.text.startsWith(SEARCH_OUTPUT) }
-            .map { it.text }
-        searches.size == outputs.size &&
-          searches.zip(outputs).all { (search, output) ->
-            val query = search.arguments?.get("query")
+        val paired = Mechanism.searchResults(attempt.record) ?: return@filterNot false
+        paired.all { (search, output) ->
+          val query = search.arguments?.get("query")
+          output == null ||
             query == null ||
-              query is JsonNull ||
-              !output.startsWith(EMPTY_SEARCH_OUTPUT) ||
-              hinted(output)
-          }
+            query is JsonNull ||
+            !output.startsWith(Mechanism.EMPTY_SEARCH_OUTPUT) ||
+            hinted(output)
+        }
       }
       .map(::where)
 

@@ -480,7 +480,10 @@ internal fun runCampaign(
 
 /**
  * Why `campaign --smoke` refuses [args], or null (M4.4 §1.10): it runs [SMOKE_CORPUS] alone, into
- * `<root>/run-1` to `run-3`, under the deadline every smoke run shares instead of its own.
+ * `<root>/run-1` to `run-3`, under the deadline every smoke run shares instead of its own, and its
+ * coverage is fixed (R-352): every task, both models, the four cells and the five contracts in spec
+ * order, at one repeat from seed base 1. An option is refused when its value narrows or changes
+ * that plan; one stating the fixed value (`--cells all`) changes nothing and is accepted.
  */
 private fun smokeRefusal(args: CampaignArgs, repoRoot: Path?): String? {
   val smokeSet = repoRoot?.resolve(SMOKE_CORPUS)
@@ -494,7 +497,19 @@ private fun smokeRefusal(args: CampaignArgs, repoRoot: Path?): String? {
     return "--deadline is refused with --smoke: every smoke run shares the deadline in " +
       "<root>/${SmokeBounds.FILE}"
   }
-  return null
+  val fixed = "the smoke coverage is fixed"
+  return when {
+    args.repeats != 1 -> "--repeats ${args.repeats} is refused with --smoke: $fixed at one repeat"
+    args.only.isNotEmpty() -> "--only is refused with --smoke: $fixed at every task"
+    args.partition != TaskPartition.ALL ->
+      "--partition is refused with --smoke: $fixed at every task"
+    args.cells != ALL_CELLS -> "--cells is refused with --smoke: $fixed at the four cells"
+    args.contracts != SearchContracts.ALL.map { it.id } ->
+      "--contracts ${args.contracts.joinToString(",")} is refused with --smoke: $fixed at " +
+        SearchContracts.ALL.joinToString(",") { it.id }
+    args.seedBase != 1 -> "--seed-base ${args.seedBase} is refused with --smoke: $fixed at 1"
+    else -> null
+  }
 }
 
 /**
@@ -530,6 +545,18 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean, repository: Path
   return try {
     val store = CampaignStore(dir)
     val manifest = store.manifest()
+    if (manifest.mode == CampaignMode.smoke) {
+      // Never scored (M4.4 §1.10, R-349): no packets, SUMMARY.md, ARMS.md or estimate.
+      if (packetsOnly || estimate != null) {
+        return refuse("$command refused: a smoke run reports CHECKS.md alone")
+      }
+      // Loaded ungraded, for the corpus hash: the checks themselves read the records alone.
+      campaignTasks(manifest, repository)
+      val checks = dir.resolve(SmokeChecks.FILE)
+      checks.writeText(SmokeChecks.markdown(manifest, store.attempts(), SmokePrompts.read(dir)))
+      println("checks: $checks")
+      return 0
+    }
     // An estimate is over one contract's timings: refused before anything is written.
     val contracts = manifest.plan.map { it.contractId }.distinct()
     val estimateContract = estimate?.contract
@@ -546,16 +573,6 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean, repository: Path
       )
     }
     val tasks = campaignTasks(manifest, repository)
-    if (manifest.mode == CampaignMode.smoke) {
-      // Never scored (M4.4 §1.10): no packets, SUMMARY.md, ARMS.md or estimate.
-      if (packetsOnly || estimate != null) {
-        return refuse("$command refused: a smoke run reports CHECKS.md alone")
-      }
-      val checks = dir.resolve(SmokeChecks.FILE)
-      checks.writeText(SmokeChecks.markdown(manifest, store.attempts(), SmokePrompts.read(dir)))
-      println("checks: $checks")
-      return 0
-    }
     val attempts = store.attempts()
     val packets = Packets.write(dir, attempts, tasks, manifest.seedBase.toLong())
     println("packets: $packets in ${dir.resolve("packets")}")
@@ -642,6 +659,10 @@ private fun runSelect(argv: List<String>): Int {
     val read = batches.map { dir ->
       val store = CampaignStore(dir)
       val manifest = store.manifest()
+      // Never scored (M4.4 §1.10): refused before anything is computed over it.
+      if (manifest.mode == CampaignMode.smoke) {
+        return refuse("campaign select refused: $dir is a smoke run, which is never scored")
+      }
       SelectionBatch(
         label = displayPath(dir),
         manifest = manifest,

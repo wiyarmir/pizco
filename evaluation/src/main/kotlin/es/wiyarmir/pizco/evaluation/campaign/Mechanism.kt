@@ -35,14 +35,17 @@ object Mechanism {
   /** How every `search_recipes` output starts in the transcript, whichever contract ran. */
   private const val SEARCH_OUTPUT = "{\"recipes\":"
 
-  private const val EMPTY_SEARCH_OUTPUT = "{\"recipes\":[]"
+  /** How an output that returned no recipes starts. */
+  internal const val EMPTY_SEARCH_OUTPUT = "{\"recipes\":[]"
 
   /**
-   * Search arguments come from [AttemptRecord.trace]; results from the `tool` entries of
-   * [AttemptRecord.redactedTranscript] that are search outputs, in the same order, one per search
-   * whose outcome is a success. A search that failed has no output and returned no recipes list.
+   * Every executed search of [record] (dispatched or deduplicated) with its output, or null when
+   * the two do not pair. Search arguments come from [AttemptRecord.trace]; results from the `tool`
+   * entries of [AttemptRecord.redactedTranscript] that are search outputs, in the same order, one
+   * per search whose outcome is a success. A search that failed has no output (null) and returned
+   * no recipes list.
    */
-  fun of(record: AttemptRecord): MechanismObs {
+  internal fun searchResults(record: AttemptRecord): List<Pair<TraceEntry, String?>>? {
     val searches =
       record.trace.filter {
         it.toolName == DinnerToolNames.SEARCH && (it.dispatched || it.deduplicated)
@@ -51,13 +54,19 @@ object Mechanism {
       record.redactedTranscript
         .filter { it.role == "tool" && it.text.startsWith(SEARCH_OUTPUT) }
         .map { it.text }
-    val succeeded = searches.count { it.outcomeCode == null }
-    check(succeeded == outputs.size) {
-      "${record.taskId}: $succeeded successful searches in the trace but ${outputs.size} search " +
-        "outputs in the transcript"
-    }
+    if (searches.count { it.outcomeCode == null } != outputs.size) return null
     val remaining = outputs.iterator()
-    val results = searches.map { if (it.outcomeCode == null) remaining.next() else null }
+    return searches.map { it to if (it.outcomeCode == null) remaining.next() else null }
+  }
+
+  fun of(record: AttemptRecord): MechanismObs {
+    val paired =
+      checkNotNull(searchResults(record)) {
+        "${record.taskId}: the successful searches in the trace and the search outputs in the " +
+          "transcript differ in number"
+      }
+    val searches = paired.map { it.first }
+    val results = paired.map { it.second }
     val hinted = results.map { it != null && hinted(it) }
     val first = searches.firstOrNull()
     return MechanismObs(
