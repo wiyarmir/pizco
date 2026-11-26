@@ -14,6 +14,9 @@ import es.wiyarmir.pizco.tool.ToolRegistry
 import es.wiyarmir.pizco.tool.ValidationResult
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
 
 @Serializable
 public data class SearchRecipesInput(
@@ -31,7 +34,14 @@ public data class RecipeSummary(
   val tags: List<String>,
 )
 
-@Serializable public data class SearchRecipesOutput(val recipes: List<RecipeSummary>)
+@Serializable
+public data class SearchRecipesOutput(
+  val recipes: List<RecipeSummary>,
+  val matchesWithoutQuery: Int? = null,
+  val queryMatchedNothing: Boolean? = null,
+)
+
+@Serializable internal data class RecipesOnly(val recipes: List<RecipeSummary>)
 
 @Serializable public data class GetRecipeInput(val recipeId: String)
 
@@ -67,14 +77,31 @@ public object DinnerErrorCodes {
 private fun SavePlanInput.toOperation(): SaveOperation =
   SaveOperation(planId, baseRevision, servings, recipeIds.map { RecipeId(it) })
 
-public class SearchRecipesTool(private val service: DinnerService) :
-  Tool<SearchRecipesInput, SearchRecipesOutput> {
+/**
+ * Encodes a [SearchRecipesOutput] as [RecipesOnly], so a contract without feedback advertises an
+ * output shape with no hint fields.
+ */
+internal object RecipesOnlyOutputSerializer : KSerializer<SearchRecipesOutput> {
+  override val descriptor: SerialDescriptor = RecipesOnly.serializer().descriptor
+
+  override fun serialize(encoder: Encoder, value: SearchRecipesOutput) {
+    encoder.encodeSerializableValue(RecipesOnly.serializer(), RecipesOnly(value.recipes))
+  }
+
+  override fun deserialize(decoder: Decoder): SearchRecipesOutput =
+    SearchRecipesOutput(decoder.decodeSerializableValue(RecipesOnly.serializer()).recipes)
+}
+
+public class SearchRecipesTool(
+  private val service: DinnerService,
+  private val contract: SearchContract = SearchContracts.A0,
+) : Tool<SearchRecipesInput, SearchRecipesOutput> {
   override val name: String = DinnerToolNames.SEARCH
-  override val version: Int = 1
-  override val description: String =
-    "Finds recipes by tags, maximum preparation minutes and a text query."
+  override val version: Int = contract.version
+  override val description: String = contract.descriptions.tool
   override val inputSerializer: KSerializer<SearchRecipesInput> = SearchRecipesInput.serializer()
-  override val outputSerializer: KSerializer<SearchRecipesOutput> = SearchRecipesOutput.serializer()
+  override val outputSerializer: KSerializer<SearchRecipesOutput> =
+    if (contract.feedback) SearchRecipesOutput.serializer() else RecipesOnlyOutputSerializer
   override val inputSchema: Schema.Obj =
     Schema.Obj(
       properties =
@@ -82,29 +109,22 @@ public class SearchRecipesTool(private val service: DinnerService) :
           "query" to
             Schema.Nullable(
               Schema.Str(maxLength = 100),
-              description =
-                "Optional case-insensitive substring of a recipe title or ingredient name. " +
-                  "Omit or use null when filtering only by dietary tags or preparation time. " +
-                  "All supplied filters must match; tags are not searched by this text query.",
+              description = contract.descriptions.query,
             ),
           "tags" to
             Schema.Nullable(
               Schema.Arr(Schema.Str(enum = RecipeTags.ALL), maxItems = 6),
-              description =
-                "Dietary or recipe tags that must all be present. Omit or use null for no tag filter.",
+              description = contract.descriptions.tags,
             ),
           "maxPrepMinutes" to
             Schema.Nullable(
               Schema.Int(minimum = 1, maximum = 240),
-              description =
-                "Inclusive maximum preparation time in minutes. Omit or use null for no time limit.",
+              description = contract.descriptions.maxPrepMinutes,
             ),
           "limit" to
             Schema.Nullable(
               Schema.Int(minimum = 1, maximum = 10),
-              description =
-                "Maximum recipes returned, from 1 to 10; defaults to 5 when omitted or null. " +
-                  "Results are ordered by preparation time, then title.",
+              description = contract.descriptions.limit,
             ),
         ),
       required = emptySet(),
@@ -115,15 +135,24 @@ public class SearchRecipesTool(private val service: DinnerService) :
     input: SearchRecipesInput,
     context: ToolContext,
   ): SearchRecipesOutput {
+    val tags = input.tags?.toSet() ?: emptySet()
     val recipes =
       service.search(
         query = input.query,
-        tags = input.tags?.toSet() ?: emptySet(),
+        tags = tags,
         maxPrepMinutes = input.maxPrepMinutes,
         limit = input.limit ?: 5,
+        matching = contract.matching,
       )
+    val summaries = recipes.map { RecipeSummary(it.id, it.title, it.prepMinutes, it.tags.toList()) }
+    if (!contract.feedback || input.query == null || recipes.isNotEmpty()) {
+      return SearchRecipesOutput(summaries)
+    }
+    val matchesWithoutQuery = service.countWithoutQuery(tags, input.maxPrepMinutes)
     return SearchRecipesOutput(
-      recipes.map { RecipeSummary(it.id, it.title, it.prepMinutes, it.tags.toList()) }
+      summaries,
+      matchesWithoutQuery = matchesWithoutQuery,
+      queryMatchedNothing = matchesWithoutQuery > 0,
     )
   }
 }
@@ -260,7 +289,10 @@ private fun <I, O> ToolRegistry.Builder.addDecorated(tool: Tool<I, O>, decorator
 }
 
 public object DinnerTools {
-  /** Registers the four tools; [decorator] lets a host wrap each tool. */
+  /**
+   * Registers the four tools; [decorator] lets a host wrap each tool; [contract] selects the
+   * `search_recipes` arm (spec §2.7), A0 unless a campaign names another.
+   */
   public fun registry(
     service: DinnerService,
     clock: EpochClock,
@@ -268,8 +300,9 @@ public object DinnerTools {
       object : ToolDecorator {
         override fun <I, O> decorate(tool: Tool<I, O>): Tool<I, O> = tool
       },
+    contract: SearchContract = SearchContracts.A0,
   ): ToolRegistry = ToolRegistry.build {
-    addDecorated(SearchRecipesTool(service), decorator)
+    addDecorated(SearchRecipesTool(service, contract), decorator)
     addDecorated(GetRecipeTool(service), decorator)
     addDecorated(SavePlanTool(service, clock), decorator)
     addDecorated(GetPlanTool(service), decorator)
