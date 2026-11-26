@@ -54,7 +54,10 @@ class AdjudicationTest {
       ("b" to sdU) to "success",
     )
 
-  private fun decide(): List<AdjudicationDecision> {
+  /** Writes the [chosen] decisions, each by [adjudicator] of its task (null: the maintainer). */
+  private fun decide(
+    adjudicator: (taskId: String) -> String? = { null }
+  ): List<AdjudicationDecision> {
     val dir = Files.createDirectories(root.resolve("adjudication"))
     for ((case, mapped) in Packets.mapping(root)) {
       val cell = Cell(mapped.tools, LlamaMode.entries.single { it.label == mapped.grammar })
@@ -64,7 +67,12 @@ class AdjudicationTest {
         .writeText(
           ReportJson.encodeToString(
             AdjudicationDecision.serializer(),
-            AdjudicationDecision(case, decision, "judged from the final state"),
+            AdjudicationDecision(
+              case,
+              decision,
+              "judged from the final state",
+              adjudicator(mapped.taskId),
+            ),
           )
         )
     }
@@ -100,6 +108,75 @@ class AdjudicationTest {
         "| category missing_recipe | 2 | 5 | 1 | 1 | 8 | 0.250 |",
       )
     for (row in expected) assertContains(markdown.lines(), row)
+  }
+
+  @Test
+  fun secondaryNamesNoAdjudicatorAndPointsAtTheReadme() {
+    val markdown = secondary(write(), decide())
+
+    val intro = markdown.lines().first { it.startsWith("Human-review attempts") }
+    assertContains(intro, "adjudication/README.md")
+    assertTrue("maintainer" !in intro, intro)
+  }
+
+  @Test
+  fun modelDecisionsMakeTheReportProvisionalAndCountEachAdjudicator() {
+    val store = write()
+    val decisions = decide { taskId -> if (taskId == "a") "codex-cli 0.166.0" else null }
+    assertEquals(3, decisions.count { it.adjudicator == "codex-cli 0.166.0" })
+
+    val lines = secondary(store, decisions).lines()
+
+    assertEquals("# Secondary results (provisional, model-adjudicated)", lines.first())
+    assertContains(
+      lines,
+      "**Provisional, model-adjudicated results, pending the maintainer's confirmation.** " +
+        "Decisions by adjudicator: codex-cli 0.166.0 3, maintainer 3.",
+    )
+    assertEquals(
+      "adjudicated completion rate (provisional, model-adjudicated; primary automatic outcomes " +
+        "unchanged)",
+      Adjudication.PROVISIONAL_RATE_LABEL,
+    )
+    assertContains(
+      lines,
+      "| scope | success | failure | still indeterminate | of which undecided | executed | " +
+        "${Adjudication.PROVISIONAL_RATE_LABEL} |",
+    )
+    // The counts are the same decisions whoever made them.
+    assertContains(lines, "| overall | 8 | 5 | 3 | 2 | 16 | 0.500 |")
+  }
+
+  @Test
+  fun maintainerDecisionsAloneAreNotProvisional() {
+    val store = write()
+    val decisions = decide()
+    assertTrue(decisions.all { it.adjudicator == null })
+
+    val markdown = secondary(store, decisions)
+
+    assertEquals("# Secondary results", markdown.lines().first())
+    assertTrue("provisional" !in markdown.lowercase(), markdown)
+    assertContains(
+      markdown.lines(),
+      "| scope | success | failure | still indeterminate | of which undecided | executed | " +
+        "${Adjudication.RATE_LABEL} |",
+    )
+  }
+
+  @Test
+  fun anAbsentAdjudicatorLoadsAsTheMaintainers() {
+    val dir = Files.createDirectories(root.resolve("adjudication"))
+    dir
+      .resolve("case-0001.json")
+      .writeText("""{"caseId":"case-0001","decision":"failure","reason":"r"}""")
+    dir
+      .resolve("case-0002.json")
+      .writeText(
+        """{"caseId":"case-0002","decision":"success","reason":"r","adjudicator":"codex-cli 0.166.0"}"""
+      )
+
+    assertEquals(listOf(null, "codex-cli 0.166.0"), Adjudication.load(dir).map { it.adjudicator })
   }
 
   @Test

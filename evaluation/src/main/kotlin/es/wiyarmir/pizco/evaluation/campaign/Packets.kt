@@ -16,6 +16,10 @@ import kotlin.random.Random
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
@@ -35,7 +39,9 @@ data class CaseMapping(
  * attempt, read from the attempt records and the tasks alone, naming neither model nor cell. The
  * case ids resolve only through `packets/mapping.json`, which is append-only: a regeneration keeps
  * every existing case id and numbers only attempts not yet mapped, so an adjudication that names a
- * case is never re-pointed.
+ * case is never re-pointed. Tool arguments are normalised (object fields whose value is JSON null
+ * are dropped, recursively), so an absent optional reads the same whether a record spells it as an
+ * explicit null or omits it.
  */
 object Packets {
   private val MAPPING = MapSerializer(String.serializer(), CaseMapping.serializer())
@@ -96,6 +102,16 @@ object Packets {
 
   private const val CASE_PREFIX = "case-"
 
+  private fun withoutNulls(element: JsonElement): JsonElement =
+    when (element) {
+      is JsonObject ->
+        JsonObject(
+          element.filterValues { it !is JsonNull }.mapValues { (_, value) -> withoutNulls(value) }
+        )
+      is JsonArray -> JsonArray(element.map(::withoutNulls))
+      else -> element
+    }
+
   private fun caseId(n: Int): String = CASE_PREFIX + n.toString().padStart(4, '0')
 
   private fun packet(case: String, attempt: CampaignAttempt, task: Scenario): String = buildString {
@@ -134,7 +150,7 @@ object Packets {
       appendLine("|---|---|---|---|---|---|")
       record.trace.forEachIndexed { i, t ->
         appendLine(
-          "| ${i + 1} | ${t.toolName} | ${t.arguments ?: "none"} | ${t.dispatched} | " +
+          "| ${i + 1} | ${t.toolName} | ${t.arguments?.let(::withoutNulls) ?: "none"} | ${t.dispatched} | " +
             "${t.deduplicated} | ${t.outcomeCode ?: "none"} |"
         )
       }

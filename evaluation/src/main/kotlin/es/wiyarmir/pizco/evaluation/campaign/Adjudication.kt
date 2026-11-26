@@ -15,23 +15,36 @@ import kotlin.io.path.name
 import kotlin.io.path.readText
 import kotlinx.serialization.Serializable
 
-/** One maintainer decision, `adjudication/<caseId>.json` (spec §7.3). */
+/** One adjudication decision, `adjudication/<caseId>.json` (spec §7.3). */
 @Serializable
 data class AdjudicationDecision(
   val caseId: String,
   /** `success`, `failure` or `indeterminate`. */
   val decision: String,
   val reason: String,
+  /**
+   * Who decided when it was not the maintainer, e.g. `codex-cli 0.166.0`: a provisional model
+   * decision pending the maintainer's confirmation. Absent means the maintainer's decision.
+   */
+  val adjudicator: String? = null,
 )
 
 /**
- * `SECONDARY.md` of spec §7.3: the human-review attempts resolved by the maintainer's decisions,
- * every other executed attempt kept as the automatic grader classified it. It reads the records and
- * writes nothing back: the automatic classification stays in every attempt file.
+ * `SECONDARY.md` of spec §7.3: the human-review attempts resolved by the decisions in
+ * `adjudication/`, every other executed attempt kept as the automatic grader classified it. It
+ * reads the records and writes nothing back: the automatic classification stays in every attempt
+ * file.
  */
 object Adjudication {
   const val RATE_LABEL: String =
     "adjudicated completion rate (primary automatic outcomes unchanged)"
+
+  /** [RATE_LABEL] when any decision is a model's ([AdjudicationDecision.adjudicator] set). */
+  const val PROVISIONAL_RATE_LABEL: String =
+    "adjudicated completion rate (provisional, model-adjudicated; primary automatic outcomes " +
+      "unchanged)"
+
+  private const val MAINTAINER = "maintainer"
 
   private val DECISIONS = setOf("success", "failure", "indeterminate")
 
@@ -119,21 +132,38 @@ object Adjudication {
           footprintMaxBytes = null,
         )
       }
+    val provisional = decisions.any { it.adjudicator != null }
     return buildString {
-      appendLine("# Secondary results")
+      if (provisional) {
+        val byAdjudicator =
+          decisions
+            .groupingBy { it.adjudicator ?: MAINTAINER }
+            .eachCount()
+            .entries
+            .sortedWith(compareBy({ it.key == MAINTAINER }, { it.key }))
+            .joinToString(", ") { (adjudicator, count) -> "$adjudicator $count" }
+        appendLine("# Secondary results (provisional, model-adjudicated)")
+        appendLine()
+        appendLine(
+          "**Provisional, model-adjudicated results, pending the maintainer's confirmation.** " +
+            "Decisions by adjudicator: $byAdjudicator."
+        )
+      } else {
+        appendLine("# Secondary results")
+      }
       appendLine()
       appendLine(
-        "Human-review attempts replaced by the maintainer's decisions (${decisions.size} " +
-          "decisions); every other executed attempt keeps its automatic outcome. The primary " +
-          "results in SUMMARY.md are unchanged. Campaign ${manifest.evaluationVersion}, corpus " +
-          "${manifest.corpusVersion}."
+        "Human-review attempts replaced by the decisions in adjudication/ (${decisions.size} " +
+          "decisions; adjudication/README.md says who made them and how); every other executed " +
+          "attempt keeps its automatic outcome. The primary results in SUMMARY.md are " +
+          "unchanged. Campaign ${manifest.evaluationVersion}, corpus ${manifest.corpusVersion}."
       )
       appendLine()
       appendLine("## Adjudicated counts")
       appendLine()
       appendLine(
         "| scope | success | failure | still indeterminate | of which undecided | executed | " +
-          "$RATE_LABEL |"
+          "${if (provisional) PROVISIONAL_RATE_LABEL else RATE_LABEL} |"
       )
       appendLine("|---|---|---|---|---|---|---|")
       appendCounts("overall", adjudicated)
