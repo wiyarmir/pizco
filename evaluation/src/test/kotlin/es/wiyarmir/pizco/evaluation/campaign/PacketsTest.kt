@@ -30,6 +30,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import org.junit.jupiter.api.io.TempDir
@@ -277,5 +279,76 @@ class PacketsTest {
       assertEquals(AttemptStatus.HUMAN_REVIEW, attempt.record.status)
     }
     assertTrue(Files.isRegularFile(root.resolve("packets/mapping.json")))
+  }
+
+  private fun withArguments(entry: PlanEntry, arguments: kotlinx.serialization.json.JsonObject?) =
+    humanReview(entry).let { it.copy(trace = it.trace.map { t -> t.copy(arguments = arguments) }) }
+
+  @Test
+  fun toolArgumentsAreNormalisedWithoutNulls() {
+    val arguments = buildJsonObject {
+      put("query", JsonNull)
+      put("tags", JsonArray(listOf(JsonPrimitive("quick"))))
+      put(
+        "filter",
+        buildJsonObject {
+          put("a", JsonNull)
+          put("b", JsonPrimitive(1))
+        },
+      )
+      put(
+        "list",
+        JsonArray(
+          listOf(
+            buildJsonObject {
+              put("x", JsonNull)
+              put("y", JsonPrimitive(2))
+            }
+          )
+        ),
+      )
+    }
+    val store = writeCampaign(root, plan) { Planned.Done(withArguments(it, arguments)) }
+    Packets.write(root, store.attempts(), tasks, seed)
+
+    for (body in bodies().values) {
+      assertFalse("null" in body.substringAfter("## Tool trace").substringBefore("## Final state"))
+      assertContains(
+        body,
+        """| 1 | save_plan | {"tags":["quick"],"filter":{"b":1},"list":[{"y":2}]} |""",
+      )
+    }
+  }
+
+  @Test
+  fun emptiedAndMissingArgumentsRender() {
+    val store =
+      writeCampaign(root, plan) {
+        Planned.Done(
+          withArguments(
+            it,
+            if (it.ordinal % 2 == 0) buildJsonObject { put("a", JsonNull) } else null,
+          )
+        )
+      }
+    Packets.write(root, store.attempts(), tasks, seed)
+    val all = bodies().values.joinToString("\n")
+    assertContains(all, "| 1 | save_plan | {} |")
+    assertContains(all, "| 1 | save_plan | none |")
+  }
+
+  @Test
+  fun regenerationRewritesBodiesAndKeepsTheMapping() {
+    val store = writeCampaign(root, plan, outcome = ::mixed)
+    Packets.write(root, store.attempts(), tasks, seed)
+    val mappingBefore = root.resolve("packets/mapping.json").readBytes()
+    val mapped = Packets.mapping(root)
+    for (file in packetFiles()) file.toFile().writeText("stale")
+
+    Packets.write(root, CampaignStore(root).attempts(), tasks, seed)
+
+    assertContentEquals(mappingBefore, root.resolve("packets/mapping.json").readBytes())
+    assertEquals(mapped, Packets.mapping(root))
+    assertTrue(bodies().values.none { it == "stale" })
   }
 }
