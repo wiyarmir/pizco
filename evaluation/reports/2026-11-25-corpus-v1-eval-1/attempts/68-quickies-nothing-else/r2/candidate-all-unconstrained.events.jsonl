@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"ab4d54ccd8b6f3050ce84ca0548ab7d1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"ab4d54ccd8b6f3050ce84ca0548ab7d1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ab4d54ccd8b6f3050ce84ca0548ab7d1","elapsedMillis":319,"text":"","actions":[{"id":"act_8125b646_1","toolName":"search_recipes","arguments":{"query":"quick","tags":"quick","maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionRejected","runId":"ab4d54ccd8b6f3050ce84ca0548ab7d1","elapsedMillis":319,"actionId":"act_8125b646_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"b5694d0118f6cc8d672e89cbc580a4d6"}
+{"type":"TurnStarted","runId":"ab4d54ccd8b6f3050ce84ca0548ab7d1","elapsedMillis":319,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ab4d54ccd8b6f3050ce84ca0548ab7d1","elapsedMillis":625,"text":"Can you specify how many people the dinner plan should serve or if you want a different number of dinners?","actions":[]}
+{"type":"RunFinished","runId":"ab4d54ccd8b6f3050ce84ca0548ab7d1","elapsedMillis":625,"terminal":"awaiting_input","question":"Can you specify how many people the dinner plan should serve or if you want a different number of dinners?"}
+{"type":"trace","runId":"ab4d54ccd8b6f3050ce84ca0548ab7d1","actionId":"act_8125b646_1","actionKey":"b5694d0118f6cc8d672e89cbc580a4d6","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

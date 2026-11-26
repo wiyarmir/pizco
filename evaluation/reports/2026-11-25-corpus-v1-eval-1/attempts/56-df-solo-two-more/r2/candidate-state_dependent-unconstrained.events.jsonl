@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"1b60bdacd50f56df699818be79a36451","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1b60bdacd50f56df699818be79a36451","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1b60bdacd50f56df699818be79a36451","elapsedMillis":313,"text":"","actions":[{"id":"act_0c04b9f2_1","toolName":"search_recipes","arguments":{"query":"dairy_free","tags":"dairy_free","maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"1b60bdacd50f56df699818be79a36451","elapsedMillis":313,"actionId":"act_0c04b9f2_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"d2a93af5c2ea93ac864b351d35da0333"}
+{"type":"TurnStarted","runId":"1b60bdacd50f56df699818be79a36451","elapsedMillis":313,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1b60bdacd50f56df699818be79a36451","elapsedMillis":600,"text":"Can you provide the recipe IDs for the two dinners in the plan so I can save them?","actions":[]}
+{"type":"RunFinished","runId":"1b60bdacd50f56df699818be79a36451","elapsedMillis":600,"terminal":"awaiting_input","question":"Can you provide the recipe IDs for the two dinners in the plan so I can save them?"}
+{"type":"trace","runId":"1b60bdacd50f56df699818be79a36451","actionId":"act_0c04b9f2_1","actionKey":"d2a93af5c2ea93ac864b351d35da0333","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"3034e61acd0b5a8d85b0377d62c74d6f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3034e61acd0b5a8d85b0377d62c74d6f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3034e61acd0b5a8d85b0377d62c74d6f","elapsedMillis":339,"text":"","actions":[{"id":"act_dd826c0d_1","toolName":"search_recipes","arguments":{"query":"six","tags":["crowd-pleasers"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionRejected","runId":"3034e61acd0b5a8d85b0377d62c74d6f","elapsedMillis":339,"actionId":"act_dd826c0d_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"crowd-pleasers\")","actionKey":"10cff864e7605cc47076c2ed62b22e69"}
+{"type":"TurnStarted","runId":"3034e61acd0b5a8d85b0377d62c74d6f","elapsedMillis":339,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3034e61acd0b5a8d85b0377d62c74d6f","elapsedMillis":614,"text":"Can you provide the dietary tags for the crowd-pleasers?","actions":[]}
+{"type":"RunFinished","runId":"3034e61acd0b5a8d85b0377d62c74d6f","elapsedMillis":614,"terminal":"awaiting_input","question":"Can you provide the dietary tags for the crowd-pleasers?"}
+{"type":"trace","runId":"3034e61acd0b5a8d85b0377d62c74d6f","actionId":"act_dd826c0d_1","actionKey":"10cff864e7605cc47076c2ed62b22e69","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

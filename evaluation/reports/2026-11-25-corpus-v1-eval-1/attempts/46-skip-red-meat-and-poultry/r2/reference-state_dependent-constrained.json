@@ -1,0 +1,607 @@
+{
+    "entry": {
+        "taskId": "46-skip-red-meat-and-poultry",
+        "repeat": 2,
+        "model": "reference",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 1326303,
+        "ordinal": 1147
+    },
+    "record": {
+        "taskId": "46-skip-red-meat-and-poultry",
+        "taskVersion": 1,
+        "category": "exclusion",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 1326303
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000
+        },
+        "disposition": "MODEL_OUTCOME",
+        "status": "FAILED",
+        "terminal": "exhausted(TOOL_CALLS)",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got exhausted",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": false,
+                            "detail": "no plan 'lighter'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": false,
+                            "detail": "no plan 'lighter'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": false,
+                            "detail": "no plan 'lighter'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": false,
+                            "detail": "no plan 'lighter'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": false,
+                            "detail": "no plan 'lighter'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_1",
+                "actionKey": "ee36deb1c9ac18dcf630cbb8d24b816e",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_2",
+                "actionKey": "278eba3de27fcd725e26996559a3775c",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegan"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_3",
+                "actionKey": "8658d4a97fccfbaeceef23c702fad8b4",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": 90,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_4",
+                "actionKey": "b78196c1518511fc2511f479790b4548",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegan"
+                    ],
+                    "maxPrepMinutes": 90,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_5",
+                "actionKey": "039742e64d9f1a4bdef0db12c41bad11",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": 120,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_6",
+                "actionKey": "8a5f2b21619f583e5df07e33ec00900b",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegan"
+                    ],
+                    "maxPrepMinutes": 120,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_7",
+                "actionKey": "64e9e6d84adcb67e39e6de19eaf34d56",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": 180,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_8",
+                "actionKey": "6ba5261ee6968b3af4652b23da792a3e",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegan"
+                    ],
+                    "maxPrepMinutes": 180,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_9",
+                "actionKey": "b4f9e3a073fcd2fe72859722b7864ee9",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": 240,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_10",
+                "actionKey": "20aacba815b0ade2c03a0485728e7a3b",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegan"
+                    ],
+                    "maxPrepMinutes": 240,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_11",
+                "actionKey": "a399aed47ab34d2679f0b29ddc610484",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": null,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f43c897fa48d8b7c2ba95876b833d1c7",
+                "actionId": "act_dc312479_12",
+                "actionKey": "be5c934c48f76e0c7402a672d2377556",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "light",
+                    "tags": [
+                        "vegan"
+                    ],
+                    "maxPrepMinutes": null,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 8,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 9,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 10,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 11,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 12,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 13
+            },
+            "argumentCounts": {
+                "VALID": 13
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "exhausted(TOOL_CALLS)",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Skip red meat and poultry for me. 5 dinners for 1, plan name lighter."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            }
+        ],
+        "usage": {
+            "turns": 13,
+            "toolCalls": 12,
+            "repairs": 0,
+            "elapsedMillis": 63260
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 12,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "budgetExhausted": "TOOL_CALLS",
+            "firstActionableToolCallMillis": 3488,
+            "endToEndMillis": 63261,
+            "usage": {
+                "inputTokens": 15623,
+                "outputTokens": 529,
+                "responses": 13
+            },
+            "sampledRunnerHeapMaxBytes": 596440416,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3057237496,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": false,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795639498596,
+        "finishedAt": 1795639561858
+    },
+    "replaces": []
+}

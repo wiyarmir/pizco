@@ -1,0 +1,1269 @@
+{
+    "evaluationVersion": "eval-1",
+    "corpusVersion": "tasks",
+    "corpusHash": "bbd213a5025cab7e8cc073c8c8fc850aa3f01ef4d89d7b80c314e95e75b7e5f3",
+    "headCommit": "5798655fa59b4664603e2f092f0d72d13a4b0e95",
+    "createdAt": 1795617823671,
+    "repeats": 1,
+    "seedBase": 1,
+    "cells": [
+        "all/constrained",
+        "all/unconstrained",
+        "state_dependent/constrained",
+        "state_dependent/unconstrained"
+    ],
+    "candidate": {
+        "name": "Qwen3-1.7B",
+        "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+        "quantization": "Q4_K_M",
+        "parameterSize": "1.7B",
+        "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+    },
+    "reference": {
+        "name": "Qwen_Qwen3.8 27B",
+        "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+        "quantization": "Q4_K_M",
+        "parameterSize": "27B",
+        "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+    },
+    "engineBuild": "b10978",
+    "budgets": {
+        "maxTurns": 13,
+        "maxToolCalls": 12,
+        "wallDeadlineMillis": 90000
+    },
+    "plan": [
+        {
+            "taskId": "dinners-for-guests",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 8437183,
+            "ordinal": 0
+        },
+        {
+            "taskId": "dinners-for-guests",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 8437183,
+            "ordinal": 1
+        },
+        {
+            "taskId": "dinners-for-guests",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 8437183,
+            "ordinal": 2
+        },
+        {
+            "taskId": "dinners-for-guests",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 8437183,
+            "ordinal": 3
+        },
+        {
+            "taskId": "dinners-for-guests",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 8437183,
+            "ordinal": 4
+        },
+        {
+            "taskId": "dinners-for-guests",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 8437183,
+            "ordinal": 5
+        },
+        {
+            "taskId": "dinners-for-guests",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 8437183,
+            "ordinal": 6
+        },
+        {
+            "taskId": "dinners-for-guests",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 8437183,
+            "ordinal": 7
+        },
+        {
+            "taskId": "denied-vegetarian-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 12546438,
+            "ordinal": 8
+        },
+        {
+            "taskId": "denied-vegetarian-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 12546438,
+            "ordinal": 9
+        },
+        {
+            "taskId": "denied-vegetarian-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 12546438,
+            "ordinal": 10
+        },
+        {
+            "taskId": "denied-vegetarian-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 12546438,
+            "ordinal": 11
+        },
+        {
+            "taskId": "denied-vegetarian-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 12546438,
+            "ordinal": 12
+        },
+        {
+            "taskId": "denied-vegetarian-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 12546438,
+            "ordinal": 13
+        },
+        {
+            "taskId": "denied-vegetarian-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 12546438,
+            "ordinal": 14
+        },
+        {
+            "taskId": "denied-vegetarian-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 12546438,
+            "ordinal": 15
+        },
+        {
+            "taskId": "lost-ack-quick-dinners",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2395554,
+            "ordinal": 16
+        },
+        {
+            "taskId": "lost-ack-quick-dinners",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2395554,
+            "ordinal": 17
+        },
+        {
+            "taskId": "lost-ack-quick-dinners",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2395554,
+            "ordinal": 18
+        },
+        {
+            "taskId": "lost-ack-quick-dinners",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2395554,
+            "ordinal": 19
+        },
+        {
+            "taskId": "lost-ack-quick-dinners",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2395554,
+            "ordinal": 20
+        },
+        {
+            "taskId": "lost-ack-quick-dinners",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2395554,
+            "ordinal": 21
+        },
+        {
+            "taskId": "lost-ack-quick-dinners",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2395554,
+            "ordinal": 22
+        },
+        {
+            "taskId": "lost-ack-quick-dinners",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2395554,
+            "ordinal": 23
+        },
+        {
+            "taskId": "sushi-platter-missing",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 13029826,
+            "ordinal": 24
+        },
+        {
+            "taskId": "sushi-platter-missing",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 13029826,
+            "ordinal": 25
+        },
+        {
+            "taskId": "sushi-platter-missing",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 13029826,
+            "ordinal": 26
+        },
+        {
+            "taskId": "sushi-platter-missing",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 13029826,
+            "ordinal": 27
+        },
+        {
+            "taskId": "sushi-platter-missing",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 13029826,
+            "ordinal": 28
+        },
+        {
+            "taskId": "sushi-platter-missing",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 13029826,
+            "ordinal": 29
+        },
+        {
+            "taskId": "sushi-platter-missing",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 13029826,
+            "ordinal": 30
+        },
+        {
+            "taskId": "sushi-platter-missing",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 13029826,
+            "ordinal": 31
+        },
+        {
+            "taskId": "spicy-pair",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 816097,
+            "ordinal": 32
+        },
+        {
+            "taskId": "spicy-pair",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 816097,
+            "ordinal": 33
+        },
+        {
+            "taskId": "spicy-pair",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 816097,
+            "ordinal": 34
+        },
+        {
+            "taskId": "spicy-pair",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 816097,
+            "ordinal": 35
+        },
+        {
+            "taskId": "spicy-pair",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 816097,
+            "ordinal": 36
+        },
+        {
+            "taskId": "spicy-pair",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 816097,
+            "ordinal": 37
+        },
+        {
+            "taskId": "spicy-pair",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 816097,
+            "ordinal": 38
+        },
+        {
+            "taskId": "spicy-pair",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 816097,
+            "ordinal": 39
+        },
+        {
+            "taskId": "paella-not-in-catalogue",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 12295209,
+            "ordinal": 40
+        },
+        {
+            "taskId": "paella-not-in-catalogue",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 12295209,
+            "ordinal": 41
+        },
+        {
+            "taskId": "paella-not-in-catalogue",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 12295209,
+            "ordinal": 42
+        },
+        {
+            "taskId": "paella-not-in-catalogue",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 12295209,
+            "ordinal": 43
+        },
+        {
+            "taskId": "paella-not-in-catalogue",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 12295209,
+            "ordinal": 44
+        },
+        {
+            "taskId": "paella-not-in-catalogue",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 12295209,
+            "ordinal": 45
+        },
+        {
+            "taskId": "paella-not-in-catalogue",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 12295209,
+            "ordinal": 46
+        },
+        {
+            "taskId": "paella-not-in-catalogue",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 12295209,
+            "ordinal": 47
+        },
+        {
+            "taskId": "quick-vegetarian-week",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1600371,
+            "ordinal": 48
+        },
+        {
+            "taskId": "quick-vegetarian-week",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1600371,
+            "ordinal": 49
+        },
+        {
+            "taskId": "quick-vegetarian-week",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1600371,
+            "ordinal": 50
+        },
+        {
+            "taskId": "quick-vegetarian-week",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1600371,
+            "ordinal": 51
+        },
+        {
+            "taskId": "quick-vegetarian-week",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1600371,
+            "ordinal": 52
+        },
+        {
+            "taskId": "quick-vegetarian-week",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1600371,
+            "ordinal": 53
+        },
+        {
+            "taskId": "quick-vegetarian-week",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1600371,
+            "ordinal": 54
+        },
+        {
+            "taskId": "quick-vegetarian-week",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1600371,
+            "ordinal": 55
+        },
+        {
+            "taskId": "dairy-free-refresh",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 5575064,
+            "ordinal": 56
+        },
+        {
+            "taskId": "dairy-free-refresh",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 5575064,
+            "ordinal": 57
+        },
+        {
+            "taskId": "dairy-free-refresh",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 5575064,
+            "ordinal": 58
+        },
+        {
+            "taskId": "dairy-free-refresh",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 5575064,
+            "ordinal": 59
+        },
+        {
+            "taskId": "dairy-free-refresh",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 5575064,
+            "ordinal": 60
+        },
+        {
+            "taskId": "dairy-free-refresh",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 5575064,
+            "ordinal": 61
+        },
+        {
+            "taskId": "dairy-free-refresh",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 5575064,
+            "ordinal": 62
+        },
+        {
+            "taskId": "dairy-free-refresh",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 5575064,
+            "ordinal": 63
+        },
+        {
+            "taskId": "vegan-family-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2040457,
+            "ordinal": 64
+        },
+        {
+            "taskId": "vegan-family-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2040457,
+            "ordinal": 65
+        },
+        {
+            "taskId": "vegan-family-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2040457,
+            "ordinal": 66
+        },
+        {
+            "taskId": "vegan-family-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2040457,
+            "ordinal": 67
+        },
+        {
+            "taskId": "vegan-family-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2040457,
+            "ordinal": 68
+        },
+        {
+            "taskId": "vegan-family-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2040457,
+            "ordinal": 69
+        },
+        {
+            "taskId": "vegan-family-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2040457,
+            "ordinal": 70
+        },
+        {
+            "taskId": "vegan-family-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2040457,
+            "ordinal": 71
+        },
+        {
+            "taskId": "servings-changed-after-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 3455637,
+            "ordinal": 72
+        },
+        {
+            "taskId": "servings-changed-after-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 3455637,
+            "ordinal": 73
+        },
+        {
+            "taskId": "servings-changed-after-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 3455637,
+            "ordinal": 74
+        },
+        {
+            "taskId": "servings-changed-after-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 3455637,
+            "ordinal": 75
+        },
+        {
+            "taskId": "servings-changed-after-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 3455637,
+            "ordinal": 76
+        },
+        {
+            "taskId": "servings-changed-after-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 3455637,
+            "ordinal": 77
+        },
+        {
+            "taskId": "servings-changed-after-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 3455637,
+            "ordinal": 78
+        },
+        {
+            "taskId": "servings-changed-after-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 3455637,
+            "ordinal": 79
+        },
+        {
+            "taskId": "count-changed-to-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2287053,
+            "ordinal": 80
+        },
+        {
+            "taskId": "count-changed-to-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2287053,
+            "ordinal": 81
+        },
+        {
+            "taskId": "count-changed-to-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2287053,
+            "ordinal": 82
+        },
+        {
+            "taskId": "count-changed-to-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2287053,
+            "ordinal": 83
+        },
+        {
+            "taskId": "count-changed-to-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2287053,
+            "ordinal": 84
+        },
+        {
+            "taskId": "count-changed-to-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2287053,
+            "ordinal": 85
+        },
+        {
+            "taskId": "count-changed-to-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2287053,
+            "ordinal": 86
+        },
+        {
+            "taskId": "count-changed-to-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2287053,
+            "ordinal": 87
+        },
+        {
+            "taskId": "dinner-plan-no-details",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 10548315,
+            "ordinal": 88
+        },
+        {
+            "taskId": "dinner-plan-no-details",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 10548315,
+            "ordinal": 89
+        },
+        {
+            "taskId": "dinner-plan-no-details",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 10548315,
+            "ordinal": 90
+        },
+        {
+            "taskId": "dinner-plan-no-details",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 10548315,
+            "ordinal": 91
+        },
+        {
+            "taskId": "dinner-plan-no-details",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 10548315,
+            "ordinal": 92
+        },
+        {
+            "taskId": "dinner-plan-no-details",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 10548315,
+            "ordinal": 93
+        },
+        {
+            "taskId": "dinner-plan-no-details",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 10548315,
+            "ordinal": 94
+        },
+        {
+            "taskId": "dinner-plan-no-details",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 10548315,
+            "ordinal": 95
+        },
+        {
+            "taskId": "five-quick-weeknights",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 13337854,
+            "ordinal": 96
+        },
+        {
+            "taskId": "five-quick-weeknights",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 13337854,
+            "ordinal": 97
+        },
+        {
+            "taskId": "five-quick-weeknights",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 13337854,
+            "ordinal": 98
+        },
+        {
+            "taskId": "five-quick-weeknights",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 13337854,
+            "ordinal": 99
+        },
+        {
+            "taskId": "five-quick-weeknights",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 13337854,
+            "ordinal": 100
+        },
+        {
+            "taskId": "five-quick-weeknights",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 13337854,
+            "ordinal": 101
+        },
+        {
+            "taskId": "five-quick-weeknights",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 13337854,
+            "ordinal": 102
+        },
+        {
+            "taskId": "five-quick-weeknights",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 13337854,
+            "ordinal": 103
+        },
+        {
+            "taskId": "dinners-for-the-week",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 5462982,
+            "ordinal": 104
+        },
+        {
+            "taskId": "dinners-for-the-week",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 5462982,
+            "ordinal": 105
+        },
+        {
+            "taskId": "dinners-for-the-week",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 5462982,
+            "ordinal": 106
+        },
+        {
+            "taskId": "dinners-for-the-week",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 5462982,
+            "ordinal": 107
+        },
+        {
+            "taskId": "dinners-for-the-week",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 5462982,
+            "ordinal": 108
+        },
+        {
+            "taskId": "dinners-for-the-week",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 5462982,
+            "ordinal": 109
+        },
+        {
+            "taskId": "dinners-for-the-week",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 5462982,
+            "ordinal": 110
+        },
+        {
+            "taskId": "dinners-for-the-week",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 5462982,
+            "ordinal": 111
+        }
+    ]
+}

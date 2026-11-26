@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"cf62af3d6cdb3ca887df199eaeea9aba","elapsedMillis":0}
+{"type":"TurnStarted","runId":"cf62af3d6cdb3ca887df199eaeea9aba","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cf62af3d6cdb3ca887df199eaeea9aba","elapsedMillis":311,"text":"","actions":[{"id":"act_83152a06_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["leftovers"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionRejected","runId":"cf62af3d6cdb3ca887df199eaeea9aba","elapsedMillis":311,"actionId":"act_83152a06_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"leftovers\")","actionKey":"2a7f30e39c02338dbfb3e934abd16960"}
+{"type":"TurnStarted","runId":"cf62af3d6cdb3ca887df199eaeea9aba","elapsedMillis":311,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cf62af3d6cdb3ca887df199eaeea9aba","elapsedMillis":621,"text":"Can you clarify what you mean by 'leftovers' and whether you want recipes that are suitable for two people?","actions":[]}
+{"type":"RunFinished","runId":"cf62af3d6cdb3ca887df199eaeea9aba","elapsedMillis":621,"terminal":"awaiting_input","question":"Can you clarify what you mean by 'leftovers' and whether you want recipes that are suitable for two people?"}
+{"type":"trace","runId":"cf62af3d6cdb3ca887df199eaeea9aba","actionId":"act_83152a06_1","actionKey":"2a7f30e39c02338dbfb3e934abd16960","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

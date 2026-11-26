@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"fa29086201214fc214ece8422928bd13","elapsedMillis":0}
+{"type":"TurnStarted","runId":"fa29086201214fc214ece8422928bd13","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"fa29086201214fc214ece8422928bd13","elapsedMillis":608,"text":"","actions":[{"id":"act_bd09e33a_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"fa29086201214fc214ece8422928bd13","elapsedMillis":608,"actionId":"act_bd09e33a_1","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"0548a82399126fad4920ac1121074816"}
+{"type":"ActionStarted","runId":"fa29086201214fc214ece8422928bd13","elapsedMillis":608,"actionId":"act_bd09e33a_1","toolName":"search_recipes","actionKey":"0548a82399126fad4920ac1121074816"}
+{"type":"ActionCompleted","runId":"fa29086201214fc214ece8422928bd13","elapsedMillis":608,"actionId":"act_bd09e33a_1","actionKey":"0548a82399126fad4920ac1121074816","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"fa29086201214fc214ece8422928bd13","elapsedMillis":608,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"fa29086201214fc214ece8422928bd13","elapsedMillis":1206,"text":"Do you want me to search for lasagna recipes with specific dietary tags or preparation time?","actions":[]}
+{"type":"RunFinished","runId":"fa29086201214fc214ece8422928bd13","elapsedMillis":1206,"terminal":"awaiting_input","question":"Do you want me to search for lasagna recipes with specific dietary tags or preparation time?"}
+{"type":"trace","runId":"fa29086201214fc214ece8422928bd13","actionId":"act_bd09e33a_1","actionKey":"0548a82399126fad4920ac1121074816","toolName":"search_recipes","arguments":{"query":"lasagna","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

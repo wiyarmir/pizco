@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"1d6252bd88b99077c6fe078692c3090b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1d6252bd88b99077c6fe078692c3090b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1d6252bd88b99077c6fe078692c3090b","elapsedMillis":579,"text":"","actions":[{"id":"act_45e3b04a_1","toolName":"search_recipes","arguments":{"query":"fish","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"1d6252bd88b99077c6fe078692c3090b","elapsedMillis":579,"actionId":"act_45e3b04a_1","toolName":"search_recipes","arguments":{"query":"fish","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"90e16421a64a2645ed8cfcbc363fc50f"}
+{"type":"ActionStarted","runId":"1d6252bd88b99077c6fe078692c3090b","elapsedMillis":579,"actionId":"act_45e3b04a_1","toolName":"search_recipes","actionKey":"90e16421a64a2645ed8cfcbc363fc50f"}
+{"type":"ActionCompleted","runId":"1d6252bd88b99077c6fe078692c3090b","elapsedMillis":579,"actionId":"act_45e3b04a_1","actionKey":"90e16421a64a2645ed8cfcbc363fc50f","outcome":{"type":"success","output":{"recipes":[{"id":"chicken-stir-fry-thai","title":"Thai basil chicken","prepMinutes":25,"tags":["gluten_free","dairy_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"1d6252bd88b99077c6fe078692c3090b","elapsedMillis":579,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"1d6252bd88b99077c6fe078692c3090b","elapsedMillis":1329,"text":"Do you want to save the plan with the recipe ID 'chicken-stir-fry-thai' for 4 people?","actions":[]}
+{"type":"RunFinished","runId":"1d6252bd88b99077c6fe078692c3090b","elapsedMillis":1329,"terminal":"awaiting_input","question":"Do you want to save the plan with the recipe ID 'chicken-stir-fry-thai' for 4 people?"}
+{"type":"trace","runId":"1d6252bd88b99077c6fe078692c3090b","actionId":"act_45e3b04a_1","actionKey":"90e16421a64a2645ed8cfcbc363fc50f","toolName":"search_recipes","arguments":{"query":"fish","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

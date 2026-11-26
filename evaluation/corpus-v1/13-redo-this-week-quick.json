@@ -1,0 +1,52 @@
+{
+  "id": "13-redo-this-week-quick",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-replace-plan",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "this-week",
+        "servings": 2,
+        "recipeIds": [
+          "beef-bolognese",
+          "salmon-teriyaki"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "Scrap what's in this-week and redo it with three quick dinners for two."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "this-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "quick"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

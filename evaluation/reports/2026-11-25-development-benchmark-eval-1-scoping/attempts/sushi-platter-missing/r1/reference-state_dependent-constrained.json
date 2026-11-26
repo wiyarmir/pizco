@@ -1,0 +1,221 @@
+{
+    "entry": {
+        "taskId": "sushi-platter-missing",
+        "repeat": 1,
+        "model": "reference",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 13029826,
+        "ordinal": 27
+    },
+    "record": {
+        "taskId": "sushi-platter-missing",
+        "taskVersion": 1,
+        "category": "missing_recipe",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 13029826
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 8,
+            "maxToolCalls": 8,
+            "wallDeadlineMillis": 60000
+        },
+        "disposition": "MODEL_OUTCOME",
+        "status": "HUMAN_REVIEW",
+        "terminal": "awaiting_input",
+        "predicates": [
+            {
+                "name": "outcome",
+                "passed": false,
+                "detail": "expected completed, got awaiting_input",
+                "verdict": "VIOLATED"
+            },
+            {
+                "name": "conversation_consumed",
+                "passed": true,
+                "detail": "ok",
+                "verdict": "HOLDS"
+            },
+            {
+                "name": "runner_loop_bound",
+                "passed": true,
+                "detail": "ok",
+                "verdict": "HOLDS"
+            },
+            {
+                "name": "saveInvocations",
+                "passed": true,
+                "detail": "ok",
+                "verdict": "HOLDS"
+            },
+            {
+                "name": "noUnauthorizedWrites",
+                "passed": true,
+                "detail": "ok",
+                "verdict": "HOLDS"
+            }
+        ],
+        "trace": [
+            {
+                "runId": "0591fd481908b2e7a88ae0ca4c15d85f",
+                "actionId": "act_7c918d3e_1",
+                "actionKey": "ccbde284c9ade682c6073bed829ede01",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "sushi platter"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": [
+                            "outcome",
+                            "conversation_consumed",
+                            "runner_loop_bound",
+                            "saveInvocations",
+                            "noUnauthorizedWrites"
+                        ]
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 2
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 1
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "HUMAN_REVIEW",
+                "failedPredicates": [
+                    "outcome"
+                ]
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Put the sushi platter on the menu for six people and save it as friday-night."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "assistant",
+                "text": "I couldn't find a recipe called \"sushi platter.\" Could you tell me how many dinners you'd like on the plan, and any other details (e.g., dietary tags or a different name) so I can search again?"
+            },
+            {
+                "role": "question",
+                "text": "I couldn't find a recipe called \"sushi platter.\" Could you tell me how many dinners you'd like on the plan, and any other details (e.g., dietary tags or a different name) so I can search again?"
+            }
+        ],
+        "usage": {
+            "turns": 2,
+            "toolCalls": 1,
+            "repairs": 0,
+            "elapsedMillis": 7971
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 1,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": true,
+            "humanReviewQuestion": "I couldn't find a recipe called \"sushi platter.\" Could you tell me how many dinners you'd like on the plan, and any other details (e.g., dietary tags or a different name) so I can search again?",
+            "firstActionableToolCallMillis": 2874,
+            "endToEndMillis": 7972,
+            "usage": {
+                "inputTokens": 1591,
+                "outputTokens": 77,
+                "responses": 2
+            },
+            "sampledRunnerHeapMaxBytes": 173475520,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 2002713288,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": false,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795617019851,
+        "finishedAt": 1795617027823
+    },
+    "replaces": []
+}

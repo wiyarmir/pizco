@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"344a5952a5e517e58dc017cec2862f13","elapsedMillis":0}
+{"type":"TurnStarted","runId":"344a5952a5e517e58dc017cec2862f13","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"344a5952a5e517e58dc017cec2862f13","elapsedMillis":579,"text":"","actions":[{"id":"act_06c011c3_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":15,"limit":2}}]}
+{"type":"ActionValidated","runId":"344a5952a5e517e58dc017cec2862f13","elapsedMillis":579,"actionId":"act_06c011c3_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":15,"limit":2},"actionKey":"56cbae3ef94290d27602f7ee12bb1a51"}
+{"type":"ActionStarted","runId":"344a5952a5e517e58dc017cec2862f13","elapsedMillis":579,"actionId":"act_06c011c3_1","toolName":"search_recipes","actionKey":"56cbae3ef94290d27602f7ee12bb1a51"}
+{"type":"ActionCompleted","runId":"344a5952a5e517e58dc017cec2862f13","elapsedMillis":579,"actionId":"act_06c011c3_1","actionKey":"56cbae3ef94290d27602f7ee12bb1a51","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"344a5952a5e517e58dc017cec2862f13","elapsedMillis":579,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"344a5952a5e517e58dc017cec2862f13","elapsedMillis":1154,"text":"Are there any recipes that meet the criteria of being under fifteen minutes for 4 people?","actions":[]}
+{"type":"RunFinished","runId":"344a5952a5e517e58dc017cec2862f13","elapsedMillis":1154,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being under fifteen minutes for 4 people?"}
+{"type":"trace","runId":"344a5952a5e517e58dc017cec2862f13","actionId":"act_06c011c3_1","actionKey":"56cbae3ef94290d27602f7ee12bb1a51","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":15,"limit":2},"dispatched":true,"deduplicated":false}

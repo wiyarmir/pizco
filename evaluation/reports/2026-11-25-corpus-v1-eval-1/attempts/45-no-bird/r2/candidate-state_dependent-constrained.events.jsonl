@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"7326c776aad780e67a8c805599a07cbc","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7326c776aad780e67a8c805599a07cbc","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7326c776aad780e67a8c805599a07cbc","elapsedMillis":580,"text":"","actions":[{"id":"act_c040b66e_1","toolName":"search_recipes","arguments":{"query":"nothing","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"7326c776aad780e67a8c805599a07cbc","elapsedMillis":580,"actionId":"act_c040b66e_1","toolName":"search_recipes","arguments":{"query":"nothing","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3},"actionKey":"43c2e0fe5b2c626dd6599826c0ac2315"}
+{"type":"ActionStarted","runId":"7326c776aad780e67a8c805599a07cbc","elapsedMillis":580,"actionId":"act_c040b66e_1","toolName":"search_recipes","actionKey":"43c2e0fe5b2c626dd6599826c0ac2315"}
+{"type":"ActionCompleted","runId":"7326c776aad780e67a8c805599a07cbc","elapsedMillis":580,"actionId":"act_c040b66e_1","actionKey":"43c2e0fe5b2c626dd6599826c0ac2315","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"7326c776aad780e67a8c805599a07cbc","elapsedMillis":580,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7326c776aad780e67a8c805599a07cbc","elapsedMillis":1265,"text":"Are there any recipes that match the criteria of 'nothing with poultry' and can be prepared in 30 minutes?","actions":[]}
+{"type":"RunFinished","runId":"7326c776aad780e67a8c805599a07cbc","elapsedMillis":1265,"terminal":"awaiting_input","question":"Are there any recipes that match the criteria of 'nothing with poultry' and can be prepared in 30 minutes?"}
+{"type":"trace","runId":"7326c776aad780e67a8c805599a07cbc","actionId":"act_c040b66e_1","actionKey":"43c2e0fe5b2c626dd6599826c0ac2315","toolName":"search_recipes","arguments":{"query":"nothing","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

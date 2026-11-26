@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c5d858bf00f11a9706633ff9e776ef95","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c5d858bf00f11a9706633ff9e776ef95","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c5d858bf00f11a9706633ff9e776ef95","elapsedMillis":639,"text":"","actions":[{"id":"act_df91b47c_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian","gluten_free"],"maxPrepMinutes":null,"limit":4}}]}
+{"type":"ActionValidated","runId":"c5d858bf00f11a9706633ff9e776ef95","elapsedMillis":639,"actionId":"act_df91b47c_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian","gluten_free"],"maxPrepMinutes":null,"limit":4},"actionKey":"8fdd22a61ce44c54234b91fe10da0a79"}
+{"type":"ActionStarted","runId":"c5d858bf00f11a9706633ff9e776ef95","elapsedMillis":639,"actionId":"act_df91b47c_1","toolName":"search_recipes","actionKey":"8fdd22a61ce44c54234b91fe10da0a79"}
+{"type":"ActionCompleted","runId":"c5d858bf00f11a9706633ff9e776ef95","elapsedMillis":639,"actionId":"act_df91b47c_1","actionKey":"8fdd22a61ce44c54234b91fe10da0a79","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c5d858bf00f11a9706633ff9e776ef95","elapsedMillis":639,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c5d858bf00f11a9706633ff9e776ef95","elapsedMillis":1172,"text":"Are there any vegetarian and gluten-free recipes available for 2 people?","actions":[]}
+{"type":"RunFinished","runId":"c5d858bf00f11a9706633ff9e776ef95","elapsedMillis":1172,"terminal":"awaiting_input","question":"Are there any vegetarian and gluten-free recipes available for 2 people?"}
+{"type":"trace","runId":"c5d858bf00f11a9706633ff9e776ef95","actionId":"act_df91b47c_1","actionKey":"8fdd22a61ce44c54234b91fe10da0a79","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian","gluten_free"],"maxPrepMinutes":null,"limit":4},"dispatched":true,"deduplicated":false}

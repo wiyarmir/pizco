@@ -1,0 +1,358 @@
+{
+    "entry": {
+        "taskId": "40-double-date-spicy",
+        "repeat": 1,
+        "model": "candidate",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 6137136,
+        "ordinal": 749
+    },
+    "record": {
+        "taskId": "40-double-date-spicy",
+        "taskVersion": 1,
+        "category": "servings",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen3-1.7B",
+            "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            "quantization": "Q4_K_M",
+            "parameterSize": "1.7B",
+            "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 6137136
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000
+        },
+        "disposition": "MODEL_OUTCOME",
+        "status": "FAILED",
+        "terminal": "awaiting_input",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got awaiting_input",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": false,
+                            "detail": "no plan 'double-date'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": false,
+                            "detail": "no plan 'double-date'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": false,
+                            "detail": "no plan 'double-date'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": false,
+                            "detail": "no plan 'double-date'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": false,
+                            "detail": "no plan 'double-date'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": false,
+                            "detail": "no plan 'double-date'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "6fd29a4833122e69768c524512523973",
+                "actionId": "act_f7b4f303_1",
+                "actionKey": "e4adf698f7c25ed4858b3051b1c1731f",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "spicy",
+                    "tags": [
+                        "spicy"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 3
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "74879cdad3761d17b8266cd752b53eaa",
+                "actionId": "act_f7b4f303_2",
+                "actionKey": "1da4df213eb80b71b9416a20048ddbd4",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-tofu-stir-fry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "6dfabf6bf13b53456901e870a93a082a",
+                "actionId": "act_f7b4f303_3",
+                "actionKey": "39b77b6ea8da9938de61029790f53bc0",
+                "toolName": "save_plan",
+                "dispatched": false,
+                "deduplicated": false,
+                "outcomeCode": "invalid_arguments"
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: rejected(invalid_arguments)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 6
+            },
+            "argumentCounts": {
+                "NA": 3,
+                "VALID": 3
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "My partner and I are having another couple round: three spicy dinners, call it double-date."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]}]}"
+            },
+            {
+                "role": "assistant",
+                "text": "How many people are eating?"
+            },
+            {
+                "role": "question",
+                "text": "How many people are eating?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "Four."
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"],\"prepMinutes\":18,\"baseServings\":2,\"ingredients\":[{\"name\":\"firm tofu\",\"quantity\":\"300 g\"},{\"name\":\"broccoli\",\"quantity\":\"1 head\"},{\"name\":\"bell pepper\",\"quantity\":\"1\"},{\"name\":\"soy sauce\",\"quantity\":\"3 tbsp\"},{\"name\":\"chili flakes\",\"quantity\":\"1 tsp\"},{\"name\":\"garlic\",\"quantity\":\"2 cloves\"}]}"
+            },
+            {
+                "role": "assistant",
+                "text": "How many servings do you want for this recipe?"
+            },
+            {
+                "role": "question",
+                "text": "How many servings do you want for this recipe?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "Four."
+            },
+            {
+                "role": "assistant",
+                "text": "Can you provide a valid plan ID and adjust the plan parameters?"
+            },
+            {
+                "role": "question",
+                "text": "Can you provide a valid plan ID and adjust the plan parameters?"
+            }
+        ],
+        "usage": {
+            "turns": 6,
+            "toolCalls": 2,
+            "repairs": 0,
+            "elapsedMillis": 3469
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {
+                "invalid_arguments": 1
+            },
+            "toolCalls": 2,
+            "repairs": 0,
+            "clarifications": 3,
+            "humanReview": false,
+            "humanReviewQuestion": "Can you provide a valid plan ID and adjust the plan parameters?",
+            "firstActionableToolCallMillis": 588,
+            "endToEndMillis": 3470,
+            "usage": {
+                "inputTokens": 6538,
+                "outputTokens": 161,
+                "responses": 6
+            },
+            "sampledRunnerHeapMaxBytes": 586475976,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3050192376,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 1107409472
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": true,
+            "servingsStated": true,
+            "servingsFromClarification": true,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795635814584,
+        "finishedAt": 1795635818054
+    },
+    "replaces": []
+}

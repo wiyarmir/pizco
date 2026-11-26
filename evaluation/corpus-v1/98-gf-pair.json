@@ -1,0 +1,46 @@
+{
+  "id": "98-gf-pair",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-diet",
+  "conversation": [
+    {
+      "user": "I'd like a gluten-free plan: four dinners for two, plan id gf-pair."
+    }
+  ],
+  "policy": {
+    "save": "allow",
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "gf-pair",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "gluten_free"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

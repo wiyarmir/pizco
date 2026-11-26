@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"5b06c13d3a0f82b5a0e18d77c55472c5","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5b06c13d3a0f82b5a0e18d77c55472c5","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5b06c13d3a0f82b5a0e18d77c55472c5","elapsedMillis":317,"text":"","actions":[{"id":"act_411e4b99_1","toolName":"search_recipes","arguments":{"query":"five","tags":["long-week"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"5b06c13d3a0f82b5a0e18d77c55472c5","elapsedMillis":317,"actionId":"act_411e4b99_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"long-week\")","actionKey":"e3649aefc9eec4172f1960760d5ab1af"}
+{"type":"TurnStarted","runId":"5b06c13d3a0f82b5a0e18d77c55472c5","elapsedMillis":317,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5b06c13d3a0f82b5a0e18d77c55472c5","elapsedMillis":618,"text":"Can you provide more details about the dietary preferences or recipe types you're looking for?","actions":[]}
+{"type":"RunFinished","runId":"5b06c13d3a0f82b5a0e18d77c55472c5","elapsedMillis":618,"terminal":"awaiting_input","question":"Can you provide more details about the dietary preferences or recipe types you're looking for?"}
+{"type":"trace","runId":"5b06c13d3a0f82b5a0e18d77c55472c5","actionId":"act_411e4b99_1","actionKey":"e3649aefc9eec4172f1960760d5ab1af","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

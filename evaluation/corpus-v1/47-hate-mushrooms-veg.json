@@ -1,0 +1,42 @@
+{
+  "id": "47-hate-mushrooms-veg",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-no-mushrooms",
+  "conversation": [
+    {
+      "user": "Hate mushrooms. Three vegetarian dinners for three without them, call it shroom-free."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "shroom-free",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "excludesIngredients": [
+        "mushrooms"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

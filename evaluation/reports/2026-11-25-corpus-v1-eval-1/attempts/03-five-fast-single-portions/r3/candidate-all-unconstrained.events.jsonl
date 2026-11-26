@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"7c9ddd2eabcd68684e7c6a739a4998d9","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7c9ddd2eabcd68684e7c6a739a4998d9","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7c9ddd2eabcd68684e7c6a739a4998d9","elapsedMillis":307,"text":"","actions":[{"id":"act_ebe18a9e_1","toolName":"search_recipes","arguments":{"query":"quick","tags":"quick","maxPrepMinutes":5,"limit":5}}]}
+{"type":"ActionRejected","runId":"7c9ddd2eabcd68684e7c6a739a4998d9","elapsedMillis":307,"actionId":"act_ebe18a9e_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"8575eb5aecc97413c31fffaf25e75a59"}
+{"type":"TurnStarted","runId":"7c9ddd2eabcd68684e7c6a739a4998d9","elapsedMillis":307,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7c9ddd2eabcd68684e7c6a739a4998d9","elapsedMillis":599,"text":"Can you provide more details about the recipes you'd like to include in the plan?","actions":[]}
+{"type":"RunFinished","runId":"7c9ddd2eabcd68684e7c6a739a4998d9","elapsedMillis":599,"terminal":"awaiting_input","question":"Can you provide more details about the recipes you'd like to include in the plan?"}
+{"type":"trace","runId":"7c9ddd2eabcd68684e7c6a739a4998d9","actionId":"act_ebe18a9e_1","actionKey":"8575eb5aecc97413c31fffaf25e75a59","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

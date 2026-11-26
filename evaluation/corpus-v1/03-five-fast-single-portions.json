@@ -1,0 +1,39 @@
+{
+  "id": "03-five-fast-single-portions",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-quick-plan",
+  "conversation": [
+    {
+      "user": "Five quick dinners, one serving each. Store it as solo-fast."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "solo-fast",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 1,
+      "tags": [
+        "quick"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

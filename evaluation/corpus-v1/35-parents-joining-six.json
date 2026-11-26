@@ -1,0 +1,38 @@
+{
+  "id": "35-parents-joining-six",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-corrected",
+  "conversation": [
+    {
+      "user": "Three dinners for four people. Wait, my parents are coming too, so make it six. Save as with-parents."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Six."
+    },
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "with-parents",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

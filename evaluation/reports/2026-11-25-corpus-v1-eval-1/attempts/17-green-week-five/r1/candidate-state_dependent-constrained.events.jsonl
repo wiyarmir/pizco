@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"d04005b7f9c82f914ad7ef384151ddfd","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d04005b7f9c82f914ad7ef384151ddfd","elapsedMillis":1,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d04005b7f9c82f914ad7ef384151ddfd","elapsedMillis":566,"text":"","actions":[{"id":"act_8c463e9c_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5}}]}
+{"type":"ActionValidated","runId":"d04005b7f9c82f914ad7ef384151ddfd","elapsedMillis":566,"actionId":"act_8c463e9c_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5},"actionKey":"c62c7a265e6e092a26535eb326692849"}
+{"type":"ActionStarted","runId":"d04005b7f9c82f914ad7ef384151ddfd","elapsedMillis":566,"actionId":"act_8c463e9c_1","toolName":"search_recipes","actionKey":"c62c7a265e6e092a26535eb326692849"}
+{"type":"ActionCompleted","runId":"d04005b7f9c82f914ad7ef384151ddfd","elapsedMillis":567,"actionId":"act_8c463e9c_1","actionKey":"c62c7a265e6e092a26535eb326692849","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"d04005b7f9c82f914ad7ef384151ddfd","elapsedMillis":567,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d04005b7f9c82f914ad7ef384151ddfd","elapsedMillis":1124,"text":"Are there any vegetarian recipes that fit the criteria of 5 dinners for 4 people?","actions":[]}
+{"type":"RunFinished","runId":"d04005b7f9c82f914ad7ef384151ddfd","elapsedMillis":1124,"terminal":"awaiting_input","question":"Are there any vegetarian recipes that fit the criteria of 5 dinners for 4 people?"}
+{"type":"trace","runId":"d04005b7f9c82f914ad7ef384151ddfd","actionId":"act_8c463e9c_1","actionKey":"c62c7a265e6e092a26535eb326692849","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,41 @@
+{
+  "id": "65-vegan-bunch-count",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-missing-dinner-count",
+  "conversation": [
+    {
+      "user": "I want a bunch of vegan dinners for the two of us. Name it vegan-bunch."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "count": "Three."
+    },
+    "maxInteractions": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "vegan-bunch",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "vegan"
+      ],
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

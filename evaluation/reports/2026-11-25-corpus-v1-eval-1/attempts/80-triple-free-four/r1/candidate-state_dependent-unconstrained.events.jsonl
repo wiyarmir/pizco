@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"f6cb89e917cf055657f081776f4cb3f1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f6cb89e917cf055657f081776f4cb3f1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f6cb89e917cf055657f081776f4cb3f1","elapsedMillis":354,"text":"","actions":[{"id":"act_bf9e5a74_1","toolName":"search_recipes","arguments":{"query":"vegan gluten-free quick","tags":["vegan","gluten_free","quick"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"f6cb89e917cf055657f081776f4cb3f1","elapsedMillis":354,"actionId":"act_bf9e5a74_1","toolName":"search_recipes","arguments":{"query":"vegan gluten-free quick","tags":["vegan","gluten_free","quick"],"maxPrepMinutes":30,"limit":4},"actionKey":"0359f03a7b20501f3f2202154ce35e26"}
+{"type":"ActionStarted","runId":"f6cb89e917cf055657f081776f4cb3f1","elapsedMillis":354,"actionId":"act_bf9e5a74_1","toolName":"search_recipes","actionKey":"0359f03a7b20501f3f2202154ce35e26"}
+{"type":"ActionCompleted","runId":"f6cb89e917cf055657f081776f4cb3f1","elapsedMillis":354,"actionId":"act_bf9e5a74_1","actionKey":"0359f03a7b20501f3f2202154ce35e26","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"f6cb89e917cf055657f081776f4cb3f1","elapsedMillis":354,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f6cb89e917cf055657f081776f4cb3f1","elapsedMillis":625,"text":"Are there any vegan, gluten-free, and quick recipes available for three people?","actions":[]}
+{"type":"RunFinished","runId":"f6cb89e917cf055657f081776f4cb3f1","elapsedMillis":625,"terminal":"awaiting_input","question":"Are there any vegan, gluten-free, and quick recipes available for three people?"}
+{"type":"trace","runId":"f6cb89e917cf055657f081776f4cb3f1","actionId":"act_bf9e5a74_1","actionKey":"0359f03a7b20501f3f2202154ce35e26","toolName":"search_recipes","arguments":{"query":"vegan gluten-free quick","tags":["vegan","gluten_free","quick"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

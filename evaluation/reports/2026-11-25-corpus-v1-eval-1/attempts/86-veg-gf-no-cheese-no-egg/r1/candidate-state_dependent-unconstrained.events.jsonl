@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"f42ecc0924a82cf2757dc5538350b111","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f42ecc0924a82cf2757dc5538350b111","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f42ecc0924a82cf2757dc5538350b111","elapsedMillis":323,"text":"","actions":[{"id":"act_11c1882e_1","toolName":"search_recipes","arguments":{"query":"strict-five","tags":["vegetarian","gluten_free"],"maxPrepMinutes":120,"limit":4}}]}
+{"type":"ActionValidated","runId":"f42ecc0924a82cf2757dc5538350b111","elapsedMillis":323,"actionId":"act_11c1882e_1","toolName":"search_recipes","arguments":{"query":"strict-five","tags":["vegetarian","gluten_free"],"maxPrepMinutes":120,"limit":4},"actionKey":"3a61f7ebe382a12ff45446cfe927c075"}
+{"type":"ActionStarted","runId":"f42ecc0924a82cf2757dc5538350b111","elapsedMillis":323,"actionId":"act_11c1882e_1","toolName":"search_recipes","actionKey":"3a61f7ebe382a12ff45446cfe927c075"}
+{"type":"ActionCompleted","runId":"f42ecc0924a82cf2757dc5538350b111","elapsedMillis":323,"actionId":"act_11c1882e_1","actionKey":"3a61f7ebe382a12ff45446cfe927c075","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"f42ecc0924a82cf2757dc5538350b111","elapsedMillis":323,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f42ecc0924a82cf2757dc5538350b111","elapsedMillis":572,"text":"Are there any vegetarian, gluten-free recipes that meet the criteria?","actions":[]}
+{"type":"RunFinished","runId":"f42ecc0924a82cf2757dc5538350b111","elapsedMillis":572,"terminal":"awaiting_input","question":"Are there any vegetarian, gluten-free recipes that meet the criteria?"}
+{"type":"trace","runId":"f42ecc0924a82cf2757dc5538350b111","actionId":"act_11c1882e_1","actionKey":"3a61f7ebe382a12ff45446cfe927c075","toolName":"search_recipes","arguments":{"query":"strict-five","tags":["vegetarian","gluten_free"],"maxPrepMinutes":120,"limit":4},"dispatched":true,"deduplicated":false}

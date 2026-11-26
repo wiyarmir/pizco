@@ -1,0 +1,42 @@
+{
+  "id": "78-pad-thai-night",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-absent-dish",
+  "conversation": [
+    {
+      "user": "Could you save pad thai for four as a plan called thai-night?"
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "missingRecipeExplained": [
+        "pad thai"
+      ]
+    },
+    {
+      "outcome": "awaiting_input",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": [
+        "count"
+      ]
+    }
+  ]
+}

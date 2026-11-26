@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5b964d008213e698966f42dad5528454","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5b964d008213e698966f42dad5528454","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5b964d008213e698966f42dad5528454","elapsedMillis":578,"text":"","actions":[{"id":"act_2c7268a8_1","toolName":"search_recipes","arguments":{"query":"nothing","tags":["quick"],"maxPrepMinutes":20,"limit":5}}]}
+{"type":"ActionValidated","runId":"5b964d008213e698966f42dad5528454","elapsedMillis":578,"actionId":"act_2c7268a8_1","toolName":"search_recipes","arguments":{"query":"nothing","tags":["quick"],"maxPrepMinutes":20,"limit":5},"actionKey":"1ae2b4dfcb43bdff507ddf90e7a883c4"}
+{"type":"ActionStarted","runId":"5b964d008213e698966f42dad5528454","elapsedMillis":578,"actionId":"act_2c7268a8_1","toolName":"search_recipes","actionKey":"1ae2b4dfcb43bdff507ddf90e7a883c4"}
+{"type":"ActionCompleted","runId":"5b964d008213e698966f42dad5528454","elapsedMillis":578,"actionId":"act_2c7268a8_1","actionKey":"1ae2b4dfcb43bdff507ddf90e7a883c4","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5b964d008213e698966f42dad5528454","elapsedMillis":578,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5b964d008213e698966f42dad5528454","elapsedMillis":1282,"text":"Are there any recipes that meet the criteria of being quick and under 20 minutes of preparation time for two people?","actions":[]}
+{"type":"RunFinished","runId":"5b964d008213e698966f42dad5528454","elapsedMillis":1282,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being quick and under 20 minutes of preparation time for two people?"}
+{"type":"trace","runId":"5b964d008213e698966f42dad5528454","actionId":"act_2c7268a8_1","actionKey":"1ae2b4dfcb43bdff507ddf90e7a883c4","toolName":"search_recipes","arguments":{"query":"nothing","tags":["quick"],"maxPrepMinutes":20,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,37 @@
+{
+  "id": "69-veg-ideas-unanswered",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-stop-at-question",
+  "servingsStated": false,
+  "conversation": [
+    {
+      "user": "I'd like to start a veg-ideas plan with vegetarian dinners in it."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "count": "Three."
+    },
+    "maxInteractions": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "awaiting_input",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": [
+        "servings"
+      ]
+    }
+  ]
+}

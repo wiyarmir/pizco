@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"b5f704c9e221e0602e44a5d9c5e1ac9e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b5f704c9e221e0602e44a5d9c5e1ac9e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b5f704c9e221e0602e44a5d9c5e1ac9e","elapsedMillis":385,"text":"","actions":[{"id":"act_17c0c5f9_1","toolName":"search_recipes","arguments":{"query":"salmon teriyaki, chicken stir-fry, pork fried rice","tags":["asian"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"b5f704c9e221e0602e44a5d9c5e1ac9e","elapsedMillis":385,"actionId":"act_17c0c5f9_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"asian\")","actionKey":"fba9ed409bc85b84b4c2fac033f511ef"}
+{"type":"TurnStarted","runId":"b5f704c9e221e0602e44a5d9c5e1ac9e","elapsedMillis":385,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b5f704c9e221e0602e44a5d9c5e1ac9e","elapsedMillis":734,"text":"Do you want me to search for recipes with the 'asian' tag or should I adjust the tag to a valid one?","actions":[]}
+{"type":"RunFinished","runId":"b5f704c9e221e0602e44a5d9c5e1ac9e","elapsedMillis":734,"terminal":"awaiting_input","question":"Do you want me to search for recipes with the 'asian' tag or should I adjust the tag to a valid one?"}
+{"type":"trace","runId":"b5f704c9e221e0602e44a5d9c5e1ac9e","actionId":"act_17c0c5f9_1","actionKey":"fba9ed409bc85b84b4c2fac033f511ef","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

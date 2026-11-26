@@ -1,0 +1,461 @@
+Initialized native services in: ~/.gradle/native
+Initialized jansi services in: ~/.gradle/native
+Found daemon DaemonInfo{pid=11117, address=[9f4e3fbb-a176-4a99-a564-ea5e39e0749c port:63470, addresses:[/127.0.0.1]], state=Idle, lastBusy=1795611807503, context=DefaultDaemonContext[uid=e9fd0c19-577f-410b-bc32-6bcc0fab3da8,javaHome=~/actions-runner-pizca/_work/_tool/Java_Temurin-Hotspot_jdk/21.0.12-101.0.LTS/arm64/Contents/Home,javaVersion=21,javaVendor=Eclipse Adoptium,daemonRegistryDir=~/.gradle/daemon,pid=11117,idleTimeout=10800000,priority=NORMAL,applyInstrumentationAgent=true,nativeServicesMode=ENABLED,daemonOpts=-Xmx3g,-Dfile.encoding=UTF-8,-Duser.country=ES,-Duser.language=en,-Duser.variant]} however its context does not match the desired criteria.
+JVM is incompatible.
+Wanted: DaemonRequestContext{jvmCriteria=~/Library/Java/JavaVirtualMachines/temurin-21.0.9/Contents/Home (no Daemon JVM specified, using current Java home), daemonOpts=[-Xmx3g, -Dfile.encoding=UTF-8, -Duser.country=ES, -Duser.language=en, -Duser.variant], applyInstrumentationAgent=true, nativeServicesMode=ENABLED, priority=NORMAL}
+Actual: DefaultDaemonContext[uid=e9fd0c19-577f-410b-bc32-6bcc0fab3da8,javaHome=~/actions-runner-pizca/_work/_tool/Java_Temurin-Hotspot_jdk/21.0.12-101.0.LTS/arm64/Contents/Home,javaVersion=21,javaVendor=Eclipse Adoptium,daemonRegistryDir=~/.gradle/daemon,pid=11117,idleTimeout=10800000,priority=NORMAL,applyInstrumentationAgent=true,nativeServicesMode=ENABLED,daemonOpts=-Xmx3g,-Dfile.encoding=UTF-8,-Duser.country=ES,-Duser.language=en,-Duser.variant]
+
+  Looking for a different daemon...
+The client will now receive all logging from the daemon (pid: 98823). The daemon log file: ~/.gradle/daemon/9.7.1/daemon-98823.out.log
+Starting 111th build in daemon [uptime: 1 hrs 37 mins 57.544 secs, performance: 100%, GC rate: 0.00/s, heap usage: 0% of 3 GiB]
+Using 32 worker leases.
+Operational build model parameters: {cachingModelBuilding=false, configurationCache=true, configurationCacheDisabledReason=null, configurationCacheParallelLoad=true, configurationCacheParallelStore=false, configureOnDemand=false, invalidateCoupledProjects=false, isolatedProjects=false, isolatedProjectsDiagnostics=false, isolatedProjectsDangerouslyIgnoreProblems=false, modelAsProjectDependency=false, modelBuilding=false, parallelModelBuilding=false, parallelProjectConfiguration=false, parallelProjectExecution=false, vintage=false}
+Encryption key source: default Gradle keystore (pkcs12)
+Now considering [<repo>, <repo>/buildSrc] as hierarchies to watch
+Now considering [<repo>/buildSrc, <repo>] as hierarchies to watch
+Calculating task graph as configuration cache cannot be reused because file 'evaluation/build.gradle.kts' has changed.
+Now considering [<repo>, <repo>/buildSrc] as hierarchies to watch
+Now considering [<repo>/buildSrc, <repo>] as hierarchies to watch
+Watching the file system is configured to be enabled if available
+File system watching is active
+Starting Build
+Settings evaluated using settings file '<repo>/settings.gradle.kts'.
+Using local directory build cache for the root build (location = ~/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Projects loaded. Root project using build file '<repo>/build.gradle.kts'.
+Included projects: [root project 'pizco', project ':evaluation', project ':examples', project ':pizco-core', project ':pizco-interop-apple', project ':pizco-model-http', project ':pizco-model-llama', project ':pizco-testing', project ':spikes', project ':tools', project ':examples:shared-domain', project ':spikes:swift-probe', project ':tools:apple-header-check', project ':spikes:swift-probe:kotlin']
+
+> Configure project :buildSrc
+Evaluating project ':buildSrc' using build file '<repo>/buildSrc/build.gradle.kts'.
+Resolved plugin [id: 'org.gradle.java']
+Resolve mutations for :buildSrc:compileJava (Thread[#20029,Execution worker,5,main]) started.
+:buildSrc:compileJava (Thread[#20029,Execution worker,5,main]) started.
+
+> Task :buildSrc:compileJava UP-TO-DATE
+Build cache key for task ':buildSrc:compileJava' is 4a31c1a219a4f3a375a51290acaa94c3
+Skipping task ':buildSrc:compileJava' as it is up-to-date.
+Resolve mutations for :buildSrc:compileGroovy (Thread[#20029,Execution worker,5,main]) started.
+:buildSrc:compileGroovy (Thread[#20029,Execution worker,5,main]) started.
+
+> Task :buildSrc:compileGroovy NO-SOURCE
+Skipping task ':buildSrc:compileGroovy' as it has no source files and no previous output files.
+Resolve mutations for :buildSrc:processResources (Thread[#20029,Execution worker,5,main]) started.
+:buildSrc:processResources (Thread[#20029,Execution worker,5,main]) started.
+
+> Task :buildSrc:processResources NO-SOURCE
+Skipping task ':buildSrc:processResources' as it has no source files and no previous output files.
+Resolve mutations for :buildSrc:classes (Thread[#20029,Execution worker,5,main]) started.
+:buildSrc:classes (Thread[#20029,Execution worker,5,main]) started.
+
+> Task :buildSrc:classes UP-TO-DATE
+Skipping task ':buildSrc:classes' as it has no actions.
+Resolve mutations for :buildSrc:jar (Thread[#20029,Execution worker,5,main]) started.
+:buildSrc:jar (Thread[#20029,Execution worker,5,main]) started.
+
+> Task :buildSrc:jar UP-TO-DATE
+Caching disabled for task ':buildSrc:jar' because:
+  Not worth caching
+Skipping task ':buildSrc:jar' as it is up-to-date.
+
+> Configure project :
+Evaluating root project 'pizco' using build file '<repo>/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.multiplatform', version: '2.4.10', apply: false]
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm', version: '2.4.10', apply: false]
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.serialization', version: '2.4.10', apply: false]
+Resolved plugin [id: 'com.android.kotlin.multiplatform.library', version: '9.4.0', apply: false]
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+
+> Configure project :evaluation
+Evaluating project ':evaluation' using build file '<repo>/evaluation/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm', version: '2.4.10']
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.serialization', version: '2.4.10']
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+Resolved plugin [id: 'org.gradle.application']
+Build babba509-558b-42ad-b056-8ef78b9c5e1d is started
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :examples
+Evaluating project ':examples' using build file '<repo>/examples/build.gradle'.
+
+> Configure project :pizco-core
+Evaluating project ':pizco-core' using build file '<repo>/pizco-core/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.multiplatform', version: '2.4.10']
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.serialization', version: '2.4.10']
+Resolved plugin [id: 'com.android.kotlin.multiplatform.library', version: '9.4.0']
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+Resolved plugin [id: 'maven-publish']
+Using Kotlin Gradle Plugin gradle813 variant
+Created androidJvm target
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+Created compile task: compileAndroidMain
+Using default execution profile
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: hostTestKotlinScriptDef
+Created compile task: compileAndroidHostTest
+[KOTLIN] Storing cached files in ~/.gradle
+[KOTLIN] Storing cached files in ~/.gradle
+[KOTLIN] Storing cached files in ~/.gradle
+compileSdkVersion=android-36
+file or directory '<repo>/pizco-core/src/webMain/kotlin', not found
+file or directory '<repo>/pizco-core/src/webTest/kotlin', not found
+
+> Configure project :pizco-interop-apple
+Evaluating project ':pizco-interop-apple' using build file '<repo>/pizco-interop-apple/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.multiplatform', version: '2.4.10']
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.serialization', version: '2.4.10']
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+Using Kotlin Gradle Plugin gradle813 variant
+
+> Configure project :pizco-model-http
+Evaluating project ':pizco-model-http' using build file '<repo>/pizco-model-http/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.multiplatform', version: '2.4.10']
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.serialization', version: '2.4.10']
+Resolved plugin [id: 'com.android.kotlin.multiplatform.library', version: '9.4.0']
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+Resolved plugin [id: 'maven-publish']
+Using Kotlin Gradle Plugin gradle813 variant
+Created androidJvm target
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+Created compile task: compileAndroidMain
+Using default execution profile
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: hostTestKotlinScriptDef
+Created compile task: compileAndroidHostTest
+compileSdkVersion=android-36
+file or directory '<repo>/pizco-model-http/src/webMain/kotlin', not found
+file or directory '<repo>/pizco-model-http/src/webTest/kotlin', not found
+
+> Configure project :pizco-model-llama
+Evaluating project ':pizco-model-llama' using build file '<repo>/pizco-model-llama/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.multiplatform', version: '2.4.10']
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.serialization', version: '2.4.10']
+Resolved plugin [id: 'com.android.kotlin.multiplatform.library', version: '9.4.0']
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+Resolved plugin [id: 'maven-publish']
+Using Kotlin Gradle Plugin gradle813 variant
+Created androidJvm target
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+Created compile task: compileAndroidMain
+Using default execution profile
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: hostTestKotlinScriptDef
+Created compile task: compileAndroidHostTest
+compileSdkVersion=android-36
+file or directory '<repo>/pizco-model-llama/src/webMain/kotlin', not found
+file or directory '<repo>/pizco-model-llama/src/webTest/kotlin', not found
+
+> Configure project :pizco-testing
+Evaluating project ':pizco-testing' using build file '<repo>/pizco-testing/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.multiplatform', version: '2.4.10']
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.serialization', version: '2.4.10']
+Resolved plugin [id: 'com.android.kotlin.multiplatform.library', version: '9.4.0']
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+Resolved plugin [id: 'maven-publish']
+Using Kotlin Gradle Plugin gradle813 variant
+Created androidJvm target
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+Created compile task: compileAndroidMain
+Using default execution profile
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: hostTestKotlinScriptDef
+Created compile task: compileAndroidHostTest
+compileSdkVersion=android-36
+file or directory '<repo>/pizco-testing/src/webMain/kotlin', not found
+file or directory '<repo>/pizco-testing/src/webTest/kotlin', not found
+
+> Configure project :spikes
+Evaluating project ':spikes' using build file '<repo>/spikes/build.gradle'.
+
+> Configure project :tools
+Evaluating project ':tools' using build file '<repo>/tools/build.gradle'.
+
+> Configure project :examples:shared-domain
+Evaluating project ':examples:shared-domain' using build file '<repo>/examples/shared-domain/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.multiplatform', version: '2.4.10']
+Resolved plugin [id: 'org.jetbrains.kotlin.plugin.serialization', version: '2.4.10']
+Resolved plugin [id: 'com.android.kotlin.multiplatform.library', version: '9.4.0']
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+Resolved plugin [id: 'maven-publish']
+Using Kotlin Gradle Plugin gradle813 variant
+Created androidJvm target
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+Created compile task: compileAndroidMain
+Using default execution profile
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: hostTestKotlinScriptDef
+Created compile task: compileAndroidHostTest
+compileSdkVersion=android-36
+file or directory '<repo>/examples/shared-domain/src/webMain/kotlin', not found
+file or directory '<repo>/examples/shared-domain/src/webTest/kotlin', not found
+
+> Configure project :spikes:swift-probe
+Evaluating project ':spikes:swift-probe' using build file '<repo>/spikes/swift-probe/build.gradle'.
+
+> Configure project :tools:apple-header-check
+Evaluating project ':tools:apple-header-check' using build file '<repo>/tools/apple-header-check/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.jvm', version: '2.4.10']
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+Using Kotlin Gradle Plugin gradle813 variant
+kotlin scripting plugin: created the scripting discovery configuration: kotlinScriptDef
+kotlin scripting plugin: created the scripting discovery configuration: testKotlinScriptDef
+
+> Configure project :spikes:swift-probe:kotlin
+Evaluating project ':spikes:swift-probe:kotlin' using build file '<repo>/spikes/swift-probe/kotlin/build.gradle.kts'.
+Resolved plugin [id: 'org.jetbrains.kotlin.multiplatform', version: '2.4.10']
+Resolved plugin [id: 'com.ncorti.ktfmt.gradle', version: '0.27.0']
+Using Kotlin Gradle Plugin gradle813 variant
+All projects evaluated.
+Task path ':pizco-model-llama:jvmTest' matched project ':pizco-model-llama'
+Task name matched 'jvmTest'
+Selected primary task 'jvmTest' from project :pizco-model-llama
+Tasks to be executed: [task ':pizco-core:kmpPartiallyResolvedDependenciesChecker', task ':pizco-core:checkKotlinGradlePluginConfigurationErrors', task ':pizco-core:compileKotlinJvm', task ':pizco-core:compileJvmMainJava', task ':pizco-core:jvmProcessResources', task ':pizco-core:processJvmMainResources', task ':pizco-core:jvmMainClasses', task ':pizco-core:jvmJar', task ':pizco-model-llama:kmpPartiallyResolvedDependenciesChecker', task ':pizco-model-llama:checkKotlinGradlePluginConfigurationErrors', task ':pizco-model-llama:compileKotlinJvm', task ':pizco-model-llama:compileJvmMainJava', task ':pizco-model-llama:generateFixtureSources', task ':pizco-model-llama:buildNativeMacos', task ':pizco-model-llama:jvmProcessResources', task ':pizco-model-llama:processJvmMainResources', task ':pizco-model-llama:jvmMainClasses', task ':pizco-model-llama:jvmJar', task ':pizco-testing:kmpPartiallyResolvedDependenciesChecker', task ':pizco-testing:checkKotlinGradlePluginConfigurationErrors', task ':pizco-testing:compileKotlinJvm', task ':pizco-testing:compileJvmMainJava', task ':pizco-testing:jvmProcessResources', task ':pizco-testing:processJvmMainResources', task ':pizco-testing:jvmMainClasses', task ':pizco-testing:jvmJar', task ':pizco-model-llama:compileTestKotlinJvm', task ':pizco-model-llama:compileJvmTestJava', task ':pizco-model-llama:jvmTestProcessResources', task ':pizco-model-llama:processJvmTestResources', task ':pizco-model-llama:jvmTestClasses', task ':pizco-model-llama:jvmTest']
+Tasks that were excluded: []
+Using local directory build cache for the root build (location = ~/.gradle/caches/build-cache-1, remove unused entries = after 7 days).
+Ignoring listeners of task graph ready event, as this build (:) has already executed work.
+Resolve mutations for :pizco-core:kmpPartiallyResolvedDependenciesChecker (Thread[#20041,Execution worker Thread 12,5,main]) started.
+Resolve mutations for :pizco-model-llama:jvmTestProcessResources (Thread[#20036,Execution worker Thread 8,5,main]) started.
+Resolve mutations for :pizco-testing:jvmProcessResources (Thread[#20031,Execution worker Thread 3,5,main]) started.
+Resolve mutations for :pizco-testing:kmpPartiallyResolvedDependenciesChecker (Thread[#20035,Execution worker Thread 7,5,main]) started.
+:pizco-model-llama:jvmTestProcessResources (Thread[#20036,Execution worker Thread 8,5,main]) started.
+:pizco-testing:jvmProcessResources (Thread[#20031,Execution worker Thread 3,5,main]) started.
+Resolve mutations for :pizco-model-llama:buildNativeMacos (Thread[#20044,Execution worker Thread 15,5,main]) started.
+Resolve mutations for :pizco-model-llama:generateFixtureSources (Thread[#20046,Execution worker Thread 17,5,main]) started.
+Resolve mutations for :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker (Thread[#20057,Execution worker Thread 28,5,main]) started.
+Resolve mutations for :pizco-core:jvmProcessResources (Thread[#20028,included builds,5,main]) started.
+:pizco-model-llama:kmpPartiallyResolvedDependenciesChecker (Thread[#20057,Execution worker Thread 28,5,main]) started.
+:pizco-core:jvmProcessResources (Thread[#20028,included builds,5,main]) started.
+:pizco-model-llama:buildNativeMacos (Thread[#20044,Execution worker Thread 15,5,main]) started.
+:pizco-testing:kmpPartiallyResolvedDependenciesChecker (Thread[#20035,Execution worker Thread 7,5,main]) started.
+:pizco-core:kmpPartiallyResolvedDependenciesChecker (Thread[#20041,Execution worker Thread 12,5,main]) started.
+:pizco-model-llama:generateFixtureSources (Thread[#20046,Execution worker Thread 17,5,main]) started.
+
+> Task :pizco-core:jvmProcessResources NO-SOURCE
+Skipping task ':pizco-core:jvmProcessResources' as it has no source files and no previous output files.
+
+> Task :pizco-model-llama:jvmTestProcessResources NO-SOURCE
+Skipping task ':pizco-model-llama:jvmTestProcessResources' as it has no source files and no previous output files.
+Resolve mutations for :pizco-core:processJvmMainResources (Thread[#20028,included builds,5,main]) started.
+Resolve mutations for :pizco-model-llama:processJvmTestResources (Thread[#20036,Execution worker Thread 8,5,main]) started.
+
+> Task :pizco-testing:jvmProcessResources NO-SOURCE
+Skipping task ':pizco-testing:jvmProcessResources' as it has no source files and no previous output files.
+:pizco-core:processJvmMainResources (Thread[#20028,included builds,5,main]) started.
+:pizco-model-llama:processJvmTestResources (Thread[#20036,Execution worker Thread 8,5,main]) started.
+
+> Task :pizco-model-llama:generateFixtureSources UP-TO-DATE
+Caching disabled for task ':pizco-model-llama:generateFixtureSources' because:
+  Gradle would require more information to cache this task
+Skipping task ':pizco-model-llama:generateFixtureSources' as it is up-to-date.
+
+> Task :pizco-model-llama:buildNativeMacos UP-TO-DATE
+Caching disabled for task ':pizco-model-llama:buildNativeMacos' because:
+  Caching has not been enabled for the task
+Skipping task ':pizco-model-llama:buildNativeMacos' as it is up-to-date.
+Resolve mutations for :pizco-testing:processJvmMainResources (Thread[#20031,Execution worker Thread 3,5,main]) started.
+:pizco-testing:processJvmMainResources (Thread[#20031,Execution worker Thread 3,5,main]) started.
+
+> Task :pizco-core:processJvmMainResources SKIPPED
+Skipping task ':pizco-core:processJvmMainResources' as task onlyIf 'Task is enabled' is false.
+
+> Task :pizco-testing:processJvmMainResources SKIPPED
+Skipping task ':pizco-testing:processJvmMainResources' as task onlyIf 'Task is enabled' is false.
+Resolve mutations for :pizco-model-llama:jvmProcessResources (Thread[#20044,Execution worker Thread 15,5,main]) started.
+
+> Task :pizco-model-llama:processJvmTestResources SKIPPED
+Skipping task ':pizco-model-llama:processJvmTestResources' as task onlyIf 'Task is enabled' is false.
+:pizco-model-llama:jvmProcessResources (Thread[#20044,Execution worker Thread 15,5,main]) started.
+
+> Task :pizco-testing:kmpPartiallyResolvedDependenciesChecker
+Caching disabled for task ':pizco-testing:kmpPartiallyResolvedDependenciesChecker' because:
+  This task is not intended for execution
+Task ':pizco-testing:kmpPartiallyResolvedDependenciesChecker' is not up-to-date because:
+  Task has not declared any outputs despite executing actions.
+Execution stopped by some action with message: null
+Resolve mutations for :pizco-testing:checkKotlinGradlePluginConfigurationErrors (Thread[#20035,Execution worker Thread 7,5,main]) started.
+
+> Task :pizco-model-llama:kmpPartiallyResolvedDependenciesChecker
+Caching disabled for task ':pizco-model-llama:kmpPartiallyResolvedDependenciesChecker' because:
+  This task is not intended for execution
+Task ':pizco-model-llama:kmpPartiallyResolvedDependenciesChecker' is not up-to-date because:
+  Task has not declared any outputs despite executing actions.
+Execution stopped by some action with message: null
+
+> Task :pizco-core:kmpPartiallyResolvedDependenciesChecker
+Caching disabled for task ':pizco-core:kmpPartiallyResolvedDependenciesChecker' because:
+  This task is not intended for execution
+Task ':pizco-core:kmpPartiallyResolvedDependenciesChecker' is not up-to-date because:
+  Task has not declared any outputs despite executing actions.
+Execution stopped by some action with message: null
+:pizco-testing:checkKotlinGradlePluginConfigurationErrors (Thread[#20035,Execution worker Thread 7,5,main]) started.
+Resolve mutations for :pizco-core:checkKotlinGradlePluginConfigurationErrors (Thread[#20041,Execution worker Thread 12,5,main]) started.
+:pizco-core:checkKotlinGradlePluginConfigurationErrors (Thread[#20041,Execution worker Thread 12,5,main]) started.
+
+> Task :pizco-model-llama:jvmProcessResources UP-TO-DATE
+Caching disabled for task ':pizco-model-llama:jvmProcessResources' because:
+  Not worth caching
+Skipping task ':pizco-model-llama:jvmProcessResources' as it is up-to-date.
+
+> Task :pizco-testing:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':pizco-testing:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+
+> Task :pizco-core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':pizco-core:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+Resolve mutations for :pizco-model-llama:processJvmMainResources (Thread[#20044,Execution worker Thread 15,5,main]) started.
+Resolve mutations for :pizco-core:compileKotlinJvm (Thread[#20041,Execution worker Thread 12,5,main]) started.
+:pizco-model-llama:processJvmMainResources (Thread[#20044,Execution worker Thread 15,5,main]) started.
+Resolve mutations for :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors (Thread[#20057,Execution worker Thread 28,5,main]) started.
+:pizco-model-llama:checkKotlinGradlePluginConfigurationErrors (Thread[#20057,Execution worker Thread 28,5,main]) started.
+
+> Task :pizco-model-llama:processJvmMainResources SKIPPED
+Skipping task ':pizco-model-llama:processJvmMainResources' as task onlyIf 'Task is enabled' is false.
+
+> Task :pizco-model-llama:checkKotlinGradlePluginConfigurationErrors SKIPPED
+Skipping task ':pizco-model-llama:checkKotlinGradlePluginConfigurationErrors' as task onlyIf 'errorDiagnostics are present' is false.
+:pizco-core:compileKotlinJvm (Thread[#20041,Execution worker Thread 12,5,main]) started.
+
+> Task :pizco-core:compileKotlinJvm UP-TO-DATE
+Build cache key for task ':pizco-core:compileKotlinJvm' is 306d0ede5585307b976b04acd58c2baf
+Skipping task ':pizco-core:compileKotlinJvm' as it is up-to-date.
+Resolve mutations for :pizco-core:compileJvmMainJava (Thread[#20041,Execution worker Thread 12,5,main]) started.
+:pizco-core:compileJvmMainJava (Thread[#20041,Execution worker Thread 12,5,main]) started.
+
+> Task :pizco-core:compileJvmMainJava NO-SOURCE
+Skipping task ':pizco-core:compileJvmMainJava' as it has no source files and no previous output files.
+Resolve mutations for :pizco-core:jvmMainClasses (Thread[#20045,Execution worker Thread 16,5,main]) started.
+:pizco-core:jvmMainClasses (Thread[#20045,Execution worker Thread 16,5,main]) started.
+
+> Task :pizco-core:jvmMainClasses UP-TO-DATE
+Skipping task ':pizco-core:jvmMainClasses' as it has no actions.
+Resolve mutations for :pizco-core:jvmJar (Thread[#20045,Execution worker Thread 16,5,main]) started.
+:pizco-core:jvmJar (Thread[#20045,Execution worker Thread 16,5,main]) started.
+
+> Task :pizco-core:jvmJar UP-TO-DATE
+Caching disabled for task ':pizco-core:jvmJar' because:
+  Not worth caching
+Skipping task ':pizco-core:jvmJar' as it is up-to-date.
+work action resolve pizco-core-jvm-0.1.0.jar (project ':pizco-core') (Thread[#20045,Execution worker Thread 16,5,main]) started.
+Resolve mutations for :pizco-model-llama:compileKotlinJvm (Thread[#20045,Execution worker Thread 16,5,main]) started.
+Resolve mutations for :pizco-testing:compileKotlinJvm (Thread[#20048,Execution worker Thread 19,5,main]) started.
+:pizco-testing:compileKotlinJvm (Thread[#20048,Execution worker Thread 19,5,main]) started.
+:pizco-model-llama:compileKotlinJvm (Thread[#20040,Execution worker Thread 11,5,main]) started.
+
+> Task :pizco-model-llama:compileKotlinJvm UP-TO-DATE
+Build cache key for task ':pizco-model-llama:compileKotlinJvm' is 4b05c6a7711d7d3707a7d185448f20f8
+Skipping task ':pizco-model-llama:compileKotlinJvm' as it is up-to-date.
+
+> Task :pizco-testing:compileKotlinJvm UP-TO-DATE
+Build cache key for task ':pizco-testing:compileKotlinJvm' is b8d5ed9fbb2e0c9bdff31033506e1391
+Skipping task ':pizco-testing:compileKotlinJvm' as it is up-to-date.
+Resolve mutations for :pizco-model-llama:compileJvmMainJava (Thread[#20040,Execution worker Thread 11,5,main]) started.
+Resolve mutations for :pizco-testing:compileJvmMainJava (Thread[#20048,Execution worker Thread 19,5,main]) started.
+:pizco-model-llama:compileJvmMainJava (Thread[#20040,Execution worker Thread 11,5,main]) started.
+:pizco-testing:compileJvmMainJava (Thread[#20048,Execution worker Thread 19,5,main]) started.
+
+> Task :pizco-model-llama:compileJvmMainJava NO-SOURCE
+Skipping task ':pizco-model-llama:compileJvmMainJava' as it has no source files and no previous output files.
+Resolve mutations for :pizco-model-llama:jvmMainClasses (Thread[#20040,Execution worker Thread 11,5,main]) started.
+:pizco-model-llama:jvmMainClasses (Thread[#20040,Execution worker Thread 11,5,main]) started.
+
+> Task :pizco-model-llama:jvmMainClasses UP-TO-DATE
+Skipping task ':pizco-model-llama:jvmMainClasses' as it has no actions.
+Resolve mutations for :pizco-model-llama:jvmJar (Thread[#20040,Execution worker Thread 11,5,main]) started.
+:pizco-model-llama:jvmJar (Thread[#20040,Execution worker Thread 11,5,main]) started.
+
+> Task :pizco-testing:compileJvmMainJava NO-SOURCE
+Skipping task ':pizco-testing:compileJvmMainJava' as it has no source files and no previous output files.
+Resolve mutations for :pizco-testing:jvmMainClasses (Thread[#20048,Execution worker Thread 19,5,main]) started.
+
+> Task :pizco-model-llama:jvmJar UP-TO-DATE
+Caching disabled for task ':pizco-model-llama:jvmJar' because:
+  Not worth caching
+Skipping task ':pizco-model-llama:jvmJar' as it is up-to-date.
+:pizco-testing:jvmMainClasses (Thread[#20048,Execution worker Thread 19,5,main]) started.
+
+> Task :pizco-testing:jvmMainClasses UP-TO-DATE
+Skipping task ':pizco-testing:jvmMainClasses' as it has no actions.
+Resolve mutations for :pizco-testing:jvmJar (Thread[#20048,Execution worker Thread 19,5,main]) started.
+:pizco-testing:jvmJar (Thread[#20048,Execution worker Thread 19,5,main]) started.
+
+> Task :pizco-testing:jvmJar UP-TO-DATE
+Caching disabled for task ':pizco-testing:jvmJar' because:
+  Not worth caching
+Skipping task ':pizco-testing:jvmJar' as it is up-to-date.
+work action resolve pizco-testing-jvm-0.1.0.jar (project ':pizco-testing') (Thread[#20048,Execution worker Thread 19,5,main]) started.
+Resolve mutations for :pizco-model-llama:compileTestKotlinJvm (Thread[#20048,Execution worker Thread 19,5,main]) started.
+:pizco-model-llama:compileTestKotlinJvm (Thread[#20048,Execution worker Thread 19,5,main]) started.
+
+> Task :pizco-model-llama:compileTestKotlinJvm UP-TO-DATE
+Build cache key for task ':pizco-model-llama:compileTestKotlinJvm' is 99d889868dc0677f98a423825f444a4c
+Skipping task ':pizco-model-llama:compileTestKotlinJvm' as it is up-to-date.
+Resolve mutations for :pizco-model-llama:compileJvmTestJava (Thread[#20048,Execution worker Thread 19,5,main]) started.
+:pizco-model-llama:compileJvmTestJava (Thread[#20048,Execution worker Thread 19,5,main]) started.
+
+> Task :pizco-model-llama:compileJvmTestJava NO-SOURCE
+Skipping task ':pizco-model-llama:compileJvmTestJava' as it has no source files and no previous output files.
+Resolve mutations for :pizco-model-llama:jvmTestClasses (Thread[#20048,Execution worker Thread 19,5,main]) started.
+:pizco-model-llama:jvmTestClasses (Thread[#20048,Execution worker Thread 19,5,main]) started.
+
+> Task :pizco-model-llama:jvmTestClasses UP-TO-DATE
+Skipping task ':pizco-model-llama:jvmTestClasses' as it has no actions.
+Resolve mutations for :pizco-model-llama:jvmTest (Thread[#20048,Execution worker Thread 19,5,main]) started.
+:pizco-model-llama:jvmTest (Thread[#20048,Execution worker Thread 19,5,main]) started.
+Gradle Test Executor 961 started executing tests.
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+
+> Task :pizco-model-llama:jvmTest
+Build cache key for task ':pizco-model-llama:jvmTest' is 9596c236aadbd61ac3930360ddda235b
+Task ':pizco-model-llama:jvmTest' is not up-to-date because:
+  Task.upToDateWhen is false.
+file or directory '<repo>/pizco-model-llama/build/classes/java/jvmTest', not found
+Starting process 'Gradle Test Executor 961'. Working directory: <repo>/pizco-model-llama Command: ~/Library/Java/JavaVirtualMachines/temurin-21.0.9/Contents/Home/bin/java -Dfixtures.dir=<repo>/pizco-model-llama/fixtures -Dorg.gradle.internal.worker.tmpdir=<repo>/pizco-model-llama/build/tmp/jvmTest/work -Dpinned.properties=<repo>/pizco-model-llama/pinned.properties @~/.gradle/.tmp/gradle-worker-classpath9526046794447335329txt -Xmx512m -Dfile.encoding=UTF-8 -Duser.country=ES -Duser.language=en -Duser.variant -ea worker.org.gradle.process.internal.worker.GradleWorkerMain 'Gradle Test Executor 961'
+Successfully started process 'Gradle Test Executor 961'
+
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+
+> Task :pizco-model-llama:jvmTest
+
+LlamaSmokeTest[jvm] > cancellingMidDecodeStopsWithinTheBoundAndTheEngineAnswersAgain[jvm] STANDARD_OUT
+    constrained: cancel to join() in 18.167083ms (bound 5000 ms)
+    unconstrained: cancel to join() in 4.910541ms (bound 5000 ms)
+
+LlamaSmokeTest[jvm] > closingReleasesWhatTheGenerationHeld[jvm] STANDARD_OUT
+    footprint: peak=1055 MiB, after close=601 MiB (whole process; on Apple hosts phys_footprint excludes the mmapped weights)
+
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+load: control-looking token: 128247 '</s>' was not control-type; this is probably a bug in the model. its type will be overridden
+Gradle Test Executor 961 finished executing tests.
+
+> Task :pizco-model-llama:jvmTest
+Generating HTML test report...
+Finished generating test html results (0.004 secs) into: <repo>/pizco-model-llama/build/reports/tests/jvmTest
+Finished generating test XML results (0.001 secs) into: <repo>/pizco-model-llama/build/test-results/jvmTest
+Stored cache entry for task ':pizco-model-llama:jvmTest' with cache key 9596c236aadbd61ac3930360ddda235b
+Build babba509-558b-42ad-b056-8ef78b9c5e1d is closed
+
+See the complete report at file://<repo>/build/reports/configuration-cache/762c8an7nrugph7s7rqum4k7n/7qvw5hhnguj0ufqbm9hutb0/configuration-cache-report.html
+
+[Incubating] Problems report is available at: file://<repo>/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.7.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 14s
+16 actionable tasks: 4 executed, 12 up-to-date
+Watched directory hierarchies: [<repo>]
+Configuration cache entry stored.
+Configuration Cache (<repo>/.gradle/configuration-cache) [subdir: <repo>/.gradle/configuration-cache/8162e03b-47d1-44d5-bbcb-aeeef6b0a221] cleanup deleted 10 files/directories.

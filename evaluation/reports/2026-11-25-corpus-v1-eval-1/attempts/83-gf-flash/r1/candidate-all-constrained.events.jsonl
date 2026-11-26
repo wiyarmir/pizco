@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3757a99ed5dcebf45c8643a12bc44921","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3757a99ed5dcebf45c8643a12bc44921","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3757a99ed5dcebf45c8643a12bc44921","elapsedMillis":622,"text":"","actions":[{"id":"act_3f160ed6_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":14,"limit":5}}]}
+{"type":"ActionValidated","runId":"3757a99ed5dcebf45c8643a12bc44921","elapsedMillis":622,"actionId":"act_3f160ed6_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":14,"limit":5},"actionKey":"d6b742c73a14cfc14fb118b04e7af69c"}
+{"type":"ActionStarted","runId":"3757a99ed5dcebf45c8643a12bc44921","elapsedMillis":622,"actionId":"act_3f160ed6_1","toolName":"search_recipes","actionKey":"d6b742c73a14cfc14fb118b04e7af69c"}
+{"type":"ActionCompleted","runId":"3757a99ed5dcebf45c8643a12bc44921","elapsedMillis":622,"actionId":"act_3f160ed6_1","actionKey":"d6b742c73a14cfc14fb118b04e7af69c","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"3757a99ed5dcebf45c8643a12bc44921","elapsedMillis":622,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3757a99ed5dcebf45c8643a12bc44921","elapsedMillis":1221,"text":"Are there any gluten-free recipes that take less than 15 minutes for six people?","actions":[]}
+{"type":"RunFinished","runId":"3757a99ed5dcebf45c8643a12bc44921","elapsedMillis":1221,"terminal":"awaiting_input","question":"Are there any gluten-free recipes that take less than 15 minutes for six people?"}
+{"type":"trace","runId":"3757a99ed5dcebf45c8643a12bc44921","actionId":"act_3f160ed6_1","actionKey":"d6b742c73a14cfc14fb118b04e7af69c","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":14,"limit":5},"dispatched":true,"deduplicated":false}

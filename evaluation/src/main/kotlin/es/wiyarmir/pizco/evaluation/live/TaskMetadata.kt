@@ -15,7 +15,32 @@ enum class TaskCategory {
   changed_preference,
   denied_write,
   lost_acknowledgement,
+  dietary_constraint,
+  servings,
+  exclusion,
+  conflicting_constraints,
 }
+
+/** The corpus-v1 strata (M4.3 spec §1.2); derived from the category, never stored. */
+enum class Stratum {
+  everyday,
+  challenge,
+}
+
+val TaskCategory.stratum: Stratum
+  get() =
+    when (this) {
+      TaskCategory.straightforward,
+      TaskCategory.dietary_constraint,
+      TaskCategory.servings,
+      TaskCategory.exclusion,
+      TaskCategory.changed_preference -> Stratum.everyday
+      TaskCategory.ambiguous,
+      TaskCategory.missing_recipe,
+      TaskCategory.conflicting_constraints,
+      TaskCategory.denied_write,
+      TaskCategory.lost_acknowledgement -> Stratum.challenge
+    }
 
 /** Fixed answers the clarification driver may give, keyed by supported question shape. */
 @Serializable

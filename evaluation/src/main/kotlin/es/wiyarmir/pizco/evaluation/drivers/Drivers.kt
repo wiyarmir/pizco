@@ -231,7 +231,8 @@ object ScriptedDrivers : ScenarioAdapters {
      * same wrong model on every ambiguous task.
      */
     val partialClarification: ScenarioAdapters = ScenarioAdapters { run ->
-      val expected = run.scenario.expected
+      val expected =
+        checkNotNull(run.scenario.expected) { "task ${run.scenario.id} has no expectation" }
       val answer = run.scenario.clarification?.answers?.get("servings") ?: "Four."
       val count = expected.recipeCount ?: 3
       adapter(

@@ -1,0 +1,39 @@
+{
+  "id": "01-quick-trio-for-two",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-quick-plan",
+  "conversation": [
+    {
+      "user": "Need 3 quick dinners for the 2 of us. Call the plan fast-three."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "fast-three",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "quick"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

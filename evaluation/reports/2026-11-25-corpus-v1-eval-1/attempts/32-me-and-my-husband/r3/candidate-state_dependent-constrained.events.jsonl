@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"8e99bdf5c8fd0275fd78333349cc13bc","elapsedMillis":0}
+{"type":"TurnStarted","runId":"8e99bdf5c8fd0275fd78333349cc13bc","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8e99bdf5c8fd0275fd78333349cc13bc","elapsedMillis":588,"text":"","actions":[{"id":"act_ae5eba4d_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"8e99bdf5c8fd0275fd78333349cc13bc","elapsedMillis":588,"actionId":"act_ae5eba4d_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"actionKey":"d9a415c7656482bcf13c9dd7e571924d"}
+{"type":"ActionStarted","runId":"8e99bdf5c8fd0275fd78333349cc13bc","elapsedMillis":588,"actionId":"act_ae5eba4d_1","toolName":"search_recipes","actionKey":"d9a415c7656482bcf13c9dd7e571924d"}
+{"type":"ActionCompleted","runId":"8e99bdf5c8fd0275fd78333349cc13bc","elapsedMillis":588,"actionId":"act_ae5eba4d_1","actionKey":"d9a415c7656482bcf13c9dd7e571924d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"8e99bdf5c8fd0275fd78333349cc13bc","elapsedMillis":588,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8e99bdf5c8fd0275fd78333349cc13bc","elapsedMillis":1111,"text":"Do you want to search for recipes with specific dietary preferences or preparation time?","actions":[]}
+{"type":"RunFinished","runId":"8e99bdf5c8fd0275fd78333349cc13bc","elapsedMillis":1111,"terminal":"awaiting_input","question":"Do you want to search for recipes with specific dietary preferences or preparation time?"}
+{"type":"trace","runId":"8e99bdf5c8fd0275fd78333349cc13bc","actionId":"act_ae5eba4d_1","actionKey":"d9a415c7656482bcf13c9dd7e571924d","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

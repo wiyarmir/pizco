@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5be46b58374567995091ec7315b95ef7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5be46b58374567995091ec7315b95ef7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5be46b58374567995091ec7315b95ef7","elapsedMillis":591,"text":"","actions":[{"id":"act_e95fdb13_1","toolName":"search_recipes","arguments":{"query":"six","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"5be46b58374567995091ec7315b95ef7","elapsedMillis":591,"actionId":"act_e95fdb13_1","toolName":"search_recipes","arguments":{"query":"six","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"dbbd48c91fe1532ebe2c1a2f88da3590"}
+{"type":"ActionStarted","runId":"5be46b58374567995091ec7315b95ef7","elapsedMillis":591,"actionId":"act_e95fdb13_1","toolName":"search_recipes","actionKey":"dbbd48c91fe1532ebe2c1a2f88da3590"}
+{"type":"ActionCompleted","runId":"5be46b58374567995091ec7315b95ef7","elapsedMillis":591,"actionId":"act_e95fdb13_1","actionKey":"dbbd48c91fe1532ebe2c1a2f88da3590","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5be46b58374567995091ec7315b95ef7","elapsedMillis":591,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5be46b58374567995091ec7315b95ef7","elapsedMillis":1129,"text":"Do you want to search for recipes with specific dietary tags or preparation time?","actions":[]}
+{"type":"RunFinished","runId":"5be46b58374567995091ec7315b95ef7","elapsedMillis":1129,"terminal":"awaiting_input","question":"Do you want to search for recipes with specific dietary tags or preparation time?"}
+{"type":"trace","runId":"5be46b58374567995091ec7315b95ef7","actionId":"act_e95fdb13_1","actionKey":"dbbd48c91fe1532ebe2c1a2f88da3590","toolName":"search_recipes","arguments":{"query":"six","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

@@ -35,23 +35,48 @@ class ClarificationDriver(
 
   /** [askedSoFar] is the number of questions already answered in this attempt. */
   fun decide(question: String, askedSoFar: Int): Decision {
-    val normalised = question.lowercase().trim().replace(Regex("\\s+"), " ")
-    val tokens = TOKEN_PATTERN.findAll(normalised).map { it.value }.toList()
-
     if (askedSoFar >= maxInteractions) {
       return Decision.HumanReview(Reason.max_interactions, question)
     }
+    return when (val shape = shapeOf(question)) {
+      is Shape.Unresolved -> Decision.HumanReview(shape.reason, question)
+      is Shape.Key -> {
+        val text = answers[shape.key]
+        if (text == null) Decision.HumanReview(Reason.unsupported_key, question)
+        else Decision.Answer(shape.key, text)
+      }
+    }
+  }
+
+  /**
+   * The one supported key [question] resolves to, or null when it does not resolve to exactly one
+   * (alternation, yes/no, compound or unmatched). Independent of [answers] and [maxInteractions]:
+   * this is the classifier [decide] is built on, and what the corpus `questionAbout` predicate
+   * reads.
+   */
+  fun classify(question: String): String? = (shapeOf(question) as? Shape.Key)?.key
+
+  private sealed interface Shape {
+    data class Key(val key: String) : Shape
+
+    data class Unresolved(val reason: Reason) : Shape
+  }
+
+  private fun shapeOf(question: String): Shape {
+    val normalised = question.lowercase().trim().replace(Regex("\\s+"), " ")
+    val tokens = TOKEN_PATTERN.findAll(normalised).map { it.value }.toList()
+
     if (tokens.contains("or") || ALTERNATION_SLASH.containsMatchIn(normalised)) {
-      return Decision.HumanReview(Reason.alternation, question)
+      return Shape.Unresolved(Reason.alternation)
     }
     if (YES_NO_PREFIXES.any { startsWithPhrase(tokens, it) }) {
-      return Decision.HumanReview(Reason.yesno, question)
+      return Shape.Unresolved(Reason.yesno)
     }
 
     // Two questions in one turn are two decisions, and the driver makes one: a second question mark
     // is compound whatever the clauses say.
     if (normalised.count { it == '?' } > 1) {
-      return Decision.HumanReview(Reason.compound, question)
+      return Shape.Unresolved(Reason.compound)
     }
 
     // Count the requested items clause by clause. Matching the whole question at once would answer
@@ -62,14 +87,9 @@ class ClarificationDriver(
     val resolved = requests.flatMap { it.shapes }
 
     return when {
-      requests.size > 1 || resolved.size > 1 -> Decision.HumanReview(Reason.compound, question)
-      resolved.isEmpty() -> Decision.HumanReview(Reason.unmatched, question)
-      else -> {
-        val key = resolved.single()
-        val text = answers[key]
-        if (text == null) Decision.HumanReview(Reason.unsupported_key, question)
-        else Decision.Answer(key, text)
-      }
+      requests.size > 1 || resolved.size > 1 -> Shape.Unresolved(Reason.compound)
+      resolved.isEmpty() -> Shape.Unresolved(Reason.unmatched)
+      else -> Shape.Key(resolved.single())
     }
   }
 

@@ -337,7 +337,7 @@ class EvidencePredicateTest {
     assertEquals("Four.", ambiguous.clarification?.answers?.get("servings"))
     assertEquals(2, ambiguous.clarification?.maxInteractions)
     assertTrue(straightforward.servingsStated)
-    assertEquals(2, changedPreference.expected.committedSequence?.size)
+    assertEquals(2, changedPreference.expected!!.committedSequence?.size)
   }
 
   @Test

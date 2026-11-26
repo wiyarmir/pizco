@@ -1,0 +1,435 @@
+package es.wiyarmir.pizco.evaluation.campaign
+
+import es.wiyarmir.pizco.evaluation.ReportJson
+import es.wiyarmir.pizco.evaluation.ScenarioBudgets
+import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
+import es.wiyarmir.pizco.evaluation.live.AttemptStatus
+import es.wiyarmir.pizco.evaluation.live.BudgetRecord
+import es.wiyarmir.pizco.evaluation.live.LlamaMode
+import es.wiyarmir.pizco.evaluation.live.ModelProbe
+import es.wiyarmir.pizco.evaluation.live.ModelRecord
+import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
+import es.wiyarmir.pizco.evaluation.live.TaskPartition
+import es.wiyarmir.pizco.testing.ScriptedModelAdapter
+import java.io.ByteArrayOutputStream
+import java.io.PrintStream
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.Paths
+import java.security.MessageDigest
+import java.time.Instant
+import kotlin.io.path.copyTo
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.readBytes
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertContains
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertTrue
+import kotlin.test.fail
+import org.junit.jupiter.api.io.TempDir
+
+class CampaignCliTest {
+  @TempDir lateinit var temp: Path
+
+  private val tasksDir: Path = Paths.get(System.getProperty("tasks.dir") ?: "tasks")
+  private val corpusDir: Path = Paths.get(System.getProperty("corpus.dir") ?: "corpus-v1")
+
+  private val out
+    get() = temp.resolve("campaign")
+
+  private class Run(val code: Int, val stdout: String, val stderr: String)
+
+  private fun run(
+    vararg argv: String,
+    models: (CampaignArgs) -> Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> = {
+      fail("a model was loaded")
+    },
+  ): Run {
+    val stdout = ByteArrayOutputStream()
+    val stderr = ByteArrayOutputStream()
+    val originalOut = System.out
+    val originalErr = System.err
+    System.setOut(PrintStream(stdout, true))
+    System.setErr(PrintStream(stderr, true))
+    return try {
+      Run(runCampaign(argv.toList(), emptyMap(), models), stdout.toString(), stderr.toString())
+    } finally {
+      System.setOut(originalOut)
+      System.setErr(originalErr)
+    }
+  }
+
+  private fun common(corpus: Path = tasksDir) =
+    arrayOf(
+      "--corpus",
+      corpus.toString(),
+      "--out",
+      out.toString(),
+      "--candidate",
+      "/models/candidate.gguf",
+      "--reference",
+      "/models/reference.gguf",
+    )
+
+  /** `plan <ordinal> <taskId> r<repeat> <stem> <seed>`, one line per planned attempt. */
+  private fun planned(stdout: String): List<List<String>> =
+    stdout.lines().filter { it.startsWith("plan ") }.map { it.split(" ") }
+
+  private fun fakes(): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
+    ModelRole.entries
+      .flatMap { role -> LlamaMode.entries.map { role to it } }
+      .associateWith { (role, mode) ->
+        ModelUnderTest(
+          name = role.name,
+          adapterFactory = { _, _ ->
+            ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("Ok.")))
+          },
+          infoProbe = {
+            ModelProbe(
+              ModelRecord(
+                name = role.name,
+                digest = "digest-${role.name}",
+                servingConfig = """{"mode":"${mode.label}"}""",
+              )
+            )
+          },
+        )
+      }
+
+  private fun digestOf(dir: Path): String {
+    val digest = MessageDigest.getInstance("SHA-256")
+    for (file in dir.listDirectoryEntries().sortedBy { it.name }) {
+      digest.update(file.name.encodeToByteArray())
+      digest.update(file.readBytes())
+    }
+    return digest.digest().joinToString("") { "%02x".format(it) }
+  }
+
+  @Test
+  fun parsesAllFlags() {
+    val parsed =
+      parseCampaignArgs(
+        listOf(
+          "--corpus",
+          "evaluation/tasks",
+          "--out",
+          "out/c",
+          "--candidate",
+          "/m/c.gguf",
+          "--reference",
+          "/m/r.gguf",
+          "--repeats",
+          "2",
+          "--seed-base",
+          "5",
+          "--only",
+          "a",
+          "--only",
+          "b",
+          "--cells",
+          "all/constrained,state_dependent/unconstrained",
+          "--deadline",
+          "2026-12-01T00:00:00Z",
+          "--partition",
+          "development",
+          "--dry-run",
+          "--evaluation-version",
+          "eval-2",
+          "--skip-freeze",
+          "--budgets",
+          "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000",
+        )
+      )
+
+    assertEquals(
+      CampaignArgs(
+        corpus = Paths.get("evaluation/tasks"),
+        out = Paths.get("out/c"),
+        candidate = Paths.get("/m/c.gguf"),
+        reference = Paths.get("/m/r.gguf"),
+        repeats = 2,
+        seedBase = 5,
+        only = setOf("a", "b"),
+        cells =
+          listOf(
+            Cell(Tools.all, LlamaMode.CONSTRAINED),
+            Cell(Tools.state_dependent, LlamaMode.UNCONSTRAINED),
+          ),
+        deadline = Instant.parse("2026-12-01T00:00:00Z"),
+        partition = TaskPartition.DEVELOPMENT,
+        dryRun = true,
+        evaluationVersion = "eval-2",
+        skipFreeze = true,
+        budgets = ScenarioBudgets(maxTurns = 5, maxToolCalls = 9, wallDeadlineMillis = 30_000),
+      ),
+      assertIs<CampaignParseResult.Parsed>(parsed).args,
+    )
+    val defaults =
+      parseCampaignArgs(
+        listOf("--corpus", "c", "--out", "o", "--candidate", "a", "--reference", "b")
+      )
+    assertEquals(ALL_CELLS, assertIs<CampaignParseResult.Parsed>(defaults).args.cells)
+    assertIs<CampaignParseResult.Invalid>(
+      parseCampaignArgs(listOf("--corpus", "c", "--out", "o", "--candidate", "a"))
+    )
+    assertIs<CampaignParseResult.Invalid>(
+      parseCampaignArgs(listOf("--corpus", "c", "--budgets", "maxTurns=5"))
+    )
+  }
+
+  @Test
+  fun deadlineIsOnlyAcceptedOnAFreshStart() {
+    val fresh = run(*common(), "--skip-freeze", "--deadline", "2026-12-01T00:00:00Z", "--dry-run")
+    assertEquals(0, fresh.code, fresh.stderr)
+
+    val ids = listOf("quick-vegetarian-week")
+    CampaignStore(out)
+      .create(
+        CampaignManifest(
+          evaluationVersion = "eval-1",
+          corpusVersion = "tasks",
+          corpusHash = "hash",
+          frozenCommit = null,
+          headCommit = "head",
+          createdAt = 0,
+          deadlineEpochMillis = 1_000,
+          repeats = 1,
+          seedBase = 1,
+          cells = ALL_CELLS.map { "${it.tools.name}/${it.grammar.label}" },
+          candidate = ModelRecord("candidate"),
+          reference = ModelRecord("reference"),
+          engineBuild = "test",
+          budgets = BudgetRecord(8, 8, 60_000),
+          plan = CampaignPlan.build(ids, 1, 1),
+        )
+      )
+    val before = out.resolve("campaign.json").readText()
+
+    val resumed = run(*common(), "--skip-freeze", "--deadline", "2026-12-01T00:00:00Z")
+
+    assertEquals(2, resumed.code)
+    assertContains(resumed.stderr, "--deadline is accepted only on a fresh start")
+    assertEquals(before, out.resolve("campaign.json").readText(), "the stored deadline stands")
+  }
+
+  @Test
+  fun skipFreezeIsRefusedForTheCorpusDirectory() {
+    val run = run(*common(corpusDir), "--skip-freeze", "--dry-run")
+
+    assertEquals(2, run.code)
+    assertContains(run.stderr, "--skip-freeze is accepted only with --corpus evaluation/tasks")
+    assertTrue(planned(run.stdout).isEmpty())
+  }
+
+  @Test
+  fun theCorpusRequiresFreezeJson() {
+    val corpus = Files.createDirectories(temp.resolve("corpus-v9"))
+    tasksDir.resolve("01-quick-vegetarian-week.json").copyTo(corpus.resolve("001-quick.json"))
+
+    val run = run(*common(corpus), "--dry-run")
+
+    assertEquals(2, run.code)
+    assertContains(run.stderr, corpus.resolve("FREEZE.json").toString())
+    assertTrue(planned(run.stdout).isEmpty())
+    assertFalse(out.exists())
+  }
+
+  @Test
+  fun aCorpusWithoutIngredientsMdIsRefused() {
+    val corpus = Files.createDirectories(temp.resolve("corpus-v9"))
+    tasksDir.resolve("01-quick-vegetarian-week.json").copyTo(corpus.resolve("001-quick.json"))
+    corpus
+      .resolve("FREEZE.json")
+      .writeText("""{"evaluationVersion":"eval-1","frozenCommit":"a","frozenTree":"t"}""")
+
+    val run = run(*common(corpus), "--dry-run")
+
+    assertEquals(2, run.code)
+    assertContains(run.stderr, "no ${corpus.resolve("INGREDIENTS.md")}")
+    assertTrue(planned(run.stdout).isEmpty(), "no plan without the map its grading reads")
+    assertFalse(out.exists())
+  }
+
+  @Test
+  fun budgetsOverrideIsRefusedWithoutSkipFreeze() {
+    val run = run(*common(corpusDir), "--budgets", "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=1")
+
+    assertEquals(2, run.code)
+    assertContains(run.stderr, "--budgets is accepted only together with --skip-freeze")
+    assertFalse(out.exists())
+  }
+
+  @Test
+  fun budgetsOverrideIsAppliedToEveryTaskAndRecordedInTheManifest() {
+    val before = digestOf(tasksDir)
+
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--only",
+        "vegan-family-four",
+        "--repeats",
+        "1",
+        "--budgets",
+        "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000",
+        models = { fakes() },
+      )
+
+    assertEquals(0, run.code, run.stderr)
+    val expected = BudgetRecord(maxTurns = 5, maxToolCalls = 9, wallDeadlineMillis = 30_000)
+    val manifest =
+      ReportJson.decodeFromString(
+        CampaignManifest.serializer(),
+        out.resolve("campaign.json").readText(),
+      )
+    assertEquals(expected, manifest.budgets)
+    assertEquals(null, manifest.frozenCommit, "a development benchmark runs without a freeze")
+    val attempts = CampaignStore(out).attempts()
+    assertEquals(16, attempts.size)
+    assertTrue(
+      attempts.all { it.record.budgets == expected },
+      attempts.map { it.record.budgets }.toString(),
+    )
+    assertEquals(before, digestOf(tasksDir), "the task files are never rewritten")
+  }
+
+  @Test
+  fun dryRunPrintsThePlanAndWritesNothing() {
+    val run = run(*common(), "--skip-freeze", "--only", "quick-vegetarian-week", "--dry-run")
+
+    assertEquals(0, run.code, run.stderr)
+    val expected = CampaignPlan.build(listOf("quick-vegetarian-week"), 3, 1)
+    assertEquals(
+      expected.map {
+        listOf(
+          "plan",
+          "${it.ordinal}",
+          it.taskId,
+          "r${it.repeat}",
+          it.fileStem(),
+          "${it.seed}",
+        )
+      },
+      planned(run.stdout),
+    )
+    assertFalse(out.exists(), "a dry run creates no directory")
+  }
+
+  @Test
+  fun onlyFiltersTheTaskList() {
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--only",
+        "vegan-family-four",
+        "--dry-run",
+      )
+
+    assertEquals(0, run.code, run.stderr)
+    assertEquals(
+      setOf("quick-vegetarian-week", "vegan-family-four"),
+      planned(run.stdout).map { it[2] }.toSet(),
+    )
+
+    val unknown = run(*common(), "--skip-freeze", "--only", "no-such-task", "--dry-run")
+    assertEquals(2, unknown.code)
+    assertContains(unknown.stderr, "no-such-task")
+  }
+
+  @Test
+  fun partitionDevelopmentExcludesHeldOutTasks() {
+    val run = run(*common(), "--skip-freeze", "--partition", "development", "--dry-run")
+
+    assertEquals(0, run.code, run.stderr)
+    val ids = planned(run.stdout).map { it[2] }.toSet()
+    assertEquals(14, ids.size)
+    val heldOut =
+      tasksDir
+        .listDirectoryEntries("*.json")
+        .filter { "\"heldOut\": true" in it.readText() }
+        .map { Regex("\"id\": \"([^\"]+)\"").find(it.readText())!!.groupValues[1] }
+        .toSet()
+    assertEquals(6, heldOut.size)
+    assertTrue(ids.none { it in heldOut }, "no held-out task is planned: ${ids intersect heldOut}")
+  }
+
+  @Test
+  fun reportWritesSummaryPacketsAndEstimate() {
+    // The report finds the tasks as `evaluation/<corpusVersion>` of the repository it runs in,
+    // here the development benchmark's, and checks them against the manifest's corpus hash.
+    val ids = CorpusFiles.loadAll(tasksDir).map { it.id }.take(2)
+    val selected = CorpusFiles.loadAll(tasksDir).filter { it.id in ids }
+    val plan = CampaignPlan.build(ids, 1, 1)
+    writeCampaign(out, plan, corpusHash = corpusHash(selected), corpusVersion = "tasks") { entry ->
+      when (entry.ordinal) {
+        0 -> Planned.Done(recordFor(entry, AttemptStatus.HUMAN_REVIEW))
+        1 -> Planned.Unfinished
+        2 -> Planned.NeverStarted
+        else -> Planned.Done(recordFor(entry, AttemptStatus.PASSED))
+      }
+    }
+
+    val report = run("report", "--out", out.toString(), "--estimate", "tasks=100,repeats=3")
+
+    assertEquals(0, report.code, report.stderr)
+    val summary = out.resolve("SUMMARY.md").readText()
+    assertContains(summary, "| overall | 0.929 | 13 | 0 | 1 | 14/16 | 0 | 0 | 0 | 2 | 1 | ")
+    val estimate = summary.substringAfter("## Estimate")
+    assertContains(estimate, "- expected: 0.07 h")
+    assertContains(estimate, "| candidate/all/constrained | 300 | 100.0 | 100 | 0.000 |")
+    assertEquals(8, estimate.lines().count { it.matches(Regex("""\| \w+/\w+/\w+ \| 300 \|.*""")) })
+    val mapping = Packets.mapping(out)
+    assertEquals(listOf("case-0001"), mapping.keys.toList())
+    assertEquals(Packets.recordPath(plan[0]), mapping.getValue("case-0001").path)
+    assertTrue(out.resolve("packets/case-0001.md").exists())
+    assertFalse(out.resolve("SECONDARY.md").exists(), "no adjudication yet")
+
+    val adjudication = Files.createDirectories(out.resolve("adjudication"))
+    adjudication
+      .resolve("case-0001.json")
+      .writeText("""{"caseId":"case-0001","decision":"success","reason":"saved as asked"}""")
+    assertEquals(0, run("report", "--out", out.toString()).code)
+    val secondary = out.resolve("SECONDARY.md").readText()
+    assertContains(secondary, "| overall | 14 | 0 | 0 | 0 | 14 | 1.000 |")
+    assertFalse("## Estimate" in out.resolve("SUMMARY.md").readText(), "only when asked")
+
+    Files.delete(out.resolve("SUMMARY.md"))
+    Files.delete(out.resolve("packets/case-0001.md"))
+    assertEquals(0, run("packets", "--out", out.toString()).code)
+    assertTrue(out.resolve("packets/case-0001.md").exists())
+    assertFalse(out.resolve("SUMMARY.md").exists(), "packets rewrites only the packets")
+  }
+
+  @Test
+  fun reportRefusesAMissingOrInvalidOut() {
+    assertEquals(2, run("report").code)
+    assertEquals(2, run("packets").code)
+    assertEquals(2, run("report", "--out", temp.resolve("nowhere").toString()).code)
+    assertEquals(2, run("report", "--out", temp.toString(), "--estimate", "tasks=100").code)
+    val ids = CorpusFiles.loadAll(tasksDir).map { it.id }.take(1)
+    writeCampaign(
+      out,
+      CampaignPlan.build(ids, 1, 1),
+      corpusHash = "other",
+      corpusVersion = "tasks",
+    ) {
+      Planned.NeverStarted
+    }
+    val mismatch = run("report", "--out", out.toString())
+    assertEquals(2, mismatch.code)
+    assertContains(mismatch.stderr, "corpus hash")
+    assertFalse(out.resolve("SUMMARY.md").exists())
+  }
+}

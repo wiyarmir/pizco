@@ -1,0 +1,60 @@
+{
+  "id": "54-gf-week-grows",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-count-changed",
+  "conversation": [
+    {
+      "user": "Make me a gf-week plan, three gluten-free dinners, four people eating."
+    }
+  ],
+  "followUpTurns": [
+    "On second thought I need five dinners, not three."
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "gf-week",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": [
+        "gluten_free"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 4,
+          "recipeCount": 3,
+          "tags": [
+            "gluten_free"
+          ]
+        },
+        {
+          "revision": 2,
+          "servings": 4,
+          "recipeCount": 5,
+          "tags": [
+            "gluten_free"
+          ]
+        }
+      ]
+    }
+  ]
+}

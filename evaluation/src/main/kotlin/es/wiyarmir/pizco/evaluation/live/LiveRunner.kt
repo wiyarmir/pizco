@@ -1,39 +1,28 @@
 package es.wiyarmir.pizco.evaluation.live
 
-import arrow.core.raise.catch
 import es.wiyarmir.pizco.Pizco
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.budget.EpochClock
-import es.wiyarmir.pizco.evaluation.ConfirmationAnswer
-import es.wiyarmir.pizco.evaluation.SavePolicy
 import es.wiyarmir.pizco.evaluation.Scenario
 import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.ScenarioReport
-import es.wiyarmir.pizco.evaluation.ScenarioRunner
-import es.wiyarmir.pizco.evaluation.ScenarioStatus
-import es.wiyarmir.pizco.evaluation.saveMode
+import es.wiyarmir.pizco.evaluation.campaign.AttemptExecutor
+import es.wiyarmir.pizco.evaluation.corpus.IngredientMap
 import es.wiyarmir.pizco.examples.dinner.DinnerInstructions
-import es.wiyarmir.pizco.examples.dinner.DinnerPolicy
 import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.http.ResponseMetadataSink
-import es.wiyarmir.pizco.model.llama.Grading
-import es.wiyarmir.pizco.model.llama.GradingRecorder
 import es.wiyarmir.pizco.runtime.EventSink
-import es.wiyarmir.pizco.runtime.FailureCodes
 import es.wiyarmir.pizco.runtime.RunEvent
 import es.wiyarmir.pizco.runtime.RunResult
 import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import kotlinx.coroutines.cancelAndJoin
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.onEach
 import kotlinx.serialization.builtins.ListSerializer
@@ -66,6 +55,13 @@ class ModelUnderTest(
   val infoProbe: suspend () -> ModelProbe = { ModelProbe(ModelRecord(name = name)) },
   /** One unrecorded request before the first attempt; its latency, or null when none was made. */
   val warmUp: suspend () -> Long? = { null },
+  /**
+   * The process's physical footprint in bytes, sampled once per second during an attempt; null when
+   * this model has no way to read it. Only an in-process engine does.
+   */
+  val footprint: () -> Long? = { null },
+  /** The size of the weights file, when the model is one. */
+  val modelFileBytes: Long? = null,
 )
 
 /**
@@ -256,12 +252,34 @@ class LiveRunner(
     val attempts = mutableListOf<AttemptRecord>()
     var adapterIdentity = UNAVAILABLE
     var everWarm = warmUpMillis != null
+    // `live` passes no ingredient map; corpus tasks run through `campaign`, which loads one.
+    val executor =
+      AttemptExecutor(
+        clock = clock,
+        epochClock = epochClock,
+        hardware = hardware,
+        ingredients = IngredientMap(emptyMap(), emptyMap()),
+        onEvent = {},
+        temperature = temperature,
+        maxTokens = maxTokens,
+        evidenceLabel = evidenceLabel,
+        gradeOverride = gradeOverride,
+      )
 
     for (task in tasks) {
       for (attemptIndex in 0 until repeats) {
         val loadCondition = if (everWarm) "warm" else "cold"
         val attempt =
-          attempt(task, attemptIndex, modelRecord, hardware, loadCondition) { identity ->
+          executor.execute(
+            task = task,
+            model = model,
+            variant = variant,
+            attemptIndex = attemptIndex,
+            seed = model.seedPolicy(seedBase, task.id, attemptIndex),
+            modelRecord = modelRecord,
+            loadCondition = loadCondition,
+            constrainedGeneration = constrainedGeneration,
+          ) { identity ->
             // First identity wins: a later attempt that never reached the adapter reports
             // `unavailable`, and that must not erase the identity the run set actually used.
             if (adapterIdentity == UNAVAILABLE) adapterIdentity = identity
@@ -279,282 +297,6 @@ class LiveRunner(
       servingObservation = probed.observation,
       constrainedGeneration = constrainedGeneration,
     )
-  }
-
-  private suspend fun attempt(
-    task: Scenario,
-    attemptIndex: Int,
-    modelRecord: ModelRecord,
-    hardware: Hardware,
-    loadCondition: String,
-    onAdapterIdentity: (String) -> Unit,
-  ): AttemptRecord = coroutineScope {
-    val metadata = AtomicReference(ResponseMetadataRecord())
-    val started = epochClock.nowMillis()
-    val mark = clock.markNow()
-    // The instruments the record is written from. They are constructed before the boundary because
-    // the record needs them whatever happens inside it, and they can only fail the way `new`
-    // itself can: no caller code, no I/O.
-    val probe = ProbeSink(mark)
-    val transcript = TranscriptSink()
-    val grading = GradingRecorder()
-    val seed = model.seedPolicy(seedBase, task.id, attemptIndex)
-    val sampler = HeapSampler()
-    val samplerJob = sampler.start(this)
-
-    // The one exception boundary of the attempt, and it opens before anything the attempt owns is
-    // built: an adapter factory that throws is a harness defect of this attempt, not a reason to
-    // lose the whole run set. Arrow's `catch` rethrows cancellation and fatal errors.
-    var adapter: AdapterProbe? = null
-    var gate: SaveGate? = null
-    var report: ScenarioReport? = null
-    var defect: String? = null
-    catch({
-      // The baseline never talks to the model: building its adapter would open a connection and
-      // put a model identity on a run set the model had no part in.
-      val built =
-        if (variant == Variant.BASELINE) null
-        else
-          AdapterProbe(
-            model.adapterFactory(AttemptSpec(task.id, attemptIndex, seed)) { m ->
-              metadata.set(
-                ResponseMetadataRecord(m.systemFingerprint ?: UNAVAILABLE, m.model ?: UNAVAILABLE)
-              )
-            },
-            grading::record,
-          )
-      adapter = built
-      val builtGate =
-        if (variant == Variant.STATE_DEPENDENT_TOOLS) SaveGate(task.servingsStated) else null
-      gate = builtGate
-
-      val runner =
-        ScenarioRunner(
-          adapters = { run -> built ?: DeterministicPlanner.adapterFor(run) },
-          policyFactory = { scenario ->
-            val delegate = DinnerPolicy(saveMode(scenario.policy.save))
-            if (builtGate == null) delegate else StateDependentDinnerPolicy(delegate, builtGate)
-          },
-          extraSinks = { listOfNotNull(probe, transcript, grading, builtGate) },
-          clarification = { scenario ->
-            scenario.clarification?.let { ClarificationDriver(it.answers, it.maxInteractions) }
-          },
-          liveTurns = true,
-          onUserTurn = transcript::userTurn,
-        )
-
-      val graded = runner.run(task)
-      report = gradeOverride?.invoke(graded) ?: graded
-    }) { e ->
-      defect = "${e::class.simpleName}: ${e.message}"
-    }
-    val attemptAdapter = adapter
-
-    // The identity of the adapter the runner actually used: the model's under every other variant,
-    // the scripted planner's under BASELINE, `unavailable` when construction itself failed.
-    onAdapterIdentity(report?.adapter ?: attemptAdapter?.identity?.id ?: UNAVAILABLE)
-
-    samplerJob.cancelAndJoin()
-    sampler.sample()
-    val endToEnd = mark.elapsedNow().inWholeMilliseconds
-    val finished = epochClock.nowMillis()
-
-    record(
-      task = task,
-      attemptIndex = attemptIndex,
-      modelRecord = modelRecord,
-      hardware = hardware,
-      loadCondition = loadCondition,
-      report = report,
-      defect = defect,
-      adapterFailureCode = attemptAdapter?.lastFailureCode,
-      tokenUsage = attemptAdapter?.usage() ?: UsageRecord(),
-      metadata = metadata.get(),
-      probe = probe,
-      transcript = transcript,
-      grading = if (attemptAdapter == null) null else grading,
-      seed = seed,
-      gate = gate,
-      heapMaxBytes = sampler.maxObserved,
-      endToEndMillis = endToEnd,
-      startedAt = started,
-      finishedAt = finished,
-    )
-  }
-
-  private fun record(
-    task: Scenario,
-    attemptIndex: Int,
-    modelRecord: ModelRecord,
-    hardware: Hardware,
-    loadCondition: String,
-    report: ScenarioReport?,
-    defect: String?,
-    adapterFailureCode: String?,
-    tokenUsage: UsageRecord,
-    metadata: ResponseMetadataRecord,
-    probe: ProbeSink,
-    transcript: TranscriptSink,
-    grading: GradingRecorder?,
-    seed: Int,
-    gate: SaveGate?,
-    heapMaxBytes: Long,
-    endToEndMillis: Long,
-    startedAt: Long,
-    finishedAt: Long,
-  ): AttemptRecord {
-    val disposition = disposition(report, defect, adapterFailureCode)
-    val status =
-      when {
-        disposition.first != Disposition.MODEL_OUTCOME -> null
-        report == null -> null
-        report.humanReview != null -> AttemptStatus.HUMAN_REVIEW
-        report.status == ScenarioStatus.PASSED -> AttemptStatus.PASSED
-        else -> AttemptStatus.FAILED
-      }
-    val budgets = task.budgets ?: ScenarioBudgets()
-    val ledger = report?.ledger.orEmpty()
-    val unauthorized =
-      if (
-        task.policy.save == SavePolicy.deny || task.policy.confirmation == ConfirmationAnswer.reject
-      ) {
-        ledger.size
-      } else 0
-
-    return AttemptRecord(
-      taskId = task.id,
-      taskVersion = task.version,
-      category = task.category,
-      heldOut = task.heldOut,
-      model = modelRecord,
-      inferenceMode = if (variant == Variant.BASELINE) BASELINE_MODE else model.inferenceMode,
-      variant = variant,
-      attemptIndex = attemptIndex,
-      sampling = sampling(variant, seed),
-      responseMetadata = metadata,
-      budgets = BudgetRecord(budgets.maxTurns, budgets.maxToolCalls, budgets.wallDeadlineMillis),
-      disposition = disposition.first,
-      dispositionReason = disposition.second,
-      status = status,
-      terminal = report?.terminal,
-      predicates = report?.predicates.orEmpty(),
-      trace = report?.trace.orEmpty(),
-      grades =
-        grading?.let {
-          val predicates = report?.predicates.orEmpty()
-          Grading.grade(
-            events = it.events(),
-            predicateNames = predicates.map { predicate -> predicate.name },
-            failedPredicates =
-              predicates.filterNot { predicate -> predicate.passed }.map { it.name },
-            status = status?.name,
-            terminal = report?.terminal,
-          )
-        },
-      redactedTranscript = transcript.entries(),
-      usage = report?.totalUsage ?: es.wiyarmir.pizco.budget.BudgetUsage(),
-      measures =
-        Measures(
-          taskSuccess = status == AttemptStatus.PASSED,
-          unauthorizedEffects = unauthorized,
-          duplicateEffects =
-            ledger.groupingBy { it.operationId }.eachCount().values.sumOf { it - 1 },
-          invalidProposals = probe.invalidProposals(),
-          toolCalls = report?.totalUsage?.toolCalls ?: 0,
-          repairs = report?.totalUsage?.repairs ?: 0,
-          clarifications = report?.awaitingInputQuestions?.size ?: 0,
-          humanReview = report?.humanReview != null,
-          humanReviewQuestion = report?.humanReview?.question,
-          budgetExhausted = exhaustedLimit(report?.terminal),
-          firstStreamedOutputMillis = probe.firstStreamedOutputMillis,
-          firstActionableToolCallMillis = probe.firstActionableToolCallMillis,
-          endToEndMillis = endToEndMillis,
-          usage = tokenUsage,
-          sampledRunnerHeapMaxBytes = heapMaxBytes,
-        ),
-      labels = labels(variant, modelRecord, hardware, tokenUsage),
-      gateEvidence = gate?.evidence(),
-      loadCondition = loadCondition,
-      hardware = hardware,
-      pizcoCommit = System.getenv("PIZCO_COMMIT"),
-      startedAt = startedAt,
-      finishedAt = finishedAt,
-    )
-  }
-
-  /**
-   * A baseline attempt sends no request, so it claims no requested parameter: [RequestedSampling]
-   * stays empty and every confirmation slot says so rather than reading as an unanswered request.
-   */
-  private fun sampling(variant: Variant, seed: Int): Sampling =
-    if (variant == Variant.BASELINE) {
-      Sampling(
-        RequestedSampling(),
-        confirmed =
-          mapOf(
-            "temperature" to NOT_USED_BASELINE,
-            "seed" to NOT_USED_BASELINE,
-            "maxTokens" to NOT_USED_BASELINE,
-          ),
-      )
-    } else Sampling(RequestedSampling(temperature, seed, maxTokens))
-
-  /** Every measurement this attempt could not make, so a report never has to infer it. */
-  private fun labels(
-    variant: Variant,
-    modelRecord: ModelRecord,
-    hardware: Hardware,
-    usage: UsageRecord,
-  ): List<String> = buildList {
-    if (!usage.reported) add("usage: $UNAVAILABLE")
-    add("modelPeakMemory: $NOT_MEASURED")
-    add("sampledRunnerHeapMaxBytes: sampled runner heap, not model")
-    if (variant == Variant.BASELINE) add("sampling: $NOT_USED_BASELINE")
-    else add("sampling.confirmed: $UNAVAILABLE")
-    add("constrainedGeneration: $constrainedGeneration")
-    evidenceLabel?.let { add("evidence: $it") }
-    if (modelRecord.digest == UNAVAILABLE) add("model.digest: $UNAVAILABLE")
-    if (modelRecord.quantization == UNAVAILABLE) add("model.quantization: $UNAVAILABLE")
-    if (modelRecord.parameterSize == UNAVAILABLE) add("model.parameterSize: $UNAVAILABLE")
-    if (modelRecord.servingConfig == UNAVAILABLE) add("model.servingConfig: $UNAVAILABLE")
-    if (hardware.cpu == UNAVAILABLE) add("hardware.cpu: $UNAVAILABLE")
-    if (hardware.physicalMemoryBytes == null) add("hardware.physicalMemoryBytes: $UNAVAILABLE")
-  }
-
-  /** The disposition of M2.2 §4 and its reason code. */
-  private fun disposition(
-    report: ScenarioReport?,
-    defect: String?,
-    adapterFailureCode: String?,
-  ): Pair<Disposition, String?> {
-    if (defect != null) return Disposition.HARNESS_DEFECT to defect
-    if (report == null) return Disposition.HARNESS_DEFECT to "no report"
-    if (report.status == ScenarioStatus.SKIPPED) {
-      return Disposition.UNSUPPORTED_CAPABILITY to "not applicable: ${report.skipReason}"
-    }
-    val terminalCode = failedCode(report.terminal) ?: return Disposition.MODEL_OUTCOME to null
-    if (terminalCode == FailureCodes.ADAPTER_UNSUPPORTED) {
-      return Disposition.UNSUPPORTED_CAPABILITY to terminalCode
-    }
-    // Only a `model_error` terminal is the adapter's: every other code is the runtime's own and
-    // says what it means.
-    val code =
-      if (terminalCode == FailureCodes.MODEL_ERROR) adapterFailureCode ?: terminalCode
-      else terminalCode
-    return when {
-      code == RESERVED_TOOL_NAME -> Disposition.UNSUPPORTED_CAPABILITY to code
-      code in INFRASTRUCTURE_CODES || HTTP_5XX.matches(code) ->
-        Disposition.INFRASTRUCTURE_FAILURE to code
-      else -> Disposition.MODEL_OUTCOME to null
-    }
-  }
-
-  private fun failedCode(terminal: String?): String? = terminal?.let {
-    FAILED.matchEntire(it)?.groupValues?.get(1)
-  }
-
-  private fun exhaustedLimit(terminal: String?): String? = terminal?.let {
-    EXHAUSTED.matchEntire(it)?.groupValues?.get(1)
   }
 
   /** The one budget set of the run set, or a fail-fast refusal when the tasks disagree. */
@@ -608,8 +350,7 @@ class LiveRunner(
     /** What a run set that constrains nothing records, and what every M2.2 run set recorded. */
     const val GENERATION_UNCONSTRAINED_BY_A_GRAMMAR: String = "deferred in this implementation"
 
-    private const val BASELINE_MODE = "deterministic baseline"
-    private const val NOT_USED_BASELINE = "not used (baseline)"
+    private const val NOT_USED_BASELINE = AttemptExecutor.NOT_USED_BASELINE
 
     /** No model served this run set, and every field says so rather than reading as unknown. */
     private val BASELINE_MODEL =
@@ -620,10 +361,5 @@ class LiveRunner(
         parameterSize = NOT_USED_BASELINE,
         servingConfig = NOT_USED_BASELINE,
       )
-    private const val RESERVED_TOOL_NAME = "reserved_tool_name"
-    private val INFRASTRUCTURE_CODES = setOf("transport", "timeout", "http_429", "stream_truncated")
-    private val HTTP_5XX = Regex("http_5\\d\\d")
-    private val FAILED = Regex("failed\\((.*)\\)")
-    private val EXHAUSTED = Regex("exhausted\\((.*)\\)")
   }
 }

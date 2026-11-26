@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"e1f211ea98f2006a471709d77c18c6ab","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e1f211ea98f2006a471709d77c18c6ab","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e1f211ea98f2006a471709d77c18c6ab","elapsedMillis":624,"text":"","actions":[{"id":"act_e3e29b9e_1","toolName":"search_recipes","arguments":{"query":"pork fried rice","tags":["vegetarian"],"maxPrepMinutes":12,"limit":2}}]}
+{"type":"ActionValidated","runId":"e1f211ea98f2006a471709d77c18c6ab","elapsedMillis":624,"actionId":"act_e3e29b9e_1","toolName":"search_recipes","arguments":{"query":"pork fried rice","tags":["vegetarian"],"maxPrepMinutes":12,"limit":2},"actionKey":"cbd49c63ddce4ab50289adc1f5010144"}
+{"type":"ActionStarted","runId":"e1f211ea98f2006a471709d77c18c6ab","elapsedMillis":624,"actionId":"act_e3e29b9e_1","toolName":"search_recipes","actionKey":"cbd49c63ddce4ab50289adc1f5010144"}
+{"type":"ActionCompleted","runId":"e1f211ea98f2006a471709d77c18c6ab","elapsedMillis":624,"actionId":"act_e3e29b9e_1","actionKey":"cbd49c63ddce4ab50289adc1f5010144","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e1f211ea98f2006a471709d77c18c6ab","elapsedMillis":624,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e1f211ea98f2006a471709d77c18c6ab","elapsedMillis":1082,"text":"Did the search for pork fried rice return any recipes?","actions":[]}
+{"type":"RunFinished","runId":"e1f211ea98f2006a471709d77c18c6ab","elapsedMillis":1082,"terminal":"awaiting_input","question":"Did the search for pork fried rice return any recipes?"}
+{"type":"trace","runId":"e1f211ea98f2006a471709d77c18c6ab","actionId":"act_e3e29b9e_1","actionKey":"cbd49c63ddce4ab50289adc1f5010144","toolName":"search_recipes","arguments":{"query":"pork fried rice","tags":["vegetarian"],"maxPrepMinutes":12,"limit":2},"dispatched":true,"deduplicated":false}

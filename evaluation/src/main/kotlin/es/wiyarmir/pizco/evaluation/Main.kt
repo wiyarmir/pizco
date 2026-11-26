@@ -1,8 +1,10 @@
 package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.evaluation.campaign.runCampaign
 import es.wiyarmir.pizco.evaluation.drivers.ScriptedDrivers
 import es.wiyarmir.pizco.evaluation.live.runCompare
+import es.wiyarmir.pizco.evaluation.live.runIdentity
 import es.wiyarmir.pizco.evaluation.live.runLive
 import es.wiyarmir.pizco.model.http.OpenAiChatAdapter
 import es.wiyarmir.pizco.model.http.OpenAiChatConfig
@@ -25,12 +27,24 @@ internal const val USAGE =
     "[--partition all|development|held-out] [--only <task id>]...\n" +
     "       evaluation compare --dimension model|variant|mode --sets <dir> <dir>... " +
     "--out <file> [--allow-incompatible]\n" +
+    "       evaluation identity --model <gguf>\n" +
+    "       evaluation campaign --corpus <dir> --out <dir> --candidate <gguf> --reference <gguf> " +
+    "[--repeats <n>] [--seed-base <n>] [--only <task id>]...\n" +
+    "         [--cells all|<tools>/<grammar>,...] [--deadline <ISO instant>] " +
+    "[--partition all|development|held-out] [--evaluation-version <label>] [--dry-run]\n" +
+    "         [--skip-freeze --budgets maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>]\n" +
+    "       evaluation campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>]\n" +
+    "       evaluation campaign packets --out <dir>\n" +
     "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +
     "PIZCO_HTTP_API_KEY.\n" +
     "  live reads the same variables, and PIZCO_HTTP_MODEL must equal --model; " +
     "--variant baseline reads none of them.\n" +
     "  live --adapter llama loads the GGUF at --model in process and needs --mode; it reads no " +
-    "environment."
+    "environment.\n" +
+    "  campaign verifies <corpus>/FREEZE.json; --skip-freeze applies to --corpus evaluation/tasks " +
+    "alone. Exit 0 complete, 3 stopped at the deadline, 2 refused.\n" +
+    "  campaign report and packets read the tasks from evaluation/<corpusVersion> of the " +
+    "repository they run in. Exit 0 written, 2 refused."
 
 /**
  * The report is written with [Json] built from [PizcoJson] but with `encodeDefaults = true`, which
@@ -151,6 +165,8 @@ fun main(argv: Array<String>) {
   when (argv.firstOrNull()) {
     "live" -> exitProcess(runLive(argv.drop(1), System.getenv()))
     "compare" -> exitProcess(runCompare(argv.drop(1)))
+    "identity" -> exitProcess(runIdentity(argv.drop(1)))
+    "campaign" -> exitProcess(runCampaign(argv.drop(1), System.getenv()))
   }
 
   val args =

@@ -1,0 +1,60 @@
+{
+  "id": "56-df-solo-two-more",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-count-changed",
+  "conversation": [
+    {
+      "user": "Just me, avoiding dairy: two dinners in a plan called df-solo."
+    }
+  ],
+  "followUpTurns": [
+    "Actually, double the number of dinners, so four in total."
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "df-solo",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 1,
+      "tags": [
+        "dairy_free"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 1,
+          "recipeCount": 2,
+          "tags": [
+            "dairy_free"
+          ]
+        },
+        {
+          "revision": 2,
+          "servings": 1,
+          "recipeCount": 4,
+          "tags": [
+            "dairy_free"
+          ]
+        }
+      ]
+    }
+  ]
+}

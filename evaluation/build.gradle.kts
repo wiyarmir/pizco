@@ -37,13 +37,36 @@ tasks.test {
     .file(desktopLlama)
     .withPropertyName("desktopLlama")
     .withPathSensitivity(PathSensitivity.RELATIVE)
+  // `CorpusCampaignScriptTest` dry-runs the campaign script the same way.
+  inputs
+    .file(layout.projectDirectory.file("corpus-campaign.sh"))
+    .withPropertyName("corpusCampaign")
+    .withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("repo.dir", rootProject.projectDir.path)
   // The comparison suite reads the committed run sets from the source tree, the way the HTTP
-  // module reads its fixtures (R-61). Declared as an input as well as a property: editing a
-  // committed report must re-run the suite.
+  // module reads its fixtures (R-61). Declared as inputs as well as a property: editing a
+  // committed report must re-run the suite. Only the run sets a test reads are inputs, so a
+  // campaign writing its own directory under `reports/` does not invalidate the suite.
   val reports = layout.projectDirectory.dir("reports")
-  inputs.dir(reports).withPropertyName("reports").withPathSensitivity(PathSensitivity.RELATIVE)
+  for (set in
+    listOf(
+      "2026-09-10-qwen3.5-9b-all",
+      "2026-09-10-qwen3.5-9b-state-dependent",
+      "2026-09-10-qwen3.8-27b-all",
+      "2026-09-10-qwen3.8-27b-state-dependent",
+    )) {
+    inputs
+      .dir(reports.dir(set))
+      .withPropertyName("reports/$set")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+  }
   systemProperty("reports.dir", reports.asFile.path)
+  // The M4.3 corpus and its records (`CORPUS.md`, `INGREDIENTS.md`), read from the source tree.
+  val corpus = layout.projectDirectory.dir("corpus-v1")
+  inputs.dir(corpus).withPropertyName("corpus").withPathSensitivity(PathSensitivity.RELATIVE)
+  systemProperty("corpus.dir", corpus.asFile.path)
+  // `-Dcorpus.generate=true` runs the on-demand candidate generator (`CorpusGenerator`).
+  providers.systemProperty("corpus.generate").orNull?.let { systemProperty("corpus.generate", it) }
 }
 
 // So the documented command line (`--scenarios evaluation/scenarios`) resolves relative paths the

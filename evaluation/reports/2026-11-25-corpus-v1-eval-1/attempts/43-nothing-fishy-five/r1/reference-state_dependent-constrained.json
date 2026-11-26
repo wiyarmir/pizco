@@ -1,0 +1,567 @@
+{
+    "entry": {
+        "taskId": "43-nothing-fishy-five",
+        "repeat": 1,
+        "model": "reference",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 9238388,
+        "ordinal": 127
+    },
+    "record": {
+        "taskId": "43-nothing-fishy-five",
+        "taskVersion": 1,
+        "category": "exclusion",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 9238388
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000
+        },
+        "disposition": "MODEL_OUTCOME",
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_1",
+                "actionKey": "c13b6d25f2568b8c50320db12c48152d",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "fish",
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_2",
+                "actionKey": "de00f784737e74b29242bede0b0ac2bc",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "fish sauce",
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_3",
+                "actionKey": "01f7184e781423f510e6f4d2ba02c27e",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "chicken-stir-fry-thai"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_4",
+                "actionKey": "a0a73bf59df24e1e766498f7a175d1f8",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "fish",
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_5",
+                "actionKey": "a4cc6a376c5e02e9755fea9d62a3bdaa",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "sauce",
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_6",
+                "actionKey": "850bc8c15ff1401c428e81a1366cd991",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-tofu-stir-fry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_7",
+                "actionKey": "603e1d00b7174241776c9751f21dfbce",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "chicken-stir-fry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_8",
+                "actionKey": "1b0a16e241a182cc0f5a1329b02eeb5c",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "turkey-meatballs"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_9",
+                "actionKey": "2bbb55bb4cf582e3fc12394461379e20",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-stuffed-peppers"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_10",
+                "actionKey": "f249b8f2a27bb84c1a05935f85cfb1ec",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-margherita-pizza"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "c31b87fbe0abc76ea4df5f0783ed3f4a",
+                "actionId": "act_c8e52063_11",
+                "actionKey": "aac0f610099d0a1ec0bbc30e61fbebd8",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "no-fish-five",
+                    "baseRevision": 0,
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-tofu-stir-fry",
+                        "chicken-stir-fry",
+                        "turkey-meatballs",
+                        "veg-stuffed-peppers",
+                        "veg-margherita-pizza"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "no-fish-five",
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-tofu-stir-fry",
+                        "chicken-stir-fry",
+                        "turkey-meatballs",
+                        "veg-stuffed-peppers",
+                        "veg-margherita-pizza"
+                    ],
+                    "revision": 1
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "no-fish-five@1",
+                    "planId": "no-fish-five",
+                    "revision": 1,
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-tofu-stir-fry",
+                        "chicken-stir-fry",
+                        "turkey-meatballs",
+                        "veg-stuffed-peppers",
+                        "veg-margherita-pizza"
+                    ],
+                    "idempotencyKey": "save_plan@1:no-fish-five@1",
+                    "committedAtMillis": 1795629991438
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 8,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 9,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 10,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 11,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 12
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 11
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Fish is a no for us, and that includes fish sauce. Could we have five dinners for four people? Save it as no-fish-five."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"],\"prepMinutes\":25,\"baseServings\":4,\"ingredients\":[{\"name\":\"chicken thighs\",\"quantity\":\"500 g\"},{\"name\":\"thai basil\",\"quantity\":\"1 bunch\"},{\"name\":\"chili\",\"quantity\":\"3\"},{\"name\":\"garlic\",\"quantity\":\"4 cloves\"},{\"name\":\"fish sauce\",\"quantity\":\"2 tbsp\"},{\"name\":\"soy sauce\",\"quantity\":\"1 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]},{\"id\":\"salmon-teriyaki\",\"title\":\"Salmon teriyaki\",\"prepMinutes\":30,\"tags\":[\"dairy_free\"]},{\"id\":\"turkey-meatballs\",\"title\":\"Turkey meatballs with pasta\",\"prepMinutes\":35,\"tags\":[\"dairy_free\"]},{\"id\":\"veg-stuffed-peppers\",\"title\":\"Quinoa stuffed peppers\",\"prepMinutes\":40,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-margherita-pizza\",\"title\":\"Margherita pizza\",\"prepMinutes\":45,\"tags\":[\"vegetarian\"]},{\"id\":\"veg-eggplant-parmesan\",\"title\":\"Eggplant parmesan\",\"prepMinutes\":50,\"tags\":[\"vegetarian\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"],\"prepMinutes\":18,\"baseServings\":2,\"ingredients\":[{\"name\":\"firm tofu\",\"quantity\":\"300 g\"},{\"name\":\"broccoli\",\"quantity\":\"1 head\"},{\"name\":\"bell pepper\",\"quantity\":\"1\"},{\"name\":\"soy sauce\",\"quantity\":\"3 tbsp\"},{\"name\":\"chili flakes\",\"quantity\":\"1 tsp\"},{\"name\":\"garlic\",\"quantity\":\"2 cloves\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"],\"prepMinutes\":20,\"baseServings\":4,\"ingredients\":[{\"name\":\"chicken breast\",\"quantity\":\"500 g\"},{\"name\":\"broccoli\",\"quantity\":\"1 head\"},{\"name\":\"carrot\",\"quantity\":\"2\"},{\"name\":\"soy sauce\",\"quantity\":\"3 tbsp\"},{\"name\":\"garlic\",\"quantity\":\"2 cloves\"},{\"name\":\"ginger\",\"quantity\":\"1 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"turkey-meatballs\",\"title\":\"Turkey meatballs with pasta\",\"tags\":[\"dairy_free\"],\"prepMinutes\":35,\"baseServings\":4,\"ingredients\":[{\"name\":\"ground turkey\",\"quantity\":\"500 g\"},{\"name\":\"breadcrumbs\",\"quantity\":\"50 g\"},{\"name\":\"egg\",\"quantity\":\"1\"},{\"name\":\"tomato sauce\",\"quantity\":\"400 ml\"},{\"name\":\"spaghetti\",\"quantity\":\"400 g\"},{\"name\":\"parmesan\",\"quantity\":\"30 g\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-stuffed-peppers\",\"title\":\"Quinoa stuffed peppers\",\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"],\"prepMinutes\":40,\"baseServings\":4,\"ingredients\":[{\"name\":\"bell peppers\",\"quantity\":\"4\"},{\"name\":\"quinoa\",\"quantity\":\"200 g\"},{\"name\":\"black beans\",\"quantity\":\"1 can\"},{\"name\":\"corn\",\"quantity\":\"100 g\"},{\"name\":\"tomato sauce\",\"quantity\":\"200 ml\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-margherita-pizza\",\"title\":\"Margherita pizza\",\"tags\":[\"vegetarian\"],\"prepMinutes\":45,\"baseServings\":4,\"ingredients\":[{\"name\":\"pizza dough\",\"quantity\":\"1\"},{\"name\":\"tomato sauce\",\"quantity\":\"150 ml\"},{\"name\":\"mozzarella\",\"quantity\":\"200 g\"},{\"name\":\"basil\",\"quantity\":\"1 handful\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"no-fish-five\",\"revision\":1,\"recipeCount\":5}"
+            },
+            {
+                "role": "assistant",
+                "text": "Saved plan “no-fish-five” for 4 people with 5 dinners: Spicy tofu stir-fry, Chicken stir-fry, Turkey meatballs with pasta, Quinoa stuffed peppers, and Margherita pizza. I excluded Thai basil chicken because it contains fish sauce, and I also left out salmon teriyaki since it’s a fish dish."
+            }
+        ],
+        "usage": {
+            "turns": 12,
+            "toolCalls": 11,
+            "repairs": 0,
+            "elapsedMillis": 71071
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 11,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 67136,
+            "firstActionableToolCallMillis": 3001,
+            "endToEndMillis": 71072,
+            "usage": {
+                "inputTokens": 20714,
+                "outputTokens": 386,
+                "responses": 12
+            },
+            "sampledRunnerHeapMaxBytes": 1264878680,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3032645064,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": true,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795629931195,
+        "finishedAt": 1795630002268
+    },
+    "replaces": []
+}

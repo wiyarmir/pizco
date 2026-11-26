@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"c0ff9044c189c814fe333d78c0155f31","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c0ff9044c189c814fe333d78c0155f31","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c0ff9044c189c814fe333d78c0155f31","elapsedMillis":312,"text":"","actions":[{"id":"act_8346a292_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["leftovers"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionRejected","runId":"c0ff9044c189c814fe333d78c0155f31","elapsedMillis":312,"actionId":"act_8346a292_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"leftovers\")","actionKey":"b987cfa915c3ece203578bd77a1d1000"}
+{"type":"TurnStarted","runId":"c0ff9044c189c814fe333d78c0155f31","elapsedMillis":312,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c0ff9044c189c814fe333d78c0155f31","elapsedMillis":617,"text":"Can you clarify what type of dishes you're looking for? (e.g., vegetarian, vegan, etc.)","actions":[]}
+{"type":"RunFinished","runId":"c0ff9044c189c814fe333d78c0155f31","elapsedMillis":617,"terminal":"awaiting_input","question":"Can you clarify what type of dishes you're looking for? (e.g., vegetarian, vegan, etc.)"}
+{"type":"trace","runId":"c0ff9044c189c814fe333d78c0155f31","actionId":"act_8346a292_1","actionKey":"b987cfa915c3ece203578bd77a1d1000","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

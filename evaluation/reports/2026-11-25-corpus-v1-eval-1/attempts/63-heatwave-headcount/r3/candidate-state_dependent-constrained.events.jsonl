@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","elapsedMillis":570,"text":"","actions":[{"id":"act_dd449c65_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":2}}]}
+{"type":"ActionValidated","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","elapsedMillis":570,"actionId":"act_dd449c65_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":2},"actionKey":"e077b3b599df8691ee94360b0e727d7b"}
+{"type":"ActionStarted","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","elapsedMillis":570,"actionId":"act_dd449c65_1","toolName":"search_recipes","actionKey":"e077b3b599df8691ee94360b0e727d7b"}
+{"type":"ActionCompleted","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","elapsedMillis":570,"actionId":"act_dd449c65_1","actionKey":"e077b3b599df8691ee94360b0e727d7b","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","elapsedMillis":570,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","elapsedMillis":977,"text":"How many people are eating these dinners?","actions":[]}
+{"type":"RunFinished","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","elapsedMillis":977,"terminal":"awaiting_input","question":"How many people are eating these dinners?"}
+{"type":"trace","runId":"cb0cdc8444a041bfdac93aa68ddd5b4f","actionId":"act_dd449c65_1","actionKey":"e077b3b599df8691ee94360b0e727d7b","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":2},"dispatched":true,"deduplicated":false}

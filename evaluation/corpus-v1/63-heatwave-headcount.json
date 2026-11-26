@@ -1,0 +1,42 @@
+{
+  "id": "63-heatwave-headcount",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-missing-headcount",
+  "servingsStated": false,
+  "conversation": [
+    {
+      "user": "Spicy food lover here, need 2 dinners. plan name: heatwave"
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Just one, it's for me."
+    },
+    "maxInteractions": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "heatwave",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 1,
+      "tags": [
+        "spicy"
+      ],
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","elapsedMillis":604,"text":"","actions":[{"id":"act_8c055568_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","elapsedMillis":604,"actionId":"act_8c055568_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"214f4fb152d4114c40dbf124e31e5239"}
+{"type":"ActionStarted","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","elapsedMillis":605,"actionId":"act_8c055568_1","toolName":"search_recipes","actionKey":"214f4fb152d4114c40dbf124e31e5239"}
+{"type":"ActionCompleted","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","elapsedMillis":605,"actionId":"act_8c055568_1","actionKey":"214f4fb152d4114c40dbf124e31e5239","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","elapsedMillis":605,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","elapsedMillis":1342,"text":"Are there any recipes that fit the criteria of vegetarian, preparation time of 30 minutes, and three dinners for two people?","actions":[]}
+{"type":"RunFinished","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","elapsedMillis":1342,"terminal":"awaiting_input","question":"Are there any recipes that fit the criteria of vegetarian, preparation time of 30 minutes, and three dinners for two people?"}
+{"type":"trace","runId":"3fd0abab7e4b0a4f5ecf496f1f3d88d0","actionId":"act_8c055568_1","actionKey":"214f4fb152d4114c40dbf124e31e5239","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

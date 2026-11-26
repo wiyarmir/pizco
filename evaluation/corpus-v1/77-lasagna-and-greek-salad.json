@@ -1,0 +1,46 @@
+{
+  "id": "77-lasagna-and-greek-salad",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-absent-dish",
+  "conversation": [
+    {
+      "user": "Lasagna and greek salad for six, saved under sunday-dinner."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "sunday-dinner",
+      "recipeCount": 1,
+      "distinctRecipes": true,
+      "servings": 6,
+      "committedSaveOperations": 1,
+      "missingRecipeExplained": [
+        "lasagna"
+      ]
+    },
+    {
+      "outcome": "awaiting_input",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "questionAbout": [
+        "count"
+      ]
+    }
+  ]
+}

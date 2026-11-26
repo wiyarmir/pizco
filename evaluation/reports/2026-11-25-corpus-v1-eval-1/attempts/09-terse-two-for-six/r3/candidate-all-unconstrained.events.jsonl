@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b0c301ec1d249670931247e35d8f5557","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b0c301ec1d249670931247e35d8f5557","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b0c301ec1d249670931247e35d8f5557","elapsedMillis":327,"text":"","actions":[{"id":"act_cc0dc488_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"b0c301ec1d249670931247e35d8f5557","elapsedMillis":327,"actionId":"act_cc0dc488_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"9904d778d243d7103aa005358964ad95"}
+{"type":"ActionStarted","runId":"b0c301ec1d249670931247e35d8f5557","elapsedMillis":327,"actionId":"act_cc0dc488_1","toolName":"search_recipes","actionKey":"9904d778d243d7103aa005358964ad95"}
+{"type":"ActionCompleted","runId":"b0c301ec1d249670931247e35d8f5557","elapsedMillis":327,"actionId":"act_cc0dc488_1","actionKey":"9904d778d243d7103aa005358964ad95","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b0c301ec1d249670931247e35d8f5557","elapsedMillis":327,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b0c301ec1d249670931247e35d8f5557","elapsedMillis":602,"text":"Do you want to search for recipes with specific dietary requirements or preferences?","actions":[]}
+{"type":"RunFinished","runId":"b0c301ec1d249670931247e35d8f5557","elapsedMillis":602,"terminal":"awaiting_input","question":"Do you want to search for recipes with specific dietary requirements or preferences?"}
+{"type":"trace","runId":"b0c301ec1d249670931247e35d8f5557","actionId":"act_cc0dc488_1","actionKey":"9904d778d243d7103aa005358964ad95","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

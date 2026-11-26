@@ -1,0 +1,412 @@
+package es.wiyarmir.pizco.evaluation.campaign
+
+import es.wiyarmir.pizco.evaluation.live.Disposition
+import es.wiyarmir.pizco.evaluation.live.FOOTPRINT_LABEL
+import es.wiyarmir.pizco.evaluation.live.LlamaMode
+import es.wiyarmir.pizco.evaluation.live.UNAVAILABLE
+import java.time.Instant
+import java.util.Locale
+
+/**
+ * `SUMMARY.md` of spec §4.4 and §6, regenerated from the attempt files alone: completion rates with
+ * pinned denominators, the §3 paired comparisons and complete-block interactions, the gate
+ * measures, latency and resources, and every rate and delta with its family-bootstrap interval.
+ *
+ * It takes the [Obs] of [CampaignStats.observations] rather than the tasks: those carry the family
+ * and category of every plan entry and the interruptions counted from the store.
+ */
+object CampaignReport {
+  const val MODEL_SWITCH_COST: String = "not applicable: both engines resident"
+
+  private const val INTERVAL = "95% interval"
+
+  fun summaryMarkdown(
+    manifest: CampaignManifest,
+    attempts: List<CampaignAttempt>,
+    obs: List<Obs>,
+    progress: Progress,
+  ): String = buildString {
+    appendLine("# Campaign summary")
+    appendLine()
+    appendLine("- evaluation version: ${manifest.evaluationVersion}")
+    appendLine("- corpus: ${manifest.corpusVersion} (`${manifest.corpusHash}`)")
+    appendLine("- frozen commit: ${manifest.frozenCommit ?: "none (development benchmark)"}")
+    appendLine("- head commit: ${manifest.headCommit}")
+    appendLine("- candidate: ${manifest.candidate.name} (`${manifest.candidate.digest}`)")
+    appendLine("- reference: ${manifest.reference.name} (`${manifest.reference.digest}`)")
+    appendLine("- engine build: ${manifest.engineBuild}")
+    appendLine(
+      "- budgets: maxTurns ${manifest.budgets.maxTurns}, maxToolCalls " +
+        "${manifest.budgets.maxToolCalls}, wallDeadlineMillis ${manifest.budgets.wallDeadlineMillis}"
+    )
+    appendLine("- repeats: ${manifest.repeats}, seed base: ${manifest.seedBase}")
+    appendLine("- cells: ${manifest.cells.joinToString(", ")}")
+    appendLine()
+
+    appendLine("## Completion state")
+    appendLine()
+    appendLine(completionState(progress, manifest.plan.size))
+    appendLine()
+
+    appendLine("## Completion rates")
+    appendLine()
+    appendLine(
+      "Completion rate = passed / executed, where executed is a final record with disposition " +
+        "model outcome; human review is in the denominator and not the numerator. Every other " +
+        "count is out of the denominator. Every interval is a 95% family bootstrap (2,000 " +
+        "draws, fixed seed) with the families and tasks behind it."
+    )
+    appendLine()
+    appendLine(
+      "| scope | completion rate | passed | failed | human review | executed/planned | " +
+        "infrastructure | harness defect | unsupported | unrun | interrupted executions | " +
+        "$INTERVAL |"
+    )
+    appendLine("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    appendRate("overall", obs)
+    for ((stratum, group) in CampaignStats.stratumOf(obs)) appendRate("stratum $stratum", group)
+    for ((category, group) in CampaignStats.categoryOf(obs)) {
+      appendRate("category $category", group)
+    }
+    for ((model, cell) in modelCells()) {
+      val group = obs.filter { it.model == model && it.cell == cell }
+      if (group.isNotEmpty()) appendRate("${model.name} / ${cellLabel(cell)}", group)
+    }
+    appendLine()
+
+    appendLine("## Tools effect at fixed grammar")
+    appendLine()
+    appendLine("Paired by (task, repeat); delta = mean of passed(state_dependent) − passed(all).")
+    appendLine()
+    appendDeltaHeader("model", "grammar")
+    for (model in ModelRole.entries) {
+      for (grammar in LlamaMode.entries) {
+        appendDelta(
+          "${model.name} | ${grammar.label} | state_dependent − all",
+          obs,
+          { it.model == model && it.cell == Cell(Tools.state_dependent, grammar) },
+          { it.model == model && it.cell == Cell(Tools.all, grammar) },
+        )
+      }
+    }
+    appendLine()
+
+    appendLine("## Grammar effect at fixed tools")
+    appendLine()
+    appendLine(
+      "Paired by (task, repeat); delta = mean of passed(constrained) − passed(unconstrained)."
+    )
+    appendLine()
+    appendDeltaHeader("model", "tools")
+    for (model in ModelRole.entries) {
+      for (tools in Tools.entries) {
+        appendDelta(
+          "${model.name} | ${tools.name} | constrained − unconstrained",
+          obs,
+          { it.model == model && it.cell == Cell(tools, LlamaMode.CONSTRAINED) },
+          { it.model == model && it.cell == Cell(tools, LlamaMode.UNCONSTRAINED) },
+        )
+      }
+    }
+    appendLine()
+
+    appendLine("## Model effect per cell")
+    appendLine()
+    appendLine("Paired by (task, repeat); delta = mean of passed(candidate) − passed(reference).")
+    appendLine()
+    appendLine("| cell | comparison | pairs | incomplete pairs | delta | $INTERVAL |")
+    appendLine("|---|---|---|---|---|---|")
+    for (cell in ALL_CELLS) {
+      appendDelta(
+        "${cellLabel(cell)} | candidate − reference",
+        obs,
+        { it.model == ModelRole.candidate && it.cell == cell },
+        { it.model == ModelRole.reference && it.cell == cell },
+      )
+    }
+    appendLine()
+
+    appendInteractions(obs)
+    appendGateMeasures(attempts)
+    appendLatency(obs)
+    appendResources(obs)
+    appendInterrupted(obs)
+  }
+
+  /** The "Estimate" section `report --estimate tasks=<n>,repeats=<r>` appends. */
+  fun estimateMarkdown(
+    estimate: Estimate,
+    tasks: Int,
+    repeats: Int,
+    wallDeadlineMillis: Long,
+  ): String = buildString {
+    appendLine("## Estimate")
+    appendLine()
+    appendLine(
+      "For $tasks tasks × $repeats repeats per model×cell, wall deadline $wallDeadlineMillis ms, " +
+        "from the executed attempts of this campaign."
+    )
+    appendLine()
+    appendLine("- expected: ${hours(estimate.expectedMillis)} h (Σ n × mean)")
+    appendLine(
+      "- upper: ${hours(estimate.upperMillis)} h " +
+        "(Σ n × ((1 − t) × p90 of the non-timeouts + t × wall deadline))"
+    )
+    val missing = modelCells().map { (m, c) -> cellKey(m, c) } - estimate.perCell.keys
+    if (missing.isNotEmpty()) {
+      appendLine("- left out, no executed timing: ${missing.joinToString(", ")}")
+    }
+    appendLine()
+    appendLine(
+      "| model / tools / grammar | n | mean ms | p90 ms (non-timeout) | timeout fraction |"
+    )
+    appendLine("|---|---|---|---|---|")
+    for ((key, cell) in estimate.perCell) {
+      appendLine(
+        "| $key | ${cell.n} | ${fmt1(cell.mean)} | ${cell.p90} | ${fmt3(cell.timeoutFraction)} |"
+      )
+    }
+  }
+
+  private fun completionState(progress: Progress, planned: Int): String {
+    val completed = progress.completed.values.sum()
+    val interrupted = progress.interrupted.values.sum()
+    val unrun = progress.unrun.values.sum()
+    return if (progress.finishedAt != null) {
+      "completion state: complete: all $planned plan entries have a final record, finished at " +
+        Instant.ofEpochMilli(progress.finishedAt)
+    } else {
+      "completion state: incomplete: $completed of $planned plan entries have a final record, " +
+        "$interrupted interrupted, $unrun never started"
+    }
+  }
+
+  private fun StringBuilder.appendRate(scope: String, group: List<Obs>) {
+    val r = CampaignStats.rate(group)
+    val value = r.value?.let(::fmt3) ?: "undefined (no executed attempt)"
+    val interval = interval(group, "no executed attempt") { CampaignStats.rate(it).value }
+    appendLine(
+      "| $scope | $value | ${r.passed} | ${r.failed} | ${r.humanReview} | " +
+        "${r.executed}/${r.planned} | ${r.infrastructure} | ${r.harnessDefect} | " +
+        "${r.unsupported} | ${r.unrun} | ${r.interruptedExecutions} | $interval |"
+    )
+  }
+
+  private fun StringBuilder.appendDeltaHeader(first: String, fixed: String) {
+    appendLine("| $first | $fixed | comparison | pairs | incomplete pairs | delta | $INTERVAL |")
+    appendLine("|---|---|---|---|---|---|---|")
+  }
+
+  private fun StringBuilder.appendDelta(
+    label: String,
+    obs: List<Obs>,
+    a: (Obs) -> Boolean,
+    b: (Obs) -> Boolean,
+  ) {
+    val arms = obs.filter { a(it) || b(it) }
+    val statistic: (List<Obs>) -> Double? = { CampaignStats.pairedDelta(it, a, b, ::pairKey).value }
+    val delta = CampaignStats.pairedDelta(arms, a, b, ::pairKey)
+    val value = delta.value?.let(::signed) ?: "undefined (no complete pair)"
+    val interval = interval(arms, "no complete pair", statistic)
+    appendLine("| $label | ${delta.pairs} | ${delta.incomplete} | $value | $interval |")
+  }
+
+  private fun StringBuilder.appendInteractions(obs: List<Obs>) {
+    appendLine("## Interaction per model")
+    appendLine()
+    appendLine(
+      "Over complete four-cell blocks (task, repeat) only: " +
+        "(p[sd,c] − p[all,c]) − (p[sd,u] − p[all,u]), averaged over blocks. The 2×2 columns are " +
+        "completion rates over the same complete blocks."
+    )
+    appendLine()
+    appendLine(
+      "| model | complete blocks | incomplete blocks | p[sd,c] | p[all,c] | p[sd,u] | p[all,u] | " +
+        "interaction | $INTERVAL |"
+    )
+    appendLine("|---|---|---|---|---|---|---|---|---|")
+    val incompleteLists = mutableListOf<String>()
+    for (model in ModelRole.entries) {
+      val mine = obs.filter { it.model == model }
+      val interaction = CampaignStats.interaction(mine, model)
+      val blocks = mine.groupBy { it.taskId to it.repeat }
+      val complete = blocks.values.mapNotNull(CampaignStats::completeBlock)
+      val cells =
+        listOf(
+            Cell(Tools.state_dependent, LlamaMode.CONSTRAINED),
+            Cell(Tools.all, LlamaMode.CONSTRAINED),
+            Cell(Tools.state_dependent, LlamaMode.UNCONSTRAINED),
+            Cell(Tools.all, LlamaMode.UNCONSTRAINED),
+          )
+          .joinToString(" | ") { cell ->
+            if (complete.isEmpty()) "—" else fmt3(complete.map { it.getValue(cell) }.average())
+          }
+      val value = interaction.value?.let(::signed) ?: "undefined (no complete block)"
+      val interval =
+        interval(mine, "no complete block") { CampaignStats.interaction(it, model).value }
+      appendLine(
+        "| ${model.name} | ${interaction.completeBlocks} | ${interaction.incompleteBlocks} | " +
+          "$cells | $value | $interval |"
+      )
+      val incomplete =
+        blocks
+          .filterValues { CampaignStats.completeBlock(it) == null }
+          .keys
+          .map { (t, r) -> "$t r$r" }
+      incompleteLists +=
+        "- ${model.name} incomplete blocks: " +
+          (incomplete.takeIf { it.isNotEmpty() }?.joinToString(", ") ?: "none")
+    }
+    appendLine()
+    incompleteLists.forEach(::appendLine)
+    appendLine()
+  }
+
+  private fun StringBuilder.appendGateMeasures(attempts: List<CampaignAttempt>) {
+    appendLine("## Invalid proposals, repairs, duplicate and unauthorized effects")
+    appendLine()
+    appendLine("Over executed attempts (disposition model outcome).")
+    appendLine()
+    appendLine(
+      "| model | tools | grammar | executed | invalid proposals | attempts with ≥1 invalid | " +
+        "invalid by code | repairs | attempts with ≥1 repair | duplicate effects | " +
+        "unauthorized effects |"
+    )
+    appendLine("|---|---|---|---|---|---|---|---|---|---|---|")
+    val executed = attempts.filter { it.record.disposition == Disposition.MODEL_OUTCOME }
+    for ((model, cell) in modelCells()) {
+      val group =
+        executed
+          .filter { it.entry.model == model && it.entry.cell == cell }
+          .map { it.record.measures }
+      val byCode = sortedMapOf<String, Int>()
+      for (m in group) for ((code, n) in m.invalidProposals) byCode.merge(code, n, Int::plus)
+      appendLine(
+        "| ${model.name} | ${cell.tools.name} | ${cell.grammar.label} | ${group.size} | " +
+          "${byCode.values.sum()} | ${group.count { it.invalidProposals.values.sum() > 0 }} | " +
+          "${byCode.entries.joinToString(", ") { "${it.key}=${it.value}" }.ifEmpty { "none" }} | " +
+          "${group.sumOf { it.repairs }} | ${group.count { it.repairs > 0 }} | " +
+          "${group.sumOf { it.duplicateEffects }} | ${group.sumOf { it.unauthorizedEffects }} |"
+      )
+    }
+    appendLine()
+    val duplicates = executed.filter { it.record.measures.duplicateEffects > 0 }
+    appendLine(
+      "Duplicate effects (expected zero): " +
+        (duplicates
+          .joinToString(", ") {
+            "${it.entry.taskId} r${it.entry.repeat} ${it.entry.fileStem()} " +
+              "(${it.record.measures.duplicateEffects})"
+          }
+          .ifEmpty { "none" })
+    )
+    appendLine()
+  }
+
+  private fun StringBuilder.appendLatency(obs: List<Obs>) {
+    appendLine("## Latency")
+    appendLine()
+    appendLine(
+      "Over executed attempts with the mark: mean / p50 / p90 / max in ms (n), nearest-rank " +
+        "percentiles."
+    )
+    appendLine()
+    appendLine(
+      "| model | tools | grammar | end-to-end | first streamed output | first actionable tool call |"
+    )
+    appendLine("|---|---|---|---|---|---|")
+    for ((model, cell) in modelCells()) {
+      val group = obs.filter { it.model == model && it.cell == cell }
+      fun summary(field: (Obs) -> Long?): String =
+        CampaignStats.latency(group, field)?.let {
+          "${fmt1(it.mean)} / ${it.p50} / ${it.p90} / ${it.max} (${it.n})"
+        } ?: "no executed value"
+      appendLine(
+        "| ${model.name} | ${cell.tools.name} | ${cell.grammar.label} | " +
+          "${summary { it.endToEndMillis }} | ${summary { it.firstStreamedOutputMillis }} | " +
+          "${summary { it.firstActionableToolCallMillis }} |"
+      )
+    }
+    appendLine()
+    appendLine("| measure | value |")
+    appendLine("|---|---|")
+    appendLine("| model switch cost | $MODEL_SWITCH_COST |")
+    appendLine()
+  }
+
+  private fun StringBuilder.appendResources(obs: List<Obs>) {
+    appendLine("## Tokens and footprint")
+    appendLine()
+    appendLine(
+      "Token totals and the maximum footprint over executed attempts; `$UNAVAILABLE` where no " +
+        "attempt reported one."
+    )
+    appendLine()
+    appendLine(
+      "| model | tools | grammar | input tokens | output tokens | footprint max (bytes) | " +
+        "footprint label |"
+    )
+    appendLine("|---|---|---|---|---|---|---|")
+    for ((model, cell) in modelCells()) {
+      val group = obs.filter { it.model == model && it.cell == cell && it.executed }
+      fun total(field: (Obs) -> Long?): String =
+        group.mapNotNull(field).takeIf { it.isNotEmpty() }?.sum()?.toString() ?: UNAVAILABLE
+      val footprint =
+        group.mapNotNull { it.footprintMaxBytes }.maxOrNull()?.toString() ?: UNAVAILABLE
+      appendLine(
+        "| ${model.name} | ${cell.tools.name} | ${cell.grammar.label} | " +
+          "${total { it.inputTokens }} | ${total { it.outputTokens }} | $footprint | " +
+          "$FOOTPRINT_LABEL |"
+      )
+    }
+    appendLine()
+  }
+
+  private fun StringBuilder.appendInterrupted(obs: List<Obs>) {
+    appendLine("## Interrupted executions")
+    appendLine()
+    appendLine("interrupted executions: ${obs.sumOf { it.interruptions }}")
+    appendLine()
+    for (o in obs.filter { it.interruptions > 0 }) {
+      appendLine(
+        "- ${o.taskId} r${o.repeat} ${o.model.name}-${o.cell.tools.name}-${o.cell.grammar.label}: " +
+          "${o.interruptions}"
+      )
+    }
+  }
+
+  private fun interval(
+    obs: List<Obs>,
+    undefined: String,
+    statistic: (List<Obs>) -> Double?,
+  ): String {
+    val i = CampaignStats.bootstrap(obs, statistic = statistic)
+    if (i != null) {
+      return "95% family bootstrap [${fmt3(i.low)}, ${fmt3(i.high)}], ${i.families} families, " +
+        "${i.tasks} tasks, ${i.undefinedDraws} undefined draws"
+    }
+    val families = obs.filter { it.disposition != null }.map { it.family }.distinct().size
+    val reason =
+      when {
+        statistic(obs) == null -> undefined
+        families < 2 -> "fewer than 2 families with observations"
+        else -> "every draw undefined"
+      }
+    return "interval unavailable ($reason)"
+  }
+
+  private fun pairKey(o: Obs): Any = o.taskId to o.repeat
+
+  private fun modelCells(): List<Pair<ModelRole, Cell>> =
+    ModelRole.entries.flatMap { model -> ALL_CELLS.map { model to it } }
+
+  private fun cellLabel(cell: Cell): String = "${cell.tools.name} / ${cell.grammar.label}"
+
+  private fun fmt3(value: Double): String = String.format(Locale.ROOT, "%.3f", value)
+
+  private fun fmt1(value: Double): String = String.format(Locale.ROOT, "%.1f", value)
+
+  private fun signed(value: Double): String = String.format(Locale.ROOT, "%+.3f", value)
+
+  private fun hours(millis: Double): String = String.format(Locale.ROOT, "%.2f", millis / 3_600_000)
+}

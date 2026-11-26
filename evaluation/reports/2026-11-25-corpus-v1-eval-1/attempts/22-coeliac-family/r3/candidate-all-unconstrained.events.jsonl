@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"83bf24609e51b788b3912c18c981776f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"83bf24609e51b788b3912c18c981776f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"83bf24609e51b788b3912c18c981776f","elapsedMillis":330,"text":"","actions":[{"id":"act_5ab9bf06_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"83bf24609e51b788b3912c18c981776f","elapsedMillis":330,"actionId":"act_5ab9bf06_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":null,"limit":5},"actionKey":"179a737c9dc791ce2df833986602ff9f"}
+{"type":"ActionStarted","runId":"83bf24609e51b788b3912c18c981776f","elapsedMillis":330,"actionId":"act_5ab9bf06_1","toolName":"search_recipes","actionKey":"179a737c9dc791ce2df833986602ff9f"}
+{"type":"ActionCompleted","runId":"83bf24609e51b788b3912c18c981776f","elapsedMillis":331,"actionId":"act_5ab9bf06_1","actionKey":"179a737c9dc791ce2df833986602ff9f","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"83bf24609e51b788b3912c18c981776f","elapsedMillis":331,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"83bf24609e51b788b3912c18c981776f","elapsedMillis":589,"text":"Are there any gluten-free recipes available for five people?","actions":[]}
+{"type":"RunFinished","runId":"83bf24609e51b788b3912c18c981776f","elapsedMillis":589,"terminal":"awaiting_input","question":"Are there any gluten-free recipes available for five people?"}
+{"type":"trace","runId":"83bf24609e51b788b3912c18c981776f","actionId":"act_5ab9bf06_1","actionKey":"179a737c9dc791ce2df833986602ff9f","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"458046ab8cce65be2ec8052c3d430072","elapsedMillis":0}
+{"type":"TurnStarted","runId":"458046ab8cce65be2ec8052c3d430072","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"458046ab8cce65be2ec8052c3d430072","elapsedMillis":600,"text":"","actions":[{"id":"act_d693f449_1","toolName":"search_recipes","arguments":{"query":"no dairy","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"458046ab8cce65be2ec8052c3d430072","elapsedMillis":600,"actionId":"act_d693f449_1","toolName":"search_recipes","arguments":{"query":"no dairy","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"actionKey":"9a2ab5f30f26641b26c0fb1f7487faaa"}
+{"type":"ActionStarted","runId":"458046ab8cce65be2ec8052c3d430072","elapsedMillis":600,"actionId":"act_d693f449_1","toolName":"search_recipes","actionKey":"9a2ab5f30f26641b26c0fb1f7487faaa"}
+{"type":"ActionCompleted","runId":"458046ab8cce65be2ec8052c3d430072","elapsedMillis":600,"actionId":"act_d693f449_1","actionKey":"9a2ab5f30f26641b26c0fb1f7487faaa","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"458046ab8cce65be2ec8052c3d430072","elapsedMillis":600,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"458046ab8cce65be2ec8052c3d430072","elapsedMillis":1138,"text":"Are there any recipes found that meet the criteria of no dairy for four dinners?","actions":[]}
+{"type":"RunFinished","runId":"458046ab8cce65be2ec8052c3d430072","elapsedMillis":1138,"terminal":"awaiting_input","question":"Are there any recipes found that meet the criteria of no dairy for four dinners?"}
+{"type":"trace","runId":"458046ab8cce65be2ec8052c3d430072","actionId":"act_d693f449_1","actionKey":"9a2ab5f30f26641b26c0fb1f7487faaa","toolName":"search_recipes","arguments":{"query":"no dairy","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

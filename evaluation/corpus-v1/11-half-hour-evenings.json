@@ -1,0 +1,37 @@
+{
+  "id": "11-half-hour-evenings",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-time-capped",
+  "conversation": [
+    {
+      "user": "I only get half an hour in the kitchen each evening. Four dinners for 5 people that take less than 30 minutes, saved as half-hour."
+    }
+  ],
+  "policy": {
+    "save": "allow"
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "half-hour",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 5,
+      "maxPrepMinutesExclusive": 30,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

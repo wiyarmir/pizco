@@ -1,0 +1,53 @@
+{"type":"RunStarted","runId":"e2cad246005cb64d493cdc7d35ca73ba","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e2cad246005cb64d493cdc7d35ca73ba","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e2cad246005cb64d493cdc7d35ca73ba","elapsedMillis":2501,"text":"How many people should the plan be for?","actions":[]}
+{"type":"RunFinished","runId":"e2cad246005cb64d493cdc7d35ca73ba","elapsedMillis":2501,"terminal":"awaiting_input","question":"How many people should the plan be for?"}
+{"type":"RunStarted","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":2501}
+{"type":"TurnStarted","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":2501,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":5236,"text":"","actions":[{"id":"act_a57c2deb_1","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10}}]}
+{"type":"ActionValidated","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":5236,"actionId":"act_a57c2deb_1","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10},"actionKey":"277965deebf13ce958adfdae16e740fc"}
+{"type":"ActionStarted","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":5236,"actionId":"act_a57c2deb_1","toolName":"search_recipes","actionKey":"277965deebf13ce958adfdae16e740fc"}
+{"type":"ActionCompleted","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":5236,"actionId":"act_a57c2deb_1","actionKey":"277965deebf13ce958adfdae16e740fc","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-panini","title":"Caprese panini","prepMinutes":15,"tags":["vegetarian","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":5236,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":10307,"text":"","actions":[{"id":"act_a57c2deb_2","toolName":"save_plan","arguments":{"planId":"next-veg","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"]}}]}
+{"type":"ActionValidated","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":10307,"actionId":"act_a57c2deb_2","toolName":"save_plan","arguments":{"planId":"next-veg","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"]},"actionKey":"5e5a04ad5726e0a1d3e0d41ff9d74dd7"}
+{"type":"ActionStarted","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":10307,"actionId":"act_a57c2deb_2","toolName":"save_plan","actionKey":"5e5a04ad5726e0a1d3e0d41ff9d74dd7"}
+{"type":"ActionCompleted","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":10307,"actionId":"act_a57c2deb_2","actionKey":"5e5a04ad5726e0a1d3e0d41ff9d74dd7","outcome":{"type":"success","output":{"planId":"next-veg","revision":1,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":10307,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14169,"text":"Saved"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14200,"text":" plan"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14232,"text":" \""}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14263,"text":"next"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14295,"text":"-"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14326,"text":"veg"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14357,"text":"\""}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14389,"text":" for"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14420,"text":" "}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14452,"text":"3"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14483,"text":" people"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14514,"text":" with"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14546,"text":" "}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14577,"text":"3"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14608,"text":" vegetarian"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14639,"text":" dinners"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14671,"text":":"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14703,"text":" Av"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14734,"text":"ocado"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14766,"text":" toast"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14798,"text":","}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14829,"text":" Cap"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14861,"text":"rese"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14893,"text":" salad"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14924,"text":","}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14956,"text":" and"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":14988,"text":" Hum"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":15019,"text":"mus"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":15051,"text":" veg"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":15083,"text":"gie"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":15115,"text":" wrap"}
+{"type":"TextDelta","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":15146,"text":"."}
+{"type":"AssistantMessage","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":15209,"text":"Saved plan \"next-veg\" for 3 people with 3 vegetarian dinners: Avocado toast, Caprese salad, and Hummus veggie wrap.","actions":[]}
+{"type":"RunFinished","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","elapsedMillis":15209,"terminal":"completed"}
+{"type":"trace","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","actionId":"act_a57c2deb_1","actionKey":"277965deebf13ce958adfdae16e740fc","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"d99276313f3d4c0c2cd3bddb7bc019b1","actionId":"act_a57c2deb_2","actionKey":"5e5a04ad5726e0a1d3e0d41ff9d74dd7","toolName":"save_plan","arguments":{"planId":"next-veg","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"next-veg@1","planId":"next-veg","revision":1,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"],"idempotencyKey":"save_plan@1:next-veg@1","committedAtMillis":1795636104252}

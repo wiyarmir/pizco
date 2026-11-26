@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"cc95d0ac6c32393a158f01c52633a96a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"cc95d0ac6c32393a158f01c52633a96a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cc95d0ac6c32393a158f01c52633a96a","elapsedMillis":656,"text":"","actions":[{"id":"act_abf5bd4a_1","toolName":"search_recipes","arguments":{"query":"fish","tags":["dairy_free","vegetarian","vegan"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"cc95d0ac6c32393a158f01c52633a96a","elapsedMillis":656,"actionId":"act_abf5bd4a_1","toolName":"search_recipes","arguments":{"query":"fish","tags":["dairy_free","vegetarian","vegan"],"maxPrepMinutes":30,"limit":4},"actionKey":"db332c53fadf9880579094ee04af9cbd"}
+{"type":"ActionStarted","runId":"cc95d0ac6c32393a158f01c52633a96a","elapsedMillis":656,"actionId":"act_abf5bd4a_1","toolName":"search_recipes","actionKey":"db332c53fadf9880579094ee04af9cbd"}
+{"type":"ActionCompleted","runId":"cc95d0ac6c32393a158f01c52633a96a","elapsedMillis":656,"actionId":"act_abf5bd4a_1","actionKey":"db332c53fadf9880579094ee04af9cbd","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"cc95d0ac6c32393a158f01c52633a96a","elapsedMillis":656,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cc95d0ac6c32393a158f01c52633a96a","elapsedMillis":1140,"text":"Are there any pescatarian recipes that match your criteria?","actions":[]}
+{"type":"RunFinished","runId":"cc95d0ac6c32393a158f01c52633a96a","elapsedMillis":1140,"terminal":"awaiting_input","question":"Are there any pescatarian recipes that match your criteria?"}
+{"type":"trace","runId":"cc95d0ac6c32393a158f01c52633a96a","actionId":"act_abf5bd4a_1","actionKey":"db332c53fadf9880579094ee04af9cbd","toolName":"search_recipes","arguments":{"query":"fish","tags":["dairy_free","vegetarian","vegan"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

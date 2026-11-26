@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"e460527086858bb856e01c75bd9d2f91","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e460527086858bb856e01c75bd9d2f91","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e460527086858bb856e01c75bd9d2f91","elapsedMillis":315,"text":"","actions":[{"id":"act_aa05d9e7_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["fishless"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionRejected","runId":"e460527086858bb856e01c75bd9d2f91","elapsedMillis":315,"actionId":"act_aa05d9e7_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"fishless\")","actionKey":"968cf40e2f87d3cca8a442ce2bb61750"}
+{"type":"TurnStarted","runId":"e460527086858bb856e01c75bd9d2f91","elapsedMillis":315,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e460527086858bb856e01c75bd9d2f91","elapsedMillis":626,"text":"Can you please provide a text query that excludes fish? I need to ensure the recipes are fishless.","actions":[]}
+{"type":"RunFinished","runId":"e460527086858bb856e01c75bd9d2f91","elapsedMillis":626,"terminal":"awaiting_input","question":"Can you please provide a text query that excludes fish? I need to ensure the recipes are fishless."}
+{"type":"trace","runId":"e460527086858bb856e01c75bd9d2f91","actionId":"act_aa05d9e7_1","actionKey":"968cf40e2f87d3cca8a442ce2bb61750","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

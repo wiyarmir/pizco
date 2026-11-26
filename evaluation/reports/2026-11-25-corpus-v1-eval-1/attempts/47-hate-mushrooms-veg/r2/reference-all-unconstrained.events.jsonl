@@ -1,0 +1,62 @@
+{"type":"RunStarted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":0}
+{"type":"TurnStarted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":3153,"text":"","actions":[{"id":"act_b9e9e50a_1","toolName":"search_recipes","arguments":{"query":"mushroom","tags":["vegetarian"],"limit":10}}]}
+{"type":"ActionValidated","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":3153,"actionId":"act_b9e9e50a_1","toolName":"search_recipes","arguments":{"query":"mushroom","tags":["vegetarian"],"limit":10},"actionKey":"d269c8a39c04a186e0d7aaaf7d05fae7"}
+{"type":"ActionStarted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":3153,"actionId":"act_b9e9e50a_1","toolName":"search_recipes","actionKey":"d269c8a39c04a186e0d7aaaf7d05fae7"}
+{"type":"ActionCompleted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":3154,"actionId":"act_b9e9e50a_1","actionKey":"d269c8a39c04a186e0d7aaaf7d05fae7","outcome":{"type":"success","output":{"recipes":[{"id":"veg-mushroom-risotto","title":"Mushroom risotto","prepMinutes":35,"tags":["vegetarian","gluten_free"]}]}}}
+{"type":"TurnStarted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":3154,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":6397,"text":"","actions":[{"id":"act_b9e9e50a_2","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10}}]}
+{"type":"ActionValidated","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":6398,"actionId":"act_b9e9e50a_2","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10},"actionKey":"0efdfbd10289ee3fb9bb8bb1773fcead"}
+{"type":"ActionStarted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":6398,"actionId":"act_b9e9e50a_2","toolName":"search_recipes","actionKey":"0efdfbd10289ee3fb9bb8bb1773fcead"}
+{"type":"ActionCompleted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":6398,"actionId":"act_b9e9e50a_2","actionKey":"0efdfbd10289ee3fb9bb8bb1773fcead","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-panini","title":"Caprese panini","prepMinutes":15,"tags":["vegetarian","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":6398,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":11623,"text":"","actions":[{"id":"act_b9e9e50a_3","toolName":"save_plan","arguments":{"planId":"shroom-free","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"]}}]}
+{"type":"ActionValidated","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":11623,"actionId":"act_b9e9e50a_3","toolName":"save_plan","arguments":{"planId":"shroom-free","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"]},"actionKey":"52d010c839cac3afd9aa5b56dde65dcc"}
+{"type":"ActionStarted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":11623,"actionId":"act_b9e9e50a_3","toolName":"save_plan","actionKey":"52d010c839cac3afd9aa5b56dde65dcc"}
+{"type":"ActionCompleted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":11624,"actionId":"act_b9e9e50a_3","actionKey":"52d010c839cac3afd9aa5b56dde65dcc","outcome":{"type":"success","output":{"planId":"shroom-free","revision":1,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":11624,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15633,"text":"Saved"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15665,"text":" plan"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15697,"text":" \""}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15729,"text":"sh"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15763,"text":"room"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15795,"text":"-free"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15827,"text":"\""}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15859,"text":" ("}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15891,"text":"revision"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15923,"text":" "}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15955,"text":"1"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":15987,"text":")"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16019,"text":" for"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16051,"text":" "}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16082,"text":"3"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16113,"text":" people"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16145,"text":" with"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16176,"text":" "}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16208,"text":"3"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16239,"text":" mushroom"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16271,"text":"-free"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16303,"text":" vegetarian"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16336,"text":" dinners"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16368,"text":":"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16400,"text":" Av"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16433,"text":"ocado"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16465,"text":" toast"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16497,"text":","}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16530,"text":" Cap"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16562,"text":"rese"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16594,"text":" salad"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16626,"text":","}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16657,"text":" and"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16689,"text":" Hum"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16721,"text":"mus"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16753,"text":" veg"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16785,"text":"gie"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16817,"text":" wrap"}
+{"type":"TextDelta","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16849,"text":"."}
+{"type":"AssistantMessage","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16913,"text":"Saved plan \"shroom-free\" (revision 1) for 3 people with 3 mushroom-free vegetarian dinners: Avocado toast, Caprese salad, and Hummus veggie wrap.","actions":[]}
+{"type":"RunFinished","runId":"bd727f1dd7bc3afffed03c3cd6e99555","elapsedMillis":16913,"terminal":"completed"}
+{"type":"trace","runId":"bd727f1dd7bc3afffed03c3cd6e99555","actionId":"act_b9e9e50a_1","actionKey":"d269c8a39c04a186e0d7aaaf7d05fae7","toolName":"search_recipes","arguments":{"query":"mushroom","tags":["vegetarian"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"bd727f1dd7bc3afffed03c3cd6e99555","actionId":"act_b9e9e50a_2","actionKey":"0efdfbd10289ee3fb9bb8bb1773fcead","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"bd727f1dd7bc3afffed03c3cd6e99555","actionId":"act_b9e9e50a_3","actionKey":"52d010c839cac3afd9aa5b56dde65dcc","toolName":"save_plan","arguments":{"planId":"shroom-free","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"shroom-free@1","planId":"shroom-free","revision":1,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"],"idempotencyKey":"save_plan@1:shroom-free@1","committedAtMillis":1795640718903}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"4b3704d2dcb7c7763d14d417087707a1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"4b3704d2dcb7c7763d14d417087707a1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4b3704d2dcb7c7763d14d417087707a1","elapsedMillis":328,"text":"","actions":[{"id":"act_7a6510f5_1","toolName":"search_recipes","arguments":{"query":"pad thai","tags":["vegetarian"],"maxPrepMinutes":10,"limit":1}}]}
+{"type":"ActionValidated","runId":"4b3704d2dcb7c7763d14d417087707a1","elapsedMillis":329,"actionId":"act_7a6510f5_1","toolName":"search_recipes","arguments":{"query":"pad thai","tags":["vegetarian"],"maxPrepMinutes":10,"limit":1},"actionKey":"3b24ad76a090b0aae938860f8eeadbb6"}
+{"type":"ActionStarted","runId":"4b3704d2dcb7c7763d14d417087707a1","elapsedMillis":329,"actionId":"act_7a6510f5_1","toolName":"search_recipes","actionKey":"3b24ad76a090b0aae938860f8eeadbb6"}
+{"type":"ActionCompleted","runId":"4b3704d2dcb7c7763d14d417087707a1","elapsedMillis":329,"actionId":"act_7a6510f5_1","actionKey":"3b24ad76a090b0aae938860f8eeadbb6","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"4b3704d2dcb7c7763d14d417087707a1","elapsedMillis":329,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4b3704d2dcb7c7763d14d417087707a1","elapsedMillis":665,"text":"The search for pad thai did not return any recipes. Could you provide more details about the recipe or confirm if it's available?","actions":[]}
+{"type":"RunFinished","runId":"4b3704d2dcb7c7763d14d417087707a1","elapsedMillis":665,"terminal":"awaiting_input","question":"The search for pad thai did not return any recipes. Could you provide more details about the recipe or confirm if it's available?"}
+{"type":"trace","runId":"4b3704d2dcb7c7763d14d417087707a1","actionId":"act_7a6510f5_1","actionKey":"3b24ad76a090b0aae938860f8eeadbb6","toolName":"search_recipes","arguments":{"query":"pad thai","tags":["vegetarian"],"maxPrepMinutes":10,"limit":1},"dispatched":true,"deduplicated":false}

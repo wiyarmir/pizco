@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"7fc34cc5c9cd32b35885587733c5e7f7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7fc34cc5c9cd32b35885587733c5e7f7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7fc34cc5c9cd32b35885587733c5e7f7","elapsedMillis":379,"text":"","actions":[{"id":"act_2e43a0ef_1","toolName":"search_recipes","arguments":{"query":"shakshuka ratatouille broccoli cheddar soup","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"7fc34cc5c9cd32b35885587733c5e7f7","elapsedMillis":379,"actionId":"act_2e43a0ef_1","toolName":"search_recipes","arguments":{"query":"shakshuka ratatouille broccoli cheddar soup","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"3fbf413f5592791b39bece7a2f98bd97"}
+{"type":"ActionStarted","runId":"7fc34cc5c9cd32b35885587733c5e7f7","elapsedMillis":379,"actionId":"act_2e43a0ef_1","toolName":"search_recipes","actionKey":"3fbf413f5592791b39bece7a2f98bd97"}
+{"type":"ActionCompleted","runId":"7fc34cc5c9cd32b35885587733c5e7f7","elapsedMillis":379,"actionId":"act_2e43a0ef_1","actionKey":"3fbf413f5592791b39bece7a2f98bd97","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"7fc34cc5c9cd32b35885587733c5e7f7","elapsedMillis":379,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7fc34cc5c9cd32b35885587733c5e7f7","elapsedMillis":662,"text":"Do you want to search for recipes with specific dietary tags or preparation time?","actions":[]}
+{"type":"RunFinished","runId":"7fc34cc5c9cd32b35885587733c5e7f7","elapsedMillis":662,"terminal":"awaiting_input","question":"Do you want to search for recipes with specific dietary tags or preparation time?"}
+{"type":"trace","runId":"7fc34cc5c9cd32b35885587733c5e7f7","actionId":"act_2e43a0ef_1","actionKey":"3fbf413f5592791b39bece7a2f98bd97","toolName":"search_recipes","arguments":{"query":"shakshuka ratatouille broccoli cheddar soup","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b86df888cc44564570962b26f6156e45","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b86df888cc44564570962b26f6156e45","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b86df888cc44564570962b26f6156e45","elapsedMillis":345,"text":"","actions":[{"id":"act_30ef1de9_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan","gluten_free"],"maxPrepMinutes":null,"limit":3}}]}
+{"type":"ActionValidated","runId":"b86df888cc44564570962b26f6156e45","elapsedMillis":345,"actionId":"act_30ef1de9_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan","gluten_free"],"maxPrepMinutes":null,"limit":3},"actionKey":"889ecc1804d50c826f621f92faab8e26"}
+{"type":"ActionStarted","runId":"b86df888cc44564570962b26f6156e45","elapsedMillis":345,"actionId":"act_30ef1de9_1","toolName":"search_recipes","actionKey":"889ecc1804d50c826f621f92faab8e26"}
+{"type":"ActionCompleted","runId":"b86df888cc44564570962b26f6156e45","elapsedMillis":346,"actionId":"act_30ef1de9_1","actionKey":"889ecc1804d50c826f621f92faab8e26","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b86df888cc44564570962b26f6156e45","elapsedMillis":346,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b86df888cc44564570962b26f6156e45","elapsedMillis":608,"text":"Are there any vegan and gluten-free recipes that fit the criteria?","actions":[]}
+{"type":"RunFinished","runId":"b86df888cc44564570962b26f6156e45","elapsedMillis":608,"terminal":"awaiting_input","question":"Are there any vegan and gluten-free recipes that fit the criteria?"}
+{"type":"trace","runId":"b86df888cc44564570962b26f6156e45","actionId":"act_30ef1de9_1","actionKey":"889ecc1804d50c826f621f92faab8e26","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan","gluten_free"],"maxPrepMinutes":null,"limit":3},"dispatched":true,"deduplicated":false}

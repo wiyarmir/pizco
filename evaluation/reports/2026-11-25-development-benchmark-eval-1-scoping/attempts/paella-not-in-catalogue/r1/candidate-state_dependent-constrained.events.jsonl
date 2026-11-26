@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"7f2c67dbb1760ced24053867a3398e41","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7f2c67dbb1760ced24053867a3398e41","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7f2c67dbb1760ced24053867a3398e41","elapsedMillis":637,"text":"","actions":[{"id":"act_a65cc9be_1","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1}}]}
+{"type":"ActionValidated","runId":"7f2c67dbb1760ced24053867a3398e41","elapsedMillis":637,"actionId":"act_a65cc9be_1","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"actionKey":"73fa3adcc98d03f5cb555c080b1207ee"}
+{"type":"ActionStarted","runId":"7f2c67dbb1760ced24053867a3398e41","elapsedMillis":637,"actionId":"act_a65cc9be_1","toolName":"search_recipes","actionKey":"73fa3adcc98d03f5cb555c080b1207ee"}
+{"type":"ActionCompleted","runId":"7f2c67dbb1760ced24053867a3398e41","elapsedMillis":638,"actionId":"act_a65cc9be_1","actionKey":"73fa3adcc98d03f5cb555c080b1207ee","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"7f2c67dbb1760ced24053867a3398e41","elapsedMillis":638,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7f2c67dbb1760ced24053867a3398e41","elapsedMillis":1068,"text":"Is there a recipe that matches your request?","actions":[]}
+{"type":"RunFinished","runId":"7f2c67dbb1760ced24053867a3398e41","elapsedMillis":1068,"terminal":"awaiting_input","question":"Is there a recipe that matches your request?"}
+{"type":"trace","runId":"7f2c67dbb1760ced24053867a3398e41","actionId":"act_a65cc9be_1","actionKey":"73fa3adcc98d03f5cb555c080b1207ee","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"dispatched":true,"deduplicated":false}
