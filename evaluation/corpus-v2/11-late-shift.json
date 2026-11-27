@@ -1,0 +1,44 @@
+{
+  "id": "11-late-shift",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-ceiling-from-clock-window",
+  "conversation": [
+    {
+      "user": "My shift ends at 7:15 and I like to have eaten by quarter to eight. Two dinners for one person that fit that window, please, named late-shift."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "maxPrepMinutes": 30,
+    "count": 2,
+    "servings": 1,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "late-shift",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 1,
+      "maxPrepMinutesExclusive": 31,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "48-no-cheese-twenty",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-exclusion-under-clock",
+  "conversation": [
+    {
+      "user": "No cheese, and nothing that takes more than 20 minutes to make. Three dinners for 4; plan grab-and-go."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "cheese"
+    ],
+    "maxPrepMinutes": 20,
+    "count": 3,
+    "servings": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "grab-and-go",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 4,
+      "maxPrepMinutesExclusive": 21,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "cheese"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "id": "19-df-retrofit-kids-week",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-diet-on-stored-plan",
+  "conversation": [
+    {
+      "user": "The doctor says the kids should avoid dairy for a while. Can you fix up kids-week so every dinner in it is dairy-free?"
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "kids-week",
+        "servings": 5,
+        "recipeIds": [
+          "veg-caprese-panini",
+          "veg-eggplant-parmesan",
+          "chicken-stir-fry-thai"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "5",
+      "count": "3"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "dairy_free"
+    ],
+    "exclusions": [],
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "kids-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 5,
+      "tags": [
+        "dairy_free"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "cheese"
+      ]
+    }
+  ]
+}

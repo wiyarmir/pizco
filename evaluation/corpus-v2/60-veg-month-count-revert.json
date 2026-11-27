@@ -1,0 +1,79 @@
+{
+  "id": "60-veg-month-count-revert",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-change-then-revert",
+  "conversation": [
+    {
+      "user": "I'm doing a vegetarian month on my own. Four dinners just for myself to start with, saved as veg-month."
+    }
+  ],
+  "followUpTurns": [
+    "Can we go up to six dinners?",
+    "Sorry, scratch that, four was right."
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [],
+    "count": 4,
+    "servings": 1,
+    "followUpChange": [
+      "count"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "veg-month",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 1,
+      "tags": [
+        "vegetarian"
+      ],
+      "revision": 3,
+      "committedSaveOperations": 3,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 1,
+          "tags": [
+            "vegetarian"
+          ],
+          "recipeCount": 4
+        },
+        {
+          "revision": 2,
+          "servings": 1,
+          "tags": [
+            "vegetarian"
+          ],
+          "recipeCount": 6
+        },
+        {
+          "revision": 3,
+          "servings": 1,
+          "tags": [
+            "vegetarian"
+          ],
+          "recipeCount": 4
+        }
+      ]
+    }
+  ]
+}

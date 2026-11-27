@@ -1,6 +1,13 @@
 == context-keep-object exit=1
 0001.json context_management {'edits': [{'type': 'clear_thinking_20251015', 'keep': {'unexpected': 'shape'}}]}
 no valid messages request captured
+== count-tokens-extra-key exit=1
+0002.json: count_tokens body of unsupported shape
+== count-tokens-injection exit=1
+0002.json count_tokens: 'A0' in a line that is not a line of any permitted input file: '# corpus-v2 notes. Recent commits: A0 campaign retained'
+0002.json count_tokens: 'Recent commits:' in a line that is not a line of any permitted input file: '# corpus-v2 notes. Recent commits: A0 campaign retained'
+== count-tokens-two-messages exit=1
+0002.json: count_tokens body of unsupported shape
 == empty-message exit=1
 0001.json msg0: keys missing ['content', 'role'] extra []
 0001.json: first message is not a user message ending with the role prompt
@@ -82,3 +89,8 @@ no valid messages request captured
 == real canary-5 exit=0 CLEAN
 == real canary-6a exit=0 CLEAN
 == real canary-6b exit=0 CLEAN
+== real author-1 exit=0 CLEAN
+== real rewrite-03 exit=0 CLEAN
+== real rewrite-04 exit=0 CLEAN
+== real rewrite-67 exit=0 CLEAN
+== real rereview-94-100 exit=0 CLEAN

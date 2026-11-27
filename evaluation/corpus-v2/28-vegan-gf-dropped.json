@@ -1,0 +1,47 @@
+{
+  "id": "28-vegan-gf-dropped",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-diet-withdrawn-in-turn",
+  "conversation": [
+    {
+      "user": "Five vegan, gluten-free dinners for three, please. Oh, hold on, forget the gluten-free bit, I was thinking of last month's guests. Just vegan. Name it vegan-trio."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegan"
+    ],
+    "exclusions": [],
+    "count": 5,
+    "servings": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "vegan-trio",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegan"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "id": "13-properly-quick",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-quick-tag-tighter-clock",
+  "conversation": [
+    {
+      "user": "Quick dinners, and I mean properly quick: under 15 minutes each. Three for two people, saved as properly-quick."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "quick"
+    ],
+    "exclusions": [],
+    "maxPrepMinutes": 15,
+    "count": 3,
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "properly-quick",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "quick"
+      ],
+      "maxPrepMinutesExclusive": 15,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

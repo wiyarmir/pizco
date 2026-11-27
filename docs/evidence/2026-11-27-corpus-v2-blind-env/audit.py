@@ -5,6 +5,25 @@ d = sys.argv[1].rstrip("/"); role = os.path.basename(d); problems = []
 R = "/private/tmp/dinner-corpus-blind"
 FORBID = re.compile(r"pizco|pizca|sourcecode|wiyarmir|search_recipes|SearchContract|matchesWithoutQuery|queryMatchedNothing|eval-1|eval-2|campaign|\bA0\b|A\+B|M4\.\d|claude-personal|claude-501|\.codex|cmux|development batch|search contract|experiment arm|Recent commits:|Current branch:|gitStatus|Is a git repository: true", re.I)
 prompt = open(os.path.join(d, "prompt.txt")).read()
+
+_PERMITTED = None
+def permitted_texts():
+    """Contents of the files a role may read: the bundle (including out/) and, for overlap reviewers, prior/."""
+    global _PERMITTED
+    if _PERMITTED is None:
+        roots = [os.path.join(R, "bundle")] + ([os.path.join(R, "prior")] if role.startswith("overlap-") else [])
+        _PERMITTED = []
+        for root in roots:
+            for dp, _, fs in os.walk(root):
+                for fn in fs:
+                    try: _PERMITTED.append(open(os.path.join(dp, fn), encoding="utf-8").read())
+                    except Exception: pass
+    return _PERMITTED
+_LINES = None
+def permitted_lines():
+    global _LINES
+    if _LINES is None: _LINES = {l.strip() for t in permitted_texts() for l in t.split("\n")}
+    return _LINES
 def bad(msg): problems.append(msg)
 def scan(label, text):
     for m in sorted(set(x.group(0) for x in FORBID.finditer(text))): bad(f"{label}: '{m}'")
@@ -65,7 +84,20 @@ for f in files:
     try: meta = json.loads(head)
     except Exception: bad(f"{f}: bad capture header"); continue
     if not str(meta.get("path", "")).startswith("/v1/messages"): scan(f"{f} non-messages body", body); continue
-    if str(meta.get("path", "")).startswith("/v1/messages/count_tokens"): scan(f"{f} count_tokens body", body); continue
+    if str(meta.get("path", "")).startswith("/v1/messages/count_tokens"):
+        # A token count of text the role itself read: exactly {model, messages:[one user string], tools: []}.
+        try: cj = json.loads(body)
+        except Exception: bad(f"{f}: unparseable count_tokens body"); continue
+        if not (isinstance(cj, dict) and set(cj) == {"model", "messages", "tools"} and cj["model"] == "claude-opus-5-5" and cj["tools"] == []
+                and isinstance(cj["messages"], list) and len(cj["messages"]) == 1 and isinstance(cj["messages"][0], dict)
+                and set(cj["messages"][0]) == {"role", "content"} and cj["messages"][0]["role"] == "user" and isinstance(cj["messages"][0]["content"], str)):
+            bad(f"{f}: count_tokens body of unsupported shape"); continue
+        text = cj["messages"][0]["content"]
+        for mm in FORBID.finditer(text):
+            lo = text.rfind("\n", 0, mm.start()) + 1; hi = text.find("\n", mm.end()); hi = len(text) if hi < 0 else hi
+            line = text[lo:hi].strip()
+            if line not in permitted_lines(): bad(f"{f} count_tokens: '{mm.group(0)}' in a line that is not a line of any permitted input file: {line[:120]!r}")
+        continue
     try: j = json.loads(body)
     except Exception: bad(f"{f}: unparseable messages body"); continue
     n0 = len(problems)

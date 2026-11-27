@@ -430,14 +430,15 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
 
 ## Milestone 4.4 follow-ups (recorded 2026-11-27, from the M4.4 build)
 
-- **Recipe-inclusion predicates for a later corpus schema** (R-403): `Expectation` cannot require
-  that an available dish named in the request appears in the saved plan (corpus-v2 71, 73;
-  corpus-v1 77) or that a stored plan's other dinners are kept (corpus-v2 01–03, 07–09, 16–23,
-  36–40, 42–44, 76), so a run that drops a named dish or rebuilds a stored plan can pass; add such
-  predicates in the next corpus version, never to a frozen one.
-- **Compare corpus-v1 and corpus-v2 absolute scores only when stratified by tag constraint** (R-411):
-  corpus-v2 holds fewer tag-constrained tasks (43 against 63), so an unstratified comparison mixes
-  what the corpus measures with model behaviour; this applies to the Task 24 eval-2 record.
+- **Recipe-inclusion predicates for a later corpus schema** (R-403, R-423): `Expectation` cannot
+  require that an available dish named in the request appears in the saved plan (corpus-v2 71, 75,
+  76; corpus-v1 77) or that a stored plan's other dinners are kept (corpus-v2 05–08, 16–19, 31–33,
+  41–44, 64–65, 94–96), so a run that drops a named dish or rebuilds a stored plan can pass; add
+  such predicates in the next corpus version, never to a frozen one.
+- **Compare corpus-v1 and corpus-v2 absolute scores only when stratified by tag constraint** (R-416):
+  fewer corpus-v2 requests set a tag constraint (46 of 117 against 67 of 113), so an unstratified
+  comparison mixes what the corpus measures with model behaviour; this applies to the Task 24
+  eval-2 record.
 
 ## Decisions taken for this roadmap
 

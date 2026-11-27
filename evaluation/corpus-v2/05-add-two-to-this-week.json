@@ -1,0 +1,57 @@
+{
+  "id": "05-add-two-to-this-week",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-resize-stored-plan",
+  "conversation": [
+    {
+      "user": "Add two more dinners to this-week and keep the ones already in there."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "this-week",
+        "servings": 3,
+        "recipeIds": [
+          "veg-chickpea-curry",
+          "chicken-stir-fry",
+          "veg-greek-salad"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "3",
+      "count": "5"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "this-week",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 3,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

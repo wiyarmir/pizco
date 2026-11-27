@@ -1,0 +1,56 @@
+{
+  "id": "34-next-week-same-people",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-from-stored-plan",
+  "conversation": [
+    {
+      "user": "Set up a next-week plan with three dinners, for the same number of people as this-week."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "this-week",
+        "servings": 5,
+        "recipeIds": [
+          "veg-stuffed-peppers",
+          "chicken-stir-fry-thai",
+          "veg-hummus-wrap"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "5"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planId": "next-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 5,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

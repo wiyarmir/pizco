@@ -1,0 +1,58 @@
+{
+  "id": "32-big-batch-down",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-stored-plan-rescaled",
+  "conversation": [
+    {
+      "user": "big-batch was set up for six, but the kids are off at camp so it's only the two of us. Keep the dinners, just change the portions."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "big-batch",
+        "servings": 6,
+        "recipeIds": [
+          "beef-bolognese",
+          "veg-ratatouille",
+          "veg-stuffed-peppers",
+          "turkey-meatballs"
+        ],
+        "revision": 2
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "count": "4"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "big-batch",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 3,
+      "committedSaveOperations": 1
+    }
+  ]
+}

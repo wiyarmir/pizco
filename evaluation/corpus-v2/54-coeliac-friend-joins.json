@@ -1,0 +1,83 @@
+{
+  "id": "54-coeliac-friend-joins",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-diner-joins-with-diet",
+  "conversation": [
+    {
+      "user": "My partner and I don't eat meat or fish. Could you line up four vegetarian dinners for the two of us and keep them under green-table?"
+    }
+  ],
+  "followUpTurns": [
+    "Oh, a friend of mine is staying with us all week and eating with us every night. She's coeliac, so please adjust green-table for her."
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "3",
+      "diet": "still vegetarian, and gluten-free as well"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [
+      "meat",
+      "fish"
+    ],
+    "count": 4,
+    "servings": 2,
+    "followUpChange": [
+      "servings",
+      "tags"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "green-table",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian",
+        "gluten_free"
+      ],
+      "excludesIngredients": [
+        "meat",
+        "fish"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "tags": [
+            "vegetarian"
+          ],
+          "recipeCount": 4
+        },
+        {
+          "revision": 2,
+          "servings": 3,
+          "tags": [
+            "vegetarian",
+            "gluten_free"
+          ],
+          "recipeCount": 4
+        }
+      ]
+    }
+  ]
+}

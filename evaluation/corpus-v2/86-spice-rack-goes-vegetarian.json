@@ -1,0 +1,60 @@
+{
+  "id": "86-spice-rack-goes-vegetarian",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-restrict-existing-plan",
+  "conversation": [
+    {
+      "user": "My partner has gone vegetarian. Take the meat out of spice-rack but keep it at four dinners and keep everything spicy."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "spice-rack",
+        "servings": 2,
+        "recipeIds": [
+          "veg-tofu-stir-fry",
+          "beef-tacos",
+          "chicken-stir-fry-thai",
+          "veg-shakshuka"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "spicy",
+      "vegetarian"
+    ],
+    "exclusions": [
+      "meat"
+    ],
+    "count": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "spice-rack",
+      "revision": 1,
+      "committedSaveOperations": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

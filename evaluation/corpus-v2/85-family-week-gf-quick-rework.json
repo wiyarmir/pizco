@@ -1,0 +1,59 @@
+{
+  "id": "85-family-week-gf-quick-rework",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-restrict-existing-plan",
+  "conversation": [
+    {
+      "user": "Rework family-week so every dinner is gluten-free and quick, and keep all five nights."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "family-week",
+        "servings": 4,
+        "recipeIds": [
+          "veg-margherita-pizza",
+          "beef-bolognese",
+          "chicken-stir-fry",
+          "veg-lentil-soup",
+          "salmon-teriyaki"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "gluten_free",
+      "quick"
+    ],
+    "exclusions": [],
+    "count": 5,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "family-week",
+      "revision": 1,
+      "committedSaveOperations": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

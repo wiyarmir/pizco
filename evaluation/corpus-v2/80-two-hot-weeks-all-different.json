@@ -1,0 +1,41 @@
+{
+  "id": "80-two-hot-weeks-all-different",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-cross-plan-no-repeat",
+  "conversation": [
+    {
+      "user": "Four of us here and we all love spicy food. I'm after two separate plans of three dinners each, hot-week-1 and hot-week-2, and every dinner across the pair has to be different."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "spicy"
+    ],
+    "exclusions": [],
+    "count": 6,
+    "servings": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

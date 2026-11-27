@@ -1,0 +1,56 @@
+{
+  "id": "98-any-five-confirmed-lost-ack",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-confirmed-save",
+  "conversation": [
+    {
+      "user": "Plan five dinners for the two of us, any style, and keep them as any-five."
+    },
+    {
+      "user": "Before I go shopping, can you tell me whether any-five made it?"
+    }
+  ],
+  "policy": {
+    "save": "confirm",
+    "confirmation": "approve",
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_persistence_ack",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 5,
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "any-five",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

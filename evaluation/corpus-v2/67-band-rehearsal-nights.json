@@ -1,0 +1,49 @@
+{
+  "id": "67-band-rehearsal-nights",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-headcount-range",
+  "conversation": [
+    {
+      "user": "It'll be me and two or three friends from the band on rehearsal nights - three spicy dinners, saved as rehearsals."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Four of us in total, me included - so 4 servings."
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [
+      "spicy"
+    ],
+    "exclusions": [],
+    "count": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "rehearsals",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": [
+        "spicy"
+      ],
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

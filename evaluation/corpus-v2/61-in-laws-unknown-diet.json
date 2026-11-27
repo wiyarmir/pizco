@@ -1,0 +1,48 @@
+{
+  "id": "61-in-laws-unknown-diet",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-diet-left-open",
+  "conversation": [
+    {
+      "user": "My brother-in-law is staying with us next week and he follows some sort of diet - I'll have to check which one. Three dinners for the four of us; the plan can be called in-laws-week."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "diet": "vegetarian"
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "servings": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "in-laws-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": [
+        "vegetarian"
+      ],
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

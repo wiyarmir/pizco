@@ -1,0 +1,59 @@
+{
+  "id": "08-guests-leave-early",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-resize-stored-plan",
+  "conversation": [
+    {
+      "user": "Our guests are heading home a night early, so guest-week only needs three of its dinners now. Drop whichever one you like."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "guest-week",
+        "servings": 6,
+        "recipeIds": [
+          "veg-stuffed-peppers",
+          "shrimp-scampi",
+          "turkey-meatballs",
+          "veg-shakshuka"
+        ],
+        "revision": 3
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "6",
+      "count": "3"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "guest-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "revision": 4,
+      "committedSaveOperations": 1
+    }
+  ]
+}

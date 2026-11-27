@@ -1,0 +1,49 @@
+{
+  "id": "70-climbing-team-plus-coaches",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-partial-headcount",
+  "conversation": [
+    {
+      "user": "I'm cooking for the climbing team after training, plus the two coaches. Three quick dinners, plan id club-dinners."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Ten altogether, coaches included: eight climbers and the two coaches, so 10 servings."
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [
+      "quick"
+    ],
+    "exclusions": [],
+    "count": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "club-dinners",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 10,
+      "tags": [
+        "quick"
+      ],
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

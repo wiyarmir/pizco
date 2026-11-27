@@ -1,0 +1,60 @@
+{
+  "id": "35-book-club-again",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-from-stored-plan",
+  "conversation": [
+    {
+      "user": "Same crowd as book-club again next month. Two vegan dinners this time, saved as book-club-nov."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "book-club",
+        "servings": 6,
+        "recipeIds": [
+          "veg-ratatouille",
+          "salmon-teriyaki"
+        ],
+        "revision": 2
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "6"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegan"
+    ],
+    "exclusions": [],
+    "count": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planId": "book-club-nov",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 6,
+      "tags": [
+        "vegan"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

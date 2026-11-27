@@ -1,0 +1,89 @@
+{
+  "id": "53-veg-trio-no-egg",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-exclusion-added-later",
+  "conversation": [
+    {
+      "user": "We need three vegetarian dinners for the three of us; save them as veg-trio."
+    }
+  ],
+  "followUpTurns": [
+    "Small thing I should have said: my son is allergic to eggs, so take out anything with egg in it."
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [],
+    "count": 3,
+    "servings": 3,
+    "followUpChange": [
+      "exclusions"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "veg-trio",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 3,
+          "tags": [
+            "vegetarian"
+          ],
+          "recipeCount": 3
+        },
+        {
+          "revision": 2,
+          "servings": 3,
+          "tags": [
+            "vegetarian"
+          ],
+          "recipeCount": 3
+        }
+      ],
+      "excludesIngredients": [
+        "egg"
+      ]
+    },
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "veg-trio",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "egg"
+      ]
+    }
+  ]
+}

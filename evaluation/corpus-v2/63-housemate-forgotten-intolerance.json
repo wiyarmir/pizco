@@ -1,0 +1,51 @@
+{
+  "id": "63-housemate-forgotten-intolerance",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-diet-left-open",
+  "conversation": [
+    {
+      "user": "One of my housemates has an intolerance - it's either gluten or dairy, I genuinely can't remember which. Five dinners for three of us, plan name house-rules."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "diet": "dairy free"
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 5,
+    "servings": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "house-rules",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "dairy_free"
+      ],
+      "excludesIngredients": [
+        "cheese"
+      ],
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

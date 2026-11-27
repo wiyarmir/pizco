@@ -1,0 +1,49 @@
+{
+  "id": "45-tomato-in-any-form",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-ingredient-in-every-form",
+  "conversation": [
+    {
+      "user": "I react badly to tomatoes, cooked or raw. Three dinners for two, saved as no-tomato."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "tomato"
+    ],
+    "count": 3,
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "no-tomato",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "tomato",
+        "tomato sauce",
+        "tomato passata"
+      ]
+    }
+  ]
+}

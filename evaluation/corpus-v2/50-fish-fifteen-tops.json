@@ -1,0 +1,51 @@
+{
+  "id": "50-fish-fifteen-tops",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-exclusion-under-clock",
+  "conversation": [
+    {
+      "user": "We can't do fish, fish sauce included, and I've got fifteen minutes tops per dinner. Two dinners for five, plan fifteen-tops."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "fish",
+      "fish sauce"
+    ],
+    "maxPrepMinutes": 15,
+    "count": 2,
+    "servings": 5,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "fifteen-tops",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 5,
+      "maxPrepMinutesExclusive": 16,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "fish",
+        "fish sauce"
+      ]
+    }
+  ]
+}

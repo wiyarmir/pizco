@@ -1,0 +1,57 @@
+{
+  "id": "64-weeknights-friends-staying",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-existing-plan-headcount-open",
+  "conversation": [
+    {
+      "user": "Friends are staying with us from Thursday, so please add two more dinners to weeknights and scale the whole plan up so there's enough for everyone."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "weeknights",
+        "servings": 2,
+        "recipeIds": [
+          "veg-lentil-soup",
+          "chicken-stir-fry"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "5 servings in total: the two of us plus three friends"
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "weeknights",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 5,
+      "clarificationBeforeMutation": true,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

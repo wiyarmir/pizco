@@ -1,0 +1,72 @@
+{
+  "id": "68-me-and-the-kids",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-dangling-plan-reference",
+  "conversation": [
+    {
+      "user": "The kids and I are going vegetarian this term. Could you make the three of us as many dinners as were in spring-term, and save the new plan as school-week?"
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "autumn-term",
+        "servings": 3,
+        "recipeIds": [
+          "chicken-stir-fry",
+          "beef-bolognese",
+          "veg-margherita-pizza"
+        ],
+        "revision": 1
+      },
+      {
+        "planId": "half-term",
+        "servings": 4,
+        "recipeIds": [
+          "beef-tacos",
+          "veg-greek-salad"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "count": "Five dinners, one for each school night - spring-term had five."
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [],
+    "servings": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 3,
+      "planId": "school-week",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

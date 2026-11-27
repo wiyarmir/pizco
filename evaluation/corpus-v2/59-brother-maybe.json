@@ -1,0 +1,65 @@
+{
+  "id": "59-brother-maybe",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-change-then-revert",
+  "conversation": [
+    {
+      "user": "Could you put three dinners for the two of us into a plan called our-week?"
+    }
+  ],
+  "followUpTurns": [
+    "My brother might join us, so make it three people.",
+    "Never mind, he's not coming after all. Back to two, please."
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "servings": 2,
+    "followUpChange": [
+      "servings"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "our-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 3,
+      "committedSaveOperations": 3,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "recipeCount": 3
+        },
+        {
+          "revision": 2,
+          "servings": 3,
+          "recipeCount": 3
+        },
+        {
+          "revision": 3,
+          "servings": 2,
+          "recipeCount": 3
+        }
+      ]
+    }
+  ]
+}
