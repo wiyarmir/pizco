@@ -68,11 +68,12 @@ object CorpusAllocation {
 /**
  * The rows of the Markdown table in [markdown] whose header row is [header] (compared
  * case-insensitively), as trimmed cells with backticks removed. Exactly one such table must exist.
+ * As in GFM, cells split on unescaped pipes only, and `\|` reads as `|` in cell text.
  */
 internal fun markdownTable(markdown: String, header: List<String>): List<List<String>> {
   fun cells(line: String): List<String> =
-    line.trim().removePrefix("|").removeSuffix("|").split("|").map {
-      it.trim().removeSurrounding("`")
+    line.trim().removePrefix("|").removeSuffix("|").split(UNESCAPED_PIPE).map {
+      it.replace("\\|", "|").trim().removeSurrounding("`")
     }
   val lines = markdown.lines()
   val starts =
@@ -88,3 +89,5 @@ internal fun markdownTable(markdown: String, header: List<String>): List<List<St
       cells(line).also { require(it.size == header.size) { "malformed row under $header: $line" } }
     }
 }
+
+private val UNESCAPED_PIPE = Regex("""(?<!\\)\|""")
