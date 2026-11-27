@@ -4,6 +4,7 @@ import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.evaluation.RequestConstraints
 import es.wiyarmir.pizco.evaluation.Scenario
 import es.wiyarmir.pizco.evaluation.ScenarioFiles
+import es.wiyarmir.pizco.evaluation.live.TaskCategory
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.Paths
@@ -190,5 +191,46 @@ class CorpusV2Test : CorpusContract(Paths.get(System.getProperty("corpus2.dir") 
     val families = tasks.mapNotNull { it.family }.distinct()
     assertTrue(families.isNotEmpty())
     assertEquals(emptyList(), families.filter { it !in overlapReviewed })
+  }
+
+  /**
+   * Under `STATE_DEPENDENT_TOOLS` the save gate offers `save_plan` only once servings are known
+   * (`SaveGate`: `servingsStated` or an answered `servings` question). A request leaves the
+   * headcount open when it states no servings and either no stored plan holds them or the task is
+   * an ambiguous one whose clarification answers the servings. corpus-v1 follows the same rule on
+   * its sidecar constraints (`PRIOR-CONSTRAINTS.json`), since its task files carry none.
+   */
+  private fun headcountOpen(task: Scenario, constraints: RequestConstraints?): Boolean =
+    constraints?.servings == null &&
+      (task.initialState.plans.isEmpty() ||
+        (task.category == TaskCategory.ambiguous &&
+          task.clarification?.answers?.containsKey("servings") == true))
+
+  private fun servingsStatedViolations(open: (Scenario) -> Boolean, of: List<Scenario>): String? {
+    val shouldBeFalse = of.filter { open(it) && it.servingsStated }.map { it.id }
+    val shouldBeTrue = of.filter { !open(it) && !it.servingsStated }.map { it.id }
+    if (shouldBeFalse.isEmpty() && shouldBeTrue.isEmpty()) return null
+    return "A task sets \"servingsStated\": false exactly when its request leaves the headcount " +
+      "open: constraints.servings is null and either the task has no initial plan, or its " +
+      "category is ambiguous and clarification.answers has a \"servings\" key. Under the " +
+      "state_dependent tools variant the save gate offers save_plan only once servings is " +
+      "stated or a servings question has been answered, and servingsStated defaults to true, " +
+      "so a task that leaves the headcount open and omits \"servingsStated\": false is offered " +
+      "save_plan before its servings question is answered. A task whose servings the request " +
+      "states, or a stored plan holds, keeps the default. " +
+      "Add \"servingsStated\": false to: $shouldBeFalse. Remove it from: $shouldBeTrue."
+  }
+
+  @Test
+  fun servingsStatedIsFalseExactlyWhenTheRequestLeavesTheHeadcountOpen() {
+    val message = servingsStatedViolations({ headcountOpen(it, it.constraints) }, tasks)
+    assertTrue(message == null, message)
+  }
+
+  @Test
+  fun corpusV1SetsServingsStatedByTheSameRule() {
+    val message =
+      servingsStatedViolations({ headcountOpen(it, sidecar["corpus-v1/${it.id}"]) }, corpusV1)
+    assertTrue(message == null, message)
   }
 }

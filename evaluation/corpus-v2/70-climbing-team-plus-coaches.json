@@ -3,10 +3,11 @@
   "version": 1,
   "catalogue": "recipes-v1",
   "category": "ambiguous",
-  "family": "fam-partial-headcount",
+  "family": "fam-diet-and-headcount-open-under-tag",
+  "servingsStated": false,
   "conversation": [
     {
-      "user": "I'm cooking for the climbing team after training, plus the two coaches. Three quick dinners, plan id club-dinners."
+      "user": "Training runs late on Thursdays, so I've offered to feed the climbing team and the coaches afterwards. No idea yet how many will stay, and a couple of them can't eat certain things - I'd have to find out what. Three quick dinners, plan id club-dinners."
     }
   ],
   "budgets": {
@@ -18,7 +19,8 @@
   },
   "clarification": {
     "answers": {
-      "servings": "Ten altogether, coaches included: eight climbers and the two coaches, so 10 servings."
+      "servings": "Ten altogether, coaches included, so 10 servings.",
+      "diet": "gluten free - two of the climbers are coeliac"
     },
     "maxInteractions": 3
   },
@@ -39,7 +41,8 @@
       "distinctRecipes": true,
       "servings": 10,
       "tags": [
-        "quick"
+        "quick",
+        "gluten_free"
       ],
       "clarificationBeforeMutation": true,
       "revision": 1,
