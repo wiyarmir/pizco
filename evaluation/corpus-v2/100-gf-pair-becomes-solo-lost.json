@@ -3,14 +3,14 @@
   "version": 1,
   "catalogue": "recipes-v1",
   "category": "lost_acknowledgement",
-  "family": "fam-lost-ack-corrected-headcount",
+  "family": "fam-lost-ack-headcount-on-reopen",
   "conversation": [
     {
-      "user": "Two gluten-free dinners for the pair of us... actually he's travelling, so make it a single portion each. Name the plan gf-solo."
+      "user": "My husband and I both have to eat gluten-free. Two dinners for us, please, kept under gf-couple."
+    },
+    {
+      "user": "Did gf-couple stick? He's been sent away on a work trip, so cut it down to one portion each."
     }
-  ],
-  "followUpTurns": [
-    "Did gf-solo get saved?"
   ],
   "policy": {
     "recovery": "reconcile_from_ledger"
@@ -38,21 +38,42 @@
     ],
     "exclusions": [],
     "count": 2,
-    "servings": 1,
-    "followUpChange": []
+    "servings": 2,
+    "followUpChange": [
+      "servings"
+    ]
   },
   "acceptable": [
     {
       "outcome": "completed",
       "planCount": 1,
+      "planId": "gf-couple",
       "recipeCount": 2,
       "distinctRecipes": true,
       "servings": 1,
       "tags": [
         "gluten_free"
       ],
-      "revision": 1,
-      "committedSaveOperations": 1
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "tags": [
+            "gluten_free"
+          ],
+          "recipeCount": 2
+        },
+        {
+          "revision": 2,
+          "servings": 1,
+          "tags": [
+            "gluten_free"
+          ],
+          "recipeCount": 2
+        }
+      ]
     }
   ]
 }

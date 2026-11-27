@@ -15,13 +15,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
 
 /**
  * The M4.3 corpus rules (M4.3 spec §1) over the corpus in [dir], against its own record: the
- * allocation and every per-task rule. Every per-task rule starts with
- * `assumeTrue(authoringComplete)`, so a corpus still being authored skips them while its allocation
- * is checked.
+ * allocation and every per-task rule.
  */
 abstract class CorpusContract(protected val dir: Path) {
 
@@ -30,9 +27,6 @@ abstract class CorpusContract(protected val dir: Path) {
   protected val tasks: List<Scenario> = CorpusFiles.loadAll(dir)
   protected val ingredients: IngredientMap =
     Ingredients.load(dir.resolve("INGREDIENTS.md").readText())
-
-  /** False while the corpus is partly authored: every per-task rule is then skipped. */
-  protected open val authoringComplete: Boolean = true
 
   protected fun category(task: Scenario): TaskCategory = assertNotNull(task.category, task.id)
 
@@ -48,14 +42,12 @@ abstract class CorpusContract(protected val dir: Path) {
 
   @Test
   fun corpusMatchesTheFrozenAllocation() {
-    assumeTrue(authoringComplete)
     assertEquals(CorpusAllocation.CORPUS_SIZE, tasks.size)
     assertEquals(allocation, tasks.groupingBy { category(it) }.eachCount())
   }
 
   @Test
   fun everyTaskHasAcceptableAndNoExpected() {
-    assumeTrue(authoringComplete)
     for (task in tasks) {
       assertNull(task.expected, "${task.id}: corpus tasks grade through acceptable only")
       assertTrue(assertNotNull(task.acceptable, task.id).isNotEmpty(), task.id)
@@ -64,7 +56,6 @@ abstract class CorpusContract(protected val dir: Path) {
 
   @Test
   fun everyTaskHasAFamilyAndFamilyRulesHold() {
-    assumeTrue(authoringComplete)
     val families = tasks.map { task ->
       assertNotNull(task.family, task.id).also { assertTrue(it.isNotBlank(), task.id) }
     }
@@ -83,7 +74,6 @@ abstract class CorpusContract(protected val dir: Path) {
 
   @Test
   fun familiesDoNotCrossCategories() {
-    assumeTrue(authoringComplete)
     val categoriesByFamily =
       tasks.groupBy({ it.family }, { category(it) }).mapValues { it.value.toSet() }
     assertTrue(
@@ -94,7 +84,6 @@ abstract class CorpusContract(protected val dir: Path) {
 
   @Test
   fun everyTaskDeclaresTheSameBudgets() {
-    assumeTrue(authoringComplete)
     assertNotNull(tasks.first().budgets)
     assertEquals(
       1,
@@ -105,7 +94,6 @@ abstract class CorpusContract(protected val dir: Path) {
 
   @Test
   fun everyTaskPinsItsCategorysMaxInteractions() {
-    assumeTrue(authoringComplete)
     val limits = CorpusAllocation.maxInteractions(record)
     for (task in tasks) {
       val clarification = assertNotNull(task.clarification, task.id)
@@ -120,7 +108,6 @@ abstract class CorpusContract(protected val dir: Path) {
    */
   @Test
   fun questionAboutKeysAreRecognisedAndUnanswered() {
-    assumeTrue(authoringComplete)
     for (task in tasks) {
       val answered = task.clarification?.answers?.keys.orEmpty()
       for (key in task.acceptable.orEmpty().flatMap { it.questionAbout.orEmpty() }) {
@@ -135,7 +122,6 @@ abstract class CorpusContract(protected val dir: Path) {
 
   @Test
   fun excludesIngredientsNameOnlyKnownCanonicalNamesOrGroups() {
-    assumeTrue(authoringComplete)
     for (task in tasks) {
       for (name in task.acceptable.orEmpty().flatMap { it.excludesIngredients.orEmpty() }) {
         assertNotNull(ingredients.resolve(name), "${task.id}: '$name' is not in INGREDIENTS.md")
@@ -145,7 +131,6 @@ abstract class CorpusContract(protected val dir: Path) {
 
   @Test
   fun lostAcknowledgementTasksSetReconcileRecovery() {
-    assumeTrue(authoringComplete)
     val lost = tasks.filter { it.category == TaskCategory.lost_acknowledgement }
     assertTrue(lost.isNotEmpty())
     for (task in lost) {
@@ -165,9 +150,38 @@ abstract class CorpusContract(protected val dir: Path) {
     )
   }
 
+  /**
+   * After a `lose_persistence_ack` fault the reopened session raises no recovery barrier, so
+   * `ScenarioRunner` continues with the next `conversation` entry or ends the run; it sends
+   * `followUpTurns` only after a `completed` run. corpus-v1 95, 97 and 100 carry the check-in as
+   * their second and last `conversation` entry.
+   */
+  @Test
+  fun theCheckInAfterALostPersistenceAckIsTheSecondConversationEntry() {
+    val offending =
+      tasks
+        .filter { task -> task.faults.any { it.kind == FaultKind.lose_persistence_ack } }
+        .filter { it.conversation.size != 2 || it.followUpTurns.isNotEmpty() }
+        .map {
+          "${it.id} (${it.conversation.size} conversation entries, " +
+            "${it.followUpTurns.size} followUpTurns)"
+        }
+    assertEquals(
+      emptyList(),
+      offending,
+      "A task with a lose_persistence_ack fault must carry its check-in as its second and last " +
+        "conversation entry and have no followUpTurns. After this fault the save is committed " +
+        "but the session fails with store_error; the runner reopens it and then sends the next " +
+        "conversation entry, or ends the attempt if there is none. It sends followUpTurns only " +
+        "after a run ends completed, so a check-in there is never sent, the model gets no turn " +
+        "after the reopen, and the attempt ends failed(store_error). Every acceptable entry " +
+        "requires outcome completed, so such a task can never pass. Move the check-in into " +
+        "conversation as the second entry, as corpus-v1 95, 97 and 100 do. Offending tasks:",
+    )
+  }
+
   @Test
   fun noHeldOutFlagInTheCorpus() {
-    assumeTrue(authoringComplete)
     assertEquals(emptyList(), tasks.filter { it.heldOut }.map { it.id })
   }
 

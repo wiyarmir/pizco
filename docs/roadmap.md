@@ -428,6 +428,14 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   - `runCampaign` takes an unused `env` parameter (`@Suppress("UNUSED_PARAMETER")`); drop it or
     document why the dispatcher signature needs it.
 
+## Milestone 4.4 follow-ups (recorded 2026-11-27, from the M4.4 build)
+
+- **Recipe-inclusion predicates for a later corpus schema** (R-403): `Expectation` cannot require
+  that an available dish named in the request appears in the saved plan (corpus-v2 71, 73;
+  corpus-v1 77) or that a stored plan's other dinners are kept (corpus-v2 01–03, 07–09, 16–23,
+  36–40, 42–44, 76), so a run that drops a named dish or rebuilds a stored plan can pass; add such
+  predicates in the next corpus version, never to a frozen one.
+
 ## Decisions taken for this roadmap
 
 - **Scenario format is JSON, not YAML** (R-38): kotlinx.serialization is already a core dependency; adding a YAML parser buys nothing. The strategy's YAML example is illustrative and maps one-to-one.

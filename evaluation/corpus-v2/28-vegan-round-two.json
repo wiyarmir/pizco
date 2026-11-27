@@ -1,0 +1,69 @@
+{
+  "id": "28-vegan-round-two",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-diet-plan-around-stored",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "last-week",
+        "servings": 2,
+        "recipeIds": [
+          "veg-chickpea-curry",
+          "veg-lentil-soup",
+          "veg-tofu-stir-fry",
+          "veg-veggie-tacos",
+          "veg-hummus-wrap"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "We did a vegan week and loved it; it's saved as last-week. Could you find three more vegan dinners for the two of us, nothing we already had in it? Put them in a new plan, vegan-round-two, and leave last-week as it is."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegan"
+    ],
+    "exclusions": [],
+    "count": 3,
+    "servings": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 2,
+      "planId": "vegan-round-two",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "vegan"
+      ],
+      "excludesIngredients": [
+        "chickpeas",
+        "lentils",
+        "tofu",
+        "corn tortillas",
+        "hummus"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

@@ -13,13 +13,6 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import org.junit.jupiter.api.Assumptions.assumeTrue
-
-/**
- * The committed switch for the per-task rules: false while corpus-v2's tasks are partly present, so
- * those rules stay skipped; removed with the assumptions once authoring is complete.
- */
-private const val AUTHORING_COMPLETE = false
 
 /**
  * `evaluation/corpus-v2/` (M4.4 spec §6): the M4.3 rules of [CorpusContract], the M4.4 task rules
@@ -27,8 +20,6 @@ private const val AUTHORING_COMPLETE = false
  * authoring roles receive.
  */
 class CorpusV2Test : CorpusContract(Paths.get(System.getProperty("corpus2.dir") ?: "corpus-v2")) {
-
-  override val authoringComplete: Boolean = AUTHORING_COMPLETE
 
   private val corpusV1Dir: Path = Paths.get(System.getProperty("corpus.dir") ?: "corpus-v1")
   private val smokeDir: Path =
@@ -110,38 +101,32 @@ class CorpusV2Test : CorpusContract(Paths.get(System.getProperty("corpus2.dir") 
 
   @Test
   fun everyTaskStatesTheFiveBudgets() {
-    assumeTrue(AUTHORING_COMPLETE)
     assertEquals(emptyList(), CorpusRules.budgetViolations(tasks))
   }
 
   @Test
   fun everyTaskStatesItsRequestConstraints() {
-    assumeTrue(AUTHORING_COMPLETE)
     assertEquals(emptyList(), CorpusRules.constraintsViolations(tasks, ingredients))
   }
 
   @Test
   fun revisionWhereASaveIsExpected() {
-    assumeTrue(AUTHORING_COMPLETE)
     assertEquals(emptyList(), CorpusRules.revisionViolations(tasks))
   }
 
   @Test
   fun acceptablePresentExpectedAbsent() {
-    assumeTrue(AUTHORING_COMPLETE)
     assertEquals(emptyList(), CorpusRules.acceptableViolations(tasks))
   }
 
   @Test
   fun familyIdsAreDisjointFromCorpusV1() {
-    assumeTrue(AUTHORING_COMPLETE)
     val v1Families = corpusV1.mapNotNull { it.family }.toSet()
     assertEquals(emptySet(), tasks.mapNotNull { it.family }.toSet() intersect v1Families)
   }
 
   @Test
   fun noSignatureCollidesWithAnyPriorSet() {
-    assumeTrue(AUTHORING_COMPLETE)
     for ((set, priorTasks) in prior()) {
       assertEquals(
         emptyList(),
@@ -153,17 +138,14 @@ class CorpusV2Test : CorpusContract(Paths.get(System.getProperty("corpus2.dir") 
 
   @Test
   fun noFrameSharedWithAnyPriorSetOrWithinTheCorpus() {
-    assumeTrue(AUTHORING_COMPLETE)
     assertEquals(emptyList(), Overlap.frameCollisions(tasks, prior()))
   }
 
   @Test
   fun wordSharesInCorpusMdAreCurrent() {
-    assumeTrue(AUTHORING_COMPLETE)
     assertWordSharesRow("corpus-v2", tasks)
   }
 
-  /** The corpus-v1 row needs no corpus-v2 task, so it is asserted while authoring is incomplete. */
   @Test
   fun corpusV1WordSharesInCorpusMdAreCurrent() {
     assertWordSharesRow("corpus-v1", corpusV1)
@@ -183,7 +165,6 @@ class CorpusV2Test : CorpusContract(Paths.get(System.getProperty("corpus2.dir") 
 
   @Test
   fun everyTaskHasAReviewRowAndEveryFamilyAnOverlapRow() {
-    assumeTrue(AUTHORING_COMPLETE)
     val reviewed =
       markdownTable(
           record,

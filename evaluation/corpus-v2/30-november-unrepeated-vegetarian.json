@@ -1,0 +1,87 @@
+{
+  "id": "30-november-unrepeated-vegetarian",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-diet-plan-around-stored",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "september",
+        "servings": 3,
+        "recipeIds": [
+          "veg-caprese-salad",
+          "veg-lentil-soup",
+          "veg-mushroom-risotto",
+          "veg-tofu-stir-fry",
+          "veg-margherita-pizza",
+          "veg-hummus-wrap"
+        ],
+        "revision": 1
+      },
+      {
+        "planId": "october",
+        "servings": 3,
+        "recipeIds": [
+          "veg-chickpea-curry",
+          "veg-caprese-panini",
+          "veg-greek-salad",
+          "veg-eggplant-parmesan",
+          "veg-veggie-tacos"
+        ],
+        "revision": 2
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "September and October were both vegetarian months for the three of us, and those plans are saved as september and october. For November I'd like four vegetarian dinners we didn't have in either month, saved as november. Don't change the other two."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [],
+    "count": 4,
+    "servings": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 3,
+      "planId": "november",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "excludesIngredients": [
+        "mozzarella",
+        "lentils",
+        "arborio rice",
+        "tofu",
+        "hummus",
+        "chickpeas",
+        "ciabatta",
+        "feta",
+        "parmesan",
+        "corn tortillas"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}
