@@ -18,7 +18,7 @@ The binding design is `docs/superpowers/specs/2026-11-04-m4-3-held-out-corpus-de
 rulings taken while building it are R-322…R-343 in [rulings.md](rulings.md). Milestone 4.4
 (`docs/superpowers/specs/2026-11-26-m4-4-search-contract-design.md`, R-345 onward) extends the
 harness with five stated budgets, contract identities, a stop record, an infrastructure-failure
-policy, a contract plan factor, and smoke, exploratory and development runs, described below.
+policy, multi-contract reports, smoke checks and a development copy, described below.
 
 ## Decision
 
@@ -87,8 +87,8 @@ the adapter's last failure code, never its message, and `SUMMARY.md` counts atte
 model × cell (R-363).
 
 **Stop record.** Each invocation appends a `start` line to the campaign-root `runner.jsonl` before
-it plans anything, and a `stop` line (`complete`, `deadline`, `error`, or `bound` for a smoke) on an
-orderly exit; no line is rewritten. A killed invocation leaves a start without a stop.
+it plans anything, and a `stop` line (`complete`, `deadline` or `error`; a committed smoke run may
+also hold `bound`) on an orderly exit; no line is rewritten. A killed invocation leaves a start without a stop.
 `progress.json` derives `stops` from it and keeps `lastAttemptFinishedAt` apart from any stop
 (R-364).
 
@@ -100,17 +100,17 @@ complete only when every planned entry is resolved. `progress.json` adds resolve
 counts by cause per model × cell and a `complete` flag; `SUMMARY.md` prints them beside every rate
 and lists every retry and unresolved entry (R-366).
 
-**Contracts and identities.** `campaign --contracts <ids>` names the `search_recipes` arms
-([ADR 0005](0005-reference-application-and-scenario-runner.md)) as a plan factor beside model and
-cell; the rotation covers contracts × models × cells within a task and every arm of a (task,
-repeat) shares one seed (R-373). `campaign.json` records the system prompt hash and, per contract,
-each tool's version, description hash, input-schema hash and output-contract hash; a resume refuses
-any difference, and a reordered list. A campaign without the option records the shipped contract;
-a legacy record reads as A0 with its identities "not recorded" (R-372). A multi-contract `SUMMARY.md`
-prints its sections per contract, and `campaign report` also writes `ARMS.md`: per-arm completion,
-paired deltas against A0, effects, retries, mechanism measures and, for `development-v2`, the
-pre-registered selection rule. `campaign select` applies that rule across comparable development
-batches (R-375, R-376).
+**Contracts and identities.** Every plan entry names its `search_recipes` contract, and `campaign`
+runs and records the one the shared domain ships (`SHIPPED_SEARCH_CONTRACT`, A0,
+[ADR 0005](0005-reference-application-and-scenario-runner.md)); the runner refuses an entry naming
+another. `campaign.json` records the system prompt hash and, per contract, each tool's version,
+description hash, input-schema hash and output-contract hash; a resume refuses any difference. A
+legacy record reads as A0 with its identities "not recorded" (R-372). The M4.4 development batches
+and smoke run hold several contracts (from the removed `--contracts` plan factor, R-373, R-387) and
+still report: a multi-contract `SUMMARY.md` prints its sections per contract, and `campaign report`
+also writes `ARMS.md`: per-arm completion, paired deltas against A0, effects, retries, mechanism
+measures and, for `development-v2`, the pre-registered selection rule. `campaign select` applies
+that rule across comparable development batches (R-375, R-376).
 
 `evaluation/corpus-campaign.sh` takes the corpus directory and the evaluation version its
 `FREEZE.json` records (`PIZCO_CORPUS`, `PIZCO_EVALUATION_VERSION`, no defaults), hashes both GGUF
@@ -132,16 +132,16 @@ forbidden.
 
 ### Smoke, exploratory and development runs
 
-- **Smoke** (`campaign --smoke`, `evaluation/smoke-v1/`): a never-scored live integration check. Its
-  coverage is fixed (every task × the five arms × both models × four cells, one repeat, R-352); it
-  grades nothing, and `campaign report` writes only `CHECKS.md`, five harness checks with no
-  completion, pass count or rate. All smoke runs share one root, where `bounds.json` fixes an
-  absolute deadline of the first execution plus two hours and a bound of 600 started records
-  (R-379); no execution starts past either bound, and one in flight finishes.
-- **Exploratory replay** (`campaign --exploratory`): a labelled diagnostic over corpus-v1 at a
-  fixed plan, without a freeze, on a tree clean except `--out` (R-353, R-380); every report opens
-  with its label, and an incomplete replay marks every rate (R-354, R-355). It is never an
-  evaluation.
+- **Smoke** (`evaluation/smoke-v1/`, committed run `evaluation/reports/2026-11-26-smoke-v1/`): a
+  never-scored live integration check over every task × the five arms × both models × four cells,
+  one repeat, graded nothing (R-352, R-379). `campaign report` on a smoke manifest writes only
+  `CHECKS.md`, five harness checks with no completion, pass count or rate, and `packets`,
+  `--estimate` and `campaign select` refuse it. The `campaign --smoke` run path was removed when the
+  selected contract shipped (R-387).
+- **Exploratory replay**: a manifest in exploratory mode is reported under its label, every report
+  opening with it, and an incomplete one marks every rate (R-354, R-355); it is never an evaluation.
+  The `campaign --exploratory` run path was removed unused, since A0 was retained and no replay ran
+  (R-387, R-388).
 - **Development copy** (`evaluation/development-v2/`): a corpus-graded copy of the 14 development
   tasks with the five stated budgets, run with `--skip-freeze`, whose grading changes were each
   reviewed by another session (`DEVELOPMENT.md`, R-356…R-358). It is M4.4's selection set, run

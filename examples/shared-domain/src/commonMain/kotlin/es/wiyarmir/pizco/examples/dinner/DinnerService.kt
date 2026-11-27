@@ -19,32 +19,22 @@ public class DinnerService(
     tags: Set<String> = emptySet(),
     maxPrepMinutes: Int? = null,
     limit: Int = 5,
-    matching: SearchMatching = SearchMatching.TITLE_OR_INGREDIENT,
   ): List<Recipe> {
     val normalizedQuery = query?.lowercase()
-    return filtered(tags, maxPrepMinutes)
-      .filter { recipe -> normalizedQuery == null || recipe.matches(normalizedQuery, matching) }
+    return catalogue.recipes
+      .asSequence()
+      .filter { it.available }
+      .filter { recipe ->
+        normalizedQuery == null ||
+          recipe.title.lowercase().contains(normalizedQuery) ||
+          recipe.ingredients.any { it.name.lowercase().contains(normalizedQuery) }
+      }
+      .filter { recipe -> tags.all { it in recipe.tags } }
+      .filter { recipe -> maxPrepMinutes == null || recipe.prepMinutes <= maxPrepMinutes }
       .sortedWith(compareBy({ it.prepMinutes }, { it.title }))
       .take(limit.coerceIn(1, 10))
       .toList()
   }
-
-  /** Available recipes meeting [tags] and [maxPrepMinutes], before any query or limit. */
-  public fun countWithoutQuery(tags: Set<String>, maxPrepMinutes: Int?): Int =
-    filtered(tags, maxPrepMinutes).count()
-
-  private fun filtered(tags: Set<String>, maxPrepMinutes: Int?): Sequence<Recipe> =
-    catalogue.recipes
-      .asSequence()
-      .filter { it.available }
-      .filter { recipe -> tags.all { it in recipe.tags } }
-      .filter { recipe -> maxPrepMinutes == null || recipe.prepMinutes <= maxPrepMinutes }
-
-  private fun Recipe.matches(normalizedQuery: String, matching: SearchMatching): Boolean =
-    title.lowercase().contains(normalizedQuery) ||
-      ingredients.any { it.name.lowercase().contains(normalizedQuery) } ||
-      (matching == SearchMatching.TITLE_INGREDIENT_OR_TAG &&
-        tags.any { it.lowercase().contains(normalizedQuery) })
 
   public fun recipe(id: RecipeId): Recipe? = catalogue.find(id)
 

@@ -11,8 +11,8 @@ import kotlinx.serialization.Serializable
  * [CampaignStore.verifySame] lists, so a resumed campaign is the same experiment.
  *
  * [instructionsHash] and [contracts] are the identities of spec §1.3: the system prompt, and per
- * contract in `--contracts` order its advertised interface and output contract. Both are null in a
- * campaign written before them, which ran [LEGACY_SEARCH_CONTRACT] with neither recorded.
+ * contract in plan order its advertised interface and output contract. Both are null in a campaign
+ * written before them, which ran [LEGACY_SEARCH_CONTRACT] with neither recorded.
  */
 @Serializable
 data class CampaignManifest(

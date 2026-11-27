@@ -30,8 +30,6 @@ import es.wiyarmir.pizco.examples.dinner.DinnerTools
 import es.wiyarmir.pizco.examples.dinner.InMemoryPlanRepository
 import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.examples.dinner.RecipeTags
-import es.wiyarmir.pizco.examples.dinner.SearchContract
-import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
@@ -39,7 +37,6 @@ import es.wiyarmir.pizco.tool.BudgetSnapshot
 import es.wiyarmir.pizco.tool.DecodeFailure
 import es.wiyarmir.pizco.tool.ToolContext
 import es.wiyarmir.pizco.tool.ToolFailure
-import es.wiyarmir.pizco.tool.ToolSpec
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CopyOnWriteArrayList
@@ -48,7 +45,9 @@ import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
@@ -60,6 +59,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -192,7 +192,6 @@ class CampaignRunnerTest {
     models: Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> = models(),
     now: () -> Long = { 0 },
     epochClock: EpochClock = EpochClock { System.currentTimeMillis() },
-    startGuard: () -> StopReason? = { null },
   ) =
     CampaignRunner(
       store = store,
@@ -207,21 +206,19 @@ class CampaignRunnerTest {
           onEvent = {},
         ),
       now = now,
-      startGuard = startGuard,
     )
 
-  /** A query no recipe matches, so a feedback contract's output carries its hint fields. */
+  /** A query no available recipe matches. */
   private val emptyingSearch = buildJsonObject {
     put("query", "no-such-dish")
     putJsonArray("tags") { add(JsonPrimitive(RecipeTags.VEGETARIAN)) }
   }
 
-  /** The `search_recipes` spec and output for [arguments] that [contract]'s own registry gives. */
-  private suspend fun advertised(contract: SearchContract, arguments: JsonObject) =
+  /** The `search_recipes` spec and output for [arguments] that the shipped registry gives. */
+  private suspend fun advertised(arguments: JsonObject) =
     DinnerTools.registry(
         DinnerService(RecipeCatalogues.V1, InMemoryPlanRepository()),
         EpochClock { 0L },
-        contract = contract,
       )
       .get(DinnerToolNames.SEARCH)!!
       .let { tool ->
@@ -237,37 +234,42 @@ class CampaignRunnerTest {
         tool.spec to either<ToolFailure, JsonElement> { tool.execute(decoded, context) }.getOrNull()
       }
 
+  /** Four models whose every adapter makes [first] and then [steps], kept in [adapters]. */
+  private fun recordingModels(
+    adapters: MutableList<ScriptedModelAdapter>,
+    first: List<ScriptedStep> = emptyList(),
+  ) =
+    ModelRole.entries
+      .flatMap { role -> LlamaMode.entries.map { role to it } }
+      .associateWith { (role, _) ->
+        ModelUnderTest(
+          name = role.name,
+          adapterFactory = { _, _ ->
+            ScriptedModelAdapter(first + steps()).also { adapters += it }
+          },
+          infoProbe = { ModelProbe(ModelRecord(name = role.name, digest = "digest")) },
+        )
+      }
+
   @Test
-  fun eachAttemptRunsTheRegistryOfItsEntrysContract() = runBlocking {
+  fun everyAttemptRunsTheShippedRegistryAndRecordsItsId() = runBlocking {
     val ids = listOf("a")
-    val store = store(ids, contracts = SearchContracts.ALL.map { it.id })
+    val store = store(ids, contracts = listOf(SHIPPED_SEARCH_CONTRACT))
     val plan = store.manifest().plan
     val adapters = CopyOnWriteArrayList<ScriptedModelAdapter>()
     val models =
-      ModelRole.entries
-        .flatMap { role -> LlamaMode.entries.map { role to it } }
-        .associateWith { (role, _) ->
-          ModelUnderTest(
-            name = role.name,
-            adapterFactory = { _, _ ->
-              ScriptedModelAdapter(
-                  listOf(ScriptedModelAdapter.call(DinnerToolNames.SEARCH, emptyingSearch)) +
-                    steps()
-                )
-                .also { adapters += it }
-            },
-            infoProbe = { ModelProbe(ModelRecord(name = role.name, digest = "digest")) },
-          )
-        }
+      recordingModels(
+        adapters,
+        first = listOf(ScriptedModelAdapter.call(DinnerToolNames.SEARCH, emptyingSearch)),
+      )
 
     runner(store, ids, models).run()
 
-    assertEquals(40, plan.size)
+    assertEquals(8, plan.size)
     assertEquals(plan.size, adapters.size, "one adapter per entry, in plan order")
-    val distinct = mutableSetOf<Pair<ToolSpec, JsonElement?>>()
+    val (spec, output) = advertised(emptyingSearch)
+    assertEquals(JsonObject(mapOf("recipes" to JsonArray(emptyList()))), output)
     for ((entry, adapter) in plan.zip(adapters)) {
-      val contract = SearchContracts.byId(entry.contract!!)!!
-      val (spec, output) = advertised(contract, emptyingSearch)
       val shown =
         adapter.requests
           .flatMap { it.tools }
@@ -280,22 +282,11 @@ class CampaignRunnerTest {
           .filterIsInstance<Message.ToolResult>()
           .first { it.toolName == DinnerToolNames.SEARCH }
           .outcome
-      assertNotNull(output)
-      assertEquals(ToolOutcome.Success(output), received, "${entry.fileStem()}: output contract")
-      assertEquals(
-        contract.feedback,
-        output.jsonObject.containsKey("queryMatchedNothing"),
-        "${entry.fileStem()}: the hint fields appear exactly under feedback",
-      )
-      distinct += spec to output
+      assertEquals(ToolOutcome.Success(output!!), received, "${entry.fileStem()}: output")
     }
-    assertEquals(
-      SearchContracts.ALL.size,
-      distinct.size,
-      "the five arms advertise or return five different interfaces",
-    )
     val records = store.attempts()
-    assertEquals(plan, records.map { it.entry }, "each record names its entry's contract")
+    assertEquals(plan, records.map { it.entry }, "each record names its entry")
+    assertTrue(records.all { it.entry.contract == SHIPPED_SEARCH_CONTRACT })
   }
 
   @Test
@@ -303,21 +294,11 @@ class CampaignRunnerTest {
     val ids = listOf("a")
     val store = store(ids)
     val adapters = CopyOnWriteArrayList<ScriptedModelAdapter>()
-    val models =
-      ModelRole.entries
-        .flatMap { role -> LlamaMode.entries.map { role to it } }
-        .associateWith { (role, _) ->
-          ModelUnderTest(
-            name = role.name,
-            adapterFactory = { _, _ -> ScriptedModelAdapter(steps()).also { adapters += it } },
-            infoProbe = { ModelProbe(ModelRecord(name = role.name, digest = "digest")) },
-          )
-        }
 
-    runner(store, ids, models).run()
+    runner(store, ids, recordingModels(adapters)).run()
 
     assertEquals(
-      setOf(SearchContracts.A0.descriptions.tool),
+      setOf("Finds recipes by tags, maximum preparation minutes and a text query."),
       adapters
         .flatMap { it.requests }
         .flatMap { it.tools }
@@ -325,6 +306,21 @@ class CampaignRunnerTest {
         .map { it.description }
         .toSet(),
     )
+  }
+
+  @Test
+  fun anEntryNamingAnotherContractIsRefusedBeforeItRuns() = runBlocking {
+    val ids = listOf("a")
+    val store = store(ids, contracts = listOf("B"))
+    val adapters = CopyOnWriteArrayList<ScriptedModelAdapter>()
+
+    val refused =
+      assertFailsWith<IllegalStateException> { runner(store, ids, recordingModels(adapters)).run() }
+
+    assertContains(refused.message!!, "no search contract B")
+    assertEquals(emptyList(), adapters.toList(), "no attempt started")
+    assertEquals(emptyList(), store.attempts())
+    assertEquals(StopReason.error, assertNotNull(store.progress().stops).single().reason)
   }
 
   @Test
@@ -744,33 +740,6 @@ class CampaignRunnerTest {
     )
     assertEquals(StopReason.deadline, assertNotNull(progress.stops).single().reason)
     assertEquals(false, progress.complete)
-  }
-
-  @Test
-  fun aRetryBlockedByTheStartGuardLeavesTheEntryUnresolved() = runBlocking {
-    val store = store(listOf("a"))
-    val entry = store.manifest().plan.first()
-
-    val progress =
-      runner(
-          store,
-          listOf("a"),
-          models = models(outcome = { Outcome.INFRASTRUCTURE }),
-          // Lets the first execution start and blocks every later one, the retry included.
-          startGuard = { if (served.isEmpty()) null else StopReason.bound },
-        )
-        .run()
-
-    assertEquals(1, served.size, "no retry starts once the guard blocks")
-    assertEquals(emptyList(), store.priorRetries(entry), "the record is not retired")
-    assertEquals(
-      Disposition.INFRASTRUCTURE_FAILURE,
-      attemptAt(file(entry, ".json")).record.disposition,
-    )
-    val unresolved = assertNotNull(progress.unresolved).getValue(key(entry))
-    assertEquals(1, unresolved[Unresolved.infrastructure_failure])
-    assertEquals(0, unresolved[Unresolved.unrun], "a blocked retry is not an unrun entry")
-    assertEquals(StopReason.bound, assertNotNull(progress.stops).single().reason)
   }
 
   @Test

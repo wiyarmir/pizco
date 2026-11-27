@@ -5,7 +5,6 @@ import es.wiyarmir.pizco.evaluation.live.BudgetRecord
 import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.testAttempt
-import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.concurrent.CyclicBarrier
@@ -295,9 +294,9 @@ class CampaignStoreTest {
       .also { assertContains(it.message!!, "reference.servingConfig") }
   }
 
-  private val a0 = ContractIdentities.of(SearchContracts.A0)
-  private val a = ContractIdentities.of(SearchContracts.A)
-  private val b = ContractIdentities.of(SearchContracts.B)
+  private val a0 = ContractIdentities.shipped()
+  private val a = recordedContract("A")
+  private val b = recordedContract("B")
 
   private fun refusal(stored: CampaignManifest, resumed: CampaignManifest): String {
     val s = store(stored)

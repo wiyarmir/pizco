@@ -62,12 +62,6 @@ class ModelUnderTest(
   val footprint: () -> Long? = { null },
   /** The size of the weights file, when the model is one. */
   val modelFileBytes: Long? = null,
-  /**
-   * The exact prompt the model is sent for a request in the given grammar mode (true: constrained),
-   * through its own template; null when this model cannot render one. Only an in-process engine
-   * can.
-   */
-  val promptRenderer: ((ModelRequest, Boolean) -> String)? = null,
 )
 
 /**

@@ -13,7 +13,6 @@ import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.TaskCategory
 import es.wiyarmir.pizco.evaluation.live.UNCAPPED_LABEL
 import es.wiyarmir.pizco.evaluation.live.testAttempt
-import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Path
@@ -536,7 +535,7 @@ class CampaignReportTest {
       syntheticManifest(plan)
         .copy(
           instructionsHash = ContractIdentities.instructionsHash(),
-          contracts = twoContracts.map { ContractIdentities.of(SearchContracts.byId(it)!!) },
+          contracts = twoContracts.map(::recordedContract),
         )
     val store = CampaignStore(root).also { it.create(manifest) }
     for (entry in plan) {
@@ -595,7 +594,7 @@ class CampaignReportTest {
     val store = CampaignStore(out)
     store.create(
       syntheticManifest(plan, corpusHash = corpusHash(selected), corpusVersion = "tasks")
-        .copy(contracts = contracts.map { ContractIdentities.of(SearchContracts.byId(it)!!) })
+        .copy(contracts = contracts.map(::recordedContract))
     )
     for (entry in plan) {
       val millis = if (entry.contract == "A0") 100L else 500L

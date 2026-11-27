@@ -3,7 +3,6 @@ package es.wiyarmir.pizco.evaluation.campaign
 import es.wiyarmir.pizco.evaluation.live.AttemptRecord
 import es.wiyarmir.pizco.evaluation.live.AttemptStatus
 import es.wiyarmir.pizco.evaluation.live.Disposition
-import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import java.nio.file.Path
 import kotlin.io.path.createDirectories
 import kotlin.test.Test
@@ -466,7 +465,7 @@ class SelectionTest {
   private fun twoBatches(): Pair<SelectionBatch, SelectionBatch> {
     fun identities(b: SelectionBatch): SelectionBatch {
       val ids = CampaignReport.contractIds(b.manifest)
-      val records = ids.map { ContractIdentities.of(checkNotNull(SearchContracts.byId(it))) }
+      val records = ids.map(::recordedContract)
       return b.copy(manifest = b.manifest.copy(contracts = records))
     }
     val one =

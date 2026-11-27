@@ -21,6 +21,7 @@ import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
 import java.nio.file.Path
+import java.nio.file.Paths
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -763,3 +764,14 @@ internal fun syntheticManifest(
     budgets = BudgetRecord(8, 12, 60_000),
     plan = plan,
   )
+
+/**
+ * The identities committed smoke run 1 recorded for contract [id] (`A0`, `A`, `B`, `C` or `A+B`):
+ * the five arms as measured, for report-side tests now that only the shipped contract is built.
+ */
+internal fun recordedContract(id: String): ContractRecord =
+  CampaignStore(Paths.get(System.getProperty("smoke.run.dir") ?: "smoke-run-1"))
+    .manifest()
+    .contracts
+    .orEmpty()
+    .single { it.id == id }

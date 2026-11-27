@@ -89,13 +89,23 @@ tasks.test {
     .withPropertyName("reports/2026-11-25-corpus-v1-eval-1/progress.json")
     .withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("reports.dir", reports.asFile.path)
-  // `SmokeRecordsTest` (M4.4 Task 13) reads the committed smoke run 1, through a copy.
+  // `SmokeRecordsTest` (M4.4 Task 13) and `SmokeModeTest` read the committed smoke run 1, through a
+  // copy; `recordedContract` reads its manifest.
   val smokeRun = reports.dir("2026-11-26-smoke-v1/run-1")
   inputs
     .dir(smokeRun)
     .withPropertyName("reports/2026-11-26-smoke-v1/run-1")
     .withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("smoke.run.dir", smokeRun.asFile.path)
+  // `ShippedContractIdentityTest` (M4.4 Task 19) compares the shipped identities with batch 1's
+  // record and the instructions hash with every M4.4 manifest: smoke run 1's (an input above) and
+  // both development batches'.
+  for (set in listOf("2026-11-26-development-v2-batch-1", "2026-11-26-development-v2-batch-2")) {
+    inputs
+      .file(reports.file("$set/campaign.json"))
+      .withPropertyName("reports/$set/campaign.json")
+      .withPathSensitivity(PathSensitivity.RELATIVE)
+  }
   // The M4.3 corpus and its records (`CORPUS.md`, `INGREDIENTS.md`), read from the source tree.
   val corpus = layout.projectDirectory.dir("corpus-v1")
   inputs.dir(corpus).withPropertyName("corpus").withPathSensitivity(PathSensitivity.RELATIVE)

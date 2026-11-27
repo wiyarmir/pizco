@@ -12,9 +12,18 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 
+@Serializable private data class RecipesOnly(val recipes: List<RecipeSummary>)
+
 @Serializable
 @SerialName("elsewhere.SameShape")
 private data class SameShapeAsRecipesOnly(val recipes: List<RecipeSummary>)
+
+@Serializable
+private data class RecipesWithHints(
+  val recipes: List<RecipeSummary>,
+  val matchesWithoutQuery: Int? = null,
+  val queryMatchedNothing: Boolean? = null,
+)
 
 @Serializable private data class NonNullableField(val a: Int = 0)
 
@@ -49,7 +58,7 @@ class ToolIdentityTest {
 
   @Test
   fun hintFieldsChangeTheOutputRendering() {
-    val withHints = ToolIdentity.output(SearchRecipesOutput.serializer().descriptor)
+    val withHints = ToolIdentity.output(RecipesWithHints.serializer().descriptor)
     assertEquals(
       "nn:{recipes(r,nn):[nn:{id(r,nn):STRING,title(r,nn):STRING,prepMinutes(r,nn):INT," +
         "tags(r,nn):[nn:STRING]}],matchesWithoutQuery(o,n):INT,queryMatchedNothing(o,n):BOOLEAN}",

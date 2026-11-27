@@ -6,7 +6,6 @@ import es.wiyarmir.pizco.examples.dinner.DinnerService
 import es.wiyarmir.pizco.examples.dinner.DinnerTools
 import es.wiyarmir.pizco.examples.dinner.InMemoryPlanRepository
 import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
-import es.wiyarmir.pizco.examples.dinner.SearchContract
 import es.wiyarmir.pizco.examples.dinner.ToolDecorator
 import es.wiyarmir.pizco.examples.dinner.ToolIdentity
 import es.wiyarmir.pizco.tool.Tool
@@ -14,8 +13,8 @@ import java.security.MessageDigest
 import kotlinx.serialization.Serializable
 
 /**
- * The `search_recipes` contract a campaign runs, and records, without `--contracts` (spec §2.7):
- * the one the shared domain ships.
+ * The `search_recipes` contract the shared domain ships, the one every campaign runs and records
+ * (spec §5): A0, retained by the M4.4 selection (R-386).
  */
 const val SHIPPED_SEARCH_CONTRACT: String = "A0"
 
@@ -46,17 +45,17 @@ data class ContractRecord(
 )
 
 /**
- * The recorded identities of spec §1.3. Behaviour (matching and the hint computation) is not
- * hashed: the manifest's `headCommit` and the contract tests that pin it identify it.
+ * The recorded identities of spec §1.3. Behaviour (matching, filtering and ordering) is not hashed:
+ * the manifest's `headCommit` and the contract tests that pin it identify it.
  */
 object ContractIdentities {
   /**
-   * The identities of the registry an attempt under [contract] builds, tool by tool in registration
-   * order: the advertised interface from each tool's spec, and the output contract from each tool's
-   * output serializer, captured as the registry is built. The tools are built over a throwaway
-   * service; neither identity depends on its state.
+   * The identities of the registry every attempt builds, tool by tool in registration order: the
+   * advertised interface from each tool's spec, and the output contract from each tool's output
+   * serializer, captured as the registry is built. The tools are built over a throwaway service;
+   * neither identity depends on its state.
    */
-  fun of(contract: SearchContract): ContractRecord {
+  fun shipped(): ContractRecord {
     val outputs = mutableListOf<OutputContractIdentity>()
     val capture =
       object : ToolDecorator {
@@ -74,7 +73,6 @@ object ContractIdentities {
         DinnerService(RecipeCatalogues.V1, InMemoryPlanRepository()),
         EpochClock { 0L },
         capture,
-        contract,
       )
     val specs =
       registry.specs(registry.names).map { spec ->
@@ -85,7 +83,7 @@ object ContractIdentities {
           inputSchemaSha256 = sha256(ToolIdentity.inputSchema(spec)),
         )
       }
-    return ContractRecord(contract.id, specs, outputs.toList())
+    return ContractRecord(SHIPPED_SEARCH_CONTRACT, specs, outputs.toList())
   }
 
   /** The SHA-256 of `DinnerInstructions.SYSTEM`, the system prompt every contract shares. */

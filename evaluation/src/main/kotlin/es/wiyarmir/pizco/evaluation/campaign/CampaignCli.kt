@@ -9,7 +9,6 @@ import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.ScenarioFiles
 import es.wiyarmir.pizco.evaluation.USAGE
 import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
-import es.wiyarmir.pizco.evaluation.corpus.IngredientMap
 import es.wiyarmir.pizco.evaluation.corpus.Ingredients
 import es.wiyarmir.pizco.evaluation.live.DESKTOP_LLAMA_LABEL
 import es.wiyarmir.pizco.evaluation.live.HardwareProbe
@@ -19,7 +18,6 @@ import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
 import es.wiyarmir.pizco.evaluation.live.TaskPartition
 import es.wiyarmir.pizco.evaluation.live.record
-import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.llama.LlamaPinned
 import java.nio.file.Files
 import java.nio.file.Path
@@ -51,17 +49,8 @@ internal data class CampaignArgs(
   val dryRun: Boolean = false,
   val evaluationVersion: String = "eval-1",
   val skipFreeze: Boolean = false,
-  /**
-   * Replaces every task's budgets for a development benchmark or an exploratory replay; never a
-   * frozen corpus's.
-   */
+  /** Replaces every task's budgets for a development benchmark; never a corpus's frozen ones. */
   val budgets: ScenarioBudgets? = null,
-  /** The `search_recipes` contracts, a plan factor in this order (spec §2.7). */
-  val contracts: List<String> = listOf(SHIPPED_SEARCH_CONTRACT),
-  /** The smoke mode of M4.4 §1.10. */
-  val smoke: Boolean = false,
-  /** The exploratory replay of M4.4 §4. */
-  val exploratory: Boolean = false,
 )
 
 internal sealed interface CampaignParseResult {
@@ -86,9 +75,6 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
   var evaluationVersion = "eval-1"
   var skipFreeze = false
   var budgets: ScenarioBudgets? = null
-  var contracts = listOf(SHIPPED_SEARCH_CONTRACT)
-  var smoke = false
-  var exploratory = false
   var i = 0
   while (i < argv.size) {
     val flag = argv[i]
@@ -103,16 +89,6 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
       }
       "--skip-freeze" -> {
         skipFreeze = true
-        i += 1
-        continue
-      }
-      "--smoke" -> {
-        smoke = true
-        i += 1
-        continue
-      }
-      "--exploratory" -> {
-        exploratory = true
         i += 1
         continue
       }
@@ -144,7 +120,6 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
           }
       "--evaluation-version" -> evaluationVersion = value ?: return needs("a version label")
       "--budgets" -> budgets = value?.let(::parseBudgets) ?: return needs(BUDGETS_FORMAT)
-      "--contracts" -> contracts = value?.let(::parseContracts) ?: return needs(CONTRACTS_FORMAT)
       else -> return CampaignParseResult.Invalid("unknown argument '$flag'")
     }
     i += 2
@@ -167,9 +142,6 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
       evaluationVersion = evaluationVersion,
       skipFreeze = skipFreeze,
       budgets = budgets,
-      contracts = contracts,
-      smoke = smoke,
-      exploratory = exploratory,
     )
   )
 }
@@ -193,16 +165,6 @@ private fun parseCells(value: String): List<Cell>? {
       )
     }
   return cells.takeIf { it.isNotEmpty() && it.distinct().size == it.size }
-}
-
-private val CONTRACTS_FORMAT =
-  "a comma list of distinct contract ids from ${SearchContracts.ALL.joinToString(", ") { it.id }}"
-
-/** Known ids, each once, at least one. */
-private fun parseContracts(value: String): List<String>? {
-  val ids = value.split(",")
-  val known = SearchContracts.ALL.map { it.id }.toSet()
-  return ids.takeIf { it.all { id -> id in known } && it.distinct().size == it.size }
 }
 
 /** All five keys, each stated: an override never leaves a budget to a run-time default. */
@@ -234,28 +196,20 @@ private fun parseBudgets(value: String): ScenarioBudgets? {
 }
 
 /**
- * `campaign`: the M4.3 campaign of spec §4.1 — every (task, repeat, contract, model, tools,
- * grammar), both engines resident, resumable into the same `--out`, bounded by the deadline stored
- * on the fresh start, and run only at the recorded freeze of `<corpus>/FREEZE.json`. The contracts
- * are `--contracts`, or [SHIPPED_SEARCH_CONTRACT] alone, recorded the same way either way with the
- * instructions hash and every contract's identities (M4.4 §1.3, §2.7).
+ * `campaign`: the M4.3 campaign of spec §4.1 — every (task, repeat, model, tools, grammar), both
+ * engines resident, resumable into the same `--out`, bounded by the deadline stored on the fresh
+ * start, and run only at the recorded freeze of `<corpus>/FREEZE.json`. Every entry runs the
+ * shipped contract [SHIPPED_SEARCH_CONTRACT], recorded with the instructions hash and its
+ * identities (M4.4 §1.3, §5).
  *
  * `--skip-freeze` runs the development benchmark `evaluation/tasks` or its corpus-graded copy
- * [DEVELOPMENT_COPY] without a freeze. `--exploratory` is the replay of M4.4 §4: [REPLAY_CORPUS]
- * alone, over a fixed plan ([exploratoryRefusal]) and under a replay version (never `eval-*`), on a
- * tree clean except `--out` ([FreezeCheck.cleanExceptOut]); it never reads `<corpus>/FREEZE.json`
- * and records [CampaignMode.exploratory], [EXPLORATORY_LABEL] and `headCommit`.
+ * [DEVELOPMENT_COPY] without a freeze.
  *
- * `--smoke` is the smoke mode of M4.4 §1.10: [SMOKE_CORPUS] alone, unfrozen (it never reads a
- * `FREEZE.json`) and ungraded, into `<root>/run-<n>` for `n` in 1..[SMOKE_MAX_RUNS], every run
- * bounded by the [SmokeBounds] of `<root>`; before the first execution it records what each model
- * is shown ([SmokePrompts]).
- *
- * Exit 0 when every plan entry has a final record, 3 when the run stopped at its deadline (or, for
- * a smoke, at its bound), 2 for every usage error and refusal. [models] builds the four models
- * keyed by (role, grammar); the default opens each GGUF once through [LlamaLive.openBoth].
- * `--dry-run` never calls it. [repository] is where `report` and `packets` read
- * `evaluation/<corpusVersion>`; null is the repository the command runs in.
+ * Exit 0 when every plan entry has a final record, 3 when the run stopped at its deadline, 2 for
+ * every usage error and refusal. [models] builds the four models keyed by (role, grammar); the
+ * default opens each GGUF once through [LlamaLive.openBoth]. `--dry-run` never calls it.
+ * [repository] is where `report` and `packets` read `evaluation/<corpusVersion>`; null is the
+ * repository the command runs in.
  */
 internal fun runCampaign(
   argv: List<String>,
@@ -283,32 +237,25 @@ internal fun runCampaign(
       repoRoot.resolve(relative).let { it.exists() && it.toRealPath() == args.corpus.toRealPath() }
   val benchmark = isCorpus("evaluation/tasks")
   val development = benchmark || isCorpus(DEVELOPMENT_COPY)
-  val smokeRefused = if (args.smoke) smokeRefusal(args, repoRoot) else null
-  if (smokeRefused != null) return refuse(smokeRefused)
-  val exploratoryRefused = if (args.exploratory) exploratoryRefusal(args, ::isCorpus) else null
-  if (exploratoryRefused != null) return refuse(exploratoryRefused)
   if (args.skipFreeze && !development) {
     return refuse(
       "--skip-freeze is accepted only with --corpus evaluation/tasks or $DEVELOPMENT_COPY"
     )
   }
-  if (args.budgets != null && !args.skipFreeze && !args.exploratory) {
+  if (args.budgets != null && !args.skipFreeze) {
     return refuse(
-      "--budgets is accepted only together with --skip-freeze or --exploratory: a corpus runs " +
-        "the budgets frozen in its task files"
+      "--budgets is accepted only together with --skip-freeze: a corpus runs the budgets frozen " +
+        "in its task files"
     )
   }
-  // An exploratory replay never reads the freeze record (M4.4 §4).
-  val frozen = !args.skipFreeze && !args.smoke && !args.exploratory
   val freezeFile = args.corpus.resolve("FREEZE.json")
-  if (frozen && !Files.isRegularFile(freezeFile)) {
+  if (!args.skipFreeze && !Files.isRegularFile(freezeFile)) {
     return refuse("the corpus needs its recorded freeze beside its tasks: no $freezeFile")
   }
 
   val loaded =
     catch({
-      if (benchmark) ScenarioFiles.loadAll(args.corpus)
-      else CorpusFiles.loadAll(args.corpus, graded = !args.smoke)
+      if (benchmark) ScenarioFiles.loadAll(args.corpus) else CorpusFiles.loadAll(args.corpus)
     }) { e ->
       return refuse("cannot read tasks in ${args.corpus}: ${e.message}")
     }
@@ -323,17 +270,13 @@ internal fun runCampaign(
   if (unknown.isNotEmpty()) return refuse("no such task: ${unknown.joinToString(", ")}")
   if (selected.isEmpty())
     return refuse("no tasks in ${args.corpus} under --partition ${args.partition}")
-  // A smoke grades nothing, so it resolves no ingredient name.
+  val ingredientsPath = ingredientsFile(args.corpus, repoRoot, development)
+  if (!ingredientsPath.exists()) {
+    return refuse("the corpus needs its ingredient map: no $ingredientsPath")
+  }
   val ingredients =
-    if (args.smoke) IngredientMap(emptyMap(), emptyMap())
-    else {
-      val ingredientsPath = ingredientsFile(args.corpus, repoRoot, development)
-      if (!ingredientsPath.exists()) {
-        return refuse("the corpus needs its ingredient map: no $ingredientsPath")
-      }
-      catch({ Ingredients.load(ingredientsPath.readText()) }) { e ->
-        return refuse("unreadable $ingredientsPath: ${e.message}")
-      }
+    catch({ Ingredients.load(ingredientsPath.readText()) }) { e ->
+      return refuse("unreadable $ingredientsPath: ${e.message}")
     }
   val tasks =
     args.budgets?.let { override -> selected.map { it.copy(budgets = override) } } ?: selected
@@ -342,17 +285,7 @@ internal fun runCampaign(
     return refuse("a campaign runs one budget set, but the tasks declare $budgets")
 
   val freeze =
-    if (args.exploratory) {
-      val root = repoRoot ?: return refuse("${args.corpus} is not inside a git repository")
-      when (val result = FreezeCheck.cleanExceptOut(root, realish(args.out))) {
-        is FreezeCheck.Result.Refused ->
-          return refuse(
-            (listOf("exploratory replay refused: ${result.reason}") + result.files.map { "- $it" })
-              .joinToString("\n")
-          )
-        is FreezeCheck.Result.Ok -> result
-      }
-    } else if (!frozen) null
+    if (args.skipFreeze) null
     else {
       val root = repoRoot ?: return refuse("${args.corpus} is not inside a git repository")
       val recorded =
@@ -383,7 +316,13 @@ internal fun runCampaign(
     )
   }
   val plan =
-    CampaignPlan.build(tasks.map { it.id }, args.repeats, args.seedBase, args.cells, args.contracts)
+    CampaignPlan.build(
+      tasks.map { it.id },
+      args.repeats,
+      args.seedBase,
+      args.cells,
+      listOf(SHIPPED_SEARCH_CONTRACT),
+    )
 
   if (args.dryRun) {
     println(
@@ -409,12 +348,6 @@ internal fun runCampaign(
       catch({ models(args) }) { e ->
         return refuse("models not loaded: ${e.message}")
       }
-    val renderers = loadedModels.mapValues { (_, model) -> model.promptRenderer }
-    if (args.smoke && renderers.values.any { it == null }) {
-      return refuse(
-        "smoke mode needs every model's prompt renderer: it checks the rendered prompts"
-      )
-    }
     runBlocking {
       val manifestGrammar = args.cells.first().grammar
       suspend fun recordOf(role: ModelRole): ModelRecord =
@@ -440,15 +373,7 @@ internal fun runCampaign(
           budgets = budget.record(),
           plan = plan,
           instructionsHash = ContractIdentities.instructionsHash(),
-          contracts =
-            args.contracts.map { ContractIdentities.of(checkNotNull(SearchContracts.byId(it))) },
-          mode =
-            when {
-              args.smoke -> CampaignMode.smoke
-              args.exploratory -> CampaignMode.exploratory
-              else -> null
-            },
-          label = if (args.exploratory) EXPLORATORY_LABEL else null,
+          contracts = listOf(ContractIdentities.shipped()),
         )
       if (resuming) {
         val stored = io { store.manifest() }
@@ -459,17 +384,6 @@ internal fun runCampaign(
         }
       } else {
         io { store.create(manifest) }
-      }
-      if (args.smoke) {
-        // Before the first execution: what each model is shown under each contract (§1.10).
-        io {
-          SmokePrompts.record(
-            args.out,
-            args.contracts.map { checkNotNull(SearchContracts.byId(it)) },
-            tasks.first().conversation.first().user,
-            renderers.mapValues { (_, renderer) -> checkNotNull(renderer) },
-          )
-        }
       }
 
       val progress =
@@ -486,16 +400,8 @@ internal fun runCampaign(
                 onEvent = {},
                 temperature = LlamaLive.temperature(),
                 evidenceLabel = DESKTOP_LLAMA_LABEL,
-                grade = !args.smoke,
               ),
             now = System::currentTimeMillis,
-            startGuard =
-              if (!args.smoke) ({ null })
-              else
-                SmokeBounds(
-                  args.out.toAbsolutePath().normalize().parent,
-                  System::currentTimeMillis,
-                )::beforeExecution,
           )
           .run()
       println(
@@ -503,12 +409,7 @@ internal fun runCampaign(
           "${progress.interrupted.values.sum()} interrupted, ${progress.unrun.values.sum()} unrun"
       )
       val code = campaignExitCode(progress)
-      if (code == 3 && args.smoke) {
-        println(
-          "smoke stopped: ${progress.stops?.lastOrNull()?.reason}; no further smoke execution " +
-            "starts; campaign report writes CHECKS.md"
-        )
-      } else if (code == 3) println("stopped at the deadline; re-run the same command to report")
+      if (code == 3) println("stopped at the deadline; re-run the same command to report")
       code
     }
   } catch (e: Exception) {
@@ -520,89 +421,6 @@ internal fun runCampaign(
 
 /** The corpus-graded copy of the development benchmark (M4.4 §1.9), runnable without a freeze. */
 internal const val DEVELOPMENT_COPY = "evaluation/${ArmsReport.DEVELOPMENT_CORPUS}"
-
-/** The one corpus an exploratory replay runs (M4.4 §4). */
-internal const val REPLAY_CORPUS = "evaluation/corpus-v1"
-
-/** The §1.2 budgets an exploratory replay states, and the only ones it accepts (R-353). */
-internal const val REPLAY_BUDGETS =
-  "maxTurns=13,maxToolCalls=12,wallDeadlineMillis=90000,maxRepairs=1,maxOutputTokens=uncapped"
-
-/** The arms a replay pairs with A0: every contract but the control. */
-private val REPLAY_ARMS = SearchContracts.ALL.map { it.id } - SHIPPED_SEARCH_CONTRACT
-
-/**
- * Why `campaign --exploratory` refuses [args], or null (M4.4 §4, R-353): it replays [REPLAY_CORPUS]
- * alone ([isCorpus] compares a repository-relative directory with `--corpus`), under a replay
- * version, never an `eval-*` one, and its plan is fixed: every task, the four cells, three repeats
- * from seed base 1, `A0` and one arm in that order, the [REPLAY_BUDGETS] stated on the command line
- * (the corpus task files are not edited), and a `--deadline` on the fresh start, where the ceiling
- * is stored. An option is refused when its value narrows or changes that plan; one stating the
- * fixed value (`--repeats 3`, `--cells all`) changes nothing and is accepted.
- */
-private fun exploratoryRefusal(args: CampaignArgs, isCorpus: (String) -> Boolean): String? {
-  val fixed = "the replay plan is fixed"
-  return when {
-    !isCorpus(REPLAY_CORPUS) ->
-      "--exploratory runs --corpus $REPLAY_CORPUS alone, not ${args.corpus}"
-    args.budgets == null ->
-      "--exploratory needs --budgets $REPLAY_BUDGETS: the corpus task files are not edited"
-    args.evaluationVersion.startsWith("eval-") ->
-      "--exploratory refuses --evaluation-version ${args.evaluationVersion}: a replay carries " +
-        "a replay label, never an eval-* version"
-    args.repeats != 3 -> "--repeats ${args.repeats} is refused with --exploratory: $fixed at 3"
-    args.seedBase != 1 -> "--seed-base ${args.seedBase} is refused with --exploratory: $fixed at 1"
-    args.only.isNotEmpty() -> "--only is refused with --exploratory: $fixed at every task"
-    args.partition != TaskPartition.ALL ->
-      "--partition is refused with --exploratory: $fixed at every task"
-    args.cells != ALL_CELLS -> "--cells is refused with --exploratory: $fixed at the four cells"
-    args.contracts.size != 2 ||
-      args.contracts[0] != SHIPPED_SEARCH_CONTRACT ||
-      args.contracts[1] !in REPLAY_ARMS ->
-      "--contracts ${args.contracts.joinToString(",")} is refused with --exploratory: $fixed at " +
-        "$SHIPPED_SEARCH_CONTRACT,<arm> for one arm of ${REPLAY_ARMS.joinToString(", ")}"
-    args.budgets != parseBudgets(REPLAY_BUDGETS) ->
-      "--budgets is refused with --exploratory unless it states $REPLAY_BUDGETS: $fixed at the " +
-        "§1.2 budgets"
-    args.deadline == null && !args.out.resolve("campaign.json").exists() ->
-      "--exploratory needs --deadline on a fresh start: the replay's ceiling is stored then"
-    else -> null
-  }
-}
-
-/**
- * Why `campaign --smoke` refuses [args], or null (M4.4 §1.10): it runs [SMOKE_CORPUS] alone, into
- * `<root>/run-1` to `run-3`, under the deadline every smoke run shares instead of its own, and its
- * coverage is fixed (R-352): every task, both models, the four cells and the five contracts in spec
- * order, at one repeat from seed base 1. An option is refused when its value narrows or changes
- * that plan; one stating the fixed value (`--cells all`) changes nothing and is accepted.
- */
-private fun smokeRefusal(args: CampaignArgs, repoRoot: Path?): String? {
-  val smokeSet = repoRoot?.resolve(SMOKE_CORPUS)
-  if (smokeSet == null || !smokeSet.exists() || smokeSet.toRealPath() != args.corpus.toRealPath()) {
-    return "--smoke runs --corpus $SMOKE_CORPUS alone, not ${args.corpus}"
-  }
-  if (args.out.toAbsolutePath().normalize().name !in SMOKE_RUNS) {
-    return "--smoke writes into <root>/run-1, run-2 or run-3, not ${args.out}"
-  }
-  if (args.deadline != null) {
-    return "--deadline is refused with --smoke: every smoke run shares the deadline in " +
-      "<root>/${SmokeBounds.FILE}"
-  }
-  val fixed = "the smoke coverage is fixed"
-  return when {
-    args.repeats != 1 -> "--repeats ${args.repeats} is refused with --smoke: $fixed at one repeat"
-    args.only.isNotEmpty() -> "--only is refused with --smoke: $fixed at every task"
-    args.partition != TaskPartition.ALL ->
-      "--partition is refused with --smoke: $fixed at every task"
-    args.cells != ALL_CELLS -> "--cells is refused with --smoke: $fixed at the four cells"
-    args.contracts != SearchContracts.ALL.map { it.id } ->
-      "--contracts ${args.contracts.joinToString(",")} is refused with --smoke: $fixed at " +
-        SearchContracts.ALL.joinToString(",") { it.id }
-    args.seedBase != 1 -> "--seed-base ${args.seedBase} is refused with --smoke: $fixed at 1"
-    else -> null
-  }
-}
 
 /**
  * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>[,contract=<id>]]` and `campaign

@@ -45,8 +45,6 @@ import es.wiyarmir.pizco.evaluation.live.record
 import es.wiyarmir.pizco.evaluation.saveMode
 import es.wiyarmir.pizco.examples.dinner.CommittedOperation
 import es.wiyarmir.pizco.examples.dinner.DinnerPolicy
-import es.wiyarmir.pizco.examples.dinner.SearchContract
-import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.llama.Grading
 import es.wiyarmir.pizco.model.llama.GradingRecorder
 import es.wiyarmir.pizco.model.llama.RunTerminal
@@ -101,11 +99,6 @@ class AttemptExecutor(
   /** What the evidence is, carried on every record as `evidence: <label>`; null claims nothing. */
   private val evidenceLabel: String? = null,
   internal val gradeOverride: ((ScenarioReport) -> ScenarioReport)? = null,
-  /**
-   * False runs every attempt ungraded (the smoke mode, M4.4 §1.10): its record has `graded` false,
-   * no status and no predicate, whatever happened.
-   */
-  private val grade: Boolean = true,
 ) {
 
   /** The same executor writing its events log to [onEvent]: one per attempt in a campaign. */
@@ -120,11 +113,9 @@ class AttemptExecutor(
       maxTokens,
       evidenceLabel,
       gradeOverride,
-      grade,
     )
 
   /**
-   * [contract] is the `search_recipes` contract the attempt's registry is built with (spec §2.7).
    * [onAdapterIdentity] receives the identity of the adapter the runner actually used: the model's
    * under every variant but the baseline, the scripted planner's under it, `unavailable` when
    * construction itself failed.
@@ -138,7 +129,6 @@ class AttemptExecutor(
     modelRecord: ModelRecord,
     loadCondition: String,
     constrainedGeneration: String,
-    contract: SearchContract = SearchContracts.A0,
     onAdapterIdentity: (String) -> Unit = {},
   ): AttemptRecord = coroutineScope {
     val metadata = AtomicReference(ResponseMetadataRecord())
@@ -196,8 +186,6 @@ class AttemptExecutor(
           liveTurns = true,
           onUserTurn = transcript::userTurn,
           ingredients = ingredients,
-          searchContract = contract,
-          grade = grade,
         )
 
       val graded = runner.run(task)
@@ -270,7 +258,6 @@ class AttemptExecutor(
     val disposition = disposition(report, defect, adapterFailureCode)
     val status =
       when {
-        !grade -> null
         disposition.first != Disposition.MODEL_OUTCOME -> null
         report == null -> null
         // A corpus task: the any-of grade alone decides; a driver stop is evidence, not a status.
@@ -308,7 +295,6 @@ class AttemptExecutor(
       disposition = disposition.first,
       dispositionReason = disposition.second,
       adapterFailureCode = adapterFailureCode,
-      graded = grade,
       status = status,
       terminal = report?.terminal,
       predicates = report?.predicates.orEmpty(),

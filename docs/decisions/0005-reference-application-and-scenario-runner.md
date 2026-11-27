@@ -76,30 +76,21 @@ CONFIRM returns `RequireConfirmation` with a message naming the plan, the revisi
 the recipe count and the servings, so a host has enough to render an approval prompt without
 re-deriving it from the arguments.
 
-### `search_recipes` contract arms (M4.4, until the selected contract ships)
+### Search contract
 
-During milestone 4.4's development experiment `search_recipes` takes a `SearchContract`
-(`SearchContract.kt`): its tool `version`, its five descriptions, its matching rule and whether the
-output carries recovery hints. `SearchRecipesTool` and `DinnerTools.registry` default it to A0, so
-every consumer runs today's contract until the selected one ships
-([pre-registration](../superpowers/specs/2026-11-26-m4-4-preregistration.md), R-370):
-
-| arm | version | matching of `query` | output |
-|---|---|---|---|
-| `A0` | 1 | title or ingredient name | `{"recipes":[…]}` |
-| `A` | 1 | as A0; the descriptions steer tag and time words into `tags` and `maxPrepMinutes` | as A0 |
-| `B` | 2 | as A0 | adds `matchesWithoutQuery` and `queryMatchedNothing` when `query` is supplied and no recipe is returned |
-| `C` | 2 | title, ingredient name or canonical tag, case-insensitive substring, no alias table | as A0 |
-| `A+B` | 2 | as A0; A's input schema, and A's descriptions with B's hint sentence ending the tool description | as B |
-
-The input structure and bounds, the ordering, the limit, availability filtering and the other three
-tools are identical in every arm, and every supplied filter must hold. `DinnerService.search` takes
-the matching rule, and `DinnerService.countWithoutQuery` counts the available recipes meeting the
-other filters before any query or limit, for B's hint. A contract without feedback encodes through
-the `RecipesOnly` surrogate, so its advertised output shape has no hint field (R-371). `ToolIdentity` renders the input schema and the output descriptor behind the
-advertised-interface and output-contract hashes that `campaign` records per arm. The
-`SearchArm*Test` suites pin each arm's behaviour on every target. Shipping removes the parameter and
-the losing arms (spec §2.7, §5).
+`search_recipes` is tool version 1 and returns `{"recipes":[…]}`, each recipe as its id, title,
+preparation minutes and tags. Every supplied filter must hold, and none is relaxed: `query` is a
+case-insensitive substring of the recipe's title or of one of its ingredient names, and tags are
+not searched by it; every one of `tags` must be on the recipe; `maxPrepMinutes` is an inclusive
+bound. Unavailable recipes are never returned. Results are ordered by preparation time, then title,
+and cut to `limit`, 5 when omitted and at most 10. The tool and parameter descriptions say the same
+to the model. `DinnerToolContractTest` pins the descriptions, the input structure and bounds and
+the output shape, `DinnerServiceTest` the behaviour, and `ShippedSearchContractIdentityTest` the
+hashes M4.4 measured. `ToolIdentity` renders the input schema and the output descriptor behind the
+advertised-interface and output-contract hashes `campaign` records
+([ADR 0013](0013-corpus-evaluation.md)). Milestone 4.4 measured four alternative contracts against
+this one behind a temporary `SearchContract` parameter; none was eligible, so this contract was
+retained and the alternatives removed (R-386, R-387).
 
 ### Scenario format
 

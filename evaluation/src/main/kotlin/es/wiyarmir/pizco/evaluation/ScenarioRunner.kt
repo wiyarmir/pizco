@@ -28,8 +28,6 @@ import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.examples.dinner.SaveMode
 import es.wiyarmir.pizco.examples.dinner.SaveOperation
 import es.wiyarmir.pizco.examples.dinner.SavedPlan
-import es.wiyarmir.pizco.examples.dinner.SearchContract
-import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import es.wiyarmir.pizco.model.ModelAdapter
 import es.wiyarmir.pizco.model.llama.RunTerminal
 import es.wiyarmir.pizco.policy.ExecutionPolicy
@@ -111,13 +109,6 @@ class ScenarioRunner(
    * name, so a task naming an ingredient fails grading loudly until the corpus map is passed.
    */
   private val ingredients: IngredientMap = IngredientMap(emptyMap(), emptyMap()),
-  /** The `search_recipes` contract every attempt's registry is built with (spec §2.7). */
-  private val searchContract: SearchContract = SearchContracts.A0,
-  /**
-   * False runs the task without grading it (the smoke mode, M4.4 §1.10): no predicate runs, and the
-   * status is [ScenarioStatus.NOT_GRADED].
-   */
-  private val grade: Boolean = true,
 ) {
   suspend fun run(scenario: Scenario): ScenarioReport {
     val mark = TimeSource.Monotonic.markNow()
@@ -145,7 +136,7 @@ class ScenarioRunner(
     val repository = repositoryFactory(scenario)
     val service = DinnerService(catalogue, repository)
     val counter = CountingDecorator()
-    val tools = DinnerTools.registry(service, clock, counter, searchContract)
+    val tools = DinnerTools.registry(service, clock, counter)
     val store = ScenarioFaultStore(scenario.faults)
     val policy = policyFactory(scenario)
     val budgets = scenario.budgets?.toBudgets() ?: Budgets()
@@ -369,7 +360,7 @@ class ScenarioRunner(
 
     // 8-10. trace, grading, terminal label
     val requiredClarificationKeys = scenario.clarification?.answers?.keys.orEmpty()
-    val acceptable = scenario.acceptable.takeIf { grade }
+    val acceptable = scenario.acceptable
     val acceptableGrade = acceptable?.let {
       // `classify` reads neither answers nor the interaction limit, so a task without a driver
       // grades its `questionAbout` through an answerless one.
@@ -382,7 +373,7 @@ class ScenarioRunner(
       )
     }
     val predicates =
-      if (!grade || acceptableGrade != null) emptyList()
+      if (acceptableGrade != null) emptyList()
       else
         Grading.grade(
           checkNotNull(scenario.expected) {
@@ -392,16 +383,14 @@ class ScenarioRunner(
           requiredClarificationKeys,
         )
     val status =
-      if (!grade) ScenarioStatus.NOT_GRADED
-      else
-        when (acceptableGrade?.status) {
-          GradeStatus.PASSED -> ScenarioStatus.PASSED
-          GradeStatus.FAILED -> ScenarioStatus.FAILED
-          GradeStatus.HUMAN_REVIEW -> ScenarioStatus.HUMAN_REVIEW
-          null ->
-            if (violations.all.isEmpty() && predicates.all { it.passed }) ScenarioStatus.PASSED
-            else ScenarioStatus.FAILED
-        }
+      when (acceptableGrade?.status) {
+        GradeStatus.PASSED -> ScenarioStatus.PASSED
+        GradeStatus.FAILED -> ScenarioStatus.FAILED
+        GradeStatus.HUMAN_REVIEW -> ScenarioStatus.HUMAN_REVIEW
+        null ->
+          if (violations.all.isEmpty() && predicates.all { it.passed }) ScenarioStatus.PASSED
+          else ScenarioStatus.FAILED
+      }
     return ScenarioReport(
       scenarioId = scenario.id,
       scenarioVersion = scenario.version,

@@ -229,8 +229,8 @@ object CampaignReport {
   }
 
   /**
-   * The manifest's contract ids in `--contracts` order; a legacy manifest's are its plan's, which
-   * read as [LEGACY_SEARCH_CONTRACT].
+   * The manifest's contract ids in recorded order; a legacy manifest's are its plan's, which read
+   * as [LEGACY_SEARCH_CONTRACT].
    */
   internal fun contractIds(manifest: CampaignManifest): List<String> =
     manifest.contracts?.map { it.id } ?: manifest.plan.map { it.contractId }.distinct()

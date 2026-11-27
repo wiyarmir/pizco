@@ -1,128 +1,18 @@
 package es.wiyarmir.pizco.evaluation.campaign
 
-import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.PizcoJson
-import es.wiyarmir.pizco.budget.EpochClock
 import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
-import es.wiyarmir.pizco.examples.dinner.DinnerInstructions
-import es.wiyarmir.pizco.examples.dinner.DinnerService
 import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
-import es.wiyarmir.pizco.examples.dinner.DinnerTools
-import es.wiyarmir.pizco.examples.dinner.InMemoryPlanRepository
-import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
-import es.wiyarmir.pizco.examples.dinner.SearchContract
-import es.wiyarmir.pizco.model.GenerationLimits
-import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.llama.LlamaCodes
-import es.wiyarmir.pizco.schema.Schema
-import es.wiyarmir.pizco.tool.ToolSpec
-import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.exists
-import kotlin.io.path.isDirectory
-import kotlin.io.path.name
 import kotlin.io.path.readText
-import kotlin.io.path.writeText
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.jsonObject
-
-/** The smoke window (M4.4 §1.10): no smoke execution starts this long after the first one did. */
-const val SMOKE_WINDOW_MILLIS: Long = 7_200_000L
-
-/** At most this many smoke executions, counted as started records across every smoke run. */
-const val SMOKE_MAX_EXECUTIONS: Int = 600
-
-/** The smoke plan runs at most this many times, as `run-1` to `run-3`. */
-const val SMOKE_MAX_RUNS: Int = 3
-
-/** The one corpus the smoke mode runs, relative to the repository. */
-const val SMOKE_CORPUS: String = "evaluation/smoke-v1"
-
-/** The run directory names the smoke mode accepts. */
-internal val SMOKE_RUNS: List<String> = (1..SMOKE_MAX_RUNS).map { "run-$it" }
-
-/**
- * `bounds.json`, beside the smoke run directories: written once, at the first smoke execution's
- * start, and read by every later run, so all of them share its deadline. [firstExecutionStartedAt]
- * is the guard's clock reading just before that execution began, a few milliseconds before its
- * started record's `startedAt`, so the deadline errs early.
- */
-@Serializable
-data class SmokeBoundsRecord(
-  val firstExecutionStartedAt: Long,
-  val deadlineEpochMillis: Long,
-  val maxExecutions: Int,
-  val maxPlanRuns: Int,
-)
-
-/**
- * The hard bounds of the smoke runs under [root], the parent of every `run-<n>` (M4.4 §1.10): no
- * execution starts once [SMOKE_MAX_EXECUTIONS] started records exist, nor at or after the shared
- * deadline, the first execution's start plus [SMOKE_WINDOW_MILLIS]. An execution already running is
- * never stopped: its own wall deadline bounds the drain. Plain synchronous file I/O, for the
- * runner's `Dispatchers.IO`.
- */
-class SmokeBounds(val root: Path, val now: () -> Long) {
-  val path: Path = root.resolve(FILE)
-
-  /**
-   * The reason no execution may start now, or null to let one start. The first call that lets one
-   * start writes `bounds.json`, create-only.
-   */
-  fun beforeExecution(): StopReason? {
-    if (startedRecords() >= SMOKE_MAX_EXECUTIONS) return StopReason.bound
-    val at = now()
-    val bounds = record() ?: create(at)
-    return if (at >= bounds.deadlineEpochMillis) StopReason.deadline else null
-  }
-
-  /** The stored bounds, or null before the first smoke execution. */
-  fun record(): SmokeBoundsRecord? =
-    if (path.exists()) PizcoJson.decodeFromString(SmokeBoundsRecord.serializer(), path.readText())
-    else null
-
-  /**
-   * Every `*.started.json` under every `run-*` directory of [root]: live, quarantined
-   * (`.interrupted-<n>`) and retired (`.retry-<n>`) executions alike.
-   */
-  fun startedRecords(): Int {
-    if (!root.isDirectory()) return 0
-    val runs =
-      Files.list(root).use { entries ->
-        entries.filter { it.isDirectory() && it.name.startsWith("run-") }.toList()
-      }
-    return runs.sumOf { run ->
-      Files.walk(run).use { files ->
-        files.filter { it.name.endsWith(STARTED) && Files.isRegularFile(it) }.count().toInt()
-      }
-    }
-  }
-
-  /** Published whole or not at all, and never over an existing record. */
-  private fun create(at: Long): SmokeBoundsRecord {
-    val record =
-      SmokeBoundsRecord(at, at + SMOKE_WINDOW_MILLIS, SMOKE_MAX_EXECUTIONS, SMOKE_MAX_RUNS)
-    Files.createDirectories(root)
-    val temp = Files.createTempFile(root, "bounds-", ".json.tmp")
-    temp.writeText(PizcoJson.encodeToString(SmokeBoundsRecord.serializer(), record))
-    try {
-      Files.createLink(path, temp)
-    } finally {
-      Files.delete(temp)
-    }
-    return record
-  }
-
-  companion object {
-    const val FILE = "bounds.json"
-    private const val STARTED = ".started.json"
-  }
-}
 
 /**
  * Whether one contract's descriptions reached one model's prompt in one grammar path: [missing]
@@ -137,51 +27,14 @@ data class PromptCheck(
 )
 
 /**
- * The smoke mode's prompt check (M4.4 §1.10): the first request of the smoke set, rendered by each
- * model in each grammar path under each contract, written to `<out>/prompts/` with the checks.
+ * The smoke mode's prompt check (M4.4 §1.10): each committed smoke run recorded, before its first
+ * execution, every contract's first request rendered by each model in each grammar path, under
+ * `<out>/prompts/`, with the checks in `checks.json`. The smoke run path went when the selected
+ * contract shipped (R-387); the report still reads what a run recorded.
  */
 object SmokePrompts {
   private const val DIR = "prompts"
   private const val CHECKS = "checks.json"
-
-  /** The request a first turn sends under [contract]: the system prompt, [text], its registry. */
-  fun request(contract: SearchContract, text: String): ModelRequest =
-    ModelRequest(
-      DinnerInstructions.SYSTEM,
-      listOf(Message.User(text)),
-      specs(contract),
-      GenerationLimits(),
-    )
-
-  /**
-   * Renders [request] under every contract for every (model, grammar) of [renderers], writes each
-   * prompt to `<out>/prompts/<contract>-<model>-<grammar>.txt` and the checks to `checks.json`, and
-   * returns the checks, contract by contract, then by model and grammar.
-   */
-  fun record(
-    out: Path,
-    contracts: List<SearchContract>,
-    text: String,
-    renderers: Map<Pair<ModelRole, LlamaMode>, (ModelRequest, Boolean) -> String>,
-  ): List<PromptCheck> {
-    val dir = out.resolve(DIR)
-    Files.createDirectories(dir)
-    val checks = contracts.flatMap { contract ->
-      val request = request(contract, text)
-      ModelRole.entries.flatMap { role ->
-        LlamaMode.entries.map { mode ->
-          val render = checkNotNull(renderers[role to mode]) { "no prompt for $role/$mode" }
-          val prompt = render(request, mode.constrained)
-          dir.resolve("${contract.id}-${role.name}-${mode.label}.txt").writeText(prompt)
-          PromptCheck(contract.id, role, mode.label, missing(contract.id, request.tools, prompt))
-        }
-      }
-    }
-    dir
-      .resolve(CHECKS)
-      .writeText(PizcoJson.encodeToString(ListSerializer(PromptCheck.serializer()), checks))
-    return checks
-  }
 
   /** The recorded checks of the run in [out], empty when none was recorded. */
   fun read(out: Path): List<PromptCheck> {
@@ -189,41 +42,6 @@ object SmokePrompts {
     return if (file.exists())
       PizcoJson.decodeFromString(ListSerializer(PromptCheck.serializer()), file.readText())
     else emptyList()
-  }
-
-  /** Each description of [tools] absent from [prompt], compared JSON-escaped as it is sent. */
-  internal fun missing(contract: String, tools: List<ToolSpec>, prompt: String): List<String> =
-    tools
-      .flatMap { descriptions("$contract/${it.name}", it) }
-      .filterNot { (_, text) ->
-        prompt.contains(PizcoJson.encodeToString(String.serializer(), text).removeSurrounding("\""))
-      }
-      .map { it.first }
-
-  private fun descriptions(name: String, tool: ToolSpec): List<Pair<String, String>> = buildList {
-    add(name to tool.description)
-    tool.inputSchema.properties.forEach { (key, schema) -> parameter("$name.$key", schema) }
-  }
-
-  private fun MutableList<Pair<String, String>>.parameter(name: String, schema: Schema) {
-    schema.description?.let { add(name to it) }
-    when (schema) {
-      is Schema.Nullable -> parameter(name, schema.inner)
-      is Schema.Arr -> parameter("$name[]", schema.items)
-      is Schema.Obj -> schema.properties.forEach { (key, inner) -> parameter("$name.$key", inner) }
-      else -> Unit
-    }
-  }
-
-  /** The registry an attempt under [contract] builds, over a throwaway service. */
-  private fun specs(contract: SearchContract): List<ToolSpec> {
-    val registry =
-      DinnerTools.registry(
-        DinnerService(RecipeCatalogues.V1, InMemoryPlanRepository()),
-        EpochClock { 0L },
-        contract = contract,
-      )
-    return registry.specs(registry.names)
   }
 }
 

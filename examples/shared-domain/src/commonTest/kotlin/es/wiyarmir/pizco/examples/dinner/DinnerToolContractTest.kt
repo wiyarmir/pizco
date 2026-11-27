@@ -54,6 +54,55 @@ class DinnerToolContractTest {
     putJsonArray("recipeIds") { recipeIds.forEach { add(JsonPrimitive(it)) } }
   }
 
+  // ---- the shipped search contract ----
+
+  @Test
+  fun shippedInputStructureBoundsAndOutputContract() {
+    assertEquals(1, advertisedVersion())
+    assertEquals(
+      listOf(
+        "Finds recipes by tags, maximum preparation minutes and a text query.",
+        "Optional case-insensitive substring of a recipe title or ingredient name. " +
+          "Omit or use null when filtering only by dietary tags or preparation time. " +
+          "All supplied filters must match; tags are not searched by this text query.",
+        "Dietary or recipe tags that must all be present. Omit or use null for no tag filter.",
+        "Inclusive maximum preparation time in minutes. Omit or use null for no time limit.",
+        "Maximum recipes returned, from 1 to 10; defaults to 5 when omitted or null. " +
+          "Results are ordered by preparation time, then title.",
+      ),
+      advertisedDescriptions(),
+    )
+    assertEquals(
+      """{"properties":{""" +
+        """"query":{"type":"nullable","inner":{"type":"string","maxLength":100}},""" +
+        """"tags":{"type":"nullable","inner":{"type":"array","items":{"type":"string",""" +
+        """"enum":["vegetarian","vegan","gluten_free","dairy_free","quick","spicy"]},""" +
+        """"maxItems":6}},""" +
+        """"maxPrepMinutes":{"type":"nullable","inner":{"type":"integer","minimum":1,""" +
+        """"maximum":240}},""" +
+        """"limit":{"type":"nullable","inner":{"type":"integer","minimum":1,"maximum":10}}""" +
+        """},"required":[]}""",
+      strippedInputSchema(),
+    )
+    assertEquals(
+      "nn:{recipes(r,nn):[nn:{id(r,nn):STRING,title(r,nn):STRING,prepMinutes(r,nn):INT," +
+        "tags(r,nn):[nn:STRING]}]}",
+      ToolIdentity.output(searchTool.outputSerializer.descriptor),
+    )
+  }
+
+  @Test
+  fun shippedDescriptionsNeverTellTheModelToDropAConstraint() {
+    val forbidden =
+      listOf("drop", "remove", "ignore", "relax", "discard", "loosen", "fewer filters")
+    for (description in advertisedDescriptions()) {
+      val lower = description!!.lowercase()
+      for (word in forbidden) {
+        assertFalse(word in lower, "description contains '$word': $description")
+      }
+    }
+  }
+
   // ---- Group 1: both-layer valid ----
 
   @Test

@@ -18,9 +18,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
-import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -43,7 +41,7 @@ public fun op(
   ids: List<RecipeId> = vegQuick,
 ): SaveOperation = SaveOperation(planId, base, servings, ids)
 
-/** The encoded `search_recipes` output a model receives under [contract], via the registry. */
+/** The encoded `search_recipes` output a model receives, via the registry. */
 public class SearchCall(public val json: JsonObject) {
   public val text: String
     get() = PizcoJson.encodeToString(JsonObject.serializer(), json)
@@ -51,24 +49,20 @@ public class SearchCall(public val json: JsonObject) {
   public val ids: List<String>
     get() =
       json.getValue("recipes").jsonArray.map { it.jsonObject.getValue("id").jsonPrimitive.content }
-
-  public val matchesWithoutQuery: Int?
-    get() = json["matchesWithoutQuery"]?.jsonPrimitive?.int
-
-  public val queryMatchedNothing: Boolean?
-    get() = json["queryMatchedNothing"]?.jsonPrimitive?.boolean
 }
 
-public suspend fun searchWith(
-  contract: SearchContract,
+private fun searchSpec() =
+  DinnerTools.registry(v1Service(), EpochClock { 0L }).specs(setOf(DinnerToolNames.SEARCH)).single()
+
+public suspend fun shippedSearch(
   query: String? = null,
   tags: List<String>? = null,
   maxPrepMinutes: Int? = null,
   limit: Int? = null,
 ): SearchCall {
   val tool =
-    DinnerTools.registry(v1Service(), EpochClock { 0L }, contract = contract)
-      .get(DinnerToolNames.SEARCH) ?: error("${contract.id} registers no ${DinnerToolNames.SEARCH}")
+    DinnerTools.registry(v1Service(), EpochClock { 0L }).get(DinnerToolNames.SEARCH)
+      ?: error("no ${DinnerToolNames.SEARCH} registered")
   val arguments = buildJsonObject {
     query?.let { put("query", it) }
     tags?.let { values -> putJsonArray("tags") { values.forEach { add(JsonPrimitive(it)) } } }
@@ -78,7 +72,7 @@ public suspend fun searchWith(
   check(tool.validateSchema(arguments).isEmpty()) { "schema rejected $arguments" }
   val decoded =
     either<DecodeFailure, Any?> { tool.decode(arguments) }
-      .getOrElse { error("${contract.id} could not decode $arguments: $it") }
+      .getOrElse { error("could not decode $arguments: $it") }
   val context =
     ToolContext(
       SessionId("s"),
@@ -89,35 +83,24 @@ public suspend fun searchWith(
     )
   val output =
     either<ToolFailure, JsonElement> { tool.execute(decoded, context) }
-      .getOrElse { error("${contract.id} search failed for $arguments: $it") }
+      .getOrElse { error("search failed for $arguments: $it") }
   return SearchCall(output.jsonObject)
 }
 
 /** The advertised tool description and the four parameter descriptions, in that order. */
-public fun advertisedDescriptions(contract: SearchContract): List<String?> {
-  val spec =
-    DinnerTools.registry(v1Service(), EpochClock { 0L }, contract = contract)
-      .specs(setOf(DinnerToolNames.SEARCH))
-      .single()
+public fun advertisedDescriptions(): List<String?> {
+  val spec = searchSpec()
   return listOf(spec.description) +
     listOf("query", "tags", "maxPrepMinutes", "limit").map {
       spec.inputSchema.properties.getValue(it).description
     }
 }
 
-public fun advertisedVersion(contract: SearchContract): Int =
-  DinnerTools.registry(v1Service(), EpochClock { 0L }, contract = contract)
-    .specs(setOf(DinnerToolNames.SEARCH))
-    .single()
-    .version
+public fun advertisedVersion(): Int = searchSpec().version
 
 /** The advertised input schema as `PizcoJson`, with every `description` key removed. */
-public fun strippedInputSchema(contract: SearchContract): String {
-  val spec =
-    DinnerTools.registry(v1Service(), EpochClock { 0L }, contract = contract)
-      .specs(setOf(DinnerToolNames.SEARCH))
-      .single()
-  val encoded = PizcoJson.encodeToJsonElement(Schema.Obj.serializer(), spec.inputSchema)
+public fun strippedInputSchema(): String {
+  val encoded = PizcoJson.encodeToJsonElement(Schema.Obj.serializer(), searchSpec().inputSchema)
   return PizcoJson.encodeToString(JsonElement.serializer(), stripDescriptions(encoded))
 }
 

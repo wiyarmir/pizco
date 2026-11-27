@@ -121,7 +121,6 @@ internal constructor(
       // `rssCurrentBytes` is `phys_footprint` on Apple hosts; -1 where the host has no reading.
       footprint = { engine.footprint().rssCurrentBytes.takeIf { it >= 0 } },
       modelFileBytes = identity.bytes,
-      promptRenderer = engine::renderRequestPrompt,
       infoProbe = {
         ModelProbe(
           ModelRecord(

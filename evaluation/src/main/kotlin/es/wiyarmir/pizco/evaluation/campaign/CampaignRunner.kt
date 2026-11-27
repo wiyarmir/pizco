@@ -5,7 +5,6 @@ import es.wiyarmir.pizco.evaluation.live.AttemptRecord
 import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
-import es.wiyarmir.pizco.examples.dinner.SearchContracts
 import java.util.UUID
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -24,13 +23,14 @@ const val MAX_INFRASTRUCTURE_RETRIES = 2
  *
  * Every entry is in one of three states on disk (spec §4.1): completed entries are skipped, an
  * interrupted one is quarantined and re-executed with its own seed, and a never-started one is
- * executed, with the registry of its own contract (a legacy entry without one runs
- * [LEGACY_SEARCH_CONTRACT]). A completed entry whose final record is an infrastructure failure is
- * retired and re-executed with its own seed, at most [MAX_INFRASTRUCTURE_RETRIES] times (M4.4
- * §1.7); a harness defect is never retried. No execution, retries included, starts at or after the
- * manifest's deadline, nor once [startGuard] names a stop reason (the smoke mode's [SmokeBounds],
- * M4.4 §1.10); one already running finishes, bounded by its own wall budget. Progress is written
- * after every attempt, so a stop at any point leaves the counts on disk.
+ * executed with the shipped registry; an entry naming another contract than
+ * [SHIPPED_SEARCH_CONTRACT] (a legacy entry without one reads as [LEGACY_SEARCH_CONTRACT]) is
+ * refused, since this build carries no other. A completed entry whose final record is an
+ * infrastructure failure is retired and re-executed with its own seed, at most
+ * [MAX_INFRASTRUCTURE_RETRIES] times (M4.4 §1.7); a harness defect is never retried. No execution,
+ * retries included, starts at or after the manifest's deadline; one already running finishes,
+ * bounded by its own wall budget. Progress is written after every attempt, so a stop at any point
+ * leaves the counts on disk.
  *
  * The store is plain synchronous file I/O; every call to it runs on `Dispatchers.IO`. An attempt's
  * events reach its log through a channel drained by one writer on `Dispatchers.IO`, so the attempt
@@ -43,7 +43,6 @@ class CampaignRunner(
   val models: Map<Pair<ModelRole, LlamaMode>, ModelUnderTest>,
   val executor: AttemptExecutor,
   val now: () -> Long,
-  val startGuard: () -> StopReason? = { null },
 ) {
 
   private val log = RunnerLog(store.root)
@@ -51,10 +50,9 @@ class CampaignRunner(
   /**
    * Appends this [invocation]'s `start` to `runner.jsonl` before reading the plan, and its `stop`
    * on exit: `complete` at the end of the plan, `deadline` when the deadline stopped it (at the
-   * runner's own clock), the [startGuard]'s reason when it stopped it, `error` when an exception
-   * leaves (rethrown). Every stop is followed by a rewrite of `progress.json`, so it never reports
-   * a stopped invocation as killed. Cancellation writes no stop. An [invocation] already in the log
-   * is refused before anything is written.
+   * runner's own clock), `error` when an exception leaves (rethrown). Every stop is followed by a
+   * rewrite of `progress.json`, so it never reports a stopped invocation as killed. Cancellation
+   * writes no stop. An [invocation] already in the log is refused before anything is written.
    */
   suspend fun run(invocation: String = UUID.randomUUID().toString()): Progress {
     io { log.start(invocation, now()) }
@@ -105,12 +103,6 @@ class CampaignRunner(
           val at = now()
           if (at >= deadline) return StopReason.deadline to at
         }
-        // Before any quarantine or retirement, as the deadline is: a blocked retry leaves its
-        // infrastructure failure as the final record, so the entry stays unresolved, not unrun.
-        io { startGuard() }
-          ?.let { reason ->
-            return reason to now()
-          }
         when (state) {
           is EntryState.Interrupted -> io { store.quarantineInterrupted(entry) }
           is EntryState.Completed -> io { store.retireForRetry(entry) }
@@ -122,10 +114,9 @@ class CampaignRunner(
         val key = entry.model to entry.cell.grammar
         val model = checkNotNull(models[key]) { "no model for $key" }
         val task = checkNotNull(tasks[entry.taskId]) { "no task ${entry.taskId}" }
-        val contract =
-          checkNotNull(SearchContracts.byId(entry.contractId)) {
-            "no search contract ${entry.contractId}"
-          }
+        check(entry.contractId == SHIPPED_SEARCH_CONTRACT) {
+          "no search contract ${entry.contractId}: this build ships $SHIPPED_SEARCH_CONTRACT alone"
+        }
         val loadCondition = if (warm.add(entry.model)) "cold" else "warm"
         execute(entry, ordinal++, replaces) { onEvent ->
           executor
@@ -139,7 +130,6 @@ class CampaignRunner(
               modelRecord = checkNotNull(records[key]),
               loadCondition = loadCondition,
               constrainedGeneration = entry.cell.grammar.label,
-              contract = contract,
             )
         }
         io { store.writeProgress() }

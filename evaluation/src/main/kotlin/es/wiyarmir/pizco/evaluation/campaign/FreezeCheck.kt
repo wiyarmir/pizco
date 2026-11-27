@@ -17,8 +17,7 @@ object FreezeCheck {
   data class Freeze(val evaluationVersion: String, val frozenCommit: String, val frozenTree: String)
 
   sealed interface Result {
-    /** [frozenCommit] is null for [cleanExceptOut], which reads no freeze. */
-    data class Ok(val frozenCommit: String?, val head: String) : Result
+    data class Ok(val frozenCommit: String, val head: String) : Result
 
     data class Refused(val reason: String, val files: List<String>) : Result
   }
@@ -50,14 +49,26 @@ object FreezeCheck {
       }
     val freezeRelative = relative(repoRoot, freezeFile)
     val outRelative = relative(repoRoot, outDir)
-    outAboveRoot(repoRoot, outDir, "frozen")?.let {
-      return it
+    if (repoRoot.toAbsolutePath().normalize().startsWith(outDir.toAbsolutePath().normalize())) {
+      return Result.Refused(
+        "out directory is the repository or above it: excluding it would hide every frozen input",
+        listOf(outDir.toString()),
+      )
     }
     fun run(vararg args: String): String = git(listOf("-C", repoRoot.toString()) + args)
 
     return try {
-      trackedInOut({ run(*it) }, outRelative)?.let {
-        return it
+      if (outRelative != null) {
+        // The index and the HEAD tree both: a removal staged with `git rm --cached` empties the
+        // index listing while the frozen files are still in HEAD.
+        val tracked =
+          (lines(run("ls-files", "--", ":(literal)$outRelative")) +
+              lines(run("ls-tree", "-r", "--name-only", "HEAD", "--", ":(literal)$outRelative")))
+            .distinct()
+            .sorted()
+        if (tracked.isNotEmpty()) {
+          return Result.Refused("out directory overlaps tracked files", tracked)
+        }
       }
       val head = run("rev-parse", "HEAD").trim()
       val changed =
@@ -79,97 +90,25 @@ object FreezeCheck {
         )
       }
       val dirty =
-        dirtyOutside({ run(*it) }, outRelative) {
-          freezeRelative != null && it == "?? $freezeRelative"
-        }
+        lines(
+            run(
+              "status",
+              "--porcelain",
+              "--untracked-files=all",
+              "--",
+              ".",
+              *listOfNotNull(outRelative?.let { ":(exclude,literal)$it" }).toTypedArray(),
+            )
+          )
+          .filterNot { freezeRelative != null && it == "?? $freezeRelative" }
+          .map { it.substring(3) }
       if (dirty.isNotEmpty()) {
-        Result.Refused(NOT_CLEAN, dirty)
+        Result.Refused("the working tree is not clean outside the campaign directory", dirty)
       } else Result.Ok(freeze.frozenCommit, head)
     } catch (e: IllegalStateException) {
       Result.Refused("git could not verify the freeze: ${e.message}", emptyList())
     }
   }
-
-  /**
-   * The tree check of an unfrozen run that must start clean (the exploratory replay, M4.4 §4): the
-   * working tree is clean except [outDir], which must lie below the repository root (or outside the
-   * repository) and contain no tracked file, exactly as [verify] requires. No freeze is read;
-   * [Result.Ok.head] is HEAD.
-   */
-  fun cleanExceptOut(
-    repoRoot: Path,
-    outDir: Path,
-    git: (List<String>) -> String = ::runGit,
-  ): Result {
-    outAboveRoot(repoRoot, outDir, "tracked")?.let {
-      return it
-    }
-    val outRelative = relative(repoRoot, outDir)
-    fun run(vararg args: String): String = git(listOf("-C", repoRoot.toString()) + args)
-
-    return try {
-      trackedInOut({ run(*it) }, outRelative)?.let {
-        return it
-      }
-      val head = run("rev-parse", "HEAD").trim()
-      val dirty = dirtyOutside({ run(*it) }, outRelative) { false }
-      if (dirty.isNotEmpty()) Result.Refused(NOT_CLEAN, dirty) else Result.Ok(null, head)
-    } catch (e: IllegalStateException) {
-      Result.Refused("git could not verify the working tree: ${e.message}", emptyList())
-    }
-  }
-
-  private const val NOT_CLEAN = "the working tree is not clean outside the campaign directory"
-
-  /** [inputs] names what an excluded [outDir] would hide: `frozen` or `tracked` inputs. */
-  private fun outAboveRoot(repoRoot: Path, outDir: Path, inputs: String): Result.Refused? =
-    if (repoRoot.toAbsolutePath().normalize().startsWith(outDir.toAbsolutePath().normalize())) {
-      Result.Refused(
-        "out directory is the repository or above it: excluding it would hide every $inputs input",
-        listOf(outDir.toString()),
-      )
-    } else null
-
-  /**
-   * The index and the HEAD tree both: a removal staged with `git rm --cached` empties the index
-   * listing while the files are still in HEAD.
-   */
-  private fun trackedInOut(
-    run: (Array<out String>) -> String,
-    outRelative: String?,
-  ): Result.Refused? {
-    if (outRelative == null) return null
-    val tracked =
-      (lines(run(arrayOf("ls-files", "--", ":(literal)$outRelative"))) +
-          lines(
-            run(arrayOf("ls-tree", "-r", "--name-only", "HEAD", "--", ":(literal)$outRelative"))
-          ))
-        .distinct()
-        .sorted()
-    return if (tracked.isEmpty()) null
-    else Result.Refused("out directory overlaps tracked files", tracked)
-  }
-
-  /** Every changed or untracked path outside [outRelative], less the porcelain lines [allowed]. */
-  private fun dirtyOutside(
-    run: (Array<out String>) -> String,
-    outRelative: String?,
-    allowed: (String) -> Boolean,
-  ): List<String> =
-    lines(
-        run(
-          arrayOf(
-            "status",
-            "--porcelain",
-            "--untracked-files=all",
-            "--",
-            ".",
-            *listOfNotNull(outRelative?.let { ":(exclude,literal)$it" }).toTypedArray(),
-          )
-        )
-      )
-      .filterNot(allowed)
-      .map { it.substring(3) }
 
   /**
    * [path] relative to [root], with `/` separators, or null when it lies outside the repository.
