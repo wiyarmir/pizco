@@ -453,9 +453,6 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   tested contract and budgets. Next: a replacement candidate in a later milestone, or a narrower
   supported scope as a hypothesis that a later pre-registered test must establish. No eval-2
   subgroup establishes a scope (Q6).
-- **eval-2 adjudication** (spec §9): the 6 packets are adjudicated and confirmed blind, labelled
-  model-adjudicated and confirmed in the maintainer's stead, in the milestone PR or the authorized
-  follow-up PR; the result is secondary and never enters the gate.
 - **Check the resident Ollama runner before any later model run on this host** (R-434): it served
   requests during eval-2, worsened both models' timing and caused reference deadline stops; a
   campaign that needs the reference control without contention reruns it under a new evaluation

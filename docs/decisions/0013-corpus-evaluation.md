@@ -247,5 +247,6 @@ success, 206 failure, 0 indeterminate in `SECONDARY.md`.
 
 [`docs/evidence/2026-11-27-corpus-v2-eval-2.md`](../evidence/2026-11-27-corpus-v2-eval-2.md):
 2,400 of 2,400 attempts at `66ba8a7`, complete with no invalidation; candidate 0 / 1,200 passed,
-reference 442 / 1,200; viability statistic 0.000 [0.000, 0.000], gate not met; 6 packets, whose
-adjudication is secondary and pending.
+reference 442 / 1,200; viability statistic 0.000 [0.000, 0.000], gate not met; 6 packets,
+adjudicated blind by `claude-opus-5-5` and confirmed by a separate blind role of the same pins in
+the maintainer's stead (R-439, R-441): 0 success, 4 failure, 2 indeterminate in `SECONDARY.md`.

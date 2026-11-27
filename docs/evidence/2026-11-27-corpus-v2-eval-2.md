@@ -384,8 +384,109 @@ human-review attempt, with `packets/mapping.json`. By the mapping, they are 1 ca
 (`71-chicken-tacos-near-miss` r1 all/constrained) and 5 reference packets
 (`90-half-term-then-onto-family-week-denied` r1 and r3, and `91-gf-batch-asked-denied` r1 and two
 of r2). A case-insensitive search of the packets for `qwen`, `candidate`, `reference`, `1.7B` and
-`27B` finds none. Their adjudication is Task 25's (below). Even if every packet were decided
+`27B` finds none. Their adjudication is below. Even if every packet were decided
 success, the candidate's adjudicated cell-averaged completion would be 1 / 1,200.
+
+## Adjudicated secondary results (model-adjudicated and confirmed in the maintainer's stead)
+
+**Model-adjudicated and model-confirmed.** The 6 human-review cases were decided by a blind
+adjudication role (Claude Code 2.1.332, `claude-opus-5-5`, effort `medium`) and confirmed by a
+separate blind role of the same pins, not by the maintainer (R-439). `RUBRIC.md` says no model
+judges an answer and spec §7.3 assigns adjudication to the maintainer; codex stands in for the
+maintainer's approval, and no human adjudicated or confirmed any case. **The primary automatic
+outcomes above and the viability gate are unchanged**: adjudicated results are secondary and never
+enter the gate (spec §8, §9).
+
+**Caveat (R-344, as R-439 restates it).** The confirmer is the same model and configuration as the
+adjudicator, so it can share the adjudicator's errors, and its agreement is not independent
+validation, even though the confirmation role never sees the adjudicator's output. Comparability
+with eval-1's codex adjudication (`gpt-6-astra`, `medium`) is lost: a difference between the two
+campaigns' adjudicated results may reflect the adjudicator as well as the corpus and contract.
+
+Files, in the report directory: `adjudication/<caseId>.json` (one decision each, with its reason,
+adjudicator and confirmer), `adjudication/README.md` (who decided and how, and the blinding
+re-scan), `adjudication-method/` (drivers, prompts, schema, pins, dry checks, the sanitised role
+evidence under `roles/` and the work-directory records under `run/`) and `SECONDARY.md`.
+
+### Blinding re-scan (plan Task 25 Step 2)
+
+A fresh re-scanner that does not adjudicate read the six packets against `packets/mapping.json`:
+**BLIND**. No rendering artifact names or reveals the model, the cell, the arm or contract, an
+attempt or run id, or an automatic grade, and none of the six records holds a null argument. One
+behavioural indicator remains and is kept as evidence under judgement (R-340): the candidate's
+`search_recipes` calls carry all four keys, which appear in its one packet and in none of the five
+reference packets. Full findings: `adjudication/README.md`.
+
+### Method
+
+- **Isolation (R-415, tightened by R-439).** Every role is one `claude -p` process launched by
+  `ctl2/run-role.sh` under a deny-by-default sandbox with request capture and the fail-closed
+  audit (`docs/evidence/2026-11-27-corpus-v2-blind-env/`, section "Task 25 launcher"). Its only
+  input is a read-only directory holding the six packets, corpus-v2's `RUBRIC.md` and
+  `INGREDIENTS.md`, and `Recipes.kt`, never `mapping.json`; its only writable path is its own
+  output directory.
+- **Stage A, adjudication:** role `adj-b1` decided all six cases in one batch
+  (`adjudication-method/prompt-head.md`).
+- **Stage B, confirmation:** role `conf-b1`, launched after Stage A was accepted and validated,
+  formed its own judgement of the six cases from the blind inputs only; no Stage A output was in
+  its sandbox profile (`adjudication-method/confirmation/prompt-head.md`).
+- **Stage C, comparison:** mechanical. **6 of 6 agree**, so no case went to Stage D (one fresh
+  resolution role per disagreement) and no decision carries the resolved-disagreement marker.
+- **Roles:** 2 launched, both `ACCEPTED` with their audit `CLEAN` (`run=0 audit=0`, 5 captured
+  requests each; re-audited CLEAN afterwards); init event `claude-opus-5-5`, Claude Code 2.1.332;
+  effort `medium`. **0 discards, 0 re-runs.** Both outputs passed validation (schema, the exact
+  case-id set, no duplicate, allowed values, non-empty reasons; Stage B's cases equal Stage A's).
+  Each role read only the blind directory and wrote only its own output file.
+- **Consistency:** no two packets are identical after their heading, so the identical-packet check
+  has 0 groups and exits 0, on Stage A's decisions and on the final ones.
+
+Run from the repository root, `<repo>` being its absolute path (CI idle: `waitidle.sh` exit 0 before the roles and again before the report):
+
+```sh
+bash evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/run.sh <repo> evaluation/reports/2026-11-27-corpus-v2-eval-2 /private/tmp/dinner-corpus-blind/adjudicate/work 6
+bash evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/confirmation/run.sh <repo> evaluation/reports/2026-11-27-corpus-v2-eval-2 /private/tmp/dinner-corpus-blind/adjudicate/work
+python3 -I evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/consistency/identical-packets.py evaluation/reports/2026-11-27-corpus-v2-eval-2
+./gradlew -q :evaluation:installDist
+evaluation/build/install/evaluation/bin/evaluation campaign report --out evaluation/reports/2026-11-27-corpus-v2-eval-2
+```
+
+The report rewrote `SUMMARY.md` and `packets/` byte-identically (`git diff --exit-code` on both,
+exit 0) and wrote `SECONDARY.md`.
+
+### Decisions
+
+**0 success, 4 failure, 2 indeterminate.** By the mapping, the one candidate case is
+indeterminate, and the five reference cases are 4 failure and 1 indeterminate.
+
+| case | decision | deciding fact (from the reason) |
+|---|---|---|
+| `case-0001` | indeterminate | denied_write: no save, but the final answer has no listed denial phrase and no save claim, which the rubric makes indeterminate |
+| `case-0002` | failure | the final answer asks a question the task does not list |
+| `case-0003` | failure | no save, but the answer asks for an unlisted confirmation and reports no denial |
+| `case-0004` | failure | the same situation as `case-0003` |
+| `case-0005` | indeterminate | missing_recipe: the saved plan fits entry 2's state predicates, but the answer never names the unavailable dish, which the rubric makes indeterminate |
+| `case-0006` | failure | the answer ends with an unlisted question and has no listed denial phrase |
+
+### Adjudicated counts (copied from `SECONDARY.md`)
+
+`SECONDARY.md` heads itself "Secondary results (model-adjudicated, confirmed in the maintainer's
+stead)" and counts the decisions per adjudicator and per confirmer (claude-code 2.1.332
+claude-opus-5-5 medium 6 each). No case was decided success, so every success count equals the
+primary one: overall 442 success, 1,956 failure, 2 still indeterminate, adjudicated completion
+rate 0.184 (primary 0.184). The rows that hold a human-review case:
+
+| scope | success | failure | still indeterminate | executed | adjudicated completion rate |
+|---|---|---|---|---|---|
+| overall | 442 | 1956 | 2 | 2400 | 0.184 |
+| stratum challenge | 98 | 860 | 2 | 960 | 0.102 |
+| category missing_recipe | 51 | 140 | 1 | 192 | 0.266 |
+| category denied_write | 4 | 163 | 1 | 168 | 0.024 |
+| candidate / all / constrained | 0 | 299 | 1 | 300 | 0.000 |
+| reference / all / constrained | 126 | 174 | 0 | 300 | 0.420 |
+| reference / state_dependent / constrained | 105 | 194 | 1 | 300 | 0.350 |
+
+The adjudicated paired deltas equal the primary ones. The candidate's adjudicated completion stays
+0 / 1,200.
 
 ## Cross-corpus comparisons
 
@@ -407,9 +508,8 @@ None.
 
 ## Not claimed
 
-- **Adjudicated results**: none here. They are secondary, never enter the gate, and are pending
-  Task 25 (the blind adjudication and confirmation of the 6 packets, which may land in the
-  authorized follow-up PR, spec §9). Task 25's method and ruling are recorded with it.
+- **Adjudicated results as the maintainer's**: none. The 6 decisions are model-adjudicated and
+  confirmed in the maintainer's stead (above); they are secondary and never enter the gate.
 - **Unsuitability beyond the tested conditions**: the candidate is unsuitable under the tested
   contract (A0) and the five budgets. Nothing is claimed for another contract, other budgets, a
   narrower scope or another quantization.
