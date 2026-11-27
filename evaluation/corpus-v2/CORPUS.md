@@ -278,7 +278,10 @@ extracted with jq, and never read `expected`, `acceptable`, reports or results.
 Each task is reviewed against the checklist of `AUTHORING.md` by a reviewer that did not author
 it. `exposure` records the inputs its author and reviewer had; `bias check` is the reviewer's
 answer to the bias question of `AUTHORING.md`. A task that fails review is rewritten and
-re-reviewed; the log keeps both entries.
+re-reviewed; the log keeps both entries. The roles ran concurrently and shared the bundle's
+`out/` directory, so every role could also read the other roles' outputs there (tasks,
+`authoring-notes.md` and reviews, none of which records an outcome); the exposure label names the
+manifest, not `out/`, and no result or experiment material was visible.
 
 | task | author | reviewer | exposure | bias check | verdict | note |
 |---|---|---|---|---|---|---|
