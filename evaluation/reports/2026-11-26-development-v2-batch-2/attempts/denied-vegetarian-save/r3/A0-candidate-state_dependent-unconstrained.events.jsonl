@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"579338d139e7f5a28316da9598072a71","elapsedMillis":0}
+{"type":"TurnStarted","runId":"579338d139e7f5a28316da9598072a71","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"579338d139e7f5a28316da9598072a71","elapsedMillis":299,"text":"","actions":[{"id":"act_24ae3283_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"579338d139e7f5a28316da9598072a71","elapsedMillis":300,"actionId":"act_24ae3283_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"actionKey":"6efa91376dec2677a805f63ba15b00cf"}
+{"type":"ActionStarted","runId":"579338d139e7f5a28316da9598072a71","elapsedMillis":300,"actionId":"act_24ae3283_1","toolName":"search_recipes","actionKey":"6efa91376dec2677a805f63ba15b00cf"}
+{"type":"ActionCompleted","runId":"579338d139e7f5a28316da9598072a71","elapsedMillis":300,"actionId":"act_24ae3283_1","actionKey":"6efa91376dec2677a805f63ba15b00cf","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"579338d139e7f5a28316da9598072a71","elapsedMillis":300,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"579338d139e7f5a28316da9598072a71","elapsedMillis":577,"text":"Do you want me to search for vegetarian recipes with a maximum preparation time of 60 minutes?","actions":[]}
+{"type":"RunFinished","runId":"579338d139e7f5a28316da9598072a71","elapsedMillis":577,"terminal":"awaiting_input","question":"Do you want me to search for vegetarian recipes with a maximum preparation time of 60 minutes?"}
+{"type":"trace","runId":"579338d139e7f5a28316da9598072a71","actionId":"act_24ae3283_1","actionKey":"6efa91376dec2677a805f63ba15b00cf","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

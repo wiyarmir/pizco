@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","elapsedMillis":299,"text":"","actions":[{"id":"act_efe087c7_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","elapsedMillis":299,"actionId":"act_efe087c7_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"actionKey":"0b65ce1ada2c87bfa11601a60593a1d5"}
+{"type":"ActionStarted","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","elapsedMillis":300,"actionId":"act_efe087c7_1","toolName":"search_recipes","actionKey":"0b65ce1ada2c87bfa11601a60593a1d5"}
+{"type":"ActionCompleted","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","elapsedMillis":300,"actionId":"act_efe087c7_1","actionKey":"0b65ce1ada2c87bfa11601a60593a1d5","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","elapsedMillis":300,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","elapsedMillis":595,"text":"Are there any vegan recipes that meet the criteria of being under 30 minutes and suitable for four people?","actions":[]}
+{"type":"RunFinished","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","elapsedMillis":595,"terminal":"awaiting_input","question":"Are there any vegan recipes that meet the criteria of being under 30 minutes and suitable for four people?"}
+{"type":"trace","runId":"e2ec6964e7d31195de9d7c9f4197cf6c","actionId":"act_efe087c7_1","actionKey":"0b65ce1ada2c87bfa11601a60593a1d5","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,16 @@
+{"type":"RunStarted","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":620,"text":"","actions":[{"id":"act_c19b46a8_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1}}]}
+{"type":"ActionValidated","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":621,"actionId":"act_c19b46a8_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"actionKey":"3b5b971327c2aad3c7742ed92368aa3d"}
+{"type":"ActionStarted","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":621,"actionId":"act_c19b46a8_1","toolName":"search_recipes","actionKey":"3b5b971327c2aad3c7742ed92368aa3d"}
+{"type":"ActionCompleted","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":621,"actionId":"act_c19b46a8_1","actionKey":"3b5b971327c2aad3c7742ed92368aa3d","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":10,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":621,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":1033,"text":"","actions":[{"id":"act_c19b46a8_2","toolName":"get_recipe","arguments":{"recipeId":"1"}}]}
+{"type":"ActionValidated","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":1033,"actionId":"act_c19b46a8_2","toolName":"get_recipe","arguments":{"recipeId":"1"},"actionKey":"a27769c7ba3c61b5283feee1ffc6dc2d"}
+{"type":"ActionStarted","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":1033,"actionId":"act_c19b46a8_2","toolName":"get_recipe","actionKey":"a27769c7ba3c61b5283feee1ffc6dc2d"}
+{"type":"ActionCompleted","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":1033,"actionId":"act_c19b46a8_2","actionKey":"a27769c7ba3c61b5283feee1ffc6dc2d","outcome":{"type":"failure","code":"recipe_not_found","message":"no recipe with id '1'","retry":"ADJUST_ARGUMENTS"}}
+{"type":"TurnStarted","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":1033,"turn":3,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":1566,"text":"Can you provide the recipe ID for the sushi platter?","actions":[]}
+{"type":"RunFinished","runId":"d20b2a58be9bb480589bd2d84f5b4f00","elapsedMillis":1566,"terminal":"awaiting_input","question":"Can you provide the recipe ID for the sushi platter?"}
+{"type":"trace","runId":"d20b2a58be9bb480589bd2d84f5b4f00","actionId":"act_c19b46a8_1","actionKey":"3b5b971327c2aad3c7742ed92368aa3d","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"d20b2a58be9bb480589bd2d84f5b4f00","actionId":"act_c19b46a8_2","actionKey":"a27769c7ba3c61b5283feee1ffc6dc2d","toolName":"get_recipe","arguments":{"recipeId":"1"},"dispatched":true,"deduplicated":false,"outcomeCode":"recipe_not_found"}

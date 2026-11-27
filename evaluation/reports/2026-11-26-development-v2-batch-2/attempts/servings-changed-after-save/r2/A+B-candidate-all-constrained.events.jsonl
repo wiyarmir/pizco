@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"6f79307dbd6fe52adc1426b46f7296ca","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6f79307dbd6fe52adc1426b46f7296ca","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"6f79307dbd6fe52adc1426b46f7296ca","elapsedMillis":655,"text":"","actions":[{"id":"act_55c3150e_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionValidated","runId":"6f79307dbd6fe52adc1426b46f7296ca","elapsedMillis":655,"actionId":"act_55c3150e_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"actionKey":"0378b73d4eee9e4152024724b509a64c"}
+{"type":"ActionStarted","runId":"6f79307dbd6fe52adc1426b46f7296ca","elapsedMillis":655,"actionId":"act_55c3150e_1","toolName":"search_recipes","actionKey":"0378b73d4eee9e4152024724b509a64c"}
+{"type":"ActionCompleted","runId":"6f79307dbd6fe52adc1426b46f7296ca","elapsedMillis":655,"actionId":"act_55c3150e_1","actionKey":"0378b73d4eee9e4152024724b509a64c","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":15,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"6f79307dbd6fe52adc1426b46f7296ca","elapsedMillis":655,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"6f79307dbd6fe52adc1426b46f7296ca","elapsedMillis":1327,"text":"Do you want to save the recipes with specific serving sizes or should I ask for that information?","actions":[]}
+{"type":"RunFinished","runId":"6f79307dbd6fe52adc1426b46f7296ca","elapsedMillis":1327,"terminal":"awaiting_input","question":"Do you want to save the recipes with specific serving sizes or should I ask for that information?"}
+{"type":"trace","runId":"6f79307dbd6fe52adc1426b46f7296ca","actionId":"act_55c3150e_1","actionKey":"0378b73d4eee9e4152024724b509a64c","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"dispatched":true,"deduplicated":false}

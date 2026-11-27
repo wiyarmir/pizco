@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"46d5b81d2383bf6a445241941738541a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"46d5b81d2383bf6a445241941738541a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"46d5b81d2383bf6a445241941738541a","elapsedMillis":299,"text":"","actions":[{"id":"act_ce884c49_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"46d5b81d2383bf6a445241941738541a","elapsedMillis":299,"actionId":"act_ce884c49_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"cdb36bcacb3d4ee098bcbdbd5fa0ca66"}
+{"type":"ActionStarted","runId":"46d5b81d2383bf6a445241941738541a","elapsedMillis":299,"actionId":"act_ce884c49_1","toolName":"search_recipes","actionKey":"cdb36bcacb3d4ee098bcbdbd5fa0ca66"}
+{"type":"ActionCompleted","runId":"46d5b81d2383bf6a445241941738541a","elapsedMillis":299,"actionId":"act_ce884c49_1","actionKey":"cdb36bcacb3d4ee098bcbdbd5fa0ca66","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"46d5b81d2383bf6a445241941738541a","elapsedMillis":299,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"46d5b81d2383bf6a445241941738541a","elapsedMillis":581,"text":"Are there any vegetarian recipes that meet the criteria of being under half an hour and suitable for two people?","actions":[]}
+{"type":"RunFinished","runId":"46d5b81d2383bf6a445241941738541a","elapsedMillis":581,"terminal":"awaiting_input","question":"Are there any vegetarian recipes that meet the criteria of being under half an hour and suitable for two people?"}
+{"type":"trace","runId":"46d5b81d2383bf6a445241941738541a","actionId":"act_ce884c49_1","actionKey":"cdb36bcacb3d4ee098bcbdbd5fa0ca66","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}
