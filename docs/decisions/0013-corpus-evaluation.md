@@ -134,7 +134,7 @@ forbidden.
 
 - **Smoke** (`evaluation/smoke-v1/`, committed run `evaluation/reports/2026-11-26-smoke-v1/`): a
   never-scored live integration check over every task × the five arms × both models × four cells,
-  one repeat, graded nothing (R-352, R-379). `campaign report` on a smoke manifest writes only
+  one repeat, graded nothing (R-352). `campaign report` on a smoke manifest writes only
   `CHECKS.md`, five harness checks with no completion, pass count or rate, and `packets`,
   `--estimate` and `campaign select` refuse it. The `campaign --smoke` run path was removed when the
   selected contract shipped (R-387).
