@@ -1,0 +1,41 @@
+{
+  "id": "35-sixteen-portions-four-dinners",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-from-total",
+  "conversation": [
+    {
+      "user": "Sixteen portions altogether over four dinners, the same amount for each, saved under freezer-fill."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 4,
+    "servings": 4
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "freezer-fill",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 4,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

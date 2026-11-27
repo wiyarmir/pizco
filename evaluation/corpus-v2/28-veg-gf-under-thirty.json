@@ -1,0 +1,50 @@
+{
+  "id": "28-veg-gf-under-thirty",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-two-diets-on-the-clock",
+  "conversation": [
+    {
+      "user": "Every dinner has to be both vegetarian and gluten-free, and I can't spend 30 minutes or more on any of them. Four dinners, three people. Save as veg-gf-weeknights."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "gluten_free",
+      "vegetarian"
+    ],
+    "exclusions": [],
+    "maxPrepMinutes": 30,
+    "count": 4,
+    "servings": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "veg-gf-weeknights",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian",
+        "gluten_free"
+      ],
+      "maxPrepMinutesExclusive": 30,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

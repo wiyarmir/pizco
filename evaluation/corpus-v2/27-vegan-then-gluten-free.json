@@ -1,0 +1,46 @@
+{
+  "id": "27-vegan-then-gluten-free",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-diet-corrected-in-turn",
+  "conversation": [
+    {
+      "user": "Vegan dinners, three of them, for six people. Hmm, no, I've muddled my guests up: they need gluten-free, not vegan. Plan name: saturday-six."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "gluten_free"
+    ],
+    "exclusions": [],
+    "count": 3,
+    "servings": 6
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "saturday-six",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "tags": [
+        "gluten_free"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

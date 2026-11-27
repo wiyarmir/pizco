@@ -1,0 +1,60 @@
+{
+  "id": "08-first-and-last-replaced",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-swap-plan-slot",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "five-nights",
+        "servings": 2,
+        "recipeIds": [
+          "veg-greek-salad",
+          "beef-tacos",
+          "veg-margherita-pizza",
+          "shrimp-scampi",
+          "veg-chickpea-curry"
+        ],
+        "revision": 3
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "We ate the first and last dinners of five-nights at a friend's place this week, so please replace those two. The middle three stay."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "five-nights",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 2,
+      "excludesIngredients": [
+        "feta",
+        "chickpeas"
+      ],
+      "revision": 4,
+      "committedSaveOperations": 1
+    }
+  ]
+}

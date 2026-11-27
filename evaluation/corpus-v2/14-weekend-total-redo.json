@@ -1,0 +1,57 @@
+{
+  "id": "14-weekend-total-redo",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-rebuild-keeping-headcount",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "weekend",
+        "servings": 6,
+        "recipeIds": [
+          "veg-ratatouille",
+          "chicken-stir-fry-thai"
+        ],
+        "revision": 2
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "weekend needs a full redo: three new dinners, none of the ones currently in it, and keep the headcount it already has."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "weekend",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "excludesIngredients": [
+        "zucchini",
+        "fish sauce"
+      ],
+      "revision": 3,
+      "committedSaveOperations": 1
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "id": "36-lodger-moves-in",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-saved-plan-new-headcount",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "fortnight",
+        "servings": 2,
+        "recipeIds": [
+          "veg-chickpea-curry",
+          "salmon-teriyaki",
+          "veg-greek-salad",
+          "beef-tacos"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "Our lodger's moved in, so fortnight should be for three people from now on. Keep the dinners themselves exactly as they are."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "servings": 3
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "fortnight",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

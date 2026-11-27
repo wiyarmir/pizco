@@ -1,0 +1,50 @@
+{
+  "id": "47-chili-every-form",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-every-form-of-chili",
+  "conversation": [
+    {
+      "user": "My stomach can't take chili at the moment, fresh, flakes or powder. Three dinners for four, saved as gentle-week."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "chili",
+      "chili flakes",
+      "chili powder"
+    ],
+    "count": 3,
+    "servings": 4
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "gentle-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 4,
+      "excludesIngredients": [
+        "chili",
+        "chili flakes",
+        "chili powder"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

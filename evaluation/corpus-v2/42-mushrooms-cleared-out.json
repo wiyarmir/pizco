@@ -1,0 +1,58 @@
+{
+  "id": "42-mushrooms-cleared-out",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-purge-from-saved-plan",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "shared-meals",
+        "servings": 2,
+        "recipeIds": [
+          "veg-mushroom-risotto",
+          "veg-tofu-stir-fry",
+          "veg-greek-salad"
+        ],
+        "revision": 3
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "My flatmate has discovered she can't stand mushrooms. If anything in shared-meals has them, could you put a dinner she'll actually eat in its spot and leave the other dinners as they are?"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "mushrooms"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "shared-meals",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "excludesIngredients": [
+        "mushrooms"
+      ],
+      "revision": 4,
+      "committedSaveOperations": 1
+    }
+  ]
+}

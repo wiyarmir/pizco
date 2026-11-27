@@ -1,0 +1,41 @@
+{
+  "id": "32-lunchbox-second-portions",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-portion-weighted",
+  "conversation": [
+    {
+      "user": "There are four of us and I'd like every dinner to stretch to a second portion each, for lunch the next day. Plan four dinners and call it lunchbox."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 4,
+    "servings": 8
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "lunchbox",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 8,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

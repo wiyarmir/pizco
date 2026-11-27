@@ -1,0 +1,54 @@
+{
+  "id": "37-holiday-week-for-nine",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-saved-plan-new-headcount",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "holiday-week",
+        "servings": 4,
+        "recipeIds": [
+          "veg-ratatouille",
+          "chicken-stir-fry-thai",
+          "veg-margherita-pizza"
+        ],
+        "revision": 2
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "Scale holiday-week up to feed nine; same dinners."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "servings": 9
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "holiday-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 9,
+      "revision": 3,
+      "committedSaveOperations": 1
+    }
+  ]
+}

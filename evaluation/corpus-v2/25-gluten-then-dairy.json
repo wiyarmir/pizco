@@ -1,0 +1,49 @@
+{
+  "id": "25-gluten-then-dairy",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-diet-corrected-in-turn",
+  "conversation": [
+    {
+      "user": "Gluten-free dinners for two, five of them. Sorry, I got that wrong: dairy-free is what we need, gluten's fine. Save as df-five."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "dairy_free"
+    ],
+    "exclusions": [],
+    "count": 5,
+    "servings": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "df-five",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "dairy_free"
+      ],
+      "excludesIngredients": [
+        "cheese"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

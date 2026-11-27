@@ -1,0 +1,56 @@
+{
+  "id": "06-keep-the-two-shortest",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-prune-saved-plan-by-time",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "date-nights",
+        "servings": 2,
+        "recipeIds": [
+          "veg-margherita-pizza",
+          "veg-caprese-salad",
+          "veg-mushroom-risotto",
+          "chicken-stir-fry-thai"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "Can you cut date-nights down to just the two that take the least time? Bin the others, no substitutes."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "date-nights",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 2,
+      "maxPrepMinutesExclusive": 35,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

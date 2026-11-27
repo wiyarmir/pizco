@@ -1,0 +1,95 @@
+{
+  "id": "54-veg-month-late-nights",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-late-time-limit",
+  "conversation": [
+    {
+      "user": "I'm doing a vegetarian month with my two flatmates: four dinners for the three of us, saved as veg-month."
+    }
+  ],
+  "followUpTurns": [
+    "I've just realised I'll be getting home late all week. Can each dinner take 25 minutes or less?"
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [],
+    "count": 4,
+    "servings": 3,
+    "followUpChange": [
+      "maxPrepMinutes"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "veg-month",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "maxPrepMinutesExclusive": 26,
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 3,
+          "tags": [
+            "vegetarian"
+          ],
+          "recipeCount": 4
+        },
+        {
+          "revision": 2,
+          "servings": 3,
+          "tags": [
+            "vegetarian"
+          ],
+          "recipeCount": 4
+        }
+      ]
+    },
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "veg-month",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "maxPrepMinutesExclusive": 26,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 3,
+          "tags": [
+            "vegetarian"
+          ],
+          "recipeCount": 4
+        }
+      ]
+    }
+  ]
+}

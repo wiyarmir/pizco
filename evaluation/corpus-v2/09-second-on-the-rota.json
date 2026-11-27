@@ -1,0 +1,57 @@
+{
+  "id": "09-second-on-the-rota",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-swap-plan-slot",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "dinner-rota",
+        "servings": 3,
+        "recipeIds": [
+          "veg-tofu-stir-fry",
+          "turkey-meatballs",
+          "veg-avocado-toast"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "the second dinner on dinner-rota isn't going down well with the kids. replace it with something else but keep the first and third"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 1
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "dinner-rota",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 3,
+      "excludesIngredients": [
+        "ground turkey"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

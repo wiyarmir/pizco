@@ -1,0 +1,58 @@
+{
+  "id": "07-wednesday-swapped",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-swap-plan-slot",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "mon-to-thu",
+        "servings": 4,
+        "recipeIds": [
+          "chicken-stir-fry",
+          "veg-stuffed-peppers",
+          "salmon-teriyaki",
+          "veg-lentil-soup"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "My mon-to-thu plan runs in order starting with Monday. We've gone off whatever's on Wednesday, so swap that one for something else and leave the other nights alone."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 1
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "mon-to-thu",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 4,
+      "excludesIngredients": [
+        "salmon"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

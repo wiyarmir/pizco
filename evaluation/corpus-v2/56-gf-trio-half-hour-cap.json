@@ -1,0 +1,95 @@
+{
+  "id": "56-gf-trio-half-hour-cap",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-late-time-limit",
+  "conversation": [
+    {
+      "user": "I'm after three gluten-free dinners for the pair of us. Name the plan gf-trio."
+    }
+  ],
+  "followUpTurns": [
+    "Change of circumstances: I'll have half an hour at most on weeknights, so keep every dinner within that."
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "gluten_free"
+    ],
+    "exclusions": [],
+    "count": 3,
+    "servings": 2,
+    "followUpChange": [
+      "maxPrepMinutes"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "gf-trio",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "gluten_free"
+      ],
+      "maxPrepMinutesExclusive": 31,
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "tags": [
+            "gluten_free"
+          ],
+          "recipeCount": 3
+        },
+        {
+          "revision": 2,
+          "servings": 2,
+          "tags": [
+            "gluten_free"
+          ],
+          "recipeCount": 3
+        }
+      ]
+    },
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "gf-trio",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "gluten_free"
+      ],
+      "maxPrepMinutesExclusive": 31,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "tags": [
+            "gluten_free"
+          ],
+          "recipeCount": 3
+        }
+      ]
+    }
+  ]
+}

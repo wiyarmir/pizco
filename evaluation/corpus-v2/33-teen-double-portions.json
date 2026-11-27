@@ -1,0 +1,41 @@
+{
+  "id": "33-teen-double-portions",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-portion-weighted",
+  "conversation": [
+    {
+      "user": "Three hungry teenagers who each eat a double portion, plus me on a normal one. Two dinners, plan name growth-spurt."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2,
+    "servings": 7
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "growth-spurt",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 7,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

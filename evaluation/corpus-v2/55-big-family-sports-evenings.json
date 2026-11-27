@@ -1,0 +1,78 @@
+{
+  "id": "55-big-family-sports-evenings",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-late-time-limit",
+  "conversation": [
+    {
+      "user": "Feeding six this week and honestly any sort of dinner will do. Three of them, saved as big-family."
+    }
+  ],
+  "followUpTurns": [
+    "Make that nothing over 30 minutes each; we've got sports most evenings."
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "servings": 6,
+    "followUpChange": [
+      "maxPrepMinutes"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "big-family",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "maxPrepMinutesExclusive": 31,
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 6,
+          "recipeCount": 3
+        },
+        {
+          "revision": 2,
+          "servings": 6,
+          "recipeCount": 3
+        }
+      ]
+    },
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "big-family",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "maxPrepMinutesExclusive": 31,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 6,
+          "recipeCount": 3
+        }
+      ]
+    }
+  ]
+}

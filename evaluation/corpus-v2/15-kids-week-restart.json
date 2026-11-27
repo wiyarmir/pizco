@@ -1,0 +1,66 @@
+{
+  "id": "15-kids-week-restart",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-rebuild-keeping-headcount",
+  "initialState": {
+    "plans": [
+      {
+        "planId": "kids-week",
+        "servings": 3,
+        "recipeIds": [
+          "veg-margherita-pizza",
+          "turkey-meatballs",
+          "veg-caprese-panini",
+          "veg-avocado-toast"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    {
+      "user": "Start kids-week over with two quick dinners in place of what's there. Same number of portions, and don't reuse any of the current ones."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "quick"
+    ],
+    "exclusions": [],
+    "count": 2
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "kids-week",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "quick"
+      ],
+      "excludesIngredients": [
+        "pizza dough",
+        "ground turkey",
+        "ciabatta",
+        "sourdough bread"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}
