@@ -859,4 +859,4 @@ For 100 tasks × 3 repeats per model×cell, wall deadline 90000 ms, from the exe
 | reference/state_dependent/constrained | 300 | 15903.7 | 33244 | 0.000 |
 | reference/state_dependent/unconstrained | 300 | 11909.7 | 28004 | 0.000 |
 
-Freezing commit: (not yet frozen)
+Freezing commit: this commit (recorded in FREEZE.json by its child)
