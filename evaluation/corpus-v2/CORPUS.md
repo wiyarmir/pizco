@@ -509,7 +509,10 @@ answer to the bias question of `AUTHORING.md`. A task that fails review is rewri
 re-reviewed; the log keeps both entries. The roles ran concurrently and shared the bundle's
 `out/` directory, so every role could also read the other roles' outputs there (tasks,
 `authoring-notes.md` and reviews, none of which records an outcome); the exposure label names the
-manifest, not `out/`, and no result or experiment material was visible.
+manifest, not `out/`. No result or experiment material was in the bundle, but every role session
+also opened with the harness's repository status, whose recent commit subjects named the
+milestone's search-contract experiment, its arms and its outcome; no role output used them, and
+CX-7 judges the exposure (R-395, R-407, R-412).
 
 | task | author | reviewer | exposure | bias check | verdict | note |
 |---|---|---|---|---|---|---|
@@ -636,7 +639,11 @@ manifest, not `out/`, and no result or experiment material was visible.
 ## Overlap review
 
 An independent overlap reviewer names, per corpus-v2 family, the nearest prior family or task in
-each prior set and why the underlying problem differs.
+each prior set and why the underlying problem differs. The first 38 rows are overlap-reviewer-1's
+review of the original families; then come overlap-reviewer-2's fam-conflict-across-plans row,
+overlap-reviewer-3's fam-diet-plan-around-stored row, overlap-reviewer-5's three
+lost_acknowledgement rows and overlap-reviewer-6's fam-lost-ack-headcount-on-reopen row
+(overlap-reviewers 4 and 7 wrote the bias checks under "Request word shares"; R-408, R-410).
 
 | family | nearest corpus-v1 | nearest development | nearest smoke | why the problem differs | verdict |
 |---|---|---|---|---|---|

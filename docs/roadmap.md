@@ -435,6 +435,9 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   corpus-v1 77) or that a stored plan's other dinners are kept (corpus-v2 01–03, 07–09, 16–23,
   36–40, 42–44, 76), so a run that drops a named dish or rebuilds a stored plan can pass; add such
   predicates in the next corpus version, never to a frozen one.
+- **Compare corpus-v1 and corpus-v2 absolute scores only when stratified by tag constraint** (R-411):
+  corpus-v2 holds fewer tag-constrained tasks (43 against 63), so an unstratified comparison mixes
+  what the corpus measures with model behaviour; this applies to the Task 24 eval-2 record.
 
 ## Decisions taken for this roadmap
 
