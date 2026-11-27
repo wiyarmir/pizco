@@ -724,4 +724,24 @@ first authoring's overlap review is superseded by R-414 and is in git at `11df1e
 | fam-diner-joins-with-diet | fam-headcount-changed (`51-in-laws-joining`), with fam-diet-switched (`57-daughter-goes-vegan`, `58-partner-gluten-intolerant`) as runner-up | `14-servings-changed-after-save`, with `15-diet-changed-to-vegan` as runner-up | `01-two-quick-for-three` | In every prior follow-up, one stated field changes: a new headcount given as a number (51, 14) or a diet swapped for the same household (57, 58, 15). Here one event (a person joins) forces two coupled revisions of the saved plan in a single turn. The new headcount has to be worked out from the story (2+1, 4+"the pair of them"), and the newcomer's diet has to be added on top of the plan's existing constraints, not swapped in: vegetarian plus gluten-free with meat and fish still excluded (54), dairy-free plus cheese out on a plan that had no diet (55), and vegan, which covers vegetarian (56). Smoke 01 only infers a headcount within a single turn, with no saved plan, revision or diet change. | pass |
 | fam-diet-and-headcount-open-under-tag | 62-rush-hour-headcount (fam-missing-headcount: 4 quick dinners, servings omitted, answer "Two people.") | dinners-for-guests (tasks/09: 3 untagged dinners for guests, servings and diet both answered on asking, expected gluten_free) | 01-two-quick-for-three (2 quick dinners for 3, nothing open) | No prior task has a clarification answer that adds a second filter to a tag the request already states. Here the agent has to keep "quick" through two clarification questions, one of which the request itself raises ("can't eat certain things – I'd have to find out what"), and then intersect it with the gluten-free answer. Only 4 available recipes are both quick and gluten-free, so this is a narrow choice. In corpus-v1 62 and dev 08 the clarification only supplies a headcount. In dev 09 the diet answer is the only filter, and the request never says a diet restriction exists. Smoke 01 leaves nothing open. | pass |
 
+## Estimate
+
+The eval-2 estimate (spec §7, M4.3 §5.1: 2,400 × mean attempt time, with a timeout-weighted upper bound) from the development timings of the shipped contract A0 (R-386) in batch 1. It was computed at `50d8b44` on a scratch copy, so no committed report changed: `cp -R evaluation/reports/2026-11-26-development-v2-batch-1 "$SCRATCH/est" && evaluation/build/install/evaluation/bin/evaluation campaign report --out "$SCRATCH/est" --estimate tasks=100,repeats=3,contract=A0` (exit 0, after `./gradlew -q :evaluation:installDist`). The upper bound is under 48 hours, so CX-6 is not reached. The scratch `SUMMARY.md` "Estimate" section, verbatim:
+
+For 100 tasks × 3 repeats per model×cell, wall deadline 90000 ms, from the executed attempts of contract A0 of this campaign.
+
+- expected: 5.26 h (Σ n × mean)
+- upper: 10.59 h (Σ n × ((1 − t) × p90 of the non-timeouts + t × wall deadline))
+
+| model / tools / grammar | n | mean ms | p90 ms (non-timeout) | timeout fraction |
+|---|---|---|---|---|
+| candidate/all/constrained | 300 | 1364.9 | 1456 | 0.000 |
+| candidate/all/unconstrained | 300 | 677.0 | 681 | 0.000 |
+| candidate/state_dependent/constrained | 300 | 1211.5 | 1317 | 0.000 |
+| candidate/state_dependent/unconstrained | 300 | 576.7 | 635 | 0.000 |
+| reference/all/constrained | 300 | 18113.6 | 33504 | 0.000 |
+| reference/all/unconstrained | 300 | 13306.3 | 28284 | 0.000 |
+| reference/state_dependent/constrained | 300 | 15903.7 | 33244 | 0.000 |
+| reference/state_dependent/unconstrained | 300 | 11909.7 | 28004 | 0.000 |
+
 Freezing commit: (not yet frozen)
