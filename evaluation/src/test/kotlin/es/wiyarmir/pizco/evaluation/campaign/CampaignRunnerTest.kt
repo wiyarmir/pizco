@@ -323,6 +323,51 @@ class CampaignRunnerTest {
     assertEquals(StopReason.error, assertNotNull(store.progress().stops).single().reason)
   }
 
+  /** Every file name in [entry]'s attempt directory, sorted. */
+  private fun filesOf(entry: PlanEntry): List<String> =
+    Files.list(entry.dir(root))
+      .use { paths -> paths.map { it.fileName.toString() }.toList() }
+      .sorted()
+
+  @Test
+  fun anInterruptedEntryNamingAnotherContractIsRefusedBeforeItIsQuarantined() = runBlocking {
+    val ids = listOf("a")
+    val store = store(ids, contracts = listOf("B"))
+    val entry = store.manifest().plan.first()
+    store.begin(entry, 0).use { it.event("""{"type":"RunStarted"}""") }
+    val before = filesOf(entry)
+
+    val refused = assertFailsWith<IllegalStateException> { runner(store, ids).run() }
+
+    assertContains(refused.message!!, "no search contract B")
+    assertEquals(before, filesOf(entry), "the interruption is left where it was")
+    assertEquals(emptyList(), store.priorInterruptions(entry))
+    assertIs<EntryState.Interrupted>(store.stateOf(entry))
+    assertEquals(emptyList(), served.toList(), "no attempt started")
+  }
+
+  @Test
+  fun aFailedEntryNamingAnotherContractIsRefusedBeforeItIsRetired() = runBlocking {
+    val ids = listOf("a")
+    val store = store(ids, contracts = listOf("B"))
+    val entry = store.manifest().plan.first()
+    store
+      .begin(entry, 0)
+      .complete(recordFor(entry, disposition = Disposition.INFRASTRUCTURE_FAILURE))
+    val before = filesOf(entry)
+
+    val refused = assertFailsWith<IllegalStateException> { runner(store, ids).run() }
+
+    assertContains(refused.message!!, "no search contract B")
+    assertEquals(before, filesOf(entry), "the final record is not retired")
+    assertEquals(emptyList(), store.priorRetries(entry))
+    assertEquals(
+      Disposition.INFRASTRUCTURE_FAILURE,
+      assertIs<EntryState.Completed>(store.stateOf(entry)).attempt.record.disposition,
+    )
+    assertEquals(emptyList(), served.toList(), "no attempt started")
+  }
+
   @Test
   fun runsEveryEntryInPlanOrderAndWritesOneRecordEach() = runBlocking {
     val ids = listOf("a", "b")

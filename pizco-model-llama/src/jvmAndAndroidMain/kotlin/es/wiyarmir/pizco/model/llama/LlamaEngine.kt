@@ -95,7 +95,7 @@ internal constructor(
    * harness read what the model is actually shown. Both modes send the same prompt; only the
    * grammar differs. Throws [IllegalStateException] when the template does not render.
    */
-  public fun renderRequestPrompt(request: ModelRequest, constrained: Boolean): String {
+  internal fun renderRequestPrompt(request: ModelRequest, constrained: Boolean): String {
     val prepared = LlamaProtocol.prepare(request, constrained)
     return checkNotNull(prompt(prepared.messages)) { "the chat template did not render" }
       .decodeToString()

@@ -103,6 +103,10 @@ class CampaignRunner(
           val at = now()
           if (at >= deadline) return StopReason.deadline to at
         }
+        // Checked before any quarantine or retirement, so a refused entry's files stay put.
+        check(entry.contractId == SHIPPED_SEARCH_CONTRACT) {
+          "no search contract ${entry.contractId}: this build ships $SHIPPED_SEARCH_CONTRACT alone"
+        }
         when (state) {
           is EntryState.Interrupted -> io { store.quarantineInterrupted(entry) }
           is EntryState.Completed -> io { store.retireForRetry(entry) }
@@ -114,9 +118,6 @@ class CampaignRunner(
         val key = entry.model to entry.cell.grammar
         val model = checkNotNull(models[key]) { "no model for $key" }
         val task = checkNotNull(tasks[entry.taskId]) { "no task ${entry.taskId}" }
-        check(entry.contractId == SHIPPED_SEARCH_CONTRACT) {
-          "no search contract ${entry.contractId}: this build ships $SHIPPED_SEARCH_CONTRACT alone"
-        }
         val loadCondition = if (warm.add(entry.model)) "cold" else "warm"
         execute(entry, ordinal++, replaces) { onEvent ->
           executor

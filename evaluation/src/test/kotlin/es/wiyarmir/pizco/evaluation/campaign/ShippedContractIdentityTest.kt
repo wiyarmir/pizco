@@ -19,12 +19,13 @@ class ShippedContractIdentityTest {
   private fun manifest(relative: String): CampaignManifest =
     CampaignStore(reports.resolve(relative)).manifest()
 
-  /** Every M4.4 `campaign.json`: each smoke run's and both development batches'. */
+  /** Every M4.4 `campaign.json`: each smoke run's, both development batches' and eval-2's. */
   private val m44 =
     listOf(
       "2026-11-26-smoke-v1/run-1",
       "2026-11-26-development-v2-batch-1",
       "2026-11-26-development-v2-batch-2",
+      "2026-11-27-corpus-v2-eval-2",
     )
 
   @Test
@@ -36,6 +37,14 @@ class ShippedContractIdentityTest {
 
     assertEquals("A0", SHIPPED_SEARCH_CONTRACT)
     assertEquals(measured, ContractIdentities.shipped())
+  }
+
+  @Test
+  fun eval2RanTheShippedContractAlone() {
+    assertEquals(
+      ContractIdentities.shipped(),
+      manifest("2026-11-27-corpus-v2-eval-2").contracts.orEmpty().single(),
+    )
   }
 
   @Test

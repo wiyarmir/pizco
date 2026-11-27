@@ -97,10 +97,15 @@ tasks.test {
     .withPropertyName("reports/2026-11-26-smoke-v1/run-1")
     .withPathSensitivity(PathSensitivity.RELATIVE)
   systemProperty("smoke.run.dir", smokeRun.asFile.path)
-  // `ShippedContractIdentityTest` (M4.4 Task 19) compares the shipped identities with batch 1's
-  // record and the instructions hash with every M4.4 manifest: smoke run 1's (an input above) and
-  // both development batches'.
-  for (set in listOf("2026-11-26-development-v2-batch-1", "2026-11-26-development-v2-batch-2")) {
+  // `ShippedContractIdentityTest` (M4.4 Task 19) compares the shipped identities with batch 1's and
+  // eval-2's records and the instructions hash with every M4.4 manifest: smoke run 1's (an input
+  // above), both development batches' and eval-2's.
+  for (set in
+    listOf(
+      "2026-11-26-development-v2-batch-1",
+      "2026-11-26-development-v2-batch-2",
+      "2026-11-27-corpus-v2-eval-2",
+    )) {
     inputs
       .file(reports.file("$set/campaign.json"))
       .withPropertyName("reports/$set/campaign.json")
