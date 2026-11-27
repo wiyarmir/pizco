@@ -115,14 +115,15 @@ incomplete under the rule above.
 **Contracts and identities.** Every plan entry names its `search_recipes` contract, and `campaign`
 runs and records the one the shared domain ships (`SHIPPED_SEARCH_CONTRACT`, A0,
 [ADR 0005](0005-reference-application-and-scenario-runner.md)); the runner refuses an entry naming
-another. `campaign.json` records the system prompt hash and, per contract, each tool's version,
-description hash, input-schema hash and output-contract hash; a resume refuses any difference. A
-legacy record reads as A0 with its identities "not recorded" (R-372). The M4.4 development batches
-and smoke run hold several contracts (from the removed `--contracts` plan factor, R-373, R-387) and
-still report: a multi-contract `SUMMARY.md` prints its sections per contract, and `campaign report`
-also writes `ARMS.md`: per-arm completion, paired deltas against A0, effects, retries, mechanism
-measures and, for `development-v2`, the pre-registered selection rule. `campaign select` applies
-that rule across comparable development batches (R-375, R-376).
+another before it moves any of that entry's files (R-443). `campaign.json` records the system prompt
+hash and, per contract, each tool's version, description hash, input-schema hash and output-contract
+hash; a resume refuses any difference. A legacy record reads as A0 with its identities "not
+recorded" (R-372). The M4.4 development batches and smoke run hold several contracts (from the
+removed `--contracts` plan factor, R-373, R-387) and still report: a multi-contract `SUMMARY.md`
+prints its sections per contract, and `campaign report` also writes `ARMS.md`: per-arm completion,
+paired deltas against A0, effects, retries, mechanism measures and, for `development-v2`, the
+pre-registered selection rule. `campaign select` applies that rule across comparable development
+batches (R-375, R-376).
 
 `evaluation/corpus-campaign.sh` runs one frozen corpus campaign from the repository root. Its
 inputs are environment variables. Required, with no default: `PIZCO_CORPUS` (the corpus

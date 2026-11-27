@@ -233,9 +233,11 @@ select`'s output: no arm eligible, A0 retained (R-386;
 Qwen3-1.7B Q4_K_M 0 / 1,200 passed; reference Qwen3.8-27B Q4_K_M 442 / 1,200. `SUMMARY.md` ends
 with the viability statistic: 0.000, 95% family bootstrap [0.000, 0.000], `gate: not met`, so
 the outcome is "Candidate unsuitable under the tested contract and budgets" (R-435). Six
-human-review packets, adjudication pending. A record's `usage` sums the runs of its conversation,
-while each budget bounds one run (ADR 0013). Labelled *desktop llama.cpp on macOS, model-quality
-evidence, not device evidence*. Executed from the repository root, with `PIZCO_LAUNCHER` unset:
+human-review packets, model-adjudicated and confirmed in the maintainer's stead (R-439…R-442):
+0 success, 4 failure, 2 indeterminate in `SECONDARY.md`; primary results and the gate unchanged.
+A record's `usage` sums the runs of its conversation, while each budget bounds one run (ADR 0013).
+Labelled *desktop llama.cpp on macOS, model-quality evidence, not device evidence*. Executed from
+the repository root, with `PIZCO_LAUNCHER` unset:
 
 ```sh
 PIZCO_CORPUS=evaluation/corpus-v2 PIZCO_EVALUATION_VERSION=eval-2 PIZCO_OUT=evaluation/reports/2026-11-27-corpus-v2-eval-2 PIZCO_REFERENCE=~/models/Qwen3.8-27B-Q4_K_M.gguf PIZCO_REFERENCE_SHA256=e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520 PIZCO_CANDIDATE_SHA256=b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897 evaluation/corpus-campaign.sh

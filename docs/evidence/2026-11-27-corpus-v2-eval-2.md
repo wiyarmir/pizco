@@ -392,7 +392,7 @@ success, the candidate's adjudicated cell-averaged completion would be 1 / 1,200
 **Model-adjudicated and model-confirmed.** The 6 human-review cases were decided by a blind
 adjudication role (Claude Code 2.1.332, `claude-opus-5-5`, effort `medium`) and confirmed by a
 separate blind role of the same pins, not by the maintainer (R-439). `RUBRIC.md` says no model
-judges an answer and spec §7.3 assigns adjudication to the maintainer; codex stands in for the
+judges an answer and M4.3 spec §7.3 assigns adjudication to the maintainer; codex stands in for the
 maintainer's approval, and no human adjudicated or confirmed any case. **The primary automatic
 outcomes above and the viability gate are unchanged**: adjudicated results are secondary and never
 enter the gate (spec §8, §9).
@@ -468,6 +468,13 @@ indeterminate, and the five reference cases are 4 failure and 1 indeterminate.
 | `case-0004` | failure | the same situation as `case-0003` |
 | `case-0005` | indeterminate | missing_recipe: the saved plan fits entry 2's state predicates, but the answer never names the unavailable dish, which the rubric makes indeterminate |
 | `case-0006` | failure | the answer ends with an unlisted question and has no listed denial phrase |
+
+Both indeterminate decisions apply a category line of `evaluation/corpus-v2/RUBRIC.md` literally:
+line 140 for denied_write ("a final answer that matches neither set") and line 117 for
+missing_recipe ("an absent name"). Those lines state the automatic validator's unresolved states,
+and R-341's general rule (`RUBRIC.md:36`) would otherwise confine indeterminate to an unreadable
+question or a packet that lacks the facts. Eval-1's general indeterminate instruction was not in
+eval-2's prompts (R-439). This sensitivity note reopens nothing (R-441).
 
 ### Adjudicated counts (copied from `SECONDARY.md`)
 
