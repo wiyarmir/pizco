@@ -81,3 +81,8 @@ read-only input is readable and the output writable; `ls` of `bundle/` and of `a
 `/var/run/syslog` and a TCP connect to `127.0.0.1:22` raise `PermissionError`; `https://example.com`
 does not resolve; `jq`, python3 and zsh here-documents work. As for `ctl/`, the transcripts and the
 captured requests stay outside the repository.
+
+The approval trail of this design is kept beside it: `ctl2/task25-adjudicator-proposal.md`, the
+plan change codex reviewed (its Revision 2 is the approved design; it names the gitignored working
+copy `blind-env2/` of these files), and codex's three rounds, `ctl2/cx-t25-r1.md` and
+`ctl2/cx-t25-r2.md` (`CHANGES REQUIRED`) and `ctl2/cx-t25-r3.md` (`APPROVED`), verbatim (R-439).

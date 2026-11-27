@@ -1,0 +1,11 @@
+1. **The Claude substitution is acceptable in principle; fresh-`CODEX_HOME` Codex is not required.** R-415 explicitly specifies `claude -p` for Task 25. Retaining the rubric, consistency check, secondary-result labels and CX-10 checkpoint preserves the intended review structure. Record the model change and comparability limitation in the plan and rulings. Listing confirmed that the five named Codex state paths exist; their contents and automatic loading were not verified.
+
+2. **Blocking: the proposal omits the required sandbox tightening.** R-415 and R-431 expressly require tightening before Task 25. Replacing `bundle/` and `prior/` permissions alone leaves the existing profile’s global metadata access, Unix sockets, unrestricted Mach/IPC and all-loopback access. Specify the restricted profile and require canary evidence before dispatch, including access only to the role’s capture proxy and documented runtime necessities.
+
+3. **Blocking: confirmation isolation is underspecified.** The proposal grants roles access to shared `adjudicate/out/`, yet promises the confirmer cannot see adjudicator output before forming its judgement. Eval-1’s prompt merely instructs that reading order. Define separate role outputs and an explicit staged comparison procedure that records the confirmer’s judgement before exposing the earlier decision. Preserve rejected-output removal and downstream-discard rules.
+
+4. **Blocking: the audit must follow the new permitted inputs.** `audit.py` derives its `count_tokens` permitted-line exceptions from `bundle/` and optional `prior/`, which the proposal removes from role access. Adapt that allowlist to each role’s actual permitted inputs and validate it with positive canaries and rejection fixtures. The amendment is **R-419**, not R-416.
+
+5. **Complete the reproducibility and output gates.** Pin and record reasoning effort/configuration alongside CLI and model; the existing audit accepts several effort values. Schema validation must also enforce exact batch coverage, unique case IDs and confirmation consistency: the committed schemas alone permit empty arrays, duplicates and missing cases. Only accepted, audited, validated outputs may become decisions.
+
+VERDICT: CHANGES REQUIRED
