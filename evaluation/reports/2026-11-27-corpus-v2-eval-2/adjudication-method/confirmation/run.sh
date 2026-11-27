@@ -8,7 +8,9 @@ repo="$1"; rel="$2"; work="$3"
 here="$(cd "$(dirname "$0")" && pwd)"
 test -f "$work/stage-a.done" || { echo "refusing: Stage A is not complete in $work" >&2; exit 2; }
 test ! -e "$work/conf" || { echo "refusing: Stage B already started in $work" >&2; exit 2; }
-test ! -e "$repo/$rel/adjudication" || { echo "refusing: $repo/$rel/adjudication exists" >&2; exit 2; }
+# adjudication/ may already hold the Step 2 blinding re-scan's README.md; no decision file may exist yet.
+[ -z "$(ls "$repo/$rel/adjudication" 2>/dev/null | grep -E '^case-[0-9]{4}\.json$')" ] \
+  || { echo "refusing: $repo/$rel/adjudication already holds decision files" >&2; exit 2; }
 source "$(dirname "$here")/lib.sh"
 check_launcher
 "$METHOD/build-blind.sh" "$repo" "$rel" --check
@@ -30,5 +32,6 @@ done 3< "$work/disagreements.txt"
 python3 -I "$METHOD/compare.py" assemble "$work" "$PIN_LABEL" "$BLIND" | tee -a "$work/run.log"
 python3 -I "$METHOD/consistency/identical-packets.py" "$work/final" | tee "$work/consistency-final.txt" \
   || die "final decisions: identical packets carry different decisions"
-cp -R "$work/final/adjudication" "$repo/$rel/adjudication"
+mkdir -p "$repo/$rel/adjudication"
+cp "$work/final/adjudication/"case-*.json "$repo/$rel/adjudication/"
 log "decisions written to $rel/adjudication/"
