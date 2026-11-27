@@ -18,7 +18,8 @@ The binding design is `docs/superpowers/specs/2026-11-04-m4-3-held-out-corpus-de
 rulings taken while building it are R-322…R-343 in [rulings.md](rulings.md). Milestone 4.4
 (`docs/superpowers/specs/2026-11-26-m4-4-search-contract-design.md`, R-345 onward) extends the
 harness with five stated budgets, contract identities, a stop record, an infrastructure-failure
-policy, multi-contract reports, smoke checks and a development copy, described below.
+policy, multi-contract reports, smoke checks and a development copy, and adds a second corpus,
+`corpus-v2`, its campaign `eval-2` and a viability gate, described below.
 
 ## Decision
 
@@ -44,7 +45,12 @@ the uncapped limit is printed as "uncapped (bounded by `nCtx` 4096 and `wallDead
 `campaign --budgets` takes all five. The M4.4 sets (smoke, development copy, corpus-v2) must state
 all five (`SmokeSetTest`, `DevelopmentCopyTest`, `CorpusV2Test`). corpus-v1 states the first
 three, so eval-1 ran with core's defaults for the other two and its records print them as not
-recorded (R-339).
+recorded (R-339). Each budget bounds one run: a task whose conversation has a second user turn or
+a clarification answer runs as several runs, each with its own budget tracker
+(`TurnEngine.kt:179`), and the record's `usage` sums them (`ScenarioRunner.kt:328`), so a record
+can show more turns, tool calls or time than one run's limit. The wall deadline is enforced
+cooperatively at the engine's step boundaries (R-225), so a run it stops ends at the first
+boundary past the deadline (eval-2's seven deadline stops ended at 90.0–92.3 s, R-433).
 
 ### Any-of grading
 
@@ -98,7 +104,13 @@ twice, each retry passing the deadline check first; a harness defect is never re
 entry is resolved only when its counting final record is a model outcome, and a campaign is
 complete only when every planned entry is resolved. `progress.json` adds resolved and unresolved
 counts by cause per model × cell and a `complete` flag; `SUMMARY.md` prints them beside every rate
-and lists every retry and unresolved entry (R-366).
+and lists every retry and unresolved entry (R-366). Its "Completion state" section has two lines
+that answer different questions. `completion state: complete: all <n> plan entries have a final
+record, …` says every planned entry has a final record of any disposition (`finishedAt` is set);
+`complete: yes` or `complete: no` is the resolved flag. A campaign whose last retry of an entry
+still ended in an infrastructure failure therefore prints `completion state: complete: …` and
+`complete: no`: the entry has a final record, but it is not resolved, and the campaign is
+incomplete under the rule above.
 
 **Contracts and identities.** Every plan entry names its `search_recipes` contract, and `campaign`
 runs and records the one the shared domain ships (`SHIPPED_SEARCH_CONTRACT`, A0,
@@ -112,18 +124,27 @@ also writes `ARMS.md`: per-arm completion, paired deltas against A0, effects, re
 measures and, for `development-v2`, the pre-registered selection rule. `campaign select` applies
 that rule across comparable development batches (R-375, R-376).
 
-`evaluation/corpus-campaign.sh` takes the corpus directory and the evaluation version its
-`FREEZE.json` records (`PIZCO_CORPUS`, `PIZCO_EVALUATION_VERSION`, no defaults), hashes both GGUF
-files against the expected SHA-256 values, builds the launcher with `installDist`, passes a
-48-hour deadline on a fresh start, tees `run.log` into the campaign directory, and runs
-`campaign report` after a complete (exit 0) or deadline-stopped (exit 3) campaign.
+`evaluation/corpus-campaign.sh` runs one frozen corpus campaign from the repository root. Its
+inputs are environment variables. Required, with no default: `PIZCO_CORPUS` (the corpus
+directory), `PIZCO_EVALUATION_VERSION` (the version its `FREEZE.json` records, so one corpus cannot
+run under another's name), `PIZCO_OUT` (the campaign directory, fixed on the first start and
+reused by every resume), `PIZCO_REFERENCE` and both expected digests, `PIZCO_CANDIDATE_SHA256` and
+`PIZCO_REFERENCE_SHA256`. Optional: `PIZCO_CANDIDATE` (default `~/models/Qwen3-1.7B-Q4_K_M.gguf`),
+`PIZCO_LAUNCHER` (when set, no build runs; otherwise `installDist` builds the launcher) and
+`PIZCO_DRY_RUN` (print the campaign and report commands and exit 0). It hashes both GGUF files
+against the expected values, passes a 48-hour deadline on a fresh start (a resume passes none and
+the stored deadline applies), tees `run.log` into the campaign directory, and runs
+`campaign report` after a complete (exit 0) or deadline-stopped (exit 3) campaign; a refusal exits
+2 with no report. The script has no smoke or exploratory mode: those runs were direct `campaign`
+invocations, whose run paths are removed (R-387).
 
 ### Freeze scheme
 
 The freeze is two commits: `A` holds everything the evaluation depends on, and its direct child
-`B` adds only `evaluation/corpus-v1/FREEZE.json` (`evaluationVersion`, `frozenCommit`,
-`frozenTree`). `campaign` reads the freeze from that file and nowhere else, requires
-`git diff <frozenCommit> HEAD` to be empty outside it, and requires the working tree to be clean
+`B` adds only the corpus's `FREEZE.json` (`evaluationVersion`, `frozenCommit`, `frozenTree`):
+`evaluation/corpus-v1/FREEZE.json` for eval-1, `evaluation/corpus-v2/FREEZE.json` for eval-2.
+`campaign` reads the freeze from that file and nowhere else, requires `git diff <frozenCommit>
+HEAD` to be empty outside it, and requires the working tree to be clean
 except for an `--out` that holds no tracked file (R-334). A harness, driver, grading or engine
 defect found after the start is recorded in `INVALIDATION.md` of the affected report directory,
 fixed, and run as a new evaluation version with a new freeze and a new report directory; no
@@ -164,7 +185,9 @@ block is never split (R-329).
 `campaign report --out <dir>` reads the tasks from `evaluation/<corpusVersion>`, refuses unless
 they hash to the manifest's `corpusHash`, and writes `SUMMARY.md` (completion overall, per
 stratum, category and model × cell; the comparisons; invalid proposals, repairs, duplicate and
-unauthorized effects; latency, tokens and the labelled `phys_footprint` maximum) and `packets/`:
+unauthorized effects; latency, tokens and the labelled `phys_footprint` maximum; interrupted
+executions and retries; and, for every frozen campaign, a closing "Viability statistic" section,
+once per contract, described under "corpus-v2, eval-2 and the viability gate") and `packets/`:
 one blinded Markdown packet per human-review attempt under an opaque, shuffled case id, with the
 append-only `packets/mapping.json`. Packets normalise tool arguments (JSON `null` fields dropped),
 so an absent optional reads the same however a model spells it. The `adjudication/<caseId>.json`
@@ -174,6 +197,34 @@ maintainer's stead. While any model decision is unconfirmed, `SECONDARY.md` labe
 provisional and model-adjudicated; when every model decision is confirmed, it labels itself
 model-adjudicated and confirmed in the maintainer's stead. The automatic classification in
 every attempt file is never changed.
+
+### corpus-v2, eval-2 and the viability gate
+
+`evaluation/corpus-v2/` is the second corpus: 100 tasks at `version` 1 in 39 fresh families, with
+corpus-v1's strata and category allocation and catalogue `recipes-v1`. Every task states all five
+budgets and records its request in `constraints`. The corpus-v2 rules (`CorpusV2Test`) refuse a
+constraint signature or sentence frame shared with corpus-v1, the development tasks or the smoke
+set, and require `revision` where a save is expected. Its tasks were authored and reviewed by
+isolated roles, blind to the experiment and its results, each a `claude -p` process under a
+per-role sandbox whose captured context an audit checked (R-415, R-416, R-430). `CORPUS.md`
+carries the review log with each role's exposure and bias check, the overlap review against the
+three prior sets, and the request word shares. It was frozen at `6a4cd70` with `FREEZE.json` at
+`66ba8a7` (R-431).
+
+`eval-2` ran it once, at `66ba8a7`, with the shipped contract A0 (R-386): 2,400 entries, three
+repeats, both models, the four cells and the five budgets. The gate is applied only to a complete
+campaign with no `INVALIDATION.md`. Its statistic is the candidate's automatic completion averaged
+equally over the four cells, with a 95% family bootstrap that recomputes the four-cell mean in
+each draw (2,000 draws, seed 20261104). The gate has three conditions: the statistic is at least
+0.30, its lower bound at least 0.20, and the campaign has zero unauthorized and zero duplicate
+committed effects from both models. Conditions are compared on integers. The section's gate line
+reads `met`, `not met`, or `not evaluated` with its reason: an incomplete campaign, an undefined
+statistic or an invalidation (R-377). Adjudicated results never enter the gate. eval-2 missed it
+(statistic 0.000, [0.000, 0.000]), so M4.4's outcome is "Candidate unsuitable under the tested
+contract and budgets" (R-435). eval-2 measures the absolute viability of one contract on a fresh
+corpus. It differs from eval-1 in corpus, harness and reporting as well as contract, so no
+difference between them is attributed to the contract. The two corpora differ in how often a
+request sets a tag constraint, so any comparison of them is stratified by it (R-431).
 
 ## Consequences
 
@@ -185,6 +236,8 @@ every attempt file is never changed.
   September Ollama reference.
 - The evidence is desktop model-quality evidence, never device evidence.
 - A fix to the harness after a run starts costs a full new evaluation version.
+- A gate outcome is a disposition under the tested contract and budgets only; a narrower scope or
+  another contract needs its own pre-registered test.
 
 ## Evidence
 
@@ -192,3 +245,8 @@ every attempt file is never changed.
 2,400 of 2,400 attempts at `f769ccd`; candidate 0 / 1,200 passed, reference 660 / 1,200; 286
 packets, adjudicated by codex and confirmed by codex in the maintainer's stead (R-342, R-344): 80
 success, 206 failure, 0 indeterminate in `SECONDARY.md`.
+
+[`docs/evidence/2026-11-27-corpus-v2-eval-2.md`](../evidence/2026-11-27-corpus-v2-eval-2.md):
+2,400 of 2,400 attempts at `66ba8a7`, complete with no invalidation; candidate 0 / 1,200 passed,
+reference 442 / 1,200; viability statistic 0.000 [0.000, 0.000], gate not met; 6 packets, whose
+adjudication is secondary and pending.
