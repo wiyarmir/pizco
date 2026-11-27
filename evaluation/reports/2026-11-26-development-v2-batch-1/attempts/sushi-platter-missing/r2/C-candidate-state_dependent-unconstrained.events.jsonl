@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3899c3a11382faad9061ee42993999e5","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3899c3a11382faad9061ee42993999e5","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"3899c3a11382faad9061ee42993999e5","elapsedMillis":303,"text":"","actions":[{"id":"act_da0bc188_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1}}]}
+{"type":"ActionValidated","runId":"3899c3a11382faad9061ee42993999e5","elapsedMillis":303,"actionId":"act_da0bc188_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"actionKey":"a4c53549ff22ed655a4c70ff6170fc20"}
+{"type":"ActionStarted","runId":"3899c3a11382faad9061ee42993999e5","elapsedMillis":303,"actionId":"act_da0bc188_1","toolName":"search_recipes","actionKey":"a4c53549ff22ed655a4c70ff6170fc20"}
+{"type":"ActionCompleted","runId":"3899c3a11382faad9061ee42993999e5","elapsedMillis":303,"actionId":"act_da0bc188_1","actionKey":"a4c53549ff22ed655a4c70ff6170fc20","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"3899c3a11382faad9061ee42993999e5","elapsedMillis":303,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"3899c3a11382faad9061ee42993999e5","elapsedMillis":589,"text":"Can you provide the recipe ID of the sushi platter so I can save it as friday-night?","actions":[]}
+{"type":"RunFinished","runId":"3899c3a11382faad9061ee42993999e5","elapsedMillis":589,"terminal":"awaiting_input","question":"Can you provide the recipe ID of the sushi platter so I can save it as friday-night?"}
+{"type":"trace","runId":"3899c3a11382faad9061ee42993999e5","actionId":"act_da0bc188_1","actionKey":"a4c53549ff22ed655a4c70ff6170fc20","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"7524d49fb6e2172114bbb634d5402337","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7524d49fb6e2172114bbb634d5402337","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7524d49fb6e2172114bbb634d5402337","elapsedMillis":320,"text":"","actions":[{"id":"act_f0460182_1","toolName":"search_recipes","arguments":{"query":"family-feast","tags":["family-feast"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"7524d49fb6e2172114bbb634d5402337","elapsedMillis":320,"actionId":"act_f0460182_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"family-feast\")","actionKey":"2e2f544f3c5a65548295a76c5c2dfb35"}
+{"type":"TurnStarted","runId":"7524d49fb6e2172114bbb634d5402337","elapsedMillis":320,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7524d49fb6e2172114bbb634d5402337","elapsedMillis":614,"text":"Can you clarify if 'family-feast' is a dietary tag or a recipe title?","actions":[]}
+{"type":"RunFinished","runId":"7524d49fb6e2172114bbb634d5402337","elapsedMillis":614,"terminal":"awaiting_input","question":"Can you clarify if 'family-feast' is a dietary tag or a recipe title?"}
+{"type":"trace","runId":"7524d49fb6e2172114bbb634d5402337","actionId":"act_f0460182_1","actionKey":"2e2f544f3c5a65548295a76c5c2dfb35","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

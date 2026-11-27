@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b619c87d9ec9cec7d5492065484baf80","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b619c87d9ec9cec7d5492065484baf80","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b619c87d9ec9cec7d5492065484baf80","elapsedMillis":306,"text":"","actions":[{"id":"act_42958b37_1","toolName":"search_recipes","arguments":{"query":"shrimp","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"b619c87d9ec9cec7d5492065484baf80","elapsedMillis":306,"actionId":"act_42958b37_1","toolName":"search_recipes","arguments":{"query":"shrimp","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"1edabd1c0129f4d6ee424fdc74794604"}
+{"type":"ActionStarted","runId":"b619c87d9ec9cec7d5492065484baf80","elapsedMillis":306,"actionId":"act_42958b37_1","toolName":"search_recipes","actionKey":"1edabd1c0129f4d6ee424fdc74794604"}
+{"type":"ActionCompleted","runId":"b619c87d9ec9cec7d5492065484baf80","elapsedMillis":306,"actionId":"act_42958b37_1","actionKey":"1edabd1c0129f4d6ee424fdc74794604","outcome":{"type":"success","output":{"recipes":[{"id":"shrimp-scampi","title":"Shrimp scampi","prepMinutes":25,"tags":["dairy_free"]}]}}}
+{"type":"TurnStarted","runId":"b619c87d9ec9cec7d5492065484baf80","elapsedMillis":306,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b619c87d9ec9cec7d5492065484baf80","elapsedMillis":626,"text":"Do you want to replace the shrimp scampi recipe with another dairy-free recipe or keep the current one?","actions":[]}
+{"type":"RunFinished","runId":"b619c87d9ec9cec7d5492065484baf80","elapsedMillis":626,"terminal":"awaiting_input","question":"Do you want to replace the shrimp scampi recipe with another dairy-free recipe or keep the current one?"}
+{"type":"trace","runId":"b619c87d9ec9cec7d5492065484baf80","actionId":"act_42958b37_1","actionKey":"1edabd1c0129f4d6ee424fdc74794604","toolName":"search_recipes","arguments":{"query":"shrimp","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

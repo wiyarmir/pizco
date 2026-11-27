@@ -318,7 +318,7 @@ class LiveRunner(
       catalogueId = tasks.map { it.catalogue }.distinct().sorted().joinToString(","),
       taskDirHash = sha256(PizcoJson.encodeToString(ListSerializer(Scenario.serializer()), tasks)),
       instructionsHash = sha256(DinnerInstructions.SYSTEM),
-      budgets = BudgetRecord(budgets.maxTurns, budgets.maxToolCalls, budgets.wallDeadlineMillis),
+      budgets = budgets.record(),
       repeats = repeats,
       samplingSchedule = SamplingSchedule(temperature, seedBase),
       classifierVersion = ClarificationDriver(emptyMap(), 1).version,

@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"015c20807ffe02a99d8089db5471938c","elapsedMillis":0}
+{"type":"TurnStarted","runId":"015c20807ffe02a99d8089db5471938c","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"015c20807ffe02a99d8089db5471938c","elapsedMillis":294,"text":"","actions":[{"id":"act_f469cae2_1","toolName":"search_recipes","arguments":{"query":"quick","tags":"null","maxPrepMinutes":"null","limit":"5"}}]}
+{"type":"ActionRejected","runId":"015c20807ffe02a99d8089db5471938c","elapsedMillis":294,"actionId":"act_f469cae2_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array), SchemaViolation(path=$.maxPrepMinutes, message=expected an integer), SchemaViolation(path=$.limit, message=expected an integer)","actionKey":"d5a27126262fd251136aa4d538b8a283"}
+{"type":"TurnStarted","runId":"015c20807ffe02a99d8089db5471938c","elapsedMillis":294,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"015c20807ffe02a99d8089db5471938c","elapsedMillis":555,"text":"Can you provide the exact tags or preparation time for the quick dinners?","actions":[]}
+{"type":"RunFinished","runId":"015c20807ffe02a99d8089db5471938c","elapsedMillis":555,"terminal":"awaiting_input","question":"Can you provide the exact tags or preparation time for the quick dinners?"}
+{"type":"trace","runId":"015c20807ffe02a99d8089db5471938c","actionId":"act_f469cae2_1","actionKey":"d5a27126262fd251136aa4d538b8a283","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

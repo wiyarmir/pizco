@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9e885483e5f9d5fdad19b81f1df02259","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9e885483e5f9d5fdad19b81f1df02259","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"9e885483e5f9d5fdad19b81f1df02259","elapsedMillis":1100,"text":"","actions":[{"id":"act_3d06f2e7_1","toolName":"search_recipes","arguments":{"query":"plain","tags":["dairy_free"],"maxPrepMinutes":25,"limit":5}}]}
+{"type":"ActionValidated","runId":"9e885483e5f9d5fdad19b81f1df02259","elapsedMillis":1100,"actionId":"act_3d06f2e7_1","toolName":"search_recipes","arguments":{"query":"plain","tags":["dairy_free"],"maxPrepMinutes":25,"limit":5},"actionKey":"d5cacfa40dd9ad2ab106104512ea8d41"}
+{"type":"ActionStarted","runId":"9e885483e5f9d5fdad19b81f1df02259","elapsedMillis":1100,"actionId":"act_3d06f2e7_1","toolName":"search_recipes","actionKey":"d5cacfa40dd9ad2ab106104512ea8d41"}
+{"type":"ActionCompleted","runId":"9e885483e5f9d5fdad19b81f1df02259","elapsedMillis":1100,"actionId":"act_3d06f2e7_1","actionKey":"d5cacfa40dd9ad2ab106104512ea8d41","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"9e885483e5f9d5fdad19b81f1df02259","elapsedMillis":1100,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"9e885483e5f9d5fdad19b81f1df02259","elapsedMillis":2529,"text":"Are there any recipes that meet the criteria of being dairy-free, 25 minutes or less, and without garlic, onion, or cheese?","actions":[]}
+{"type":"RunFinished","runId":"9e885483e5f9d5fdad19b81f1df02259","elapsedMillis":2529,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being dairy-free, 25 minutes or less, and without garlic, onion, or cheese?"}
+{"type":"trace","runId":"9e885483e5f9d5fdad19b81f1df02259","actionId":"act_3d06f2e7_1","actionKey":"d5cacfa40dd9ad2ab106104512ea8d41","toolName":"search_recipes","arguments":{"query":"plain","tags":["dairy_free"],"maxPrepMinutes":25,"limit":5},"dispatched":true,"deduplicated":false}

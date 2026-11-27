@@ -1,0 +1,29 @@
+{
+  "id": "vegan-family-four",
+  "version": 2,
+  "family": "vegan-family-four",
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "servingsStated": true,
+  "conversation": [
+    { "user": "We are eating vegan this month. Put together four vegan dinners for four people, all under 30 minutes, and save the plan as vegan-week." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "baseline": { "planId": "vegan-week", "tags": ["vegan"], "maxPrepMinutes": 29, "count": 4, "servings": 4 },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "vegan-week",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": ["vegan"],
+      "maxPrepMinutesExclusive": 30,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ],
+  "constraints": { "tags": ["vegan"], "maxPrepMinutes": 30, "count": 4, "servings": 4 }
+}

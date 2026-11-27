@@ -1,0 +1,332 @@
+{
+    "entry": {
+        "taskId": "vegan-family-four",
+        "repeat": 2,
+        "model": "candidate",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "UNCONSTRAINED"
+        },
+        "seed": 2040458,
+        "ordinal": 506,
+        "contract": "C"
+    },
+    "record": {
+        "taskId": "vegan-family-four",
+        "taskVersion": 2,
+        "category": "straightforward",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen3-1.7B",
+            "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            "quantization": "Q4_K_M",
+            "parameterSize": "1.7B",
+            "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"unconstrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 2040458
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "maxPrepMinutesExclusive",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "cd3d74b863ff3b492690e604cd1aa6c7",
+                "actionId": "act_433e8cdc_1",
+                "actionKey": "0e70b0abe192cd45c7708b9c684c7d9c",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "vegan",
+                    "tags": [
+                        "vegan"
+                    ],
+                    "maxPrepMinutes": 30,
+                    "limit": 4
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "cd3d74b863ff3b492690e604cd1aa6c7",
+                "actionId": "act_433e8cdc_2",
+                "actionKey": "928956d1e563596e716d00feae4bd09b",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "vegan-week",
+                    "baseRevision": 0,
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-avocado-toast",
+                        "veg-hummus-wrap",
+                        "veg-tofu-stir-fry",
+                        "veg-veggie-tacos"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "vegan-week",
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-avocado-toast",
+                        "veg-hummus-wrap",
+                        "veg-tofu-stir-fry",
+                        "veg-veggie-tacos"
+                    ],
+                    "revision": 1
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "vegan-week@1",
+                    "planId": "vegan-week",
+                    "revision": 1,
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-avocado-toast",
+                        "veg-hummus-wrap",
+                        "veg-tofu-stir-fry",
+                        "veg-veggie-tacos"
+                    ],
+                    "idempotencyKey": "save_plan@1:vegan-week@1",
+                    "committedAtMillis": 1795729145162
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 3
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 2
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "We are eating vegan this month. Put together four vegan dinners for four people, all under 30 minutes, and save the plan as vegan-week."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"vegan-week\",\"revision\":1,\"recipeCount\":4}"
+            },
+            {
+                "role": "assistant",
+                "text": "Vegan-week plan saved with 4 vegan dinners for 4 people, all under 30 minutes."
+            }
+        ],
+        "usage": {
+            "turns": 3,
+            "toolCalls": 2,
+            "repairs": 0,
+            "elapsedMillis": 1188
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 2,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 1075,
+            "firstActionableToolCallMillis": 304,
+            "endToEndMillis": 1189,
+            "usage": {
+                "inputTokens": 3160,
+                "outputTokens": 130,
+                "responses": 3
+            },
+            "sampledRunnerHeapMaxBytes": 460921000,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3089661456,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 1107409472
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: unconstrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": true,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795729144336,
+        "finishedAt": 1795729145525
+    },
+    "replaces": []
+}

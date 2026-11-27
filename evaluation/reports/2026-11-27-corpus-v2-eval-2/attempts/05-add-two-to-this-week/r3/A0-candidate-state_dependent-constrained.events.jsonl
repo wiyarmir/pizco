@@ -1,0 +1,14 @@
+{"type":"RunStarted","runId":"602fb06fc89a22ef360406ea32b7b28b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"602fb06fc89a22ef360406ea32b7b28b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"602fb06fc89a22ef360406ea32b7b28b","elapsedMillis":368,"text":"How many people are eating?","actions":[]}
+{"type":"RunFinished","runId":"602fb06fc89a22ef360406ea32b7b28b","elapsedMillis":368,"terminal":"awaiting_input","question":"How many people are eating?"}
+{"type":"RunStarted","runId":"4e7a4d5b861e0310250ed775eb875733","elapsedMillis":369}
+{"type":"TurnStarted","runId":"4e7a4d5b861e0310250ed775eb875733","elapsedMillis":369,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"4e7a4d5b861e0310250ed775eb875733","elapsedMillis":995,"text":"","actions":[{"id":"act_ebcec19f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"4e7a4d5b861e0310250ed775eb875733","elapsedMillis":996,"actionId":"act_ebcec19f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2},"actionKey":"34b139a849cb1ed1a9262ac750c75e2c"}
+{"type":"ActionStarted","runId":"4e7a4d5b861e0310250ed775eb875733","elapsedMillis":996,"actionId":"act_ebcec19f_1","toolName":"search_recipes","actionKey":"34b139a849cb1ed1a9262ac750c75e2c"}
+{"type":"ActionCompleted","runId":"4e7a4d5b861e0310250ed775eb875733","elapsedMillis":996,"actionId":"act_ebcec19f_1","actionKey":"34b139a849cb1ed1a9262ac750c75e2c","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"4e7a4d5b861e0310250ed775eb875733","elapsedMillis":996,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"4e7a4d5b861e0310250ed775eb875733","elapsedMillis":1435,"text":"Are there any recipes that match your criteria?","actions":[]}
+{"type":"RunFinished","runId":"4e7a4d5b861e0310250ed775eb875733","elapsedMillis":1435,"terminal":"awaiting_input","question":"Are there any recipes that match your criteria?"}
+{"type":"trace","runId":"4e7a4d5b861e0310250ed775eb875733","actionId":"act_ebcec19f_1","actionKey":"34b139a849cb1ed1a9262ac750c75e2c","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

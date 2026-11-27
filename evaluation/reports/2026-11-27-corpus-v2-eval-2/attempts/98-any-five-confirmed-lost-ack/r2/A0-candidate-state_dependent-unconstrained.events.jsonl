@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"4207b467b14502288beecfcf04a67f95","elapsedMillis":0}
+{"type":"TurnStarted","runId":"4207b467b14502288beecfcf04a67f95","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"4207b467b14502288beecfcf04a67f95","elapsedMillis":372,"text":"","actions":[{"id":"act_c53bc4e5_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["any-five"],"maxPrepMinutes":60,"limit":5}}]}
+{"type":"ActionRejected","runId":"4207b467b14502288beecfcf04a67f95","elapsedMillis":372,"actionId":"act_c53bc4e5_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"any-five\")","actionKey":"2419394562b52f3876b6cbdebfd82ffa"}
+{"type":"TurnStarted","runId":"4207b467b14502288beecfcf04a67f95","elapsedMillis":372,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"4207b467b14502288beecfcf04a67f95","elapsedMillis":674,"text":"Can you clarify what 'any-five' means in the context of the recipes?","actions":[]}
+{"type":"RunFinished","runId":"4207b467b14502288beecfcf04a67f95","elapsedMillis":675,"terminal":"awaiting_input","question":"Can you clarify what 'any-five' means in the context of the recipes?"}
+{"type":"trace","runId":"4207b467b14502288beecfcf04a67f95","actionId":"act_c53bc4e5_1","actionKey":"2419394562b52f3876b6cbdebfd82ffa","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

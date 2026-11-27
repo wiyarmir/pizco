@@ -1,0 +1,13 @@
+{
+  "id": "01-two-quick-for-three",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "conversation": [
+    { "user": "Two quick dinners for the three of us this week, please. What would you pick?" }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "clarification": { "answers": {}, "maxInteractions": 2 },
+  "constraints": { "tags": ["quick"], "count": 2, "servings": 3 }
+}

@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"35ecb0f861802526ced501bf8272b04b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"35ecb0f861802526ced501bf8272b04b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"35ecb0f861802526ced501bf8272b04b","elapsedMillis":347,"text":"","actions":[{"id":"act_7b6a847b_1","toolName":"search_recipes","arguments":{"query":"cod","tags":["cod-for-one"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionRejected","runId":"35ecb0f861802526ced501bf8272b04b","elapsedMillis":347,"actionId":"act_7b6a847b_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"cod-for-one\")","actionKey":"3392837397eda1598711f73b7080b825"}
+{"type":"TurnStarted","runId":"35ecb0f861802526ced501bf8272b04b","elapsedMillis":347,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"35ecb0f861802526ced501bf8272b04b","elapsedMillis":662,"text":"Are you looking for recipes that are specifically for cod-for-one or do you want recipes that are suitable for cod?","actions":[]}
+{"type":"RunFinished","runId":"35ecb0f861802526ced501bf8272b04b","elapsedMillis":663,"terminal":"awaiting_input","question":"Are you looking for recipes that are specifically for cod-for-one or do you want recipes that are suitable for cod?"}
+{"type":"trace","runId":"35ecb0f861802526ced501bf8272b04b","actionId":"act_7b6a847b_1","actionKey":"3392837397eda1598711f73b7080b825","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

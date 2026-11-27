@@ -1,0 +1,11 @@
+{"type":"RunStarted","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"RepairRequested","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":2995,"reason":"model reported an error finish reason"}
+{"type":"AssistantMessage","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":5938,"text":"","actions":[{"id":"act_8e9feb91_1","toolName":"get_plan","arguments":{"planId":"autumn-menu"}}]}
+{"type":"ActionValidated","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":5938,"actionId":"act_8e9feb91_1","toolName":"get_plan","arguments":{"planId":"autumn-menu"},"actionKey":"61776e91823ecd7cbe2d189c04f2e7bc"}
+{"type":"ActionStarted","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":5938,"actionId":"act_8e9feb91_1","toolName":"get_plan","actionKey":"61776e91823ecd7cbe2d189c04f2e7bc"}
+{"type":"ActionCompleted","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":5938,"actionId":"act_8e9feb91_1","actionKey":"61776e91823ecd7cbe2d189c04f2e7bc","outcome":{"type":"success","output":{"planId":"autumn-menu","servings":2,"recipeIds":["salmon-teriyaki","veg-ratatouille","veg-lentil-soup","beef-tacos","veg-caprese-panini"],"revision":1}}}
+{"type":"TurnStarted","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":5938,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":10578,"text":"Which two dinners should I remove from the autumn-menu plan? The current list is: salmon-teriyaki, veg-ratatouille, veg-lentil-soup, beef-tacos, veg-caprese-panini.","actions":[]}
+{"type":"RunFinished","runId":"f7ff3f15bd744e663da1ffc12577cdba","elapsedMillis":10578,"terminal":"awaiting_input","question":"Which two dinners should I remove from the autumn-menu plan? The current list is: salmon-teriyaki, veg-ratatouille, veg-lentil-soup, beef-tacos, veg-caprese-panini."}
+{"type":"trace","runId":"f7ff3f15bd744e663da1ffc12577cdba","actionId":"act_8e9feb91_1","actionKey":"61776e91823ecd7cbe2d189c04f2e7bc","toolName":"get_plan","arguments":{"planId":"autumn-menu"},"dispatched":true,"deduplicated":false}

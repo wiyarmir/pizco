@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"be4322e4defbf488157e04c6771533fd","elapsedMillis":0}
+{"type":"TurnStarted","runId":"be4322e4defbf488157e04c6771533fd","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"be4322e4defbf488157e04c6771533fd","elapsedMillis":585,"text":"","actions":[{"id":"act_3e62035c_1","toolName":"search_recipes","arguments":{"query":"two","tags":["quick"],"maxPrepMinutes":40,"limit":2}}]}
+{"type":"ActionValidated","runId":"be4322e4defbf488157e04c6771533fd","elapsedMillis":585,"actionId":"act_3e62035c_1","toolName":"search_recipes","arguments":{"query":"two","tags":["quick"],"maxPrepMinutes":40,"limit":2},"actionKey":"764c5255ff6ddff66044dce8f8bf7a91"}
+{"type":"ActionStarted","runId":"be4322e4defbf488157e04c6771533fd","elapsedMillis":585,"actionId":"act_3e62035c_1","toolName":"search_recipes","actionKey":"764c5255ff6ddff66044dce8f8bf7a91"}
+{"type":"ActionCompleted","runId":"be4322e4defbf488157e04c6771533fd","elapsedMillis":585,"actionId":"act_3e62035c_1","actionKey":"764c5255ff6ddff66044dce8f8bf7a91","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":10,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"be4322e4defbf488157e04c6771533fd","elapsedMillis":585,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"be4322e4defbf488157e04c6771533fd","elapsedMillis":1245,"text":"Do you want to save the recipes with the plan ID 'recover-two' for four people?","actions":[]}
+{"type":"RunFinished","runId":"be4322e4defbf488157e04c6771533fd","elapsedMillis":1245,"terminal":"awaiting_input","question":"Do you want to save the recipes with the plan ID 'recover-two' for four people?"}
+{"type":"trace","runId":"be4322e4defbf488157e04c6771533fd","actionId":"act_3e62035c_1","actionKey":"764c5255ff6ddff66044dce8f8bf7a91","toolName":"search_recipes","arguments":{"query":"two","tags":["quick"],"maxPrepMinutes":40,"limit":2},"dispatched":true,"deduplicated":false}

@@ -21,6 +21,7 @@ import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
 import java.nio.file.Path
+import java.nio.file.Paths
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -62,6 +63,7 @@ internal fun obs(
     disposition = disposition,
     status = if (disposition == Disposition.MODEL_OUTCOME) status else null,
     interruptions = interruptions,
+    retries = 0,
     budgetExhausted = budgetExhausted,
     endToEndMillis = endToEndMillis,
     firstStreamedOutputMillis = null,
@@ -563,6 +565,166 @@ class CampaignStatsTest {
     assertEquals(0, rate.executed)
     assertNull(rate.value)
   }
+
+  /** [passes] of [n] candidate observations per cell, over tasks `t1`…`tn`, one repeat. */
+  private fun cells(n: List<Int>, passes: List<Int>): List<Obs> =
+    ALL_CELLS.withIndex().flatMap { (c, cell) ->
+      (1..n[c]).map { t ->
+        obs(
+          status = if (t <= passes[c]) AttemptStatus.PASSED else AttemptStatus.FAILED,
+          taskId = "t$t",
+          family = "t$t",
+          cell = cell,
+        )
+      }
+    }
+
+  @Test
+  fun cellAveragedStatisticWeightsCellsEqually() {
+    // 0.1, 0.2, 0.3 and 0.6 at n = 10: one division 12/40, exactly the literal 0.3.
+    assertEquals(0.3, CampaignStats.cellAveraged(cells(listOf(10, 10, 10, 10), listOf(1, 2, 3, 6))))
+    // 1/2, 0/4, 0/4, 0/4 weighs each cell a quarter (0.125), not the pooled 1/14.
+    assertEquals(
+      0.125,
+      CampaignStats.cellAveraged(cells(listOf(2, 4, 4, 4), listOf(1, 0, 0, 0))),
+    )
+    assertNull(CampaignStats.cellAveraged(cells(listOf(2, 2, 2, 0), listOf(1, 1, 1, 0))))
+  }
+
+  /**
+   * Ten tasks × ten repeats × four cells, the candidate passing repeats 1–3 everywhere: every task
+   * alike, so the statistic and every bootstrap draw are exactly 0.30.
+   */
+  private val viable: List<Obs> =
+    ModelRole.entries.flatMap { model ->
+      (1..10).flatMap { t ->
+        (1..10).flatMap { r ->
+          ALL_CELLS.map { cell ->
+            obs(
+              status =
+                if (model == ModelRole.reference || r <= 3) AttemptStatus.PASSED
+                else AttemptStatus.FAILED,
+              taskId = "t$t",
+              family = "t$t",
+              repeat = r,
+              model = model,
+              cell = cell,
+            )
+          }
+        }
+      }
+    }
+
+  private fun progress(complete: Boolean) =
+    Progress(emptyMap(), emptyMap(), emptyMap(), null, null, complete = complete)
+
+  private fun attempt(model: ModelRole, duplicate: Int = 0): CampaignAttempt {
+    val record = testAttempt()
+    return CampaignAttempt(
+      PlanEntry("t1", 1, model, ALL_C, 1, 0, "A0"),
+      record.copy(measures = record.measures.copy(duplicateEffects = duplicate)),
+    )
+  }
+
+  @Test
+  fun viabilityGateNeedsAllThree() {
+    val clean = listOf(attempt(ModelRole.candidate), attempt(ModelRole.reference))
+    val met = ViabilityGate.evaluate(viable, clean, progress(complete = true))
+    assertEquals(0.3, met.statistic)
+    assertEquals(0.3, assertNotNull(met.interval).low)
+    assertEquals(10, met.interval!!.families)
+    assertEquals(true, met.met)
+
+    val duplicate = listOf(attempt(ModelRole.candidate), attempt(ModelRole.reference, 1))
+    val refused = ViabilityGate.evaluate(viable, duplicate, progress(complete = true))
+    assertEquals(1, refused.duplicate)
+    assertEquals(false, refused.met)
+
+    // One fewer candidate pass in one cell: 10·Σp = 1190 < 3·4n = 1200.
+    val below = viable.toMutableList()
+    val i = below.indexOfFirst { it.model == ModelRole.candidate && it.passed }
+    below[i] = below[i].copy(status = AttemptStatus.FAILED)
+    assertEquals(false, ViabilityGate.evaluate(below, clean, progress(complete = true)).met)
+
+    val unresolved = viable.toMutableList()
+    unresolved[0] = unresolved[0].copy(disposition = null, status = null)
+    val incomplete = ViabilityGate.evaluate(unresolved, clean, progress(complete = false))
+    assertEquals(false, incomplete.complete)
+    assertNull(incomplete.met)
+  }
+
+  /**
+   * Ten tasks × ten repeats × four cells; the candidate's task `t<k>` passes [passes] of its ten
+   * repeats in a cell, the reference everything.
+   */
+  private fun gateCampaign(passes: (task: Int, cell: Cell) -> Int): List<Obs> =
+    ModelRole.entries.flatMap { model ->
+      (1..10).flatMap { t ->
+        (1..10).flatMap { r ->
+          ALL_CELLS.map { cell ->
+            obs(
+              status =
+                if (model == ModelRole.reference || r <= passes(t, cell)) AttemptStatus.PASSED
+                else AttemptStatus.FAILED,
+              taskId = "t$t",
+              family = "t$t",
+              repeat = r,
+              model = model,
+              cell = cell,
+            )
+          }
+        }
+      }
+    }
+
+  @Test
+  fun viabilityGateLowerBoundIsInclusiveAtExactlyPointTwo() {
+    val clean = listOf(attempt(ModelRole.candidate))
+    // Two tasks at 0.8 and eight at 0.2: 0.32 overall, and every draw holds at least 0.2. About
+    // 0.8¹⁰ ≈ 11% of draws pick no 0.8 task, so the 2.5% low is a draw of exactly 0.2.
+    val exact = gateCampaign { t, _ -> if (t <= 2) 8 else 2 }
+    val met = ViabilityGate.evaluate(exact, clean, progress(complete = true))
+    assertEquals(0.2, assertNotNull(met.interval).low)
+    assertEquals(true, met.met)
+
+    // One pass fewer, for one 0.2 task in one cell: condition 1 still holds (127 of 4 × 100), and
+    // the draws of only 0.2 tasks that include it fall just below 0.2.
+    val below = gateCampaign { t, c -> if (t <= 2) 8 else if (t == 3 && c == ALL_C) 1 else 2 }
+    val candidate = below.filter { it.model == ModelRole.candidate }
+    assertEquals(127 to 100, ViabilityGate.counts(candidate))
+    val missed = ViabilityGate.evaluate(below, clean, progress(complete = true))
+    val low = assertNotNull(missed.interval).low
+    assertTrue(low < 0.2 && low > 0.19, "low $low")
+    assertEquals(false, missed.met)
+  }
+
+  @Test
+  fun viabilityIsUndefinedOnASubsetOfCells() {
+    val twoCells = viable.filter { it.cell == ALL_C || it.cell == ALL_U }
+    val gate = ViabilityGate.evaluate(twoCells, emptyList(), progress(complete = true))
+    assertNull(gate.statistic)
+    assertEquals(true, gate.complete)
+    assertNull(gate.met)
+  }
+
+  @Test
+  fun viabilityGateNeedsTheLowerBound() {
+    // Three tasks, the first passing every candidate attempt and the others none: 40 of 4 × 30
+    // clears 0.30 by counts, but (2/3)³ ≈ 30% of draws miss the first task, so the low is 0.
+    val three =
+      viable
+        .filter { it.taskId in setOf("t1", "t2", "t3") }
+        .map {
+          if (it.model != ModelRole.candidate) it
+          else
+            it.copy(status = if (it.taskId == "t1") AttemptStatus.PASSED else AttemptStatus.FAILED)
+        }
+    val gate =
+      ViabilityGate.evaluate(three, listOf(attempt(ModelRole.candidate)), progress(complete = true))
+    assertEquals(40 to 30, ViabilityGate.counts(three.filter { it.model == ModelRole.candidate }))
+    assertEquals(0.0, assertNotNull(gate.interval).low)
+    assertEquals(false, gate.met)
+  }
 }
 
 internal fun scenario(
@@ -602,3 +764,14 @@ internal fun syntheticManifest(
     budgets = BudgetRecord(8, 12, 60_000),
     plan = plan,
   )
+
+/**
+ * The identities committed smoke run 1 recorded for contract [id] (`A0`, `A`, `B`, `C` or `A+B`):
+ * the five arms as measured, for report-side tests now that only the shipped contract is built.
+ */
+internal fun recordedContract(id: String): ContractRecord =
+  CampaignStore(Paths.get(System.getProperty("smoke.run.dir") ?: "smoke-run-1"))
+    .manifest()
+    .contracts
+    .orEmpty()
+    .single { it.id == id }

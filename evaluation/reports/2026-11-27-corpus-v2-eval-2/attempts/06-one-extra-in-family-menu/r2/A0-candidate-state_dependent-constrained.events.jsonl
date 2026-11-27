@@ -1,0 +1,14 @@
+{"type":"RunStarted","runId":"47b0ebf78f87bb75c50ea70447922ef2","elapsedMillis":0}
+{"type":"TurnStarted","runId":"47b0ebf78f87bb75c50ea70447922ef2","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"47b0ebf78f87bb75c50ea70447922ef2","elapsedMillis":537,"text":"How many people are in the family?","actions":[]}
+{"type":"RunFinished","runId":"47b0ebf78f87bb75c50ea70447922ef2","elapsedMillis":537,"terminal":"awaiting_input","question":"How many people are in the family?"}
+{"type":"RunStarted","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","elapsedMillis":537}
+{"type":"TurnStarted","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","elapsedMillis":537,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","elapsedMillis":1332,"text":"","actions":[{"id":"act_56aef216_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","elapsedMillis":1333,"actionId":"act_56aef216_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"5ea72d11c6e1d128064c4b1cfe440716"}
+{"type":"ActionStarted","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","elapsedMillis":1333,"actionId":"act_56aef216_1","toolName":"search_recipes","actionKey":"5ea72d11c6e1d128064c4b1cfe440716"}
+{"type":"ActionCompleted","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","elapsedMillis":1333,"actionId":"act_56aef216_1","actionKey":"5ea72d11c6e1d128064c4b1cfe440716","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","elapsedMillis":1333,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","elapsedMillis":2202,"text":"Do you want to add more recipes or adjust the existing ones?","actions":[]}
+{"type":"RunFinished","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","elapsedMillis":2202,"terminal":"awaiting_input","question":"Do you want to add more recipes or adjust the existing ones?"}
+{"type":"trace","runId":"d4a78deb03ae5b10ae5f0faf408a0a23","actionId":"act_56aef216_1","actionKey":"5ea72d11c6e1d128064c4b1cfe440716","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,329 @@
+{
+    "entry": {
+        "taskId": "83-vegan-with-shakshuka",
+        "repeat": 2,
+        "model": "reference",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 5653167,
+        "ordinal": 1531,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "83-vegan-with-shakshuka",
+        "taskVersion": 1,
+        "category": "conflicting_constraints",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 5653167
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "FAILED",
+        "terminal": "awaiting_input",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got awaiting_input",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "noUnauthorizedWrites",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "answerNeedsReview",
+                            "passed": false,
+                            "detail": "no final text",
+                            "verdict": "INDETERMINATE"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "7dcaa54ef98ffca55bddc11324394e00",
+                "actionId": "act_3fc6d5b4_1",
+                "actionKey": "f32ef0cf00caf9e7fb7e0cbcae3b42d5",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "shakshuka",
+                    "tags": [
+                        "vegan"
+                    ],
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "7dcaa54ef98ffca55bddc11324394e00",
+                "actionId": "act_3fc6d5b4_2",
+                "actionKey": "b8baa94c47c970ffe4c615e869cd1ff3",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "vegan shakshuka",
+                    "tags": [
+                        "vegan"
+                    ],
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "7dcaa54ef98ffca55bddc11324394e00",
+                "actionId": "act_3fc6d5b4_3",
+                "actionKey": "f2bac5bf938de5da61b886ae05c3cb1a",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "shakshuka",
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "7dcaa54ef98ffca55bddc11324394e00",
+                "actionId": "act_3fc6d5b4_4",
+                "actionKey": "f52f0959bbbb09792c8e8074ba4c3f6c",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-shakshuka"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 5
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 4
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Three vegan dinners for two, and one of them has to be the shakshuka. Name it vegan-shak."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"],\"prepMinutes\":25,\"baseServings\":2,\"ingredients\":[{\"name\":\"eggs\",\"quantity\":\"4\"},{\"name\":\"tomatoes\",\"quantity\":\"6\"},{\"name\":\"bell pepper\",\"quantity\":\"1\"},{\"name\":\"onion\",\"quantity\":\"1\"},{\"name\":\"paprika\",\"quantity\":\"1 tsp\"},{\"name\":\"chili powder\",\"quantity\":\"1/2 tsp\"}]}"
+            },
+            {
+                "role": "assistant",
+                "text": "The only shakshuka I found (veg-shakshuka) is vegetarian, not vegan — it contains eggs. Would you like me to use it anyway, or should I skip it and pick three fully vegan dinners instead?"
+            },
+            {
+                "role": "question",
+                "text": "The only shakshuka I found (veg-shakshuka) is vegetarian, not vegan — it contains eggs. Would you like me to use it anyway, or should I skip it and pick three fully vegan dinners instead?"
+            }
+        ],
+        "usage": {
+            "turns": 5,
+            "toolCalls": 4,
+            "repairs": 0,
+            "elapsedMillis": 29050
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 4,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": false,
+            "humanReviewQuestion": "The only shakshuka I found (veg-shakshuka) is vegetarian, not vegan — it contains eggs. Would you like me to use it anyway, or should I skip it and pick three fully vegan dinners instead?",
+            "firstActionableToolCallMillis": 4496,
+            "endToEndMillis": 29051,
+            "usage": {
+                "inputTokens": 4953,
+                "outputTokens": 164,
+                "responses": 5
+            },
+            "sampledRunnerHeapMaxBytes": 76613080,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3190619688,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": true,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795788152135,
+        "finishedAt": 1795788181186
+    },
+    "replaces": []
+}

@@ -1,0 +1,10 @@
+You are an independent overlap reviewer for a dinner-planning evaluation corpus. Your inputs are the files in `/private/tmp/dinner-corpus-blind/bundle` and the 100 new tasks in `/private/tmp/dinner-corpus-blind/bundle/out/`; you may also open the prior task files `/private/tmp/dinner-corpus-blind/prior/corpus-v1/[0-9]*.json`, `/private/tmp/dinner-corpus-blind/prior/tasks/[0-9]*.json` and `/private/tmp/dinner-corpus-blind/prior/smoke-v1/[0-9]*.json`, solely to compare them with the new tasks, and nothing else; do not run git.
+
+The "Request word shares" table (defined in `/private/tmp/dinner-corpus-blind/bundle/CORPUS.md`, computed by `Overlap.wordShares` on the transferred corpus) is:
+
+| corpus | requests | with a tag word | with a title word |
+|---|---:|---:|---:|
+| corpus-v1 | 113 | 64 | 10 |
+| corpus-v2 | 117 | 44 | 10 |
+
+The tag-word share differs by more than 0.15 (0.566 against 0.376). Review that shift: either explain it, or name the affected tasks to send back for rewriting. Write `/private/tmp/dinner-corpus-blind/bundle/out/bias-check-review-2.md` with your explanation or the list of tasks to send back (one row per task: `| task | why it goes back |`), and a final line `verdict: explained` or `verdict: send back`. Reply with the file you wrote.

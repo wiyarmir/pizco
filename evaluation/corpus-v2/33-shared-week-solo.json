@@ -1,0 +1,56 @@
+{
+  "id": "33-shared-week-solo",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-stored-plan-rescaled",
+  "conversation": [
+    {
+      "user": "Both my flatmates have moved out, so shared-week is just for myself now. Don't change what's on it."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "shared-week",
+        "servings": 3,
+        "recipeIds": [
+          "veg-lentil-soup",
+          "salmon-teriyaki"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "count": "2"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "servings": 1,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "shared-week",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 1,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

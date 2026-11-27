@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"284e8a17c1cc82b9a096019d418d3fe4","elapsedMillis":0}
+{"type":"TurnStarted","runId":"284e8a17c1cc82b9a096019d418d3fe4","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"284e8a17c1cc82b9a096019d418d3fe4","elapsedMillis":391,"text":"","actions":[{"id":"act_b8fb8892_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free","dairy_free"],"maxPrepMinutes":60,"limit":7}}]}
+{"type":"ActionValidated","runId":"284e8a17c1cc82b9a096019d418d3fe4","elapsedMillis":392,"actionId":"act_b8fb8892_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free","dairy_free"],"maxPrepMinutes":60,"limit":7},"actionKey":"1c8e04ba89492018207203b0d95c123c"}
+{"type":"ActionStarted","runId":"284e8a17c1cc82b9a096019d418d3fe4","elapsedMillis":392,"actionId":"act_b8fb8892_1","toolName":"search_recipes","actionKey":"1c8e04ba89492018207203b0d95c123c"}
+{"type":"ActionCompleted","runId":"284e8a17c1cc82b9a096019d418d3fe4","elapsedMillis":392,"actionId":"act_b8fb8892_1","actionKey":"1c8e04ba89492018207203b0d95c123c","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"284e8a17c1cc82b9a096019d418d3fe4","elapsedMillis":392,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"284e8a17c1cc82b9a096019d418d3fe4","elapsedMillis":681,"text":"Are there any gluten-free and dairy-free recipes available for seven dinners?","actions":[]}
+{"type":"RunFinished","runId":"284e8a17c1cc82b9a096019d418d3fe4","elapsedMillis":682,"terminal":"awaiting_input","question":"Are there any gluten-free and dairy-free recipes available for seven dinners?"}
+{"type":"trace","runId":"284e8a17c1cc82b9a096019d418d3fe4","actionId":"act_b8fb8892_1","actionKey":"1c8e04ba89492018207203b0d95c123c","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free","dairy_free"],"maxPrepMinutes":60,"limit":7},"dispatched":true,"deduplicated":false}

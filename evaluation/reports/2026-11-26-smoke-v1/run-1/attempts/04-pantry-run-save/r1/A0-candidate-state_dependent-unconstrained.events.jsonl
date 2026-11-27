@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"5ca2d74a0fc5f2c4967aa68055ba4f03","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5ca2d74a0fc5f2c4967aa68055ba4f03","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5ca2d74a0fc5f2c4967aa68055ba4f03","elapsedMillis":305,"text":"","actions":[{"id":"act_dcef67e9_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["pantry-run"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionRejected","runId":"5ca2d74a0fc5f2c4967aa68055ba4f03","elapsedMillis":305,"actionId":"act_dcef67e9_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"pantry-run\")","actionKey":"e1010dbf8da401683c5bd021616c2183"}
+{"type":"TurnStarted","runId":"5ca2d74a0fc5f2c4967aa68055ba4f03","elapsedMillis":305,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5ca2d74a0fc5f2c4967aa68055ba4f03","elapsedMillis":598,"text":"Can you clarify what 'pantry-run' refers to and whether it is a valid tag for recipes?","actions":[]}
+{"type":"RunFinished","runId":"5ca2d74a0fc5f2c4967aa68055ba4f03","elapsedMillis":598,"terminal":"awaiting_input","question":"Can you clarify what 'pantry-run' refers to and whether it is a valid tag for recipes?"}
+{"type":"trace","runId":"5ca2d74a0fc5f2c4967aa68055ba4f03","actionId":"act_dcef67e9_1","actionKey":"e1010dbf8da401683c5bd021616c2183","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

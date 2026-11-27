@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b8a17caf37a974a8d80d0948ef7004fc","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b8a17caf37a974a8d80d0948ef7004fc","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b8a17caf37a974a8d80d0948ef7004fc","elapsedMillis":658,"text":"","actions":[{"id":"act_aec6ed4c_1","toolName":"search_recipes","arguments":{"query":"chili con carne","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"b8a17caf37a974a8d80d0948ef7004fc","elapsedMillis":658,"actionId":"act_aec6ed4c_1","toolName":"search_recipes","arguments":{"query":"chili con carne","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"e0b508d64d4376d7a66ee8dbc9056283"}
+{"type":"ActionStarted","runId":"b8a17caf37a974a8d80d0948ef7004fc","elapsedMillis":658,"actionId":"act_aec6ed4c_1","toolName":"search_recipes","actionKey":"e0b508d64d4376d7a66ee8dbc9056283"}
+{"type":"ActionCompleted","runId":"b8a17caf37a974a8d80d0948ef7004fc","elapsedMillis":658,"actionId":"act_aec6ed4c_1","actionKey":"e0b508d64d4376d7a66ee8dbc9056283","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b8a17caf37a974a8d80d0948ef7004fc","elapsedMillis":658,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b8a17caf37a974a8d80d0948ef7004fc","elapsedMillis":1290,"text":"Do you want to adjust the recipe search parameters or would you like to proceed with the plan?","actions":[]}
+{"type":"RunFinished","runId":"b8a17caf37a974a8d80d0948ef7004fc","elapsedMillis":1290,"terminal":"awaiting_input","question":"Do you want to adjust the recipe search parameters or would you like to proceed with the plan?"}
+{"type":"trace","runId":"b8a17caf37a974a8d80d0948ef7004fc","actionId":"act_aec6ed4c_1","actionKey":"e0b508d64d4376d7a66ee8dbc9056283","toolName":"search_recipes","arguments":{"query":"chili con carne","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

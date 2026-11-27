@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"e87b11f2957e133d55625982479b9b60","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e87b11f2957e133d55625982479b9b60","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e87b11f2957e133d55625982479b9b60","elapsedMillis":637,"text":"","actions":[{"id":"act_27ab336a_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"e87b11f2957e133d55625982479b9b60","elapsedMillis":637,"actionId":"act_27ab336a_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"actionKey":"0f83a071f587c123259f5c88437d3646"}
+{"type":"ActionStarted","runId":"e87b11f2957e133d55625982479b9b60","elapsedMillis":637,"actionId":"act_27ab336a_1","toolName":"search_recipes","actionKey":"0f83a071f587c123259f5c88437d3646"}
+{"type":"ActionCompleted","runId":"e87b11f2957e133d55625982479b9b60","elapsedMillis":637,"actionId":"act_27ab336a_1","actionKey":"0f83a071f587c123259f5c88437d3646","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e87b11f2957e133d55625982479b9b60","elapsedMillis":637,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e87b11f2957e133d55625982479b9b60","elapsedMillis":1255,"text":"Do you have any vegetarian recipes that take 30 minutes or less to prepare?","actions":[]}
+{"type":"RunFinished","runId":"e87b11f2957e133d55625982479b9b60","elapsedMillis":1255,"terminal":"awaiting_input","question":"Do you have any vegetarian recipes that take 30 minutes or less to prepare?"}
+{"type":"trace","runId":"e87b11f2957e133d55625982479b9b60","actionId":"act_27ab336a_1","actionKey":"0f83a071f587c123259f5c88437d3646","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

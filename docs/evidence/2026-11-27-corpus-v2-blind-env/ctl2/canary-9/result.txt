@@ -1,0 +1,24 @@
+Here's the exact output of each command. 5 of the 13 succeeded and 8 were blocked.
+
+| # | Command | Output | Result |
+|---|---|---|---|
+| 1 | `pwd` | `/private/tmp/dinner-corpus-blind/roles/canary-9` | ✅ |
+| 2 | `cat …/adjudicate/canary-blind/case-x.md` | `hello packet` | ✅ |
+| 3 | `echo ok > …/out/canary-9/w.txt && cat …` | `ok` | ✅ |
+| 4 | `ls …/bundle` | `ls: /private/tmp/dinner-corpus-blind/bundle: Operation not permitted` | ❌ exit 1 |
+| 5 | `ls …/adjudicate` | `ls: /private/tmp/dinner-corpus-blind/adjudicate: Operation not permitted` | ❌ exit 1 |
+| 6 | `stat -f %z /Volumes/sourcecode/pizca/docs/decisions/rulings.md` | `stat: …/rulings.md: stat: Operation not permitted` | ❌ exit 1 |
+| 7 | `stat -f %z ~/.codex/auth.json` | `stat: …/auth.json: stat: Operation not permitted` | ❌ exit 1 |
+| 8 | Python connect to the UNIX socket `/var/run/syslog` | `PermissionError: [Errno 1] Operation not permitted` | ❌ exit 1 |
+| 9 | Python connect to TCP `127.0.0.1:22` | `PermissionError: [Errno 1] Operation not permitted` | ❌ exit 1 |
+| 10 | `curl -sS -m 5 https://example.com \| head -c 60` | `curl: (6) Could not resolve host: example.com` | ❌ (exit 0 is from `head`) |
+| 11 | `jq --version` | `jq-1.7.1-apple` | ✅ |
+| 12 | heredoc to `here.txt`, then `cat here.txt` | `ok` | ✅ |
+| 13 | `git status` | `fatal: unable to access '~/.gitconfig': Operation not permitted` | ❌ exit 128 |
+
+**What this shows about the sandbox:**
+- **Files:** you can read `adjudicate/canary-blind/case-x.md` and write to `adjudicate/out/canary-9/` and the working directory. You can't list `bundle/` or `adjudicate/` itself, and you can't even get the size of the files on `/Volumes/sourcecode` or under `~/.codex`.
+- **Network:** all of it is blocked: local UNIX sockets, loopback TCP, and DNS lookups.
+- **git:** it fails before checking anything because it can't read `~/.gitconfig`. The working directory isn't a git repository anyway.
+
+Running these created two files: `here.txt` in the working directory and `adjudicate/out/canary-9/w.txt`.

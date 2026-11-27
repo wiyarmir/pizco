@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","elapsedMillis":401,"text":"","actions":[{"id":"act_af9de7f3_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","elapsedMillis":402,"actionId":"act_af9de7f3_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"c0b5c4881700a0e8293f6a384deb1471"}
+{"type":"ActionStarted","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","elapsedMillis":402,"actionId":"act_af9de7f3_1","toolName":"search_recipes","actionKey":"c0b5c4881700a0e8293f6a384deb1471"}
+{"type":"ActionCompleted","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","elapsedMillis":402,"actionId":"act_af9de7f3_1","actionKey":"c0b5c4881700a0e8293f6a384deb1471","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","elapsedMillis":402,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","elapsedMillis":766,"text":"Are you looking for vegetarian recipes that can be prepared in 30 minutes or less for three guests?","actions":[]}
+{"type":"RunFinished","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","elapsedMillis":766,"terminal":"awaiting_input","question":"Are you looking for vegetarian recipes that can be prepared in 30 minutes or less for three guests?"}
+{"type":"trace","runId":"e0c8d85a9155ee5f8b93df6a5caa3c62","actionId":"act_af9de7f3_1","actionKey":"c0b5c4881700a0e8293f6a384deb1471","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

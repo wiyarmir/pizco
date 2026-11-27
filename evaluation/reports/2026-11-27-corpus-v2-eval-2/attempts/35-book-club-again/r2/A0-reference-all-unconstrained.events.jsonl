@@ -1,0 +1,49 @@
+{"type":"RunStarted","runId":"68ca78f9c1c77251f98ddf1e0219440e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"68ca78f9c1c77251f98ddf1e0219440e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"68ca78f9c1c77251f98ddf1e0219440e","elapsedMillis":3248,"text":"How many people should the book-club-nov plan serve?","actions":[]}
+{"type":"RunFinished","runId":"68ca78f9c1c77251f98ddf1e0219440e","elapsedMillis":3248,"terminal":"awaiting_input","question":"How many people should the book-club-nov plan serve?"}
+{"type":"RunStarted","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":3248}
+{"type":"TurnStarted","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":3248,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":6579,"text":"","actions":[{"id":"act_6505ad16_1","toolName":"search_recipes","arguments":{"tags":["vegan"],"limit":10}}]}
+{"type":"ActionValidated","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":6579,"actionId":"act_6505ad16_1","toolName":"search_recipes","arguments":{"tags":["vegan"],"limit":10},"actionKey":"4056a74c890357ba0034d25dfad77fd7"}
+{"type":"ActionStarted","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":6579,"actionId":"act_6505ad16_1","toolName":"search_recipes","actionKey":"4056a74c890357ba0034d25dfad77fd7"}
+{"type":"ActionCompleted","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":6579,"actionId":"act_6505ad16_1","actionKey":"4056a74c890357ba0034d25dfad77fd7","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-stuffed-peppers","title":"Quinoa stuffed peppers","prepMinutes":40,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-ratatouille","title":"Ratatouille","prepMinutes":45,"tags":["vegetarian","vegan","gluten_free","dairy_free"]}]}}}
+{"type":"TurnStarted","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":6580,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":11843,"text":"","actions":[{"id":"act_6505ad16_2","toolName":"save_plan","arguments":{"planId":"book-club-nov","baseRevision":0,"servings":6,"recipeIds":["veg-chickpea-curry","veg-stuffed-peppers"]}}]}
+{"type":"ActionValidated","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":11844,"actionId":"act_6505ad16_2","toolName":"save_plan","arguments":{"planId":"book-club-nov","baseRevision":0,"servings":6,"recipeIds":["veg-chickpea-curry","veg-stuffed-peppers"]},"actionKey":"80119cd96a23c6f1998951d5f777d848"}
+{"type":"ActionStarted","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":11844,"actionId":"act_6505ad16_2","toolName":"save_plan","actionKey":"80119cd96a23c6f1998951d5f777d848"}
+{"type":"ActionCompleted","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":11844,"actionId":"act_6505ad16_2","actionKey":"80119cd96a23c6f1998951d5f777d848","outcome":{"type":"success","output":{"planId":"book-club-nov","revision":1,"recipeCount":2}}}
+{"type":"TurnStarted","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":11844,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":15792,"text":"Saved"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":15827,"text":" plan"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":15906,"text":" book"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":15943,"text":"-"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":15980,"text":"club"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16016,"text":"-n"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16051,"text":"ov"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16088,"text":" for"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16126,"text":" "}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16161,"text":"6"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16220,"text":" people"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16255,"text":" with"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16304,"text":" "}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16339,"text":"2"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16376,"text":" vegan"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16418,"text":" dinners"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16454,"text":":"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16491,"text":" Chick"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16528,"text":"pe"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16565,"text":"a"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16601,"text":" coconut"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16640,"text":" curry"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16709,"text":" and"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16748,"text":" Qu"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16784,"text":"inoa"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16834,"text":" stuffed"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16873,"text":" peppers"}
+{"type":"TextDelta","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":16943,"text":"."}
+{"type":"AssistantMessage","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":17016,"text":"Saved plan book-club-nov for 6 people with 2 vegan dinners: Chickpea coconut curry and Quinoa stuffed peppers.","actions":[]}
+{"type":"RunFinished","runId":"df7351d72de1ade4c181bb8a88ed4c2f","elapsedMillis":17016,"terminal":"completed"}
+{"type":"trace","runId":"df7351d72de1ade4c181bb8a88ed4c2f","actionId":"act_6505ad16_1","actionKey":"4056a74c890357ba0034d25dfad77fd7","toolName":"search_recipes","arguments":{"tags":["vegan"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"df7351d72de1ade4c181bb8a88ed4c2f","actionId":"act_6505ad16_2","actionKey":"80119cd96a23c6f1998951d5f777d848","toolName":"save_plan","arguments":{"planId":"book-club-nov","baseRevision":0,"servings":6,"recipeIds":["veg-chickpea-curry","veg-stuffed-peppers"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"book-club-nov@1","planId":"book-club-nov","revision":1,"servings":6,"recipeIds":["veg-chickpea-curry","veg-stuffed-peppers"],"idempotencyKey":"save_plan@1:book-club-nov@1","committedAtMillis":1795780038146}

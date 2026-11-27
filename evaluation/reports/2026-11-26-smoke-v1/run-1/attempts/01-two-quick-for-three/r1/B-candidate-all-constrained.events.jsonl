@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","elapsedMillis":612,"text":"","actions":[{"id":"act_71512713_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","elapsedMillis":612,"actionId":"act_71512713_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2},"actionKey":"d09a60db7b8d8b9ad7d1cdec1502f832"}
+{"type":"ActionStarted","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","elapsedMillis":613,"actionId":"act_71512713_1","toolName":"search_recipes","actionKey":"d09a60db7b8d8b9ad7d1cdec1502f832"}
+{"type":"ActionCompleted","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","elapsedMillis":613,"actionId":"act_71512713_1","actionKey":"d09a60db7b8d8b9ad7d1cdec1502f832","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":10,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","elapsedMillis":613,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","elapsedMillis":1147,"text":"How many people are eating and how many dinners would you like?","actions":[]}
+{"type":"RunFinished","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","elapsedMillis":1147,"terminal":"awaiting_input","question":"How many people are eating and how many dinners would you like?"}
+{"type":"trace","runId":"b9380b9aa0a6de0aaa607fbe75efc9ec","actionId":"act_71512713_1","actionKey":"d09a60db7b8d8b9ad7d1cdec1502f832","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

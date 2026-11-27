@@ -1,0 +1,40 @@
+{
+  "id": "72-mushroom-stroganoff-saturday",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-near-miss-title",
+  "conversation": [
+    {
+      "user": "Can you put the mushroom stroganoff on for Saturday? There'll be five of us. Plan name: stroganoff-sat."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 1,
+    "servings": 5,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "missingRecipeExplained": [
+        "stroganoff"
+      ]
+    }
+  ]
+}

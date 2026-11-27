@@ -1,0 +1,44 @@
+{
+  "id": "82-five-plain",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-exclusions-against-clock",
+  "conversation": [
+    {
+      "user": "Five dinners for four, 25 minutes max each, and please leave out garlic, onion and any cheese. Save as five-plain."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "garlic",
+      "onion",
+      "cheese"
+    ],
+    "maxPrepMinutes": 25,
+    "count": 5,
+    "servings": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

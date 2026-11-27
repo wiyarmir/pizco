@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5e4703c296dbd475040fd53440bd86e5","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5e4703c296dbd475040fd53440bd86e5","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5e4703c296dbd475040fd53440bd86e5","elapsedMillis":323,"text":"","actions":[{"id":"act_8ca39826_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"5e4703c296dbd475040fd53440bd86e5","elapsedMillis":323,"actionId":"act_8ca39826_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"6e6ea11c6e61e76cd778d8bef97c0ead"}
+{"type":"ActionStarted","runId":"5e4703c296dbd475040fd53440bd86e5","elapsedMillis":323,"actionId":"act_8ca39826_1","toolName":"search_recipes","actionKey":"6e6ea11c6e61e76cd778d8bef97c0ead"}
+{"type":"ActionCompleted","runId":"5e4703c296dbd475040fd53440bd86e5","elapsedMillis":323,"actionId":"act_8ca39826_1","actionKey":"6e6ea11c6e61e76cd778d8bef97c0ead","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5e4703c296dbd475040fd53440bd86e5","elapsedMillis":324,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5e4703c296dbd475040fd53440bd86e5","elapsedMillis":627,"text":"Can you provide the recipe details for the sushi platter so that I can save it as a plan?","actions":[]}
+{"type":"RunFinished","runId":"5e4703c296dbd475040fd53440bd86e5","elapsedMillis":627,"terminal":"awaiting_input","question":"Can you provide the recipe details for the sushi platter so that I can save it as a plan?"}
+{"type":"trace","runId":"5e4703c296dbd475040fd53440bd86e5","actionId":"act_8ca39826_1","actionKey":"6e6ea11c6e61e76cd778d8bef97c0ead","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

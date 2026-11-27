@@ -140,7 +140,7 @@ Capture failures found in live tests as minimal fixtures. Remove credentials and
 
 Start with approximately 20 reviewed tasks covering straightforward requests, ambiguity, missing recipes, changed preferences, denied writes, and lost acknowledgements. Expand toward the product brief's 100-task gate as the application and adapters mature.
 
-The 100-task gate is met by the frozen corpus `evaluation/corpus-v1/`, run by the resumable `campaign` runner over both models and the four tool × grammar cells with family-bootstrap intervals ([ADR 0013](decisions/0013-corpus-evaluation.md), first evidence [eval-1](evidence/2026-11-25-corpus-v1-eval-1.md)); the twenty tasks of `evaluation/tasks/` stay for development and the pre-freeze benchmark.
+The 100-task gate is met by the frozen corpora `evaluation/corpus-v1/` and `evaluation/corpus-v2/`, each run by the resumable `campaign` runner over both models and the four tool × grammar cells with family-bootstrap intervals ([ADR 0013](decisions/0013-corpus-evaluation.md); evidence [eval-1](evidence/2026-11-25-corpus-v1-eval-1.md) and [eval-2](evidence/2026-11-27-corpus-v2-eval-2.md), the current corpus and the viability gate); the twenty tasks of `evaluation/tasks/` stay for development and the pre-freeze benchmark, and their corpus-graded copy `evaluation/development-v2/` for development experiments.
 
 Run a capable reference model and a candidate small local model against the same catalogue, task definitions, budgets, and domain validators. A locally served model accessed over HTTP is a useful first step, but label it as such: it does not exercise embedded native inference.
 

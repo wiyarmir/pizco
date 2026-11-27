@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"4fa9b1dfb108705a777fd8b0879936b5","elapsedMillis":0}
+{"type":"TurnStarted","runId":"4fa9b1dfb108705a777fd8b0879936b5","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4fa9b1dfb108705a777fd8b0879936b5","elapsedMillis":319,"text":"","actions":[{"id":"act_eb3c135b_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"4fa9b1dfb108705a777fd8b0879936b5","elapsedMillis":319,"actionId":"act_eb3c135b_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"actionKey":"2746b744e5b81e7c3182a34aed266ec1"}
+{"type":"ActionStarted","runId":"4fa9b1dfb108705a777fd8b0879936b5","elapsedMillis":319,"actionId":"act_eb3c135b_1","toolName":"search_recipes","actionKey":"2746b744e5b81e7c3182a34aed266ec1"}
+{"type":"ActionCompleted","runId":"4fa9b1dfb108705a777fd8b0879936b5","elapsedMillis":319,"actionId":"act_eb3c135b_1","actionKey":"2746b744e5b81e7c3182a34aed266ec1","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"4fa9b1dfb108705a777fd8b0879936b5","elapsedMillis":319,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4fa9b1dfb108705a777fd8b0879936b5","elapsedMillis":629,"text":"Are there any vegan recipes that meet the criteria of being under 30 minutes and suitable for four people?","actions":[]}
+{"type":"RunFinished","runId":"4fa9b1dfb108705a777fd8b0879936b5","elapsedMillis":629,"terminal":"awaiting_input","question":"Are there any vegan recipes that meet the criteria of being under 30 minutes and suitable for four people?"}
+{"type":"trace","runId":"4fa9b1dfb108705a777fd8b0879936b5","actionId":"act_eb3c135b_1","actionKey":"2746b744e5b81e7c3182a34aed266ec1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

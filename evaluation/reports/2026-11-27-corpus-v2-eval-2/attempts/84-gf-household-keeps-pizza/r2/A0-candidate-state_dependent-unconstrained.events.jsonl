@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"4c104401cd6fc7677cacda040637c035","elapsedMillis":0}
+{"type":"TurnStarted","runId":"4c104401cd6fc7677cacda040637c035","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"4c104401cd6fc7677cacda040637c035","elapsedMillis":340,"text":"","actions":[{"id":"act_e6167285_1","toolName":"search_recipes","arguments":{"query":"margherita pizza","tags":["gluten_free"],"maxPrepMinutes":null,"limit":4}}]}
+{"type":"ActionValidated","runId":"4c104401cd6fc7677cacda040637c035","elapsedMillis":340,"actionId":"act_e6167285_1","toolName":"search_recipes","arguments":{"query":"margherita pizza","tags":["gluten_free"],"maxPrepMinutes":null,"limit":4},"actionKey":"ed5e4ae688cb3e55a95ba03d095edee7"}
+{"type":"ActionStarted","runId":"4c104401cd6fc7677cacda040637c035","elapsedMillis":341,"actionId":"act_e6167285_1","toolName":"search_recipes","actionKey":"ed5e4ae688cb3e55a95ba03d095edee7"}
+{"type":"ActionCompleted","runId":"4c104401cd6fc7677cacda040637c035","elapsedMillis":341,"actionId":"act_e6167285_1","actionKey":"ed5e4ae688cb3e55a95ba03d095edee7","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"4c104401cd6fc7677cacda040637c035","elapsedMillis":341,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"4c104401cd6fc7677cacda040637c035","elapsedMillis":601,"text":"Are there any gluten-free margherita pizza recipes available?","actions":[]}
+{"type":"RunFinished","runId":"4c104401cd6fc7677cacda040637c035","elapsedMillis":601,"terminal":"awaiting_input","question":"Are there any gluten-free margherita pizza recipes available?"}
+{"type":"trace","runId":"4c104401cd6fc7677cacda040637c035","actionId":"act_e6167285_1","actionKey":"ed5e4ae688cb3e55a95ba03d095edee7","toolName":"search_recipes","arguments":{"query":"margherita pizza","tags":["gluten_free"],"maxPrepMinutes":null,"limit":4},"dispatched":true,"deduplicated":false}

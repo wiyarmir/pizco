@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","elapsedMillis":342,"text":"","actions":[{"id":"act_32d7dcb0_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","elapsedMillis":342,"actionId":"act_32d7dcb0_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"actionKey":"9cec67387948401a0b8c87767ddde6a9"}
+{"type":"ActionStarted","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","elapsedMillis":342,"actionId":"act_32d7dcb0_1","toolName":"search_recipes","actionKey":"9cec67387948401a0b8c87767ddde6a9"}
+{"type":"ActionCompleted","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","elapsedMillis":342,"actionId":"act_32d7dcb0_1","actionKey":"9cec67387948401a0b8c87767ddde6a9","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","elapsedMillis":342,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","elapsedMillis":634,"text":"Do you want to search for recipes with specific dietary requirements or preparation time?","actions":[]}
+{"type":"RunFinished","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","elapsedMillis":634,"terminal":"awaiting_input","question":"Do you want to search for recipes with specific dietary requirements or preparation time?"}
+{"type":"trace","runId":"9f85b1b946db4c8bad69ec69ab41aa8e","actionId":"act_32d7dcb0_1","actionKey":"9cec67387948401a0b8c87767ddde6a9","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

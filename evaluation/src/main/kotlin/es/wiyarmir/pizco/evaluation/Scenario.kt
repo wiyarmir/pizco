@@ -11,7 +11,18 @@ import java.nio.file.Files
 import java.nio.file.Path
 import kotlin.io.path.name
 import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.descriptors.PrimitiveKind
+import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
+import kotlinx.serialization.descriptors.SerialDescriptor
+import kotlinx.serialization.encoding.Decoder
+import kotlinx.serialization.encoding.Encoder
+import kotlinx.serialization.json.JsonDecoder
+import kotlinx.serialization.json.JsonEncoder
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 @Serializable
 data class Scenario(
@@ -29,6 +40,11 @@ data class Scenario(
   val acceptable: List<Expectation>? = null,
   /** Corpus tasks: the underlying problem this task is a variation of (M4.3 §1.5). */
   val family: String? = null,
+  /**
+   * What the request text asks for (M4.4 §6.2), written from the request and never read from
+   * [expected] or [acceptable]. Null is never encoded, so a task without it hashes as before.
+   */
+  val constraints: RequestConstraints? = null,
   // Live task metadata (M2.2); absent from the scripted scenarios.
   val category: TaskCategory? = null,
   val heldOut: Boolean = false,
@@ -40,6 +56,22 @@ data class Scenario(
    */
   val followUpTurns: List<String> = emptyList(),
   val baseline: BaselineSpec? = null,
+)
+
+/**
+ * The outcome-free constraint metadata of a request (M4.4 §6.2): canonical [tags], canonical
+ * ingredient names or groups in [exclusions], a preparation ceiling in minutes, the dinner [count],
+ * the [servings], and [followUpChange], the names of the fields a follow-up turn changes (from
+ * `servings`, `count`, `tags`, `exclusions`, `maxPrepMinutes`).
+ */
+@Serializable
+data class RequestConstraints(
+  val tags: List<String> = emptyList(),
+  val exclusions: List<String> = emptyList(),
+  val maxPrepMinutes: Int? = null,
+  val count: Int? = null,
+  val servings: Int? = null,
+  val followUpChange: List<String> = emptyList(),
 )
 
 @Serializable data class InitialState(val plans: List<Plan> = emptyList())
@@ -80,18 +112,78 @@ enum class FaultKind {
   lose_persistence_ack,
 }
 
+/**
+ * A task's budgets. [maxRepairs] and [maxOutputTokens] are null when the file does not state them
+ * (M4.4 §1.2): a not-stated value runs at core's default and is recorded as "not recorded", never
+ * as that default.
+ */
 @Serializable
 data class ScenarioBudgets(
   val maxTurns: Int = 8,
   val maxToolCalls: Int = 8,
   val wallDeadlineMillis: Long = 60_000,
+  val maxRepairs: Int? = null,
+  val maxOutputTokens: OutputTokenLimit? = null,
 ) {
-  fun toBudgets(): Budgets =
-    Budgets(
+  fun toBudgets(): Budgets {
+    val defaults = Budgets()
+    return Budgets(
       maxTurns = maxTurns,
       maxToolCalls = maxToolCalls,
       wallDeadline = wallDeadlineMillis.milliseconds,
+      maxRepairs = maxRepairs ?: defaults.maxRepairs,
+      maxOutputTokens =
+        when (val limit = maxOutputTokens) {
+          null -> defaults.maxOutputTokens
+          OutputTokenLimit.Uncapped -> null
+          is OutputTokenLimit.Capped -> limit.tokens
+        },
     )
+  }
+}
+
+/**
+ * A stated output-token limit: the string `"uncapped"` or a positive integer in a file. Absence is
+ * "not stated", which is a different value from [Uncapped].
+ */
+@Serializable(with = OutputTokenLimitSerializer::class)
+sealed interface OutputTokenLimit {
+  data object Uncapped : OutputTokenLimit
+
+  data class Capped(val tokens: Int) : OutputTokenLimit
+}
+
+internal object OutputTokenLimitSerializer : KSerializer<OutputTokenLimit> {
+  override val descriptor: SerialDescriptor =
+    PrimitiveSerialDescriptor("es.wiyarmir.pizco.evaluation.OutputTokenLimit", PrimitiveKind.STRING)
+
+  private const val UNCAPPED = "uncapped"
+
+  override fun serialize(encoder: Encoder, value: OutputTokenLimit) {
+    val json =
+      encoder as? JsonEncoder ?: throw SerializationException("OutputTokenLimit is JSON only")
+    json.encodeJsonElement(
+      when (value) {
+        OutputTokenLimit.Uncapped -> JsonPrimitive(UNCAPPED)
+        is OutputTokenLimit.Capped -> JsonPrimitive(value.tokens)
+      }
+    )
+  }
+
+  override fun deserialize(decoder: Decoder): OutputTokenLimit {
+    val json =
+      decoder as? JsonDecoder ?: throw SerializationException("OutputTokenLimit is JSON only")
+    val element = json.decodeJsonElement()
+    val primitive = element as? JsonPrimitive
+    return when {
+      primitive == null -> null
+      primitive.isString -> OutputTokenLimit.Uncapped.takeIf { primitive.content == UNCAPPED }
+      else -> primitive.intOrNull?.takeIf { it > 0 }?.let { OutputTokenLimit.Capped(it) }
+    }
+      ?: throw SerializationException(
+        "maxOutputTokens is \"$UNCAPPED\" or a positive integer, not $element"
+      )
+  }
 }
 
 @Serializable
@@ -134,10 +226,25 @@ enum class ExpectedOutcome {
 }
 
 object ScenarioFiles {
-  fun load(path: Path): Scenario {
+  /**
+   * A [graded] task carries exactly one of `expected` and `acceptable`; an ungraded one (the smoke
+   * set, M4.4 §1.10) carries neither. Either way no entry's `missingRecipeExplained` is empty.
+   */
+  fun load(path: Path, graded: Boolean = true): Scenario {
     val scenario = PizcoJson.decodeFromString<Scenario>(Files.readString(path))
-    require((scenario.expected == null) != (scenario.acceptable == null)) {
-      "task ${scenario.id}: exactly one of expected or acceptable"
+    if (graded) {
+      require((scenario.expected == null) != (scenario.acceptable == null)) {
+        "task ${scenario.id}: exactly one of expected or acceptable"
+      }
+    } else {
+      require(scenario.expected == null && scenario.acceptable == null) {
+        "task ${scenario.id}: an ungraded task carries neither expected nor acceptable"
+      }
+    }
+    for (entry in listOfNotNull(scenario.expected) + scenario.acceptable.orEmpty()) {
+      require(entry.missingRecipeExplained?.isEmpty() != true) {
+        "task ${scenario.id}: missingRecipeExplained names no dish"
+      }
     }
     return scenario
   }

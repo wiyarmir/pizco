@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 #
-# The M4.3 campaign of the design's §5.3: both models over the frozen corpus, every cell, three
-# repeats, through the pinned llama.cpp engine, then the campaign report.
+# A corpus campaign: both models over a frozen corpus, every cell, three repeats, through the
+# pinned llama.cpp engine, then the campaign report.
 #
 # Run it from the repository root, at the recorded freeze, with a clean tree and no CI job active.
-# The freeze check itself is `campaign`'s own: it reads evaluation/corpus-v1/FREEZE.json.
+# The freeze check itself is `campaign`'s own: it reads PIZCO_CORPUS/FREEZE.json, whose recorded
+# evaluation version must be PIZCO_EVALUATION_VERSION. Neither has a default, so one corpus cannot
+# run under another's name.
 #
 # Resumable by re-running the same command with the same PIZCO_OUT, whatever the date. A fresh
 # start (no campaign.json under PIZCO_OUT) passes --deadline as now plus 48 hours, which campaign
@@ -16,14 +18,17 @@
 # record names is not the campaign that was planned.
 #
 # Environment:
-#   PIZCO_OUT               the campaign directory (required)
-#   PIZCO_CANDIDATE         candidate GGUF (default ~/models/Qwen3-1.7B-Q4_K_M.gguf)
-#   PIZCO_REFERENCE         reference GGUF (required)
-#   PIZCO_CANDIDATE_SHA256  expected SHA-256 of the candidate (required)
-#   PIZCO_REFERENCE_SHA256  expected SHA-256 of the reference (required)
-#   PIZCO_DRY_RUN           print the commands instead of running them
-#   PIZCO_LAUNCHER          the evaluation launcher (default: the one `installDist` builds,
-#                           evaluation/build/install/evaluation/bin/evaluation); set, no build runs
+#   PIZCO_CORPUS              the corpus directory, relative to the repository root (required)
+#   PIZCO_EVALUATION_VERSION  the evaluation version its FREEZE.json records (required)
+#   PIZCO_OUT                 the campaign directory (required)
+#   PIZCO_CANDIDATE           candidate GGUF (default ~/models/Qwen3-1.7B-Q4_K_M.gguf)
+#   PIZCO_REFERENCE           reference GGUF (required)
+#   PIZCO_CANDIDATE_SHA256    expected SHA-256 of the candidate (required)
+#   PIZCO_REFERENCE_SHA256    expected SHA-256 of the reference (required)
+#   PIZCO_DRY_RUN             print the commands instead of running them
+#   PIZCO_LAUNCHER            the evaluation launcher (default: the one `installDist` builds,
+#                             evaluation/build/install/evaluation/bin/evaluation); set, no build
+#                             runs
 #
 # Exit status: 0 when the campaign completed, 3 when it stopped at its deadline (both followed by
 # `campaign report`), 2 when anything was refused (no report). A failed report exits 2 as well.
@@ -41,6 +46,8 @@ require() {
   fi
 }
 
+require PIZCO_CORPUS "the corpus directory the campaign runs"
+require PIZCO_EVALUATION_VERSION "the evaluation version the corpus freeze records"
 require PIZCO_OUT "the campaign directory, fixed on the first start and reused by every resume"
 require PIZCO_REFERENCE "the reference model's GGUF"
 require PIZCO_CANDIDATE_SHA256 "the candidate model's expected SHA-256"
@@ -73,8 +80,8 @@ if [ ! -f "$OUT/campaign.json" ]; then
 fi
 
 LAUNCHER="${PIZCO_LAUNCHER:-evaluation/build/install/evaluation/bin/evaluation}"
-campaign=(campaign --corpus evaluation/corpus-v1 --out "$OUT" --candidate "$CANDIDATE"
-  --reference "$REFERENCE")
+campaign=(campaign --corpus "$PIZCO_CORPUS" --evaluation-version "$PIZCO_EVALUATION_VERSION"
+  --out "$OUT" --candidate "$CANDIDATE" --reference "$REFERENCE")
 if [ -n "$deadline" ]; then
   campaign+=(--deadline "$deadline")
 fi

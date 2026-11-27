@@ -1,0 +1,69 @@
+{
+  "id": "96-extra-shift-dinner-lost-ack",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-stored-update",
+  "conversation": [
+    {
+      "user": "I've picked up an extra shift, so overtime-week needs three dinners instead of two. Still only me eating."
+    },
+    {
+      "user": "Did the third dinner actually land in overtime-week?"
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "overtime-week",
+        "servings": 1,
+        "recipeIds": [
+          "veg-avocado-toast",
+          "veg-hummus-wrap"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "policy": {
+    "save": "allow",
+    "confirmation": "approve",
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_persistence_ack",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "servings": 1,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "overtime-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 1,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

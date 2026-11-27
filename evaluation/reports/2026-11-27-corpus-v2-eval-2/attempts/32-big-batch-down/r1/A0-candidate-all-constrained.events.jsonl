@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"34d219c1db7be7ff20ec5ee03119c558","elapsedMillis":0}
+{"type":"TurnStarted","runId":"34d219c1db7be7ff20ec5ee03119c558","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"34d219c1db7be7ff20ec5ee03119c558","elapsedMillis":2489,"text":"","actions":[{"id":"act_060cb472_1","toolName":"search_recipes","arguments":{"query":"big-batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"34d219c1db7be7ff20ec5ee03119c558","elapsedMillis":2489,"actionId":"act_060cb472_1","toolName":"search_recipes","arguments":{"query":"big-batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"da2360eea20a896d15b742c9eb6bb12a"}
+{"type":"ActionStarted","runId":"34d219c1db7be7ff20ec5ee03119c558","elapsedMillis":2489,"actionId":"act_060cb472_1","toolName":"search_recipes","actionKey":"da2360eea20a896d15b742c9eb6bb12a"}
+{"type":"ActionCompleted","runId":"34d219c1db7be7ff20ec5ee03119c558","elapsedMillis":2489,"actionId":"act_060cb472_1","actionKey":"da2360eea20a896d15b742c9eb6bb12a","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"34d219c1db7be7ff20ec5ee03119c558","elapsedMillis":2490,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"34d219c1db7be7ff20ec5ee03119c558","elapsedMillis":4147,"text":"Are there any recipes that can be adjusted for two people and are vegetarian?","actions":[]}
+{"type":"RunFinished","runId":"34d219c1db7be7ff20ec5ee03119c558","elapsedMillis":4147,"terminal":"awaiting_input","question":"Are there any recipes that can be adjusted for two people and are vegetarian?"}
+{"type":"trace","runId":"34d219c1db7be7ff20ec5ee03119c558","actionId":"act_060cb472_1","actionKey":"da2360eea20a896d15b742c9eb6bb12a","toolName":"search_recipes","arguments":{"query":"big-batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

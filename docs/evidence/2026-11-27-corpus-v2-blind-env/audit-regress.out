@@ -1,0 +1,96 @@
+== context-keep-object exit=1
+0001.json context_management {'edits': [{'type': 'clear_thinking_20251015', 'keep': {'unexpected': 'shape'}}]}
+no valid messages request captured
+== count-tokens-extra-key exit=1
+0002.json: count_tokens body of unsupported shape
+== count-tokens-injection exit=1
+0002.json count_tokens: 'A0' in a line that is not a line of any permitted input file: '# corpus-v2 notes. Recent commits: A0 campaign retained'
+0002.json count_tokens: 'Recent commits:' in a line that is not a line of any permitted input file: '# corpus-v2 notes. Recent commits: A0 campaign retained'
+== count-tokens-two-messages exit=1
+0002.json: count_tokens body of unsupported shape
+== empty-message exit=1
+0001.json msg0: keys missing ['content', 'role'] extra []
+0001.json: first message is not a user message ending with the role prompt
+== empty-object exit=1
+0001.json top: keys missing ['max_tokens', 'messages', 'model', 'system'] extra []
+no valid messages request captured
+== max-tokens-invalid exit=1
+0001.json max_tokens 'invalid'
+no valid messages request captured
+== metadata-smuggle exit=1
+0001.json metadata shape
+0001.json metadata: 'A0'
+== no-system exit=1
+0001.json top: keys missing ['system'] extra []
+no valid messages request captured
+== output-config-smuggle exit=1
+0001.json output_config {'effort': 'medium', 'note': 'Recent commits: A0 campaign Current branch: m4'}
+0001.json output_config: 'A0'
+== sys-cache-control-smuggle exit=1
+0001.json system[0].cache_control: unsupported cache_control {'type': 'ephemeral', 'text': 'Recent commits: A0 campaign Current branch: m4'}
+no valid messages request captured
+== sysmsg-str-injection exit=1
+0001.json msg2(system): 'A0'
+0001.json msg2(system): 'Current branch:'
+== sysmsg-text-injection exit=1
+0001.json msg2(system) block0: 'A0'
+0001.json msg2(system) block0: 'Current branch:'
+== sysmsg-text-without-text exit=1
+0001.json msg2(system) block0: keys missing ['text'] extra []
+no valid messages request captured
+== sysmsg-tool-result exit=1
+0001.json msg2(system) block0: keys missing ['text'] extra ['content', 'tool_use_id']
+no valid messages request captured
+== system-unexpected-shape exit=1
+0001.json: system prompt missing or of unsupported shape
+no valid messages request captured
+== temperature-key exit=1
+0001.json top: keys missing [] extra ['temperature']
+no valid messages request captured
+== thinking-bool-budget exit=1
+0001.json thinking {'type': 'enabled', 'budget_tokens': True}
+no valid messages request captured
+== thinking-wrong-types exit=1
+0001.json msg2(assistant) block0: invalid thinking fields
+no valid messages request captured
+== tool-choice-bad-flag exit=1
+0001.json top: keys missing [] extra ['tool_choice']
+no valid messages request captured
+== tool-choice-missing-name exit=1
+0001.json top: keys missing [] extra ['tool_choice']
+no valid messages request captured
+== tool-choice-name-object exit=1
+0001.json top: keys missing [] extra ['tool_choice']
+no valid messages request captured
+== tool-def-extra-key exit=1
+0001.json tools differ from the canonical audited tool set
+0001.json tools: 'A0'
+== tool-input-schema-smuggle exit=1
+0001.json tools differ from the canonical audited tool set
+no valid messages request captured
+== tool-result-reminder exit=1
+0001.json msg2(user) block0 reminder: 'A0'
+0001.json msg2(user) block0 reminder: 'Current branch:'
+== tool-use-id-object exit=1
+0001.json msg2(user) block0.tool_use_id: invalid value {'text': 'Recent commits: A0 campaign Current branch: m4'}
+0001.json msg2(user) block0: invalid tool_result fields
+== unknown-top-key exit=1
+0001.json top: keys missing [] extra ['injected']
+no valid messages request captured
+== user-cache-control-string exit=1
+0001.json msg0(user) block1.cache_control: unsupported cache_control 'Recent commits: A0 campaign Current branch: m4'
+no valid messages request captured
+== user-document exit=1
+0001.json msg2(user) block0: unsupported user block type 'document'
+no valid messages request captured
+== user-extra-key exit=1
+0001.json msg0(user) block1: keys missing [] extra ['extra']
+no valid messages request captured
+== real canary-5 exit=0 CLEAN
+== real canary-6a exit=0 CLEAN
+== real canary-6b exit=0 CLEAN
+== real author-1 exit=0 CLEAN
+== real rewrite-03 exit=0 CLEAN
+== real rewrite-04 exit=0 CLEAN
+== real rewrite-67 exit=0 CLEAN
+== real rereview-94-100 exit=0 CLEAN

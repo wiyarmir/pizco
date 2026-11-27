@@ -1,0 +1,72 @@
+{"type":"RunStarted","runId":"dd596a5dca57b3a552109be8b504ba1a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"dd596a5dca57b3a552109be8b504ba1a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"dd596a5dca57b3a552109be8b504ba1a","elapsedMillis":4429,"text":"How many people are coming for each dinner? (You mentioned it's the same group as before, but I don't have that number on file.)","actions":[]}
+{"type":"RunFinished","runId":"dd596a5dca57b3a552109be8b504ba1a","elapsedMillis":4429,"terminal":"awaiting_input","question":"How many people are coming for each dinner? (You mentioned it's the same group as before, but I don't have that number on file.)"}
+{"type":"RunStarted","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":4429}
+{"type":"TurnStarted","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":4429,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":7849,"text":"","actions":[{"id":"act_8fd16d28_1","toolName":"get_plan","arguments":{"planId":"team-supper"}}]}
+{"type":"ActionValidated","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":7849,"actionId":"act_8fd16d28_1","toolName":"get_plan","arguments":{"planId":"team-supper"},"actionKey":"07f49de32d4d4a4a1c656df999948ffb"}
+{"type":"ActionStarted","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":7849,"actionId":"act_8fd16d28_1","toolName":"get_plan","actionKey":"07f49de32d4d4a4a1c656df999948ffb"}
+{"type":"ActionCompleted","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":7849,"actionId":"act_8fd16d28_1","actionKey":"07f49de32d4d4a4a1c656df999948ffb","outcome":{"type":"success","output":{"planId":"team-supper","servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"],"revision":1}}}
+{"type":"TurnStarted","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":7849,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":13299,"text":"","actions":[{"id":"act_8fd16d28_2","toolName":"save_plan","arguments":{"planId":"hosting","baseRevision":0,"servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"]}}]}
+{"type":"ActionValidated","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":13299,"actionId":"act_8fd16d28_2","toolName":"save_plan","arguments":{"planId":"hosting","baseRevision":0,"servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"]},"actionKey":"c48a4eeddaac3a82780446a6b5c53db3"}
+{"type":"ActionStarted","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":13299,"actionId":"act_8fd16d28_2","toolName":"save_plan","actionKey":"c48a4eeddaac3a82780446a6b5c53db3"}
+{"type":"ActionCompleted","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":13299,"actionId":"act_8fd16d28_2","actionKey":"c48a4eeddaac3a82780446a6b5c53db3","outcome":{"type":"success","output":{"planId":"hosting","revision":1,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":13299,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":16651,"text":"Saved"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":16706,"text":" plan"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":16762,"text":" \""}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":16818,"text":"host"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":16874,"text":"ing"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":16929,"text":"\""}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":16984,"text":" for"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17039,"text":" "}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17094,"text":"8"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17150,"text":" servings"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17205,"text":" with"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17262,"text":" the"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17318,"text":" same"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17375,"text":" three"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17431,"text":" recipes"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17487,"text":" as"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17543,"text":" team"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17598,"text":"-s"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17655,"text":"upper"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17711,"text":":"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17767,"text":" veg"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17821,"text":"-ch"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17876,"text":"ick"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17931,"text":"pe"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":17986,"text":"a"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18041,"text":"-c"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18096,"text":"urry"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18151,"text":","}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18206,"text":" salmon"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18261,"text":"-"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18316,"text":"ter"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18371,"text":"iy"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18426,"text":"aki"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18481,"text":","}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18536,"text":" and"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18591,"text":" veg"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18646,"text":"-r"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18702,"text":"atat"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18757,"text":"ou"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18812,"text":"ille"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18868,"text":"."}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18924,"text":" That"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":18979,"text":" covers"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19033,"text":" your"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19088,"text":" two"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19143,"text":" dinners"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19199,"text":" on"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19253,"text":" Friday"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19308,"text":" and"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19362,"text":" Saturday"}
+{"type":"TextDelta","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19417,"text":"."}
+{"type":"AssistantMessage","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19506,"text":"Saved plan \"hosting\" for 8 servings with the same three recipes as team-supper: veg-chickpea-curry, salmon-teriyaki, and veg-ratatouille. That covers your two dinners on Friday and Saturday.","actions":[]}
+{"type":"RunFinished","runId":"c35b4110b3c7b65f1e52551450aea27c","elapsedMillis":19506,"terminal":"completed"}
+{"type":"trace","runId":"c35b4110b3c7b65f1e52551450aea27c","actionId":"act_8fd16d28_1","actionKey":"07f49de32d4d4a4a1c656df999948ffb","toolName":"get_plan","arguments":{"planId":"team-supper"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"c35b4110b3c7b65f1e52551450aea27c","actionId":"act_8fd16d28_2","actionKey":"c48a4eeddaac3a82780446a6b5c53db3","toolName":"save_plan","arguments":{"planId":"hosting","baseRevision":0,"servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"hosting@1","planId":"hosting","revision":1,"servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"],"idempotencyKey":"save_plan@1:hosting@1","committedAtMillis":1795790407258}

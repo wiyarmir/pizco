@@ -20,7 +20,6 @@ import es.wiyarmir.pizco.evaluation.live.AdapterProbe
 import es.wiyarmir.pizco.evaluation.live.AttemptRecord
 import es.wiyarmir.pizco.evaluation.live.AttemptSpec
 import es.wiyarmir.pizco.evaluation.live.AttemptStatus
-import es.wiyarmir.pizco.evaluation.live.BudgetRecord
 import es.wiyarmir.pizco.evaluation.live.ClarificationDriver
 import es.wiyarmir.pizco.evaluation.live.DeterministicPlanner
 import es.wiyarmir.pizco.evaluation.live.Disposition
@@ -42,6 +41,7 @@ import es.wiyarmir.pizco.evaluation.live.TranscriptSink
 import es.wiyarmir.pizco.evaluation.live.UNAVAILABLE
 import es.wiyarmir.pizco.evaluation.live.UsageRecord
 import es.wiyarmir.pizco.evaluation.live.Variant
+import es.wiyarmir.pizco.evaluation.live.record
 import es.wiyarmir.pizco.evaluation.saveMode
 import es.wiyarmir.pizco.examples.dinner.CommittedOperation
 import es.wiyarmir.pizco.examples.dinner.DinnerPolicy
@@ -291,9 +291,10 @@ class AttemptExecutor(
       attemptIndex = attemptIndex,
       sampling = sampling(variant, seed),
       responseMetadata = metadata,
-      budgets = BudgetRecord(budgets.maxTurns, budgets.maxToolCalls, budgets.wallDeadlineMillis),
+      budgets = budgets.record(),
       disposition = disposition.first,
       dispositionReason = disposition.second,
+      adapterFailureCode = adapterFailureCode,
       status = status,
       terminal = report?.terminal,
       predicates = report?.predicates.orEmpty(),

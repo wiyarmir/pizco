@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"7c945679de2ef0c70484507e94c15024","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7c945679de2ef0c70484507e94c15024","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7c945679de2ef0c70484507e94c15024","elapsedMillis":374,"text":"","actions":[{"id":"act_fc3d967c_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"7c945679de2ef0c70484507e94c15024","elapsedMillis":375,"actionId":"act_fc3d967c_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"actionKey":"3f75b02bb79748db1f75f5336d67c181"}
+{"type":"ActionStarted","runId":"7c945679de2ef0c70484507e94c15024","elapsedMillis":375,"actionId":"act_fc3d967c_1","toolName":"search_recipes","actionKey":"3f75b02bb79748db1f75f5336d67c181"}
+{"type":"ActionCompleted","runId":"7c945679de2ef0c70484507e94c15024","elapsedMillis":375,"actionId":"act_fc3d967c_1","actionKey":"3f75b02bb79748db1f75f5336d67c181","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"7c945679de2ef0c70484507e94c15024","elapsedMillis":375,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7c945679de2ef0c70484507e94c15024","elapsedMillis":674,"text":"Do you want to plan for four or six people?","actions":[]}
+{"type":"RunFinished","runId":"7c945679de2ef0c70484507e94c15024","elapsedMillis":674,"terminal":"awaiting_input","question":"Do you want to plan for four or six people?"}
+{"type":"trace","runId":"7c945679de2ef0c70484507e94c15024","actionId":"act_fc3d967c_1","actionKey":"3f75b02bb79748db1f75f5336d67c181","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

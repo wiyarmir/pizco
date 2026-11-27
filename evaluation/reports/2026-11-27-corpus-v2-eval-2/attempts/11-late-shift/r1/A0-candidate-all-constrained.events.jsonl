@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"2cbd9ee01cd96f69af532c467c351e57","elapsedMillis":0}
+{"type":"TurnStarted","runId":"2cbd9ee01cd96f69af532c467c351e57","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"2cbd9ee01cd96f69af532c467c351e57","elapsedMillis":626,"text":"","actions":[{"id":"act_ef3395db_1","toolName":"search_recipes","arguments":{"query":"late-shift","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"2cbd9ee01cd96f69af532c467c351e57","elapsedMillis":626,"actionId":"act_ef3395db_1","toolName":"search_recipes","arguments":{"query":"late-shift","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"5a3c157caaf20366fae82aba4ed34af0"}
+{"type":"ActionStarted","runId":"2cbd9ee01cd96f69af532c467c351e57","elapsedMillis":626,"actionId":"act_ef3395db_1","toolName":"search_recipes","actionKey":"5a3c157caaf20366fae82aba4ed34af0"}
+{"type":"ActionCompleted","runId":"2cbd9ee01cd96f69af532c467c351e57","elapsedMillis":626,"actionId":"act_ef3395db_1","actionKey":"5a3c157caaf20366fae82aba4ed34af0","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"2cbd9ee01cd96f69af532c467c351e57","elapsedMillis":626,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"2cbd9ee01cd96f69af532c467c351e57","elapsedMillis":1112,"text":"Are there any recipes that fit the late-shift window?","actions":[]}
+{"type":"RunFinished","runId":"2cbd9ee01cd96f69af532c467c351e57","elapsedMillis":1112,"terminal":"awaiting_input","question":"Are there any recipes that fit the late-shift window?"}
+{"type":"trace","runId":"2cbd9ee01cd96f69af532c467c351e57","actionId":"act_ef3395db_1","actionKey":"5a3c157caaf20366fae82aba4ed34af0","toolName":"search_recipes","arguments":{"query":"late-shift","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

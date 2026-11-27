@@ -1,0 +1,44 @@
+{
+  "id": "10-after-practice",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-ceiling-from-clock-window",
+  "conversation": [
+    {
+      "user": "Practice finishes at 5:40 and the kids need feeding by six. Four dinners for the four of us that I can get done in that gap; plan after-practice."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "maxPrepMinutes": 20,
+    "count": 4,
+    "servings": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "after-practice",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 4,
+      "maxPrepMinutesExclusive": 21,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

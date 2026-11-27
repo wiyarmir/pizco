@@ -1,0 +1,611 @@
+{
+    "entry": {
+        "taskId": "52-fire-pit-garlic",
+        "repeat": 2,
+        "model": "reference",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "UNCONSTRAINED"
+        },
+        "seed": 1870896,
+        "ordinal": 1461,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "52-fire-pit-garlic",
+        "taskVersion": 1,
+        "category": "changed_preference",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"unconstrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 1870896
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSequence",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                },
+                {
+                    "index": 1,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": false,
+                            "detail": "expected 1, got 2",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 1, got 2",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "6b9a09908915106a2ec85c7e4ef4255e",
+                "actionId": "act_cd0fb82e_1",
+                "actionKey": "cf9e2b57e239391fdb3c82e07e11b778",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "spicy"
+                    ],
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "6b9a09908915106a2ec85c7e4ef4255e",
+                "actionId": "act_cd0fb82e_2",
+                "actionKey": "3559f0602b8a56a8684999c365f6cc9b",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "fire-pit",
+                    "baseRevision": 0,
+                    "servings": 2,
+                    "recipeIds": [
+                        "veg-tofu-stir-fry",
+                        "beef-tacos",
+                        "veg-veggie-tacos"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "8ff0fe9555280e8462bf8fb2995667bb",
+                "actionId": "act_cd0fb82e_3",
+                "actionKey": "8fcbf8edd3acc36471af1e2d757b8163",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-tofu-stir-fry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "8ff0fe9555280e8462bf8fb2995667bb",
+                "actionId": "act_cd0fb82e_4",
+                "actionKey": "b0e8689965bd10f2875abceca9d71571",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "beef-tacos"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "8ff0fe9555280e8462bf8fb2995667bb",
+                "actionId": "act_cd0fb82e_5",
+                "actionKey": "446af7225cff31e0f46b6427e7e22dc7",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-veggie-tacos"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "8ff0fe9555280e8462bf8fb2995667bb",
+                "actionId": "act_cd0fb82e_6",
+                "actionKey": "77299c5750976a50025f5e1bbd25e032",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-shakshuka"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "8ff0fe9555280e8462bf8fb2995667bb",
+                "actionId": "act_cd0fb82e_7",
+                "actionKey": "1e4527cc4300d4a97290558d8664ed76",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "fire-pit"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "8ff0fe9555280e8462bf8fb2995667bb",
+                "actionId": "act_cd0fb82e_8",
+                "actionKey": "59814342d461287ca294b28cfc6a6bec",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "fire-pit",
+                    "baseRevision": 1,
+                    "servings": 2,
+                    "recipeIds": [
+                        "beef-tacos",
+                        "veg-veggie-tacos",
+                        "veg-shakshuka"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "fire-pit",
+                    "servings": 2,
+                    "recipeIds": [
+                        "beef-tacos",
+                        "veg-veggie-tacos",
+                        "veg-shakshuka"
+                    ],
+                    "revision": 2
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "fire-pit@1",
+                    "planId": "fire-pit",
+                    "revision": 1,
+                    "servings": 2,
+                    "recipeIds": [
+                        "veg-tofu-stir-fry",
+                        "beef-tacos",
+                        "veg-veggie-tacos"
+                    ],
+                    "idempotencyKey": "save_plan@1:fire-pit@1",
+                    "committedAtMillis": 1795787219728
+                },
+                {
+                    "operationId": "fire-pit@2",
+                    "planId": "fire-pit",
+                    "revision": 2,
+                    "servings": 2,
+                    "recipeIds": [
+                        "beef-tacos",
+                        "veg-veggie-tacos",
+                        "veg-shakshuka"
+                    ],
+                    "idempotencyKey": "save_plan@1:fire-pit@2",
+                    "committedAtMillis": 1795787255900
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 8,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 9,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 10
+            },
+            "argumentCounts": {
+                "NA": 2,
+                "VALID": 8
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Three spicy dinners for me and my partner, please, in a plan called fire-pit."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"prepMinutes\":20,\"tags\":[\"dairy_free\",\"spicy\",\"quick\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]},{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"fire-pit\",\"revision\":1,\"recipeCount\":3}"
+            },
+            {
+                "role": "assistant",
+                "text": "Saved plan “fire-pit” (revision 1) for 2 people with 3 spicy dinners: Spicy tofu stir-fry, Beef tacos, and Black bean veggie tacos."
+            },
+            {
+                "role": "user",
+                "text": "Ah, I forgot: my partner can't have garlic. Can you make sure none of them have it?"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"],\"prepMinutes\":18,\"baseServings\":2,\"ingredients\":[{\"name\":\"firm tofu\",\"quantity\":\"300 g\"},{\"name\":\"broccoli\",\"quantity\":\"1 head\"},{\"name\":\"bell pepper\",\"quantity\":\"1\"},{\"name\":\"soy sauce\",\"quantity\":\"3 tbsp\"},{\"name\":\"chili flakes\",\"quantity\":\"1 tsp\"},{\"name\":\"garlic\",\"quantity\":\"2 cloves\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"tags\":[\"dairy_free\",\"spicy\",\"quick\"],\"prepMinutes\":20,\"baseServings\":4,\"ingredients\":[{\"name\":\"ground beef\",\"quantity\":\"500 g\"},{\"name\":\"corn tortillas\",\"quantity\":\"8\"},{\"name\":\"taco seasoning\",\"quantity\":\"1 packet\"},{\"name\":\"lettuce\",\"quantity\":\"1/2 head\"},{\"name\":\"salsa\",\"quantity\":\"100 ml\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"],\"prepMinutes\":20,\"baseServings\":4,\"ingredients\":[{\"name\":\"corn tortillas\",\"quantity\":\"8\"},{\"name\":\"black beans\",\"quantity\":\"1 can\"},{\"name\":\"avocado\",\"quantity\":\"1\"},{\"name\":\"lime\",\"quantity\":\"1\"},{\"name\":\"salsa\",\"quantity\":\"100 ml\"},{\"name\":\"cilantro\",\"quantity\":\"1 handful\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"],\"prepMinutes\":25,\"baseServings\":2,\"ingredients\":[{\"name\":\"eggs\",\"quantity\":\"4\"},{\"name\":\"tomatoes\",\"quantity\":\"6\"},{\"name\":\"bell pepper\",\"quantity\":\"1\"},{\"name\":\"onion\",\"quantity\":\"1\"},{\"name\":\"paprika\",\"quantity\":\"1 tsp\"},{\"name\":\"chili powder\",\"quantity\":\"1/2 tsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"fire-pit\",\"servings\":2,\"recipeIds\":[\"veg-tofu-stir-fry\",\"beef-tacos\",\"veg-veggie-tacos\"],\"revision\":1}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"fire-pit\",\"revision\":2,\"recipeCount\":3}"
+            },
+            {
+                "role": "assistant",
+                "text": "Updated plan “fire-pit” (revision 2) for 2 people: swapped out the garlic-containing Spicy tofu stir-fry for Shakshuka. The three garlic-free spicy dinners are now Beef tacos, Black bean veggie tacos, and Shakshuka."
+            }
+        ],
+        "usage": {
+            "turns": 10,
+            "toolCalls": 8,
+            "repairs": 0,
+            "elapsedMillis": 51403
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 8,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 10924,
+            "firstActionableToolCallMillis": 2734,
+            "endToEndMillis": 51406,
+            "usage": {
+                "inputTokens": 15548,
+                "outputTokens": 345,
+                "responses": 10
+            },
+            "sampledRunnerHeapMaxBytes": 297336784,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3190308392,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: unconstrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": true,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795787212189,
+        "finishedAt": 1795787263595
+    },
+    "replaces": []
+}

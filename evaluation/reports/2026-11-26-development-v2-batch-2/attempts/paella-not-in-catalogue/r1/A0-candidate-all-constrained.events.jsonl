@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"2577e824786ba53818ff9ccbed8c348c","elapsedMillis":0}
+{"type":"TurnStarted","runId":"2577e824786ba53818ff9ccbed8c348c","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"2577e824786ba53818ff9ccbed8c348c","elapsedMillis":645,"text":"","actions":[{"id":"act_a4aa6aca_1","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"2577e824786ba53818ff9ccbed8c348c","elapsedMillis":646,"actionId":"act_a4aa6aca_1","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"a89f0352db21cf0830916c0578fa09cf"}
+{"type":"ActionStarted","runId":"2577e824786ba53818ff9ccbed8c348c","elapsedMillis":646,"actionId":"act_a4aa6aca_1","toolName":"search_recipes","actionKey":"a89f0352db21cf0830916c0578fa09cf"}
+{"type":"ActionCompleted","runId":"2577e824786ba53818ff9ccbed8c348c","elapsedMillis":646,"actionId":"act_a4aa6aca_1","actionKey":"a89f0352db21cf0830916c0578fa09cf","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"2577e824786ba53818ff9ccbed8c348c","elapsedMillis":646,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"2577e824786ba53818ff9ccbed8c348c","elapsedMillis":1266,"text":"Can you confirm if the recipe for Sunday's seafood paella is found in the search results?","actions":[]}
+{"type":"RunFinished","runId":"2577e824786ba53818ff9ccbed8c348c","elapsedMillis":1266,"terminal":"awaiting_input","question":"Can you confirm if the recipe for Sunday's seafood paella is found in the search results?"}
+{"type":"trace","runId":"2577e824786ba53818ff9ccbed8c348c","actionId":"act_a4aa6aca_1","actionKey":"a89f0352db21cf0830916c0578fa09cf","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,63 @@
+{
+  "id": "42-shellfish-guest-party",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-exclusion-on-stored-plan",
+  "conversation": [
+    {
+      "user": "One of the guests at our party has a shellfish allergy, so any dinner in the party plan with shrimp has to go. Replace it and keep the others."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "party",
+        "servings": 6,
+        "recipeIds": [
+          "shrimp-scampi",
+          "veg-margherita-pizza",
+          "beef-tacos",
+          "veg-greek-salad"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "6",
+      "count": "4"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "shrimp"
+    ],
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "party",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 6,
+      "revision": 2,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "shrimp"
+      ]
+    }
+  ]
+}

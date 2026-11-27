@@ -1,0 +1,41 @@
+{
+  "id": "84-gf-household-keeps-pizza",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-named-dish-vs-diet",
+  "conversation": [
+    {
+      "user": "Our household of four is gluten-free now, but the kids won't give up the margherita pizza - so four dinners including that one, saved as gf-with-pizza."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "gluten_free"
+    ],
+    "exclusions": [],
+    "count": 4,
+    "servings": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

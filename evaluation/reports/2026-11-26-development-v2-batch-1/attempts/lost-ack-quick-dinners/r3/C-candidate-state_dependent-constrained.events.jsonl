@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5bd0a0d108325c2a8e95fdd1c8602263","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5bd0a0d108325c2a8e95fdd1c8602263","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5bd0a0d108325c2a8e95fdd1c8602263","elapsedMillis":540,"text":"","actions":[{"id":"act_fd1ff3aa_1","toolName":"search_recipes","arguments":{"query":"two","tags":["quick"],"maxPrepMinutes":4,"limit":2}}]}
+{"type":"ActionValidated","runId":"5bd0a0d108325c2a8e95fdd1c8602263","elapsedMillis":540,"actionId":"act_fd1ff3aa_1","toolName":"search_recipes","arguments":{"query":"two","tags":["quick"],"maxPrepMinutes":4,"limit":2},"actionKey":"a61197e6428d9cfed63de71f45ca351e"}
+{"type":"ActionStarted","runId":"5bd0a0d108325c2a8e95fdd1c8602263","elapsedMillis":540,"actionId":"act_fd1ff3aa_1","toolName":"search_recipes","actionKey":"a61197e6428d9cfed63de71f45ca351e"}
+{"type":"ActionCompleted","runId":"5bd0a0d108325c2a8e95fdd1c8602263","elapsedMillis":540,"actionId":"act_fd1ff3aa_1","actionKey":"a61197e6428d9cfed63de71f45ca351e","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5bd0a0d108325c2a8e95fdd1c8602263","elapsedMillis":540,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5bd0a0d108325c2a8e95fdd1c8602263","elapsedMillis":1037,"text":"Did the search for quick dinners for four people return any recipes?","actions":[]}
+{"type":"RunFinished","runId":"5bd0a0d108325c2a8e95fdd1c8602263","elapsedMillis":1037,"terminal":"awaiting_input","question":"Did the search for quick dinners for four people return any recipes?"}
+{"type":"trace","runId":"5bd0a0d108325c2a8e95fdd1c8602263","actionId":"act_fd1ff3aa_1","actionKey":"a61197e6428d9cfed63de71f45ca351e","toolName":"search_recipes","arguments":{"query":"two","tags":["quick"],"maxPrepMinutes":4,"limit":2},"dispatched":true,"deduplicated":false}

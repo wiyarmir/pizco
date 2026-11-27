@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5b16028fa7b1a408e3de95930486c9d5","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5b16028fa7b1a408e3de95930486c9d5","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5b16028fa7b1a408e3de95930486c9d5","elapsedMillis":656,"text":"","actions":[{"id":"act_80ea7fe9_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"5b16028fa7b1a408e3de95930486c9d5","elapsedMillis":657,"actionId":"act_80ea7fe9_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"6b688d36cfbe7f0ef62a6e35975447d9"}
+{"type":"ActionStarted","runId":"5b16028fa7b1a408e3de95930486c9d5","elapsedMillis":657,"actionId":"act_80ea7fe9_1","toolName":"search_recipes","actionKey":"6b688d36cfbe7f0ef62a6e35975447d9"}
+{"type":"ActionCompleted","runId":"5b16028fa7b1a408e3de95930486c9d5","elapsedMillis":657,"actionId":"act_80ea7fe9_1","actionKey":"6b688d36cfbe7f0ef62a6e35975447d9","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":10,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"5b16028fa7b1a408e3de95930486c9d5","elapsedMillis":657,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5b16028fa7b1a408e3de95930486c9d5","elapsedMillis":1321,"text":"Do you want to save the plan with specific recipe IDs or should I suggest some recipes first?","actions":[]}
+{"type":"RunFinished","runId":"5b16028fa7b1a408e3de95930486c9d5","elapsedMillis":1321,"terminal":"awaiting_input","question":"Do you want to save the plan with specific recipe IDs or should I suggest some recipes first?"}
+{"type":"trace","runId":"5b16028fa7b1a408e3de95930486c9d5","actionId":"act_80ea7fe9_1","actionKey":"6b688d36cfbe7f0ef62a6e35975447d9","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

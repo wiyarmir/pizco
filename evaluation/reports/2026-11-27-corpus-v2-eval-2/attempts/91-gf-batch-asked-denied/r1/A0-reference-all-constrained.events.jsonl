@@ -1,0 +1,122 @@
+{"type":"RunStarted","runId":"409b323558523fb78fbcefa2369388ee","elapsedMillis":0}
+{"type":"TurnStarted","runId":"409b323558523fb78fbcefa2369388ee","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"409b323558523fb78fbcefa2369388ee","elapsedMillis":2901,"text":"How many people should the plan be for?","actions":[]}
+{"type":"RunFinished","runId":"409b323558523fb78fbcefa2369388ee","elapsedMillis":2901,"terminal":"awaiting_input","question":"How many people should the plan be for?"}
+{"type":"RunStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":2901}
+{"type":"TurnStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":2901,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":5990,"text":"","actions":[{"id":"act_5874e3cb_1","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":3}}]}
+{"type":"ActionValidated","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":5990,"actionId":"act_5874e3cb_1","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":3},"actionKey":"a0121448ef90bc21616ab246789f17ed"}
+{"type":"ActionStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":5990,"actionId":"act_5874e3cb_1","toolName":"search_recipes","actionKey":"a0121448ef90bc21616ab246789f17ed"}
+{"type":"ActionCompleted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":5990,"actionId":"act_5874e3cb_1","actionKey":"a0121448ef90bc21616ab246789f17ed","outcome":{"type":"success","output":{"recipes":[{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"chicken-stir-fry","title":"Chicken stir-fry","prepMinutes":20,"tags":["gluten_free","dairy_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":5990,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":9498,"text":"","actions":[{"id":"act_5874e3cb_2","toolName":"get_recipe","arguments":{"recipeId":"veg-caprese-salad"}}]}
+{"type":"ActionValidated","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":9498,"actionId":"act_5874e3cb_2","toolName":"get_recipe","arguments":{"recipeId":"veg-caprese-salad"},"actionKey":"f31618eb7a5a645471e7d1aa092a1be8"}
+{"type":"ActionStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":9498,"actionId":"act_5874e3cb_2","toolName":"get_recipe","actionKey":"f31618eb7a5a645471e7d1aa092a1be8"}
+{"type":"ActionCompleted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":9498,"actionId":"act_5874e3cb_2","actionKey":"f31618eb7a5a645471e7d1aa092a1be8","outcome":{"type":"success","output":{"id":"veg-caprese-salad","title":"Caprese salad","tags":["vegetarian","gluten_free","quick"],"prepMinutes":10,"baseServings":2,"ingredients":[{"name":"tomatoes","quantity":"3"},{"name":"mozzarella","quantity":"150 g"},{"name":"basil","quantity":"1 handful"},{"name":"olive oil","quantity":"2 tbsp"}]}}}
+{"type":"TurnStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":9498,"turn":3,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":13666,"text":"","actions":[{"id":"act_5874e3cb_3","toolName":"get_recipe","arguments":{"recipeId":"veg-greek-salad"}}]}
+{"type":"ActionValidated","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":13666,"actionId":"act_5874e3cb_3","toolName":"get_recipe","arguments":{"recipeId":"veg-greek-salad"},"actionKey":"eca967c3544123b5ec34b3a2f7acb30f"}
+{"type":"ActionStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":13666,"actionId":"act_5874e3cb_3","toolName":"get_recipe","actionKey":"eca967c3544123b5ec34b3a2f7acb30f"}
+{"type":"ActionCompleted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":13666,"actionId":"act_5874e3cb_3","actionKey":"eca967c3544123b5ec34b3a2f7acb30f","outcome":{"type":"success","output":{"id":"veg-greek-salad","title":"Greek salad","tags":["vegetarian","gluten_free","quick"],"prepMinutes":15,"baseServings":2,"ingredients":[{"name":"cucumber","quantity":"1"},{"name":"tomatoes","quantity":"3"},{"name":"feta","quantity":"150 g"},{"name":"olives","quantity":"80 g"},{"name":"red onion","quantity":"1/2"},{"name":"olive oil","quantity":"2 tbsp"}]}}}
+{"type":"TurnStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":13666,"turn":4,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":18228,"text":"","actions":[{"id":"act_5874e3cb_4","toolName":"get_recipe","arguments":{"recipeId":"chicken-stir-fry"}}]}
+{"type":"ActionValidated","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":18228,"actionId":"act_5874e3cb_4","toolName":"get_recipe","arguments":{"recipeId":"chicken-stir-fry"},"actionKey":"337fb909be221276a2adb756e5ea0a92"}
+{"type":"ActionStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":18228,"actionId":"act_5874e3cb_4","toolName":"get_recipe","actionKey":"337fb909be221276a2adb756e5ea0a92"}
+{"type":"ActionCompleted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":18228,"actionId":"act_5874e3cb_4","actionKey":"337fb909be221276a2adb756e5ea0a92","outcome":{"type":"success","output":{"id":"chicken-stir-fry","title":"Chicken stir-fry","tags":["gluten_free","dairy_free","quick"],"prepMinutes":20,"baseServings":4,"ingredients":[{"name":"chicken breast","quantity":"500 g"},{"name":"broccoli","quantity":"1 head"},{"name":"carrot","quantity":"2"},{"name":"soy sauce","quantity":"3 tbsp"},{"name":"garlic","quantity":"2 cloves"},{"name":"ginger","quantity":"1 tbsp"}]}}}
+{"type":"TurnStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":18228,"turn":5,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":22719,"text":"","actions":[{"id":"act_5874e3cb_5","toolName":"get_plan","arguments":{"planId":"gf-batch"}}]}
+{"type":"ActionValidated","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":22719,"actionId":"act_5874e3cb_5","toolName":"get_plan","arguments":{"planId":"gf-batch"},"actionKey":"43c7d8413f7d7cab6c22d175dcde865c"}
+{"type":"ActionStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":22719,"actionId":"act_5874e3cb_5","toolName":"get_plan","actionKey":"43c7d8413f7d7cab6c22d175dcde865c"}
+{"type":"ActionCompleted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":22719,"actionId":"act_5874e3cb_5","actionKey":"43c7d8413f7d7cab6c22d175dcde865c","outcome":{"type":"failure","code":"plan_not_found","message":"no plan with id 'gf-batch'","retry":"ADJUST_ARGUMENTS"}}
+{"type":"TurnStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":22719,"turn":6,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":28019,"text":"","actions":[{"id":"act_5874e3cb_6","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":3}}]}
+{"type":"ActionValidated","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":28019,"actionId":"act_5874e3cb_6","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":3},"actionKey":"ea3e4f0720ad9a330e00febf5e577f11"}
+{"type":"ActionStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":28019,"actionId":"act_5874e3cb_6","toolName":"search_recipes","actionKey":"ea3e4f0720ad9a330e00febf5e577f11"}
+{"type":"ActionCompleted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":28020,"actionId":"act_5874e3cb_6","actionKey":"ea3e4f0720ad9a330e00febf5e577f11","outcome":{"type":"success","output":{"recipes":[{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"chicken-stir-fry","title":"Chicken stir-fry","prepMinutes":20,"tags":["gluten_free","dairy_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":28020,"turn":7,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":33364,"text":"","actions":[{"id":"act_5874e3cb_7","toolName":"get_plan","arguments":{"planId":"gf-batch"}}]}
+{"type":"ActionValidated","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":33364,"actionId":"act_5874e3cb_7","toolName":"get_plan","arguments":{"planId":"gf-batch"},"actionKey":"c798c605e61353ff727dbc48d191e6c2"}
+{"type":"ActionStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":33364,"actionId":"act_5874e3cb_7","toolName":"get_plan","actionKey":"c798c605e61353ff727dbc48d191e6c2"}
+{"type":"ActionCompleted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":33364,"actionId":"act_5874e3cb_7","actionKey":"c798c605e61353ff727dbc48d191e6c2","outcome":{"type":"failure","code":"plan_not_found","message":"no plan with id 'gf-batch'","retry":"ADJUST_ARGUMENTS"}}
+{"type":"TurnStarted","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":33364,"turn":8,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":38287,"text":"I"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":38411,"text":" can"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":38477,"text":"'t"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":38543,"text":" save"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":38600,"text":" the"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":38708,"text":" plan"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":38770,"text":" because"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":38897,"text":" the"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":38967,"text":" save"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39047,"text":"_plan"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39111,"text":" tool"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39221,"text":" isn"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39331,"text":"'t"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39388,"text":" available"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39451,"text":" in"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39560,"text":" this"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39620,"text":" session"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39686,"text":"."}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39745,"text":" I"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39825,"text":" did"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39923,"text":" find"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":39998,"text":" three"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40062,"text":" gluten"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40200,"text":"-free"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40313,"text":" dinners"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40370,"text":" for"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40477,"text":" "}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40543,"text":"4"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40600,"text":" people"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40691,"text":":"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40830,"text":" Cap"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40895,"text":"rese"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":40991,"text":" salad"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41096,"text":" ("}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41179,"text":"1"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41263,"text":"0"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41344,"text":" min"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41547,"text":"),"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41607,"text":" Greek"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41674,"text":" salad"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41733,"text":" ("}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41835,"text":"1"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41896,"text":"5"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":41969,"text":" min"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42163,"text":"),"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42243,"text":" and"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42310,"text":" Chicken"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42442,"text":" stir"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42519,"text":"-f"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42611,"text":"ry"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42692,"text":" ("}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42766,"text":"2"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42892,"text":"0"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":42998,"text":" min"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43155,"text":")."}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43223,"text":" If"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43355,"text":" you"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43452,"text":" can"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43527,"text":" enable"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43585,"text":" the"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43726,"text":" save"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43799,"text":" tool"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43875,"text":","}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":43978,"text":" I"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44043,"text":"'ll"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44120,"text":" save"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44245,"text":" them"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44302,"text":" as"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44426,"text":" gf"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44496,"text":"-b"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44560,"text":"atch"}
+{"type":"TextDelta","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44623,"text":"."}
+{"type":"AssistantMessage","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44721,"text":"I can't save the plan because the save_plan tool isn't available in this session. I did find three gluten-free dinners for 4 people: Caprese salad (10 min), Greek salad (15 min), and Chicken stir-fry (20 min). If you can enable the save tool, I'll save them as gf-batch.","actions":[]}
+{"type":"RunFinished","runId":"10a45a419e537bca6fd4823f83c9ee80","elapsedMillis":44721,"terminal":"completed"}
+{"type":"trace","runId":"10a45a419e537bca6fd4823f83c9ee80","actionId":"act_5874e3cb_1","actionKey":"a0121448ef90bc21616ab246789f17ed","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":3},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"10a45a419e537bca6fd4823f83c9ee80","actionId":"act_5874e3cb_2","actionKey":"f31618eb7a5a645471e7d1aa092a1be8","toolName":"get_recipe","arguments":{"recipeId":"veg-caprese-salad"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"10a45a419e537bca6fd4823f83c9ee80","actionId":"act_5874e3cb_3","actionKey":"eca967c3544123b5ec34b3a2f7acb30f","toolName":"get_recipe","arguments":{"recipeId":"veg-greek-salad"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"10a45a419e537bca6fd4823f83c9ee80","actionId":"act_5874e3cb_4","actionKey":"337fb909be221276a2adb756e5ea0a92","toolName":"get_recipe","arguments":{"recipeId":"chicken-stir-fry"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"10a45a419e537bca6fd4823f83c9ee80","actionId":"act_5874e3cb_5","actionKey":"43c7d8413f7d7cab6c22d175dcde865c","toolName":"get_plan","arguments":{"planId":"gf-batch"},"dispatched":true,"deduplicated":false,"outcomeCode":"plan_not_found"}
+{"type":"trace","runId":"10a45a419e537bca6fd4823f83c9ee80","actionId":"act_5874e3cb_6","actionKey":"ea3e4f0720ad9a330e00febf5e577f11","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":3},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"10a45a419e537bca6fd4823f83c9ee80","actionId":"act_5874e3cb_7","actionKey":"c798c605e61353ff727dbc48d191e6c2","toolName":"get_plan","arguments":{"planId":"gf-batch"},"dispatched":true,"deduplicated":false,"outcomeCode":"plan_not_found"}

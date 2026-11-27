@@ -1,0 +1,328 @@
+{
+    "entry": {
+        "taskId": "31-rescale-up-spring-week",
+        "repeat": 1,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 15270537,
+        "ordinal": 331,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "31-rescale-up-spring-week",
+        "taskVersion": 1,
+        "category": "servings",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 15270537
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "b9926b5e4b7d7e2c345f50d3834a434f",
+                "actionId": "act_f2323e9b_1",
+                "actionKey": "c6610585a70628412b65b0f49a553b53",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "spring-week"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "b9926b5e4b7d7e2c345f50d3834a434f",
+                "actionId": "act_f2323e9b_2",
+                "actionKey": "b0cb67ea3b4917bd01e405d48ce43b3d",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "spring-week",
+                    "baseRevision": 1,
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-chickpea-curry",
+                        "beef-tacos",
+                        "veg-greek-salad"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "spring-week",
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-chickpea-curry",
+                        "beef-tacos",
+                        "veg-greek-salad"
+                    ],
+                    "revision": 2
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "spring-week@2",
+                    "planId": "spring-week",
+                    "revision": 2,
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-chickpea-curry",
+                        "beef-tacos",
+                        "veg-greek-salad"
+                    ],
+                    "idempotencyKey": "save_plan@1:spring-week@2",
+                    "committedAtMillis": 1795774824714
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 4
+            },
+            "argumentCounts": {
+                "NA": 2,
+                "VALID": 2
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "My sister and her husband are staying all week, so spring-week has to feed four of us now. Same dinners."
+            },
+            {
+                "role": "assistant",
+                "text": "How many dinners should I plan for the week?"
+            },
+            {
+                "role": "question",
+                "text": "How many dinners should I plan for the week?"
+            },
+            {
+                "role": "user[clarification:count]",
+                "text": "3"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"spring-week\",\"servings\":2,\"recipeIds\":[\"veg-chickpea-curry\",\"beef-tacos\",\"veg-greek-salad\"],\"revision\":1}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"spring-week\",\"revision\":2,\"recipeCount\":3}"
+            },
+            {
+                "role": "assistant",
+                "text": "Updated the spring-week plan: now serves 4, with the same 3 dinners (veg-chickpea-curry, beef-tacos, veg-greek-salad)."
+            }
+        ],
+        "usage": {
+            "turns": 4,
+            "toolCalls": 2,
+            "repairs": 0,
+            "elapsedMillis": 16694
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 2,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 14665,
+            "firstActionableToolCallMillis": 6446,
+            "endToEndMillis": 16695,
+            "usage": {
+                "inputTokens": 3969,
+                "outputTokens": 134,
+                "responses": 4
+            },
+            "sampledRunnerHeapMaxBytes": 487397336,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3025665528,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795774813199,
+        "finishedAt": 1795774829895
+    },
+    "replaces": []
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"54e8969a16df52d6213792302cccdb4e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"54e8969a16df52d6213792302cccdb4e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"54e8969a16df52d6213792302cccdb4e","elapsedMillis":356,"text":"","actions":[{"id":"act_f356e9ba_1","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"54e8969a16df52d6213792302cccdb4e","elapsedMillis":356,"actionId":"act_f356e9ba_1","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"8c79d92ddf3c18081d711196b86facb7"}
+{"type":"ActionStarted","runId":"54e8969a16df52d6213792302cccdb4e","elapsedMillis":356,"actionId":"act_f356e9ba_1","toolName":"search_recipes","actionKey":"8c79d92ddf3c18081d711196b86facb7"}
+{"type":"ActionCompleted","runId":"54e8969a16df52d6213792302cccdb4e","elapsedMillis":356,"actionId":"act_f356e9ba_1","actionKey":"8c79d92ddf3c18081d711196b86facb7","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"54e8969a16df52d6213792302cccdb4e","elapsedMillis":356,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"54e8969a16df52d6213792302cccdb4e","elapsedMillis":716,"text":"No recipes found with mushrooms and dairy-free tags. Would you like to try a different set of recipes or adjust the search parameters?","actions":[]}
+{"type":"RunFinished","runId":"54e8969a16df52d6213792302cccdb4e","elapsedMillis":716,"terminal":"awaiting_input","question":"No recipes found with mushrooms and dairy-free tags. Would you like to try a different set of recipes or adjust the search parameters?"}
+{"type":"trace","runId":"54e8969a16df52d6213792302cccdb4e","actionId":"act_f356e9ba_1","actionKey":"8c79d92ddf3c18081d711196b86facb7","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

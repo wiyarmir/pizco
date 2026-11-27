@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.evaluation.campaign
 
 import es.wiyarmir.pizco.evaluation.ReportJson
 import es.wiyarmir.pizco.evaluation.live.AttemptRecord
+import es.wiyarmir.pizco.evaluation.live.Disposition
 import java.io.BufferedWriter
 import java.nio.file.Files
 import java.nio.file.Path
@@ -23,9 +24,10 @@ sealed interface EntryState {
 /**
  * The on-disk campaign. Every attempt keeps `<stem>.started.json` and `<stem>.events.jsonl`; the
  * final `<stem>.json` appears atomically on completion. An attempt that never completed is
- * quarantined as `<stem>.interrupted-<n>.*` rather than deleted. The store holds no state besides
- * [root]: everything is reconstructed from the files, so a fresh instance sees the same campaign.
- * Its methods are plain synchronous file I/O for a single runner coroutine.
+ * quarantined as `<stem>.interrupted-<n>.*`, and an infrastructure failure about to be retried is
+ * retired as `<stem>.retry-<n>.*`, rather than deleted. The store holds no state besides [root]:
+ * everything is reconstructed from the files, so a fresh instance sees the same campaign. Its
+ * methods are plain synchronous file I/O for a single runner coroutine.
  */
 class CampaignStore(val root: Path) {
   private val manifestPath = root.resolve("campaign.json")
@@ -108,10 +110,13 @@ class CampaignStore(val root: Path) {
   }
 
   /** Every retained `<stem>.interrupted-<n>` stem, ascending by `n`, from the directory alone. */
-  fun priorInterruptions(entry: PlanEntry): List<String> {
+  fun priorInterruptions(entry: PlanEntry): List<String> = numberedStems(entry, "interrupted")
+
+  /** Every retained `<stem>.<kind>-<n>` stem, ascending by `n`. */
+  private fun numberedStems(entry: PlanEntry, kind: String): List<String> {
     val dir = entry.dir(root)
     if (!Files.isDirectory(dir)) return emptyList()
-    val pattern = Regex("""${Regex.escape(entry.fileStem())}\.interrupted-(\d+)\..+""")
+    val pattern = Regex("""${Regex.escape(entry.fileStem())}\.$kind-(\d+)\..+""")
     return Files.list(dir).use { files ->
       files
         .map { pattern.matchEntire(it.name)?.groupValues?.get(1)?.toInt() }
@@ -119,8 +124,50 @@ class CampaignStore(val root: Path) {
         .filterNotNull()
         .distinct()
         .sorted()
-        .map { "${entry.fileStem()}.interrupted-$it" }
+        .map { "${entry.fileStem()}.$kind-$it" }
     }
+  }
+
+  /**
+   * Retires an infrastructure-failure final record so the entry can be re-executed (M4.4 §1.7): its
+   * `<stem>.json`, started record and events log become `<stem>.retry-<n>.*`, nothing deleted.
+   * Returns the retired stem. Anything but an infrastructure-failure final record is refused.
+   */
+  fun retireForRetry(entry: PlanEntry): String {
+    val disposition = (stateOf(entry) as? EntryState.Completed)?.attempt?.record?.disposition
+    check(disposition == Disposition.INFRASTRUCTURE_FAILURE) {
+      "cannot retire ${entry.fileStem()}: its final record's disposition is $disposition"
+    }
+    val dir = entry.dir(root)
+    val stem = entry.fileStem()
+    val retired = "$stem.retry-${retryIndex(entry)}"
+    // The events log moves first and the final record last, so a stop between the moves leaves a
+    // live final record beside a retry stem without one, which [retryIndex] completes. Moving the
+    // final record earlier would leave a live started record and make the entry look interrupted.
+    for (suffix in listOf("events.jsonl", "started.json", "json")) {
+      val source = dir.resolve("$stem.$suffix")
+      if (source.exists()) Files.move(source, dir.resolve("$retired.$suffix"))
+    }
+    return retired
+  }
+
+  /** Every retained `<stem>.retry-<n>` stem, ascending by `n`, from the directory alone. */
+  fun priorRetries(entry: PlanEntry): List<String> = numberedStems(entry, "retry")
+
+  /**
+   * The `n` the next retirement of [entry] uses: that of a retirement a stop cut short (a retry
+   * stem without its `.json`), otherwise one past the highest retained. The runner retries while it
+   * is at most [MAX_INFRASTRUCTURE_RETRIES], so a retirement already begun is always finished.
+   */
+  internal fun retryIndex(entry: PlanEntry): Int {
+    val dir = entry.dir(root)
+    val prior = priorRetries(entry)
+    prior
+      .firstOrNull { !dir.resolve("$it.json").exists() }
+      ?.let {
+        return it.substringAfterLast('-').toInt()
+      }
+    return (prior.maxOfOrNull { it.substringAfterLast('-').toInt() } ?: 0) + 1
   }
 
   fun attempts(): List<CampaignAttempt> =
@@ -132,11 +179,15 @@ class CampaignStore(val root: Path) {
     val completed = keys.associateWith { 0 }.toMutableMap()
     val interrupted = keys.associateWith { 0 }.toMutableMap()
     val unrun = keys.associateWith { 0 }.toMutableMap()
+    val resolved = keys.associateWith { 0 }.toMutableMap()
+    val unresolved = keys.associateWith { Unresolved.entries.associateWith { 0 }.toMutableMap() }
+    val retries = keys.associateWith { 0 }.toMutableMap()
     var lastStartAt: Long? = null
     var finishedAt: Long? = null
     for (entry in plan) {
+      val state = stateOf(entry)
       val bucket =
-        when (val state = stateOf(entry)) {
+        when (state) {
           is EntryState.Completed -> {
             finishedAt = maxOf(finishedAt ?: Long.MIN_VALUE, state.attempt.record.finishedAt)
             completed
@@ -144,7 +195,16 @@ class CampaignStore(val root: Path) {
           is EntryState.Interrupted -> interrupted
           EntryState.NeverStarted -> unrun
         }
-      bucket.merge(entry.progressKey(), 1, Int::plus)
+      val key = entry.progressKey()
+      bucket.merge(key, 1, Int::plus)
+      val interruptions =
+        priorInterruptions(entry).size + if (state is EntryState.Interrupted) 1 else 0
+      val disposition = (state as? EntryState.Completed)?.attempt?.record?.disposition
+      when (val cause = unresolvedCause(disposition, interruptions)) {
+        null -> resolved.merge(key, 1, Int::plus)
+        else -> unresolved.getValue(key).merge(cause, 1, Int::plus)
+      }
+      retries.merge(key, priorRetries(entry).size, Int::plus)
       val started = entry.dir(root).resolve("${entry.fileStem()}.started.json")
       if (started.exists()) {
         val at =
@@ -153,7 +213,23 @@ class CampaignStore(val root: Path) {
       }
     }
     val done = plan.isNotEmpty() && completed.values.sum() == plan.size
-    return Progress(completed, interrupted, unrun, lastStartAt, if (done) finishedAt else null)
+    val log = RunnerLog(root)
+    // A campaign written before `runner.jsonl` existed has no stop record: the fields stay absent.
+    val runner = if (log.path.exists()) log.read() else null
+    return Progress(
+      completed = completed,
+      interrupted = interrupted,
+      unrun = unrun,
+      lastStartAt = lastStartAt,
+      finishedAt = if (done) finishedAt else null,
+      lastAttemptFinishedAt = finishedAt,
+      stops = runner?.stops,
+      runnerLogTruncated = runner?.truncatedLastLine,
+      resolved = resolved,
+      unresolved = unresolved,
+      retries = retries,
+      complete = plan.isNotEmpty() && resolved.values.sum() == plan.size,
+    )
   }
 
   fun writeProgress() {
@@ -169,7 +245,12 @@ class CampaignStore(val root: Path) {
     val checks =
       listOf<Triple<String, Any?, Any?>>(
         Triple("evaluationVersion", stored.evaluationVersion, manifest.evaluationVersion),
+        Triple("mode", stored.mode, manifest.mode),
+        Triple("label", stored.label, manifest.label),
         Triple("frozenCommit", stored.frozenCommit, manifest.frozenCommit),
+        Triple("instructionsHash", stored.instructionsHash, manifest.instructionsHash),
+        // The ids in order and every identity of each: a reordered list re-pairs the plan.
+        Triple("contracts", stored.contracts, manifest.contracts),
         Triple("plan", stored.plan, manifest.plan),
         Triple("seedBase", stored.seedBase, manifest.seedBase),
         Triple("repeats", stored.repeats, manifest.repeats),
@@ -222,8 +303,8 @@ class CampaignStore(val root: Path) {
   }
 }
 
-private fun PlanEntry.progressKey(): String =
-  "${model.name}/${cell.tools.name}/${cell.grammar.label}"
+/** `[<contract>/]<model>/<tools>/<grammar>`: a legacy entry without a contract keeps its key. */
+private fun PlanEntry.progressKey(): String = cellKey(model, cell, contract)
 
 /** One running attempt. [event] appends a line and flushes; [complete] seals the final record. */
 class AttemptHandle

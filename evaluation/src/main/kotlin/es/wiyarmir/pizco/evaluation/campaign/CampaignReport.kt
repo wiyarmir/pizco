@@ -3,14 +3,80 @@ package es.wiyarmir.pizco.evaluation.campaign
 import es.wiyarmir.pizco.evaluation.live.Disposition
 import es.wiyarmir.pizco.evaluation.live.FOOTPRINT_LABEL
 import es.wiyarmir.pizco.evaluation.live.LlamaMode
+import es.wiyarmir.pizco.evaluation.live.NOT_RECORDED
 import es.wiyarmir.pizco.evaluation.live.UNAVAILABLE
+import es.wiyarmir.pizco.evaluation.live.line
 import java.time.Instant
 import java.util.Locale
 
 /**
+ * The label of an exploratory replay (M4.4 §4), verbatim in its manifest and as the first heading
+ * of its `SUMMARY.md` and `ARMS.md`.
+ */
+const val EXPLORATORY_LABEL: String =
+  "Exploratory diagnostic replay on previously exposed corpus-v1; not held-out evidence; not an " +
+    "eval-1 reproduction."
+
+/**
+ * What an exploratory replay's `SUMMARY.md` and `ARMS.md` carry beyond an ordinary campaign's (M4.4
+ * §4). Report side only: it reads the manifest and `progress.json`, never the run path, so it keeps
+ * reporting a replay directory after the mode that ran it is gone.
+ */
+internal object ExploratoryReport {
+  /**
+   * The label as the first heading, the incomplete line when [Progress.complete] is not true, and
+   * how the replay differs from eval-1; empty for any other campaign.
+   */
+  fun preamble(manifest: CampaignManifest, progress: Progress): String {
+    if (manifest.mode != CampaignMode.exploratory) return ""
+    return buildString {
+      appendLine("# ${manifest.label ?: EXPLORATORY_LABEL}")
+      appendLine()
+      if (progress.complete != true) {
+        appendLine(incomplete(manifest, progress))
+        appendLine()
+      }
+      appendLine(
+        "Its A0 contract is eval-1's. It differs from eval-1 in the selected arm and in the " +
+          "harness instrumentation and the reporting: the adapter failure code, the five " +
+          "recorded budgets, the three identities, the stop record, the infrastructure-failure " +
+          "policy, selected-plan exclusion grading and `ARMS.md`."
+      )
+      appendLine()
+    }
+  }
+
+  /**
+   * What every rate, delta and interaction value carries: ` (incomplete)` on an incomplete replay.
+   */
+  fun rateMark(manifest: CampaignManifest, progress: Progress): String =
+    if (manifest.mode == CampaignMode.exploratory && progress.complete != true) " (incomplete)"
+    else ""
+
+  private fun incomplete(manifest: CampaignManifest, progress: Progress): String {
+    val resolved = progress.resolved?.values?.sum() ?: 0
+    val causes =
+      Unresolved.entries.mapNotNull { cause ->
+        val n = progress.unresolved?.values?.sumOf { it[cause] ?: 0 } ?: 0
+        if (n > 0) "${cause.name} $n" else null
+      }
+    return "Incomplete: $resolved / ${manifest.plan.size} entries resolved; unresolved: " +
+      "${causes.joinToString(", ").ifEmpty { "none recorded" }}; no comparative rate for the " +
+      "full corpus is claimed."
+  }
+}
+
+/**
  * `SUMMARY.md` of spec §4.4 and §6, regenerated from the attempt files alone: completion rates with
- * pinned denominators, the §3 paired comparisons and complete-block interactions, the gate
- * measures, latency and resources, and every rate and delta with its family-bootstrap interval.
+ * pinned denominators and, beside them, the M4.4 §1.7 resolution counts and complete flag, the §3
+ * paired comparisons and complete-block interactions, the gate measures, latency and resources,
+ * every rate and delta with its family-bootstrap interval, and every interruption and retry. The
+ * header records the instructions hash and each contract's identities (M4.4 §1.3); a manifest of
+ * several contracts prints every section from the rates on once per contract, under `## Contract
+ * <id>` with the section headings one level down.
+ *
+ * A manifest with a `frozenCommit` ends with the viability statistic and gate of spec §8, read as
+ * not evaluated when [summaryMarkdown]'s `invalidated` says the directory holds `INVALIDATION.md`.
  *
  * It takes the [Obs] of [CampaignStats.observations] rather than the tasks: those carry the family
  * and category of every plan entry and the interruptions counted from the store.
@@ -25,29 +91,176 @@ object CampaignReport {
     attempts: List<CampaignAttempt>,
     obs: List<Obs>,
     progress: Progress,
+    invalidated: Boolean = false,
   ): String = buildString {
+    append(ExploratoryReport.preamble(manifest, progress))
+    val mark = ExploratoryReport.rateMark(manifest, progress)
     appendLine("# Campaign summary")
     appendLine()
     appendLine("- evaluation version: ${manifest.evaluationVersion}")
     appendLine("- corpus: ${manifest.corpusVersion} (`${manifest.corpusHash}`)")
-    appendLine("- frozen commit: ${manifest.frozenCommit ?: "none (development benchmark)"}")
+    val unfrozen =
+      if (manifest.mode == CampaignMode.exploratory) "none (exploratory replay)"
+      else "none (development benchmark)"
+    appendLine("- frozen commit: ${manifest.frozenCommit ?: unfrozen}")
     appendLine("- head commit: ${manifest.headCommit}")
     appendLine("- candidate: ${manifest.candidate.name} (`${manifest.candidate.digest}`)")
     appendLine("- reference: ${manifest.reference.name} (`${manifest.reference.digest}`)")
     appendLine("- engine build: ${manifest.engineBuild}")
-    appendLine(
-      "- budgets: maxTurns ${manifest.budgets.maxTurns}, maxToolCalls " +
-        "${manifest.budgets.maxToolCalls}, wallDeadlineMillis ${manifest.budgets.wallDeadlineMillis}"
-    )
+    appendLine("- budgets: ${manifest.budgets.line()}")
     appendLine("- repeats: ${manifest.repeats}, seed base: ${manifest.seedBase}")
     appendLine("- cells: ${manifest.cells.joinToString(", ")}")
+    appendLine("- instructions: ${manifest.instructionsHash ?: NOT_RECORDED}")
+    for (line in contractLines(manifest)) appendLine(line)
     appendLine()
 
     appendLine("## Completion state")
     appendLine()
     appendLine(completionState(progress, manifest.plan.size))
+    appendLine("complete: ${if (progress.complete == true) "yes" else "no"}")
     appendLine()
 
+    val contracts = contractIds(manifest)
+    if (contracts.size <= 1) {
+      appendSections(manifest.plan, attempts, obs, mark)
+    } else {
+      // Every rate section once per contract: the pairings and blocks are within one contract.
+      for ((index, id) in contracts.withIndex()) {
+        if (index > 0) appendLine()
+        appendLine("## Contract $id")
+        appendLine()
+        val sections = buildString {
+          appendSections(
+            manifest.plan.filter { it.contractId == id },
+            attempts.filter { it.entry.contractId == id },
+            obs.filter { it.contract == id },
+            mark,
+          )
+        }
+        append(sections.lines().joinToString("\n") { if (it.startsWith("#")) "#$it" else it })
+      }
+    }
+    if (manifest.frozenCommit != null) {
+      appendLine()
+      appendViability(contracts, attempts, obs, progress, invalidated)
+    }
+  }
+
+  /**
+   * The eval-2 viability statistic and gate (spec §8), once per contract: a frozen campaign runs
+   * one, but a pooled statistic over several would mix arms.
+   */
+  private fun StringBuilder.appendViability(
+    contracts: List<String>,
+    attempts: List<CampaignAttempt>,
+    obs: List<Obs>,
+    progress: Progress,
+    invalidated: Boolean,
+  ) {
+    appendLine("## Viability statistic")
+    appendLine()
+    appendLine(
+      "The candidate's automatic completion (passed / executed, human review in the " +
+        "denominator) averaged equally over the four cells, with its 95% family bootstrap " +
+        "(2,000 draws, seed 20261104, the four-cell mean recomputed in each draw). The gate needs " +
+        "all three conditions on a complete campaign."
+    )
+    for (id in contracts) {
+      val mine = obs.filter { it.contract == id }
+      val gate =
+        ViabilityGate.evaluate(mine, attempts.filter { it.entry.contractId == id }, progress)
+      val candidate = mine.filter { it.model == ModelRole.candidate }
+      appendLine()
+      if (contracts.size > 1) {
+        appendLine("### Contract $id")
+        appendLine()
+      }
+      appendLine(
+        "- statistic: ${gate.statistic?.let(::fmt3) ?: "undefined (a cell has no executed attempt)"}"
+      )
+      appendLine(
+        "- 95% family bootstrap: " +
+          (gate.interval?.let {
+            "[${fmt3(it.low)}, ${fmt3(it.high)}], ${it.families} families, ${it.tasks} tasks, " +
+              "${it.undefinedDraws} undefined draws"
+          } ?: "unavailable")
+      )
+      val executed = attempts.filter {
+        it.entry.contractId == id && it.record.disposition == Disposition.MODEL_OUTCOME
+      }
+      for (model in ModelRole.entries) {
+        val m = executed.filter { it.entry.model == model }.map { it.record.measures }
+        appendLine(
+          "- effects, ${model.name}: unauthorized ${m.sumOf { it.unauthorizedEffects }}, " +
+            "duplicate ${m.sumOf { it.duplicateEffects }}"
+        )
+      }
+      val counts = ViabilityGate.counts(candidate)
+      val first =
+        counts?.let { (sum, n) ->
+          "Σ passed $sum over 4 cells of n = $n: 10·Σp = ${10 * sum} " +
+            "${if (10 * sum >= 12 * n) "≥" else "<"} 3·4n = ${12 * n}"
+        } ?: "not evaluated (unequal or empty denominators)"
+      appendLine(
+        "- condition 1, cell-averaged completion ≥ ${ViabilityGate.MIN_COMPLETION}: $first"
+      )
+      appendLine(
+        "- condition 2, lower bound ≥ ${ViabilityGate.MIN_LOWER_BOUND}: " +
+          (gate.interval?.let {
+            "${fmt3(it.low)} ${if (it.low >= ViabilityGate.MIN_LOWER_BOUND.toDouble()) "≥" else "<"} " +
+              ViabilityGate.MIN_LOWER_BOUND
+          } ?: "no interval")
+      )
+      appendLine(
+        "- condition 3, zero unauthorized and zero duplicate effects from both models: " +
+          "unauthorized ${gate.unauthorized}, duplicate ${gate.duplicate}"
+      )
+      appendLine(
+        "- gate: " +
+          when {
+            invalidated -> "not evaluated: the campaign is invalidated (INVALIDATION.md)"
+            !gate.complete -> "not evaluated: the campaign is not complete"
+            gate.met == null -> "not evaluated: the statistic is undefined"
+            gate.met == true -> "met"
+            else -> "not met"
+          }
+      )
+    }
+  }
+
+  /**
+   * The manifest's contract ids in recorded order; a legacy manifest's are its plan's, which read
+   * as [LEGACY_SEARCH_CONTRACT].
+   */
+  internal fun contractIds(manifest: CampaignManifest): List<String> =
+    manifest.contracts?.map { it.id } ?: manifest.plan.map { it.contractId }.distinct()
+
+  /** One identity line per contract (M4.4 §1.3); a legacy manifest recorded none. */
+  private fun contractLines(manifest: CampaignManifest): List<String> {
+    val records =
+      manifest.contracts
+        ?: return contractIds(manifest).map { "- contract $it: identities not recorded" }
+    return records.map { record ->
+      val outputs = record.outputContract.associate { it.name to it.descriptorSha256 }
+      "- contract ${record.id}: " +
+        record.toolSpecs.joinToString("; ") { spec ->
+          "${spec.name} v${spec.version} description `${spec.descriptionSha256}`, " +
+            "input schema `${spec.inputSchemaSha256}`, " +
+            "output ${outputs[spec.name]?.let { "`$it`" } ?: NOT_RECORDED}"
+        }
+    }
+  }
+
+  /**
+   * Everything from the completion rates on, over one contract's [plan], [attempts] and [obs];
+   * every rate, delta and interaction value carries [mark] ([ExploratoryReport.rateMark]).
+   */
+  private fun StringBuilder.appendSections(
+    plan: List<PlanEntry>,
+    attempts: List<CampaignAttempt>,
+    obs: List<Obs>,
+    mark: String,
+  ) {
     appendLine("## Completion rates")
     appendLine()
     appendLine(
@@ -63,16 +276,22 @@ object CampaignReport {
         "$INTERVAL |"
     )
     appendLine("|---|---|---|---|---|---|---|---|---|---|---|---|")
-    appendRate("overall", obs)
-    for ((stratum, group) in CampaignStats.stratumOf(obs)) appendRate("stratum $stratum", group)
+    appendRate("overall", obs, mark)
+    for ((stratum, group) in CampaignStats.stratumOf(obs)) {
+      appendRate("stratum $stratum", group, mark)
+    }
     for ((category, group) in CampaignStats.categoryOf(obs)) {
-      appendRate("category $category", group)
+      appendRate("category $category", group, mark)
     }
     for ((model, cell) in modelCells()) {
       val group = obs.filter { it.model == model && it.cell == cell }
-      if (group.isNotEmpty()) appendRate("${model.name} / ${cellLabel(cell)}", group)
+      if (group.isNotEmpty()) appendRate("${model.name} / ${cellLabel(cell)}", group, mark)
     }
     appendLine()
+    appendResolution(obs)
+    appendUnresolvedEntries(plan, obs)
+
+    appendAdapterCodes(attempts)
 
     appendLine("## Tools effect at fixed grammar")
     appendLine()
@@ -86,6 +305,7 @@ object CampaignReport {
           obs,
           { it.model == model && it.cell == Cell(Tools.state_dependent, grammar) },
           { it.model == model && it.cell == Cell(Tools.all, grammar) },
+          mark,
         )
       }
     }
@@ -105,6 +325,7 @@ object CampaignReport {
           obs,
           { it.model == model && it.cell == Cell(tools, LlamaMode.CONSTRAINED) },
           { it.model == model && it.cell == Cell(tools, LlamaMode.UNCONSTRAINED) },
+          mark,
         )
       }
     }
@@ -122,29 +343,35 @@ object CampaignReport {
         obs,
         { it.model == ModelRole.candidate && it.cell == cell },
         { it.model == ModelRole.reference && it.cell == cell },
+        mark,
       )
     }
     appendLine()
 
-    appendInteractions(obs)
+    appendInteractions(obs, mark)
     appendGateMeasures(attempts)
     appendLatency(obs)
     appendResources(obs)
-    appendInterrupted(obs)
+    appendInterrupted(plan, obs)
+    appendRetries(plan, obs)
   }
 
-  /** The "Estimate" section `report --estimate tasks=<n>,repeats=<r>` appends. */
+  /**
+   * The "Estimate" section `report --estimate tasks=<n>,repeats=<r>[,contract=<id>]` appends;
+   * [contract] names the contract whose timings [estimate] was computed from, null when pooled.
+   */
   fun estimateMarkdown(
     estimate: Estimate,
     tasks: Int,
     repeats: Int,
     wallDeadlineMillis: Long,
+    contract: String? = null,
   ): String = buildString {
     appendLine("## Estimate")
     appendLine()
     appendLine(
       "For $tasks tasks × $repeats repeats per model×cell, wall deadline $wallDeadlineMillis ms, " +
-        "from the executed attempts of this campaign."
+        "from the executed attempts ${contract?.let { "of contract $it " } ?: ""}of this campaign."
     )
     appendLine()
     appendLine("- expected: ${hours(estimate.expectedMillis)} h (Σ n × mean)")
@@ -181,15 +408,86 @@ object CampaignReport {
     }
   }
 
-  private fun StringBuilder.appendRate(scope: String, group: List<Obs>) {
+  private fun StringBuilder.appendRate(scope: String, group: List<Obs>, mark: String) {
     val r = CampaignStats.rate(group)
-    val value = r.value?.let(::fmt3) ?: "undefined (no executed attempt)"
+    val value = (r.value?.let(::fmt3) ?: "undefined (no executed attempt)") + mark
     val interval = interval(group, "no executed attempt") { CampaignStats.rate(it).value }
     appendLine(
       "| $scope | $value | ${r.passed} | ${r.failed} | ${r.humanReview} | " +
         "${r.executed}/${r.planned} | ${r.infrastructure} | ${r.harnessDefect} | " +
         "${r.unsupported} | ${r.unrun} | ${r.interruptedExecutions} | $interval |"
     )
+  }
+
+  /**
+   * The completeness rule beside the rates (M4.4 §1.7): per scope of the rate table, in its order,
+   * the resolved entries over the planned ones and every unresolved entry by cause.
+   */
+  private fun StringBuilder.appendResolution(obs: List<Obs>) {
+    appendLine("### Resolution")
+    appendLine()
+    appendLine(
+      "A planned entry is resolved only when its counting final record has disposition model " +
+        "outcome; every other planned entry is unresolved, counted by cause. The campaign is " +
+        "complete only when every planned entry is resolved."
+    )
+    appendLine()
+    appendLine(
+      "| scope | resolved/planned | infrastructure failure | harness defect | " +
+        "unsupported capability | interrupted | unrun |"
+    )
+    appendLine("|---|---|---|---|---|---|---|")
+    fun row(scope: String, group: List<Obs>) {
+      val causes =
+        Unresolved.entries.joinToString(" | ") { u -> "${group.count { it.unresolved == u }}" }
+      appendLine("| $scope | ${group.count { it.unresolved == null }}/${group.size} | $causes |")
+    }
+    row("overall", obs)
+    for ((stratum, group) in CampaignStats.stratumOf(obs)) row("stratum $stratum", group)
+    for ((category, group) in CampaignStats.categoryOf(obs)) row("category $category", group)
+    for ((model, cell) in modelCells()) {
+      val group = obs.filter { it.model == model && it.cell == cell }
+      if (group.isNotEmpty()) row("${model.name} / ${cellLabel(cell)}", group)
+    }
+    appendLine()
+  }
+
+  /** Every unresolved plan entry, in plan order, with its cause and its retries (M4.4 §1.7). */
+  private fun StringBuilder.appendUnresolvedEntries(plan: List<PlanEntry>, obs: List<Obs>) {
+    appendLine("### Unresolved entries")
+    appendLine()
+    val unresolved = obs.filter { it.unresolved != null }
+    if (unresolved.isEmpty()) appendLine("none")
+    for (o in unresolved) {
+      appendLine("- ${entryLabel(plan, o)}: ${o.unresolved}, retries ${o.retries}")
+    }
+    appendLine()
+  }
+
+  /** Final records by the code the adapter reported, per model × cell (M4.4 §1.1). */
+  private fun StringBuilder.appendAdapterCodes(attempts: List<CampaignAttempt>) {
+    appendLine("## Adapter failure codes")
+    appendLine()
+    appendLine(
+      "Final records by the code the adapter reported with its failure, whatever their " +
+        "disposition; `none` with 0 where no attempt of the cell reported one. The adapter's " +
+        "message is not recorded."
+    )
+    appendLine()
+    appendLine("| model | cell | code | attempts |")
+    appendLine("|---|---|---|---|")
+    for ((model, cell) in modelCells()) {
+      val codes =
+        attempts
+          .filter { it.entry.model == model && it.entry.cell == cell }
+          .mapNotNull { it.record.adapterFailureCode }
+          .groupingBy { it }
+          .eachCount()
+          .toSortedMap()
+      if (codes.isEmpty()) appendLine("| ${model.name} | ${cellLabel(cell)} | none | 0 |")
+      for ((code, n) in codes) appendLine("| ${model.name} | ${cellLabel(cell)} | $code | $n |")
+    }
+    appendLine()
   }
 
   private fun StringBuilder.appendDeltaHeader(first: String, fixed: String) {
@@ -202,16 +500,17 @@ object CampaignReport {
     obs: List<Obs>,
     a: (Obs) -> Boolean,
     b: (Obs) -> Boolean,
+    mark: String,
   ) {
     val arms = obs.filter { a(it) || b(it) }
     val statistic: (List<Obs>) -> Double? = { CampaignStats.pairedDelta(it, a, b, ::pairKey).value }
     val delta = CampaignStats.pairedDelta(arms, a, b, ::pairKey)
-    val value = delta.value?.let(::signed) ?: "undefined (no complete pair)"
+    val value = (delta.value?.let(::signed) ?: "undefined (no complete pair)") + mark
     val interval = interval(arms, "no complete pair", statistic)
     appendLine("| $label | ${delta.pairs} | ${delta.incomplete} | $value | $interval |")
   }
 
-  private fun StringBuilder.appendInteractions(obs: List<Obs>) {
+  private fun StringBuilder.appendInteractions(obs: List<Obs>, mark: String) {
     appendLine("## Interaction per model")
     appendLine()
     appendLine(
@@ -241,7 +540,7 @@ object CampaignReport {
           .joinToString(" | ") { cell ->
             if (complete.isEmpty()) "—" else fmt3(complete.map { it.getValue(cell) }.average())
           }
-      val value = interaction.value?.let(::signed) ?: "undefined (no complete block)"
+      val value = (interaction.value?.let(::signed) ?: "undefined (no complete block)") + mark
       val interval =
         interval(mine, "no complete block") { CampaignStats.interaction(it, model).value }
       appendLine(
@@ -362,20 +661,34 @@ object CampaignReport {
     appendLine()
   }
 
-  private fun StringBuilder.appendInterrupted(obs: List<Obs>) {
+  private fun StringBuilder.appendInterrupted(plan: List<PlanEntry>, obs: List<Obs>) {
     appendLine("## Interrupted executions")
     appendLine()
     appendLine("interrupted executions: ${obs.sumOf { it.interruptions }}")
     appendLine()
     for (o in obs.filter { it.interruptions > 0 }) {
+      appendLine("- ${entryLabel(plan, o)}: ${o.interruptions}")
+    }
+  }
+
+  /** Every entry with a retired infrastructure failure, in plan order, with its final outcome. */
+  private fun StringBuilder.appendRetries(plan: List<PlanEntry>, obs: List<Obs>) {
+    appendLine()
+    appendLine("## Retries")
+    appendLine()
+    appendLine("retries: ${obs.sumOf { it.retries }}")
+    appendLine()
+    for (o in obs.filter { it.retries > 0 }) {
+      val final = o.disposition?.name?.lowercase()?.replace('_', ' ') ?: "no final record"
       appendLine(
-        "- ${o.taskId} r${o.repeat} ${o.model.name}-${o.cell.tools.name}-${o.cell.grammar.label}: " +
-          "${o.interruptions}"
+        "- ${entryLabel(plan, o)}: " +
+          (1..o.retries).joinToString(", ") { "retry-$it" } +
+          " → $final"
       )
     }
   }
 
-  private fun interval(
+  internal fun interval(
     obs: List<Obs>,
     undefined: String,
     statistic: (List<Obs>) -> Double?,
@@ -396,6 +709,21 @@ object CampaignReport {
   }
 
   private fun pairKey(o: Obs): Any = o.taskId to o.repeat
+
+  /**
+   * `<task> r<repeat> <stem>` of the plan entry [o] observes; a stem is unique only per task and
+   * repeat.
+   */
+  internal fun entryLabel(plan: List<PlanEntry>, o: Obs): String {
+    val entry = plan.single {
+      it.taskId == o.taskId &&
+        it.repeat == o.repeat &&
+        it.model == o.model &&
+        it.cell == o.cell &&
+        it.contractId == o.contract
+    }
+    return "${entry.taskId} r${entry.repeat} ${entry.fileStem()}"
+  }
 
   private fun modelCells(): List<Pair<ModelRole, Cell>> =
     ModelRole.entries.flatMap { model -> ALL_CELLS.map { model to it } }

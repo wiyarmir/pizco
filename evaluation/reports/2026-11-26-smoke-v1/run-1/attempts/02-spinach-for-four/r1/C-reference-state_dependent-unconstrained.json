@@ -1,0 +1,256 @@
+{
+    "entry": {
+        "taskId": "02-spinach-for-four",
+        "repeat": 1,
+        "model": "reference",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "UNCONSTRAINED"
+        },
+        "seed": 1458880,
+        "ordinal": 70,
+        "contract": "C"
+    },
+    "record": {
+        "taskId": "02-spinach-for-four",
+        "taskVersion": 1,
+        "category": "straightforward",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"unconstrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 1458880
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": false,
+        "terminal": "exhausted(REPAIRS)",
+        "predicates": [],
+        "trace": [
+            {
+                "runId": "47f2b422575d3895be560a473eb46ea4",
+                "actionId": "act_b7e276a8_1",
+                "actionKey": "d330ecd9e43ff719efd45753f9cdc481",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "spinach",
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "47f2b422575d3895be560a473eb46ea4",
+                "actionId": "act_b7e276a8_2",
+                "actionKey": "a4e7b7cde1b27b6da11cc65c9f918b2c",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-hummus-wrap"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "47f2b422575d3895be560a473eb46ea4",
+                "actionId": "act_b7e276a8_3",
+                "actionKey": "e8b647d60199384eb78a16e05ce35ee1",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-chickpea-curry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "INVALID",
+                    "envelopeReason": "model reported an error finish reason",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "INVALID",
+                    "envelopeReason": "model reported an error finish reason",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "NOT_EVALUATED",
+                    "envelopeReason": "the run ended before this turn produced a complete output",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "INVALID": 2,
+                "NOT_EVALUATED": 1,
+                "VALID": 3
+            },
+            "argumentCounts": {
+                "NA": 3,
+                "VALID": 3
+            },
+            "invalidThenRepaired": true,
+            "final": {
+                "terminal": "exhausted(REPAIRS)",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "A big bag of spinach needs using up. Which two dinners could I make with it for four people?"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"],\"prepMinutes\":12,\"baseServings\":2,\"ingredients\":[{\"name\":\"tortilla wraps\",\"quantity\":\"2\"},{\"name\":\"hummus\",\"quantity\":\"150 g\"},{\"name\":\"cucumber\",\"quantity\":\"1/2\"},{\"name\":\"carrot\",\"quantity\":\"1\"},{\"name\":\"spinach\",\"quantity\":\"1 handful\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"],\"prepMinutes\":25,\"baseServings\":4,\"ingredients\":[{\"name\":\"chickpeas\",\"quantity\":\"2 cans\"},{\"name\":\"coconut milk\",\"quantity\":\"400 ml\"},{\"name\":\"onion\",\"quantity\":\"1\"},{\"name\":\"curry powder\",\"quantity\":\"2 tbsp\"},{\"name\":\"spinach\",\"quantity\":\"100 g\"}]}"
+            }
+        ],
+        "usage": {
+            "turns": 4,
+            "toolCalls": 3,
+            "repairs": 1,
+            "elapsedMillis": 19588
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 3,
+            "repairs": 1,
+            "clarifications": 0,
+            "humanReview": false,
+            "budgetExhausted": "REPAIRS",
+            "firstActionableToolCallMillis": 2757,
+            "endToEndMillis": 19588,
+            "usage": {
+                "inputTokens": 5766,
+                "outputTokens": 157,
+                "responses": 5
+            },
+            "sampledRunnerHeapMaxBytes": 679003632,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 2399911008,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: unconstrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": true,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795719981970,
+        "finishedAt": 1795720001559
+    },
+    "replaces": []
+}

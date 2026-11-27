@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","elapsedMillis":1276,"text":"","actions":[{"id":"act_7fcb56ed_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionValidated","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","elapsedMillis":1276,"actionId":"act_7fcb56ed_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"actionKey":"0d4683c01ad0fd599d1d3eb2143c2c92"}
+{"type":"ActionStarted","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","elapsedMillis":1276,"actionId":"act_7fcb56ed_1","toolName":"search_recipes","actionKey":"0d4683c01ad0fd599d1d3eb2143c2c92"}
+{"type":"ActionCompleted","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","elapsedMillis":1276,"actionId":"act_7fcb56ed_1","actionKey":"0d4683c01ad0fd599d1d3eb2143c2c92","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","elapsedMillis":1276,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","elapsedMillis":2685,"text":"Are there any recipes that meet the criteria of being vegetarian and preparing in 60 minutes or less for two dinners?","actions":[]}
+{"type":"RunFinished","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","elapsedMillis":2685,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being vegetarian and preparing in 60 minutes or less for two dinners?"}
+{"type":"trace","runId":"f61a5f5d11f38c5b5222044f9e7b92fd","actionId":"act_7fcb56ed_1","actionKey":"0d4683c01ad0fd599d1d3eb2143c2c92","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"dispatched":true,"deduplicated":false}

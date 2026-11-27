@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"96f661689f7361269121339c5d49abb4","elapsedMillis":0}
+{"type":"TurnStarted","runId":"96f661689f7361269121339c5d49abb4","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"96f661689f7361269121339c5d49abb4","elapsedMillis":317,"text":"","actions":[{"id":"act_afac12cd_1","toolName":"search_recipes","arguments":{"query":"cod","tags":["cod-for-one"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionRejected","runId":"96f661689f7361269121339c5d49abb4","elapsedMillis":317,"actionId":"act_afac12cd_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"cod-for-one\")","actionKey":"2de437168f0cffbaad4f2d3f78213afa"}
+{"type":"TurnStarted","runId":"96f661689f7361269121339c5d49abb4","elapsedMillis":317,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"96f661689f7361269121339c5d49abb4","elapsedMillis":604,"text":"Do you want to search for recipes with a specific dietary tag or preparation time?","actions":[]}
+{"type":"RunFinished","runId":"96f661689f7361269121339c5d49abb4","elapsedMillis":604,"terminal":"awaiting_input","question":"Do you want to search for recipes with a specific dietary tag or preparation time?"}
+{"type":"trace","runId":"96f661689f7361269121339c5d49abb4","actionId":"act_afac12cd_1","actionKey":"2de437168f0cffbaad4f2d3f78213afa","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

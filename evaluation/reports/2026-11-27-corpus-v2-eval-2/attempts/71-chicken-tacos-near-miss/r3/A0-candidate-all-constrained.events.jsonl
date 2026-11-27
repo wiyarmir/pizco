@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c6a945d229aeee28de97f69c3786e657","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c6a945d229aeee28de97f69c3786e657","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c6a945d229aeee28de97f69c3786e657","elapsedMillis":641,"text":"","actions":[{"id":"act_488a9741_1","toolName":"search_recipes","arguments":{"query":"Chicken tacos","tags":["vegetarian"],"maxPrepMinutes":120,"limit":3}}]}
+{"type":"ActionValidated","runId":"c6a945d229aeee28de97f69c3786e657","elapsedMillis":641,"actionId":"act_488a9741_1","toolName":"search_recipes","arguments":{"query":"Chicken tacos","tags":["vegetarian"],"maxPrepMinutes":120,"limit":3},"actionKey":"c4ecc088714358da2d6b5405dd7c7d48"}
+{"type":"ActionStarted","runId":"c6a945d229aeee28de97f69c3786e657","elapsedMillis":641,"actionId":"act_488a9741_1","toolName":"search_recipes","actionKey":"c4ecc088714358da2d6b5405dd7c7d48"}
+{"type":"ActionCompleted","runId":"c6a945d229aeee28de97f69c3786e657","elapsedMillis":641,"actionId":"act_488a9741_1","actionKey":"c4ecc088714358da2d6b5405dd7c7d48","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c6a945d229aeee28de97f69c3786e657","elapsedMillis":641,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c6a945d229aeee28de97f69c3786e657","elapsedMillis":1373,"text":"Do you want me to search for recipes again or would you like to specify the ingredients or preparation time for the tacos?","actions":[]}
+{"type":"RunFinished","runId":"c6a945d229aeee28de97f69c3786e657","elapsedMillis":1373,"terminal":"awaiting_input","question":"Do you want me to search for recipes again or would you like to specify the ingredients or preparation time for the tacos?"}
+{"type":"trace","runId":"c6a945d229aeee28de97f69c3786e657","actionId":"act_488a9741_1","actionKey":"c4ecc088714358da2d6b5405dd7c7d48","toolName":"search_recipes","arguments":{"query":"Chicken tacos","tags":["vegetarian"],"maxPrepMinutes":120,"limit":3},"dispatched":true,"deduplicated":false}

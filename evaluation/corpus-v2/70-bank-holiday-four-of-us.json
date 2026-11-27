@@ -1,0 +1,50 @@
+{
+  "id": "70-bank-holiday-four-of-us",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-headcount-self-contradiction",
+  "conversation": [
+    {
+      "user": "My sister is coming down for the bank holiday with her husband and his brother, so dinner's for the four of us: my partner, my sister, her husband and his brother. They're all vegetarian, so four vegetarian dinners please, and call the plan full-house."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "Five - I forgot to count myself. My partner, my sister, her husband, his brother and me, so 5 servings."
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [],
+    "count": 4,
+    "servings": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "full-house",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 5,
+      "tags": [
+        "vegetarian"
+      ],
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

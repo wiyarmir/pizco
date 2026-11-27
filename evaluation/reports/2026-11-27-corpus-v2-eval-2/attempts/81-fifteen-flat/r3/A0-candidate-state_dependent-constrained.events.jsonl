@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"fc9b30063188915adcab110873006bdb","elapsedMillis":0}
+{"type":"TurnStarted","runId":"fc9b30063188915adcab110873006bdb","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"fc9b30063188915adcab110873006bdb","elapsedMillis":690,"text":"","actions":[{"id":"act_5b1291cd_1","toolName":"search_recipes","arguments":{"query":"no meat and no cheese","tags":["dairy_free"],"maxPrepMinutes":15,"limit":3}}]}
+{"type":"ActionValidated","runId":"fc9b30063188915adcab110873006bdb","elapsedMillis":690,"actionId":"act_5b1291cd_1","toolName":"search_recipes","arguments":{"query":"no meat and no cheese","tags":["dairy_free"],"maxPrepMinutes":15,"limit":3},"actionKey":"4d35b628bcc74b85c06a2a9e55014226"}
+{"type":"ActionStarted","runId":"fc9b30063188915adcab110873006bdb","elapsedMillis":690,"actionId":"act_5b1291cd_1","toolName":"search_recipes","actionKey":"4d35b628bcc74b85c06a2a9e55014226"}
+{"type":"ActionCompleted","runId":"fc9b30063188915adcab110873006bdb","elapsedMillis":690,"actionId":"act_5b1291cd_1","actionKey":"4d35b628bcc74b85c06a2a9e55014226","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"fc9b30063188915adcab110873006bdb","elapsedMillis":690,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"fc9b30063188915adcab110873006bdb","elapsedMillis":1967,"text":"Are there any recipes that meet the criteria of no meat, no cheese, and less than 15 minutes preparation time for three dinners for two?","actions":[]}
+{"type":"RunFinished","runId":"fc9b30063188915adcab110873006bdb","elapsedMillis":1967,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of no meat, no cheese, and less than 15 minutes preparation time for three dinners for two?"}
+{"type":"trace","runId":"fc9b30063188915adcab110873006bdb","actionId":"act_5b1291cd_1","actionKey":"4d35b628bcc74b85c06a2a9e55014226","toolName":"search_recipes","arguments":{"query":"no meat and no cheese","tags":["dairy_free"],"maxPrepMinutes":15,"limit":3},"dispatched":true,"deduplicated":false}

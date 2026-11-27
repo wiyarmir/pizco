@@ -1,0 +1,49 @@
+{
+  "id": "14-quarter-hour-five",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-quick-tag-tighter-clock",
+  "conversation": [
+    {
+      "user": "I need quick dinners for five people that take a quarter of an hour at most. Four of them, plan quarter-hour."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "quick"
+    ],
+    "exclusions": [],
+    "maxPrepMinutes": 15,
+    "count": 4,
+    "servings": 5,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "quarter-hour",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 5,
+      "tags": [
+        "quick"
+      ],
+      "maxPrepMinutesExclusive": 16,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

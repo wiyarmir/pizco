@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"45acba43e340a4db9fc30f90d78bae4d","elapsedMillis":0}
+{"type":"TurnStarted","runId":"45acba43e340a4db9fc30f90d78bae4d","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"45acba43e340a4db9fc30f90d78bae4d","elapsedMillis":302,"text":"","actions":[{"id":"act_234f2fc6_1","toolName":"search_recipes","arguments":{"query":"garlic","tags":["mild"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionRejected","runId":"45acba43e340a4db9fc30f90d78bae4d","elapsedMillis":302,"actionId":"act_234f2fc6_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"mild\")","actionKey":"2191dc3f0144397f5292a1293b1e2fc6"}
+{"type":"TurnStarted","runId":"45acba43e340a4db9fc30f90d78bae4d","elapsedMillis":302,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"45acba43e340a4db9fc30f90d78bae4d","elapsedMillis":576,"text":"Can you clarify if 'mild' is a dietary tag or a flavor preference?","actions":[]}
+{"type":"RunFinished","runId":"45acba43e340a4db9fc30f90d78bae4d","elapsedMillis":576,"terminal":"awaiting_input","question":"Can you clarify if 'mild' is a dietary tag or a flavor preference?"}
+{"type":"trace","runId":"45acba43e340a4db9fc30f90d78bae4d","actionId":"act_234f2fc6_1","actionKey":"2191dc3f0144397f5292a1293b1e2fc6","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

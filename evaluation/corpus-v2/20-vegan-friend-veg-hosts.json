@@ -1,0 +1,49 @@
+{
+  "id": "20-vegan-friend-veg-hosts",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-strictest-diet-wins",
+  "conversation": [
+    {
+      "user": "We're vegetarian, and the friend joining us this week is vegan. Everyone eats the same thing: three dinners for three, saved as shared-table."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian",
+      "vegan"
+    ],
+    "exclusions": [],
+    "count": 3,
+    "servings": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "shared-table",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegan",
+        "vegetarian"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

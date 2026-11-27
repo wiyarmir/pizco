@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.evaluation
 
 import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.evaluation.campaign.BUDGETS_FORMAT
 import es.wiyarmir.pizco.evaluation.campaign.runCampaign
 import es.wiyarmir.pizco.evaluation.drivers.ScriptedDrivers
 import es.wiyarmir.pizco.evaluation.live.runCompare
@@ -32,9 +33,11 @@ internal const val USAGE =
     "[--repeats <n>] [--seed-base <n>] [--only <task id>]...\n" +
     "         [--cells all|<tools>/<grammar>,...] [--deadline <ISO instant>] " +
     "[--partition all|development|held-out] [--evaluation-version <label>] [--dry-run]\n" +
-    "         [--skip-freeze --budgets maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>]\n" +
-    "       evaluation campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>]\n" +
+    "         [--skip-freeze --budgets $BUDGETS_FORMAT]\n" +
+    "       evaluation campaign report --out <dir> " +
+    "[--estimate tasks=<n>,repeats=<n>[,contract=<id>]]\n" +
     "       evaluation campaign packets --out <dir>\n" +
+    "       evaluation campaign select --batch <dir> [--batch <dir>] --out <file>\n" +
     "  --adapter http reads PIZCO_HTTP_BASE_URL, PIZCO_HTTP_MODEL and the optional " +
     "PIZCO_HTTP_API_KEY.\n" +
     "  live reads the same variables, and PIZCO_HTTP_MODEL must equal --model; " +
@@ -42,9 +45,11 @@ internal const val USAGE =
     "  live --adapter llama loads the GGUF at --model in process and needs --mode; it reads no " +
     "environment.\n" +
     "  campaign verifies <corpus>/FREEZE.json; --skip-freeze applies to --corpus evaluation/tasks " +
-    "alone. Exit 0 complete, 3 stopped at the deadline, 2 refused.\n" +
+    "and evaluation/development-v2 alone. Exit 0 complete, 3 stopped at the deadline, 2 refused.\n" +
     "  campaign report and packets read the tasks from evaluation/<corpusVersion> of the " +
-    "repository they run in. Exit 0 written, 2 refused."
+    "repository they run in. Exit 0 written, 2 refused.\n" +
+    "  campaign select writes the selection document; exit 0 selected or A0 retained, 3 a batch " +
+    "is incomplete, 2 refused."
 
 /**
  * The report is written with [Json] built from [PizcoJson] but with `encodeDefaults = true`, which

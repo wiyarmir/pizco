@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"a46f9146e9d35de0cfff319dc60b5549","elapsedMillis":0}
+{"type":"TurnStarted","runId":"a46f9146e9d35de0cfff319dc60b5549","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"a46f9146e9d35de0cfff319dc60b5549","elapsedMillis":682,"text":"","actions":[{"id":"act_5c4e0626_1","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"a46f9146e9d35de0cfff319dc60b5549","elapsedMillis":682,"actionId":"act_5c4e0626_1","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"ca4e857f2f7456508dbbf71e65313622"}
+{"type":"ActionStarted","runId":"a46f9146e9d35de0cfff319dc60b5549","elapsedMillis":682,"actionId":"act_5c4e0626_1","toolName":"search_recipes","actionKey":"ca4e857f2f7456508dbbf71e65313622"}
+{"type":"ActionCompleted","runId":"a46f9146e9d35de0cfff319dc60b5549","elapsedMillis":682,"actionId":"act_5c4e0626_1","actionKey":"ca4e857f2f7456508dbbf71e65313622","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"a46f9146e9d35de0cfff319dc60b5549","elapsedMillis":682,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"a46f9146e9d35de0cfff319dc60b5549","elapsedMillis":1426,"text":"No recipes found with mushrooms and dairy-free tags. Would you like to try a different approach or adjust the plan?","actions":[]}
+{"type":"RunFinished","runId":"a46f9146e9d35de0cfff319dc60b5549","elapsedMillis":1426,"terminal":"awaiting_input","question":"No recipes found with mushrooms and dairy-free tags. Would you like to try a different approach or adjust the plan?"}
+{"type":"trace","runId":"a46f9146e9d35de0cfff319dc60b5549","actionId":"act_5c4e0626_1","actionKey":"ca4e857f2f7456508dbbf71e65313622","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

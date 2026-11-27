@@ -1,0 +1,42 @@
+{
+  "id": "40-teen-eats-double",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-weighted-portions",
+  "conversation": [
+    {
+      "user": "Me, my partner and our teenage son, who eats enough for two. Four dinners, saved as growing-lad."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 4,
+    "servings": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "growing-lad",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 4,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

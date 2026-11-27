@@ -1,0 +1,45 @@
+{
+  "id": "66-long-weekend-range",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-headcount-range",
+  "servingsStated": false,
+  "conversation": [
+    {
+      "user": "Anywhere from four to six people could turn up over the long weekend, depending on the trains. Four dinners, plan called long-weekend."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "6"
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "long-weekend",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 6,
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

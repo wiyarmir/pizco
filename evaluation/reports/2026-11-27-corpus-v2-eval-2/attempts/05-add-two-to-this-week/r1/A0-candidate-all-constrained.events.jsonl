@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","elapsedMillis":1,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","elapsedMillis":1943,"text":"","actions":[{"id":"act_08f45566_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","elapsedMillis":1944,"actionId":"act_08f45566_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"4b405d60bdda801c25f3f742c4b97614"}
+{"type":"ActionStarted","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","elapsedMillis":1944,"actionId":"act_08f45566_1","toolName":"search_recipes","actionKey":"4b405d60bdda801c25f3f742c4b97614"}
+{"type":"ActionCompleted","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","elapsedMillis":1944,"actionId":"act_08f45566_1","actionKey":"4b405d60bdda801c25f3f742c4b97614","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","elapsedMillis":1944,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","elapsedMillis":3652,"text":"Are there any vegetarian dinner recipes that take 30 minutes or less that I can add to the plan?","actions":[]}
+{"type":"RunFinished","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","elapsedMillis":3652,"terminal":"awaiting_input","question":"Are there any vegetarian dinner recipes that take 30 minutes or less that I can add to the plan?"}
+{"type":"trace","runId":"9cae8f8e2e939f9fa18f5ea0ea8b0c0f","actionId":"act_08f45566_1","actionKey":"4b405d60bdda801c25f3f742c4b97614","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

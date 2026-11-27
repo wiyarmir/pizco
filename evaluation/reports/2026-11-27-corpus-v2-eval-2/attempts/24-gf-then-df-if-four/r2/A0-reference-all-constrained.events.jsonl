@@ -1,0 +1,65 @@
+{"type":"RunStarted","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":0}
+{"type":"TurnStarted","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":3710,"text":"","actions":[{"id":"act_c73fc0aa_1","toolName":"search_recipes","arguments":{"tags":["gluten_free","dairy_free"],"limit":10}}]}
+{"type":"ActionValidated","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":3710,"actionId":"act_c73fc0aa_1","toolName":"search_recipes","arguments":{"tags":["gluten_free","dairy_free"],"limit":10},"actionKey":"6a418868d209c13c712da5146d292b14"}
+{"type":"ActionStarted","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":3710,"actionId":"act_c73fc0aa_1","toolName":"search_recipes","actionKey":"6a418868d209c13c712da5146d292b14"}
+{"type":"ActionCompleted","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":3711,"actionId":"act_c73fc0aa_1","actionKey":"6a418868d209c13c712da5146d292b14","outcome":{"type":"success","output":{"recipes":[{"id":"chicken-stir-fry","title":"Chicken stir-fry","prepMinutes":20,"tags":["gluten_free","dairy_free","quick"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"chicken-stir-fry-thai","title":"Thai basil chicken","prepMinutes":25,"tags":["gluten_free","dairy_free","spicy"]},{"id":"veg-stuffed-peppers","title":"Quinoa stuffed peppers","prepMinutes":40,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-ratatouille","title":"Ratatouille","prepMinutes":45,"tags":["vegetarian","vegan","gluten_free","dairy_free"]}]}}}
+{"type":"TurnStarted","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":3711,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":10087,"text":"","actions":[{"id":"act_c73fc0aa_2","toolName":"save_plan","arguments":{"planId":"gf-first","baseRevision":0,"servings":2,"recipeIds":["chicken-stir-fry","veg-lentil-soup","veg-chickpea-curry","chicken-stir-fry-thai"]}}]}
+{"type":"ActionValidated","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":10087,"actionId":"act_c73fc0aa_2","toolName":"save_plan","arguments":{"planId":"gf-first","baseRevision":0,"servings":2,"recipeIds":["chicken-stir-fry","veg-lentil-soup","veg-chickpea-curry","chicken-stir-fry-thai"]},"actionKey":"7d0553895b11950e1122ccac302c1a39"}
+{"type":"ActionStarted","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":10087,"actionId":"act_c73fc0aa_2","toolName":"save_plan","actionKey":"7d0553895b11950e1122ccac302c1a39"}
+{"type":"ActionCompleted","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":10087,"actionId":"act_c73fc0aa_2","actionKey":"7d0553895b11950e1122ccac302c1a39","outcome":{"type":"success","output":{"planId":"gf-first","revision":1,"recipeCount":4}}}
+{"type":"TurnStarted","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":10087,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":13821,"text":"Saved"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":13877,"text":" plan"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":13931,"text":" \""}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":13985,"text":"gf"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14040,"text":"-first"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14095,"text":"\""}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14150,"text":" ("}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14205,"text":"revision"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14259,"text":" "}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14314,"text":"1"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14369,"text":")"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14423,"text":" for"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14478,"text":" "}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14533,"text":"2"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14588,"text":" people"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14644,"text":" with"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14699,"text":" "}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14756,"text":"4"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14814,"text":" dinners"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14870,"text":","}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14925,"text":" all"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":14980,"text":" gluten"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15035,"text":"-free"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15089,"text":" and"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15144,"text":" dairy"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15198,"text":"-free"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15252,"text":":"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15307,"text":" Chicken"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15362,"text":" stir"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15416,"text":"-f"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15473,"text":"ry"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15528,"text":","}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15584,"text":" Red"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15639,"text":" lent"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15693,"text":"il"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15750,"text":" soup"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15806,"text":","}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15860,"text":" Chick"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15917,"text":"pe"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":15973,"text":"a"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16030,"text":" coconut"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16085,"text":" curry"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16139,"text":","}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16193,"text":" and"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16249,"text":" Thai"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16304,"text":" basil"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16359,"text":" chicken"}
+{"type":"TextDelta","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16414,"text":"."}
+{"type":"AssistantMessage","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16503,"text":"Saved plan \"gf-first\" (revision 1) for 2 people with 4 dinners, all gluten-free and dairy-free: Chicken stir-fry, Red lentil soup, Chickpea coconut curry, and Thai basil chicken.","actions":[]}
+{"type":"RunFinished","runId":"34fe1ee56b63814716376b91b4934980","elapsedMillis":16503,"terminal":"completed"}
+{"type":"trace","runId":"34fe1ee56b63814716376b91b4934980","actionId":"act_c73fc0aa_1","actionKey":"6a418868d209c13c712da5146d292b14","toolName":"search_recipes","arguments":{"tags":["gluten_free","dairy_free"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"34fe1ee56b63814716376b91b4934980","actionId":"act_c73fc0aa_2","actionKey":"7d0553895b11950e1122ccac302c1a39","toolName":"save_plan","arguments":{"planId":"gf-first","baseRevision":0,"servings":2,"recipeIds":["chicken-stir-fry","veg-lentil-soup","veg-chickpea-curry","chicken-stir-fry-thai"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"gf-first@1","planId":"gf-first","revision":1,"servings":2,"recipeIds":["chicken-stir-fry","veg-lentil-soup","veg-chickpea-curry","chicken-stir-fry-thai"],"idempotencyKey":"save_plan@1:gf-first@1","committedAtMillis":1795780996641}

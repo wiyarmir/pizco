@@ -1,0 +1,20 @@
+{"type":"RunStarted","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","elapsedMillis":375,"text":"","actions":[{"id":"act_01fbb15e_1","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":45,"limit":4}}]}
+{"type":"ActionValidated","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","elapsedMillis":375,"actionId":"act_01fbb15e_1","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":45,"limit":4},"actionKey":"cf89840b5a48bb0395f604cccb736913"}
+{"type":"ActionStarted","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","elapsedMillis":375,"actionId":"act_01fbb15e_1","toolName":"search_recipes","actionKey":"cf89840b5a48bb0395f604cccb736913"}
+{"type":"ActionCompleted","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","elapsedMillis":375,"actionId":"act_01fbb15e_1","actionKey":"cf89840b5a48bb0395f604cccb736913","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","elapsedMillis":375,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","elapsedMillis":657,"text":"What is the number of people for the autumn-hols plan?","actions":[]}
+{"type":"RunFinished","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","elapsedMillis":657,"terminal":"awaiting_input","question":"What is the number of people for the autumn-hols plan?"}
+{"type":"RunStarted","runId":"5339d89257c7c9486f43f3744335bd0e","elapsedMillis":658}
+{"type":"TurnStarted","runId":"5339d89257c7c9486f43f3744335bd0e","elapsedMillis":658,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5339d89257c7c9486f43f3744335bd0e","elapsedMillis":956,"text":"","actions":[{"id":"act_01fbb15e_2","toolName":"get_recipe","arguments":{"recipeId":"12345"}}]}
+{"type":"ActionValidated","runId":"5339d89257c7c9486f43f3744335bd0e","elapsedMillis":957,"actionId":"act_01fbb15e_2","toolName":"get_recipe","arguments":{"recipeId":"12345"},"actionKey":"aca4c9d8c1ddef938542aec26c87026a"}
+{"type":"ActionStarted","runId":"5339d89257c7c9486f43f3744335bd0e","elapsedMillis":957,"actionId":"act_01fbb15e_2","toolName":"get_recipe","actionKey":"aca4c9d8c1ddef938542aec26c87026a"}
+{"type":"ActionCompleted","runId":"5339d89257c7c9486f43f3744335bd0e","elapsedMillis":957,"actionId":"act_01fbb15e_2","actionKey":"aca4c9d8c1ddef938542aec26c87026a","outcome":{"type":"failure","code":"recipe_not_found","message":"no recipe with id '12345'","retry":"ADJUST_ARGUMENTS"}}
+{"type":"TurnStarted","runId":"5339d89257c7c9486f43f3744335bd0e","elapsedMillis":957,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"5339d89257c7c9486f43f3744335bd0e","elapsedMillis":1230,"text":"What is the recipe ID for the autumn-hols plan?","actions":[]}
+{"type":"RunFinished","runId":"5339d89257c7c9486f43f3744335bd0e","elapsedMillis":1230,"terminal":"awaiting_input","question":"What is the recipe ID for the autumn-hols plan?"}
+{"type":"trace","runId":"c5b6649f9ec1b4222ba714cbe1eaece4","actionId":"act_01fbb15e_1","actionKey":"cf89840b5a48bb0395f604cccb736913","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":45,"limit":4},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"5339d89257c7c9486f43f3744335bd0e","actionId":"act_01fbb15e_2","actionKey":"aca4c9d8c1ddef938542aec26c87026a","toolName":"get_recipe","arguments":{"recipeId":"12345"},"dispatched":true,"deduplicated":false,"outcomeCode":"recipe_not_found"}

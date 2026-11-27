@@ -1,0 +1,11 @@
+(version 1)
+(allow default)
+(deny file-read* file-write*)
+(deny network-outbound)
+(allow network-outbound (remote ip "localhost:*") (remote unix-socket))
+(allow file-read-metadata)
+(allow file-read* (literal "/"))
+(allow file-read* (subpath "/System") (subpath "/usr") (subpath "/bin") (subpath "/sbin") (subpath "/Library/Apple") (subpath "/Library/Developer/CommandLineTools") (subpath "/Applications/Xcode.app") (subpath "/private/var/db/dyld") (subpath "/private/var/db/timezone") (subpath "/private/etc") (subpath "/opt/homebrew") (subpath "/dev") (literal "~/.local/share/claude/versions/2.1.332") (subpath "/private/var/select") (literal "/private/var/db/xcode_select_link"))
+(allow file-read* (subpath "/private/tmp/dinner-corpus-blind/bundle"))
+
+(allow file-read* file-write* (subpath "/private/tmp/dinner-corpus-blind/bundle/out") (subpath "/private/tmp/dinner-corpus-blind/roles/canary-6a") (subpath "/private/tmp/dinner-corpus-blind/rt/canary-6a") (subpath "/dev/null") (subpath "/dev/tty") (subpath "/dev/dtracehelper"))

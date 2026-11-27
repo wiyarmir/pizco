@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"f1c741565cd626d288f1ac01ae0924f2","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f1c741565cd626d288f1ac01ae0924f2","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f1c741565cd626d288f1ac01ae0924f2","elapsedMillis":769,"text":"","actions":[{"id":"act_a44e85d9_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"f1c741565cd626d288f1ac01ae0924f2","elapsedMillis":769,"actionId":"act_a44e85d9_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"96bd842d91eb34e9eb1f6a8871a610b1"}
+{"type":"ActionStarted","runId":"f1c741565cd626d288f1ac01ae0924f2","elapsedMillis":769,"actionId":"act_a44e85d9_1","toolName":"search_recipes","actionKey":"96bd842d91eb34e9eb1f6a8871a610b1"}
+{"type":"ActionCompleted","runId":"f1c741565cd626d288f1ac01ae0924f2","elapsedMillis":769,"actionId":"act_a44e85d9_1","actionKey":"96bd842d91eb34e9eb1f6a8871a610b1","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"f1c741565cd626d288f1ac01ae0924f2","elapsedMillis":769,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f1c741565cd626d288f1ac01ae0924f2","elapsedMillis":1554,"text":"Do you want to rework the comfort plan with the new restrictions or do you want to search for new recipes?","actions":[]}
+{"type":"RunFinished","runId":"f1c741565cd626d288f1ac01ae0924f2","elapsedMillis":1554,"terminal":"awaiting_input","question":"Do you want to rework the comfort plan with the new restrictions or do you want to search for new recipes?"}
+{"type":"trace","runId":"f1c741565cd626d288f1ac01ae0924f2","actionId":"act_a44e85d9_1","actionKey":"96bd842d91eb34e9eb1f6a8871a610b1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

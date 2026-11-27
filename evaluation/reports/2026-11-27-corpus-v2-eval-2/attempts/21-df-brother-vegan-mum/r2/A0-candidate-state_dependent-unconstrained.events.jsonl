@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"bc2704f77363f9bd06f2130726146433","elapsedMillis":0}
+{"type":"TurnStarted","runId":"bc2704f77363f9bd06f2130726146433","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"bc2704f77363f9bd06f2130726146433","elapsedMillis":333,"text":"","actions":[{"id":"act_a4ea75ef_1","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":"dairy_free","maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionRejected","runId":"bc2704f77363f9bd06f2130726146433","elapsedMillis":333,"actionId":"act_a4ea75ef_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"4a135b903c09577179baf378549f3185"}
+{"type":"TurnStarted","runId":"bc2704f77363f9bd06f2130726146433","elapsedMillis":333,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"bc2704f77363f9bd06f2130726146433","elapsedMillis":700,"text":"Can you clarify if you want to search for recipes that are both dairy-free and vegan, or if you want to search for recipes that are either dairy-free or vegan?","actions":[]}
+{"type":"RunFinished","runId":"bc2704f77363f9bd06f2130726146433","elapsedMillis":700,"terminal":"awaiting_input","question":"Can you clarify if you want to search for recipes that are both dairy-free and vegan, or if you want to search for recipes that are either dairy-free or vegan?"}
+{"type":"trace","runId":"bc2704f77363f9bd06f2130726146433","actionId":"act_a4ea75ef_1","actionKey":"4a135b903c09577179baf378549f3185","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

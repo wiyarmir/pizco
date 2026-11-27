@@ -1,0 +1,56 @@
+{
+  "id": "76-weekend-chili-con-carne",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "servingsStated": false,
+  "family": "fam-missing-dish-headcount-open",
+  "conversation": [
+    {
+      "user": "I'd love chili con carne and black bean tacos for the weekend - call the plan weekend-chili."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "4"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "weekend-chili",
+      "recipeCount": 1,
+      "distinctRecipes": true,
+      "servings": 4,
+      "missingRecipeExplained": [
+        "chili con carne"
+      ],
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    },
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "missingRecipeExplained": [
+        "chili con carne"
+      ]
+    }
+  ]
+}

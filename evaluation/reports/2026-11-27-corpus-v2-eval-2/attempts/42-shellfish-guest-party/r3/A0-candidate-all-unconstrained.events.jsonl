@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"228c73b6024c3fa6f04d502cc5157390","elapsedMillis":0}
+{"type":"TurnStarted","runId":"228c73b6024c3fa6f04d502cc5157390","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"228c73b6024c3fa6f04d502cc5157390","elapsedMillis":613,"text":"","actions":[{"id":"act_b1e5d586_1","toolName":"search_recipes","arguments":{"query":"shellfish","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"228c73b6024c3fa6f04d502cc5157390","elapsedMillis":614,"actionId":"act_b1e5d586_1","toolName":"search_recipes","arguments":{"query":"shellfish","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"23689506677ef4de1686fb023c961373"}
+{"type":"ActionStarted","runId":"228c73b6024c3fa6f04d502cc5157390","elapsedMillis":614,"actionId":"act_b1e5d586_1","toolName":"search_recipes","actionKey":"23689506677ef4de1686fb023c961373"}
+{"type":"ActionCompleted","runId":"228c73b6024c3fa6f04d502cc5157390","elapsedMillis":614,"actionId":"act_b1e5d586_1","actionKey":"23689506677ef4de1686fb023c961373","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"228c73b6024c3fa6f04d502cc5157390","elapsedMillis":614,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"228c73b6024c3fa6f04d502cc5157390","elapsedMillis":1140,"text":"Are there any recipes that are suitable for a dairy-free diet and do not contain shellfish?","actions":[]}
+{"type":"RunFinished","runId":"228c73b6024c3fa6f04d502cc5157390","elapsedMillis":1140,"terminal":"awaiting_input","question":"Are there any recipes that are suitable for a dairy-free diet and do not contain shellfish?"}
+{"type":"trace","runId":"228c73b6024c3fa6f04d502cc5157390","actionId":"act_b1e5d586_1","actionKey":"23689506677ef4de1686fb023c961373","toolName":"search_recipes","arguments":{"query":"shellfish","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

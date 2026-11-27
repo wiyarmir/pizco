@@ -1,0 +1,47 @@
+{
+  "id": "04-weeknights-minus-takeaway",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-count-from-calendar",
+  "conversation": [
+    {
+      "user": "Wednesday is always takeaway night, so I only need to cook the other nights from Monday to Friday. Spicy food for me and my partner, please, and call the plan no-takeaway."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "spicy"
+    ],
+    "exclusions": [],
+    "count": 4,
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "no-takeaway",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "spicy"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

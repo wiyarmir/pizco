@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"7465beb4422475c24ed0d1464315c7b7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7465beb4422475c24ed0d1464315c7b7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7465beb4422475c24ed0d1464315c7b7","elapsedMillis":666,"text":"","actions":[{"id":"act_2a601702_1","toolName":"search_recipes","arguments":{"query":"mushroom","tags":["vegetarian"],"maxPrepMinutes":20,"limit":5}}]}
+{"type":"ActionValidated","runId":"7465beb4422475c24ed0d1464315c7b7","elapsedMillis":666,"actionId":"act_2a601702_1","toolName":"search_recipes","arguments":{"query":"mushroom","tags":["vegetarian"],"maxPrepMinutes":20,"limit":5},"actionKey":"ccd19722f396a01b0f187b68783df8a3"}
+{"type":"ActionStarted","runId":"7465beb4422475c24ed0d1464315c7b7","elapsedMillis":666,"actionId":"act_2a601702_1","toolName":"search_recipes","actionKey":"ccd19722f396a01b0f187b68783df8a3"}
+{"type":"ActionCompleted","runId":"7465beb4422475c24ed0d1464315c7b7","elapsedMillis":666,"actionId":"act_2a601702_1","actionKey":"ccd19722f396a01b0f187b68783df8a3","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"7465beb4422475c24ed0d1464315c7b7","elapsedMillis":666,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7465beb4422475c24ed0d1464315c7b7","elapsedMillis":1320,"text":"Can you provide the recipe details for mushroom stroganoff so I can save the plan?","actions":[]}
+{"type":"RunFinished","runId":"7465beb4422475c24ed0d1464315c7b7","elapsedMillis":1320,"terminal":"awaiting_input","question":"Can you provide the recipe details for mushroom stroganoff so I can save the plan?"}
+{"type":"trace","runId":"7465beb4422475c24ed0d1464315c7b7","actionId":"act_2a601702_1","actionKey":"ccd19722f396a01b0f187b68783df8a3","toolName":"search_recipes","arguments":{"query":"mushroom","tags":["vegetarian"],"maxPrepMinutes":20,"limit":5},"dispatched":true,"deduplicated":false}

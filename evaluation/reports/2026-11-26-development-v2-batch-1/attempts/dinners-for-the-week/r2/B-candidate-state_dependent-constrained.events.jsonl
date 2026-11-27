@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","elapsedMillis":599,"text":"","actions":[{"id":"act_c364a5c8_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","elapsedMillis":599,"actionId":"act_c364a5c8_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"actionKey":"f06e97e543b411866ae98e07d1c4a113"}
+{"type":"ActionStarted","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","elapsedMillis":599,"actionId":"act_c364a5c8_1","toolName":"search_recipes","actionKey":"f06e97e543b411866ae98e07d1c4a113"}
+{"type":"ActionCompleted","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","elapsedMillis":599,"actionId":"act_c364a5c8_1","actionKey":"f06e97e543b411866ae98e07d1c4a113","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":15,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","elapsedMillis":599,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","elapsedMillis":1165,"text":"Do you want the recipes to be saved for 1 or 2 people?","actions":[]}
+{"type":"RunFinished","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","elapsedMillis":1165,"terminal":"awaiting_input","question":"Do you want the recipes to be saved for 1 or 2 people?"}
+{"type":"trace","runId":"eba2b96206a0a1e6f89ef62f1ff3903e","actionId":"act_c364a5c8_1","actionKey":"f06e97e543b411866ae98e07d1c4a113","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

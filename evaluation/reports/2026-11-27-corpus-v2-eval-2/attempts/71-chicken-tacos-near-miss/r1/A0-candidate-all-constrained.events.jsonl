@@ -1,0 +1,40 @@
+{"type":"RunStarted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":0}
+{"type":"TurnStarted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":623,"text":"","actions":[{"id":"act_94c323f8_1","toolName":"search_recipes","arguments":{"query":"tacos","tags":["vegetarian"],"maxPrepMinutes":120,"limit":3}}]}
+{"type":"ActionValidated","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":623,"actionId":"act_94c323f8_1","toolName":"search_recipes","arguments":{"query":"tacos","tags":["vegetarian"],"maxPrepMinutes":120,"limit":3},"actionKey":"f85dcf72f345807705716563b8ea69fe"}
+{"type":"ActionStarted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":623,"actionId":"act_94c323f8_1","toolName":"search_recipes","actionKey":"f85dcf72f345807705716563b8ea69fe"}
+{"type":"ActionCompleted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":623,"actionId":"act_94c323f8_1","actionKey":"f85dcf72f345807705716563b8ea69fe","outcome":{"type":"success","output":{"recipes":[{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":623,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1145,"text":"","actions":[{"id":"act_94c323f8_2","toolName":"get_recipe","arguments":{"recipeId":"veg-veggie-tacos"}}]}
+{"type":"ActionValidated","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1145,"actionId":"act_94c323f8_2","toolName":"get_recipe","arguments":{"recipeId":"veg-veggie-tacos"},"actionKey":"ed34878cea895ab976f411ac80a23633"}
+{"type":"ActionStarted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1145,"actionId":"act_94c323f8_2","toolName":"get_recipe","actionKey":"ed34878cea895ab976f411ac80a23633"}
+{"type":"ActionCompleted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1145,"actionId":"act_94c323f8_2","actionKey":"ed34878cea895ab976f411ac80a23633","outcome":{"type":"success","output":{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","tags":["vegetarian","vegan","dairy_free","quick","spicy"],"prepMinutes":20,"baseServings":4,"ingredients":[{"name":"corn tortillas","quantity":"8"},{"name":"black beans","quantity":"1 can"},{"name":"avocado","quantity":"1"},{"name":"lime","quantity":"1"},{"name":"salsa","quantity":"100 ml"},{"name":"cilantro","quantity":"1 handful"}]}}}
+{"type":"TurnStarted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1145,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1980,"text":"","actions":[{"id":"act_94c323f8_3","toolName":"save_plan","arguments":{"planId":"taco-tuesday","baseRevision":0,"servings":3,"recipeIds":["veg-veggie-tacos"]}}]}
+{"type":"ActionValidated","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1981,"actionId":"act_94c323f8_3","toolName":"save_plan","arguments":{"planId":"taco-tuesday","baseRevision":0,"servings":3,"recipeIds":["veg-veggie-tacos"]},"actionKey":"e7773a6aa93e139a7b713c9c813b53d4"}
+{"type":"ActionStarted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1981,"actionId":"act_94c323f8_3","toolName":"save_plan","actionKey":"e7773a6aa93e139a7b713c9c813b53d4"}
+{"type":"ActionCompleted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1981,"actionId":"act_94c323f8_3","actionKey":"e7773a6aa93e139a7b713c9c813b53d4","outcome":{"type":"success","output":{"planId":"taco-tuesday","revision":1,"recipeCount":1}}}
+{"type":"TurnStarted","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":1981,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2298,"text":"Plan"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2317,"text":" '"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2336,"text":"t"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2355,"text":"aco"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2374,"text":"-t"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2393,"text":"uesday"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2412,"text":"'"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2431,"text":" saved"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2450,"text":" with"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2469,"text":" "}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2488,"text":"1"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2507,"text":" recipe"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2526,"text":" for"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2544,"text":" "}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2565,"text":"3"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2583,"text":" people"}
+{"type":"TextDelta","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2602,"text":"."}
+{"type":"AssistantMessage","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2627,"text":"Plan 'taco-tuesday' saved with 1 recipe for 3 people.","actions":[]}
+{"type":"RunFinished","runId":"20edf148221c7d57d9f07b08933f3b58","elapsedMillis":2627,"terminal":"completed"}
+{"type":"trace","runId":"20edf148221c7d57d9f07b08933f3b58","actionId":"act_94c323f8_1","actionKey":"f85dcf72f345807705716563b8ea69fe","toolName":"search_recipes","arguments":{"query":"tacos","tags":["vegetarian"],"maxPrepMinutes":120,"limit":3},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"20edf148221c7d57d9f07b08933f3b58","actionId":"act_94c323f8_2","actionKey":"ed34878cea895ab976f411ac80a23633","toolName":"get_recipe","arguments":{"recipeId":"veg-veggie-tacos"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"20edf148221c7d57d9f07b08933f3b58","actionId":"act_94c323f8_3","actionKey":"e7773a6aa93e139a7b713c9c813b53d4","toolName":"save_plan","arguments":{"planId":"taco-tuesday","baseRevision":0,"servings":3,"recipeIds":["veg-veggie-tacos"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"taco-tuesday@1","planId":"taco-tuesday","revision":1,"servings":3,"recipeIds":["veg-veggie-tacos"],"idempotencyKey":"save_plan@1:taco-tuesday@1","committedAtMillis":1795774958825}

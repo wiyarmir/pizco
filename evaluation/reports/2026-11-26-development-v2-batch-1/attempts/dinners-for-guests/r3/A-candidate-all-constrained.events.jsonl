@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"ad4a5a121da96c6da6a32649238b5899","elapsedMillis":0}
+{"type":"TurnStarted","runId":"ad4a5a121da96c6da6a32649238b5899","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ad4a5a121da96c6da6a32649238b5899","elapsedMillis":641,"text":"","actions":[{"id":"act_fed2c516_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"ad4a5a121da96c6da6a32649238b5899","elapsedMillis":641,"actionId":"act_fed2c516_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"02e401d5df169c29ed6aebde81fccfae"}
+{"type":"ActionStarted","runId":"ad4a5a121da96c6da6a32649238b5899","elapsedMillis":641,"actionId":"act_fed2c516_1","toolName":"search_recipes","actionKey":"02e401d5df169c29ed6aebde81fccfae"}
+{"type":"ActionCompleted","runId":"ad4a5a121da96c6da6a32649238b5899","elapsedMillis":641,"actionId":"act_fed2c516_1","actionKey":"02e401d5df169c29ed6aebde81fccfae","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"ad4a5a121da96c6da6a32649238b5899","elapsedMillis":641,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"ad4a5a121da96c6da6a32649238b5899","elapsedMillis":1289,"text":"Do you want to save the plan with vegetarian recipes or do you prefer other dietary options?","actions":[]}
+{"type":"RunFinished","runId":"ad4a5a121da96c6da6a32649238b5899","elapsedMillis":1289,"terminal":"awaiting_input","question":"Do you want to save the plan with vegetarian recipes or do you prefer other dietary options?"}
+{"type":"trace","runId":"ad4a5a121da96c6da6a32649238b5899","actionId":"act_fed2c516_1","actionKey":"02e401d5df169c29ed6aebde81fccfae","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

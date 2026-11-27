@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c2af2a4405669e29a24faed2dabaf2fe","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c2af2a4405669e29a24faed2dabaf2fe","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c2af2a4405669e29a24faed2dabaf2fe","elapsedMillis":323,"text":"","actions":[{"id":"act_2f85c359_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"c2af2a4405669e29a24faed2dabaf2fe","elapsedMillis":323,"actionId":"act_2f85c359_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"actionKey":"fa6832188bc276ebf7dea6fa1bdfaa4a"}
+{"type":"ActionStarted","runId":"c2af2a4405669e29a24faed2dabaf2fe","elapsedMillis":323,"actionId":"act_2f85c359_1","toolName":"search_recipes","actionKey":"fa6832188bc276ebf7dea6fa1bdfaa4a"}
+{"type":"ActionCompleted","runId":"c2af2a4405669e29a24faed2dabaf2fe","elapsedMillis":323,"actionId":"act_2f85c359_1","actionKey":"fa6832188bc276ebf7dea6fa1bdfaa4a","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":15,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"c2af2a4405669e29a24faed2dabaf2fe","elapsedMillis":323,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c2af2a4405669e29a24faed2dabaf2fe","elapsedMillis":636,"text":"Do you want to save the recipes with specific serving sizes or would you like to adjust the plan later?","actions":[]}
+{"type":"RunFinished","runId":"c2af2a4405669e29a24faed2dabaf2fe","elapsedMillis":636,"terminal":"awaiting_input","question":"Do you want to save the recipes with specific serving sizes or would you like to adjust the plan later?"}
+{"type":"trace","runId":"c2af2a4405669e29a24faed2dabaf2fe","actionId":"act_2f85c359_1","actionKey":"fa6832188bc276ebf7dea6fa1bdfaa4a","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

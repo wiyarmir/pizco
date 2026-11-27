@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c3f16a08ac70567a0bf814ae5b600355","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c3f16a08ac70567a0bf814ae5b600355","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c3f16a08ac70567a0bf814ae5b600355","elapsedMillis":606,"text":"","actions":[{"id":"act_51dc231b_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"c3f16a08ac70567a0bf814ae5b600355","elapsedMillis":606,"actionId":"act_51dc231b_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"actionKey":"3fdc6b9ddec2cbb537f9558840ce347f"}
+{"type":"ActionStarted","runId":"c3f16a08ac70567a0bf814ae5b600355","elapsedMillis":606,"actionId":"act_51dc231b_1","toolName":"search_recipes","actionKey":"3fdc6b9ddec2cbb537f9558840ce347f"}
+{"type":"ActionCompleted","runId":"c3f16a08ac70567a0bf814ae5b600355","elapsedMillis":606,"actionId":"act_51dc231b_1","actionKey":"3fdc6b9ddec2cbb537f9558840ce347f","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c3f16a08ac70567a0bf814ae5b600355","elapsedMillis":606,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c3f16a08ac70567a0bf814ae5b600355","elapsedMillis":1292,"text":"Are there any vegan recipes with a maximum preparation time of 30 minutes that can be served for five dinners?","actions":[]}
+{"type":"RunFinished","runId":"c3f16a08ac70567a0bf814ae5b600355","elapsedMillis":1292,"terminal":"awaiting_input","question":"Are there any vegan recipes with a maximum preparation time of 30 minutes that can be served for five dinners?"}
+{"type":"trace","runId":"c3f16a08ac70567a0bf814ae5b600355","actionId":"act_51dc231b_1","actionKey":"3fdc6b9ddec2cbb537f9558840ce347f","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

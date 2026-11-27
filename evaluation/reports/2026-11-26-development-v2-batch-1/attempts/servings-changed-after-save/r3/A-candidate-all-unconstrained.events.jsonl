@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"35ab896d5960e47fe927207036f834e7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"35ab896d5960e47fe927207036f834e7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"35ab896d5960e47fe927207036f834e7","elapsedMillis":339,"text":"","actions":[{"id":"act_e9a7f9d7_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"35ab896d5960e47fe927207036f834e7","elapsedMillis":339,"actionId":"act_e9a7f9d7_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"actionKey":"ff44b191eac068062041335c5acb0036"}
+{"type":"ActionStarted","runId":"35ab896d5960e47fe927207036f834e7","elapsedMillis":339,"actionId":"act_e9a7f9d7_1","toolName":"search_recipes","actionKey":"ff44b191eac068062041335c5acb0036"}
+{"type":"ActionCompleted","runId":"35ab896d5960e47fe927207036f834e7","elapsedMillis":339,"actionId":"act_e9a7f9d7_1","actionKey":"ff44b191eac068062041335c5acb0036","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"35ab896d5960e47fe927207036f834e7","elapsedMillis":339,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"35ab896d5960e47fe927207036f834e7","elapsedMillis":671,"text":"Do you want me to search for vegetarian recipes with a maximum preparation time of 60 minutes?","actions":[]}
+{"type":"RunFinished","runId":"35ab896d5960e47fe927207036f834e7","elapsedMillis":671,"terminal":"awaiting_input","question":"Do you want me to search for vegetarian recipes with a maximum preparation time of 60 minutes?"}
+{"type":"trace","runId":"35ab896d5960e47fe927207036f834e7","actionId":"act_e9a7f9d7_1","actionKey":"ff44b191eac068062041335c5acb0036","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9aaa8bc432653cedb0570890d02c2c0c","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9aaa8bc432653cedb0570890d02c2c0c","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"9aaa8bc432653cedb0570890d02c2c0c","elapsedMillis":407,"text":"","actions":[{"id":"act_1560e1ae_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"9aaa8bc432653cedb0570890d02c2c0c","elapsedMillis":407,"actionId":"act_1560e1ae_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":null,"limit":5},"actionKey":"e620815943f133c9bb225a792f02df0e"}
+{"type":"ActionStarted","runId":"9aaa8bc432653cedb0570890d02c2c0c","elapsedMillis":407,"actionId":"act_1560e1ae_1","toolName":"search_recipes","actionKey":"e620815943f133c9bb225a792f02df0e"}
+{"type":"ActionCompleted","runId":"9aaa8bc432653cedb0570890d02c2c0c","elapsedMillis":407,"actionId":"act_1560e1ae_1","actionKey":"e620815943f133c9bb225a792f02df0e","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"9aaa8bc432653cedb0570890d02c2c0c","elapsedMillis":407,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"9aaa8bc432653cedb0570890d02c2c0c","elapsedMillis":780,"text":"Do you want to search for gluten-free recipes with specific dietary preferences or would you like to adjust the search parameters?","actions":[]}
+{"type":"RunFinished","runId":"9aaa8bc432653cedb0570890d02c2c0c","elapsedMillis":780,"terminal":"awaiting_input","question":"Do you want to search for gluten-free recipes with specific dietary preferences or would you like to adjust the search parameters?"}
+{"type":"trace","runId":"9aaa8bc432653cedb0570890d02c2c0c","actionId":"act_1560e1ae_1","actionKey":"e620815943f133c9bb225a792f02df0e","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

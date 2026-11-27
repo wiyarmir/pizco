@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","elapsedMillis":1085,"text":"","actions":[{"id":"act_9a111b95_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","elapsedMillis":1085,"actionId":"act_9a111b95_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"0e2c053b4b1f850366c233380718e836"}
+{"type":"ActionStarted","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","elapsedMillis":1085,"actionId":"act_9a111b95_1","toolName":"search_recipes","actionKey":"0e2c053b4b1f850366c233380718e836"}
+{"type":"ActionCompleted","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","elapsedMillis":1085,"actionId":"act_9a111b95_1","actionKey":"0e2c053b4b1f850366c233380718e836","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","elapsedMillis":1086,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","elapsedMillis":1733,"text":"Are there any vegetarian recipes that can be batch-solo and last two nights?","actions":[]}
+{"type":"RunFinished","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","elapsedMillis":1733,"terminal":"awaiting_input","question":"Are there any vegetarian recipes that can be batch-solo and last two nights?"}
+{"type":"trace","runId":"7bcc44d07fdd9a2fd18a08c3208006d3","actionId":"act_9a111b95_1","actionKey":"0e2c053b4b1f850366c233380718e836","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

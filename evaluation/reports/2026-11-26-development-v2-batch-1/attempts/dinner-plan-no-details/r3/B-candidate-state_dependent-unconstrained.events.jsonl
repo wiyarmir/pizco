@@ -1,0 +1,20 @@
+{"type":"RunStarted","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","elapsedMillis":0}
+{"type":"TurnStarted","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","elapsedMillis":309,"text":"","actions":[{"id":"act_ee4f80ec_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5}}]}
+{"type":"ActionValidated","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","elapsedMillis":309,"actionId":"act_ee4f80ec_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5},"actionKey":"f6a3c6332a4713a7ddaae78004a16ca3"}
+{"type":"ActionStarted","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","elapsedMillis":309,"actionId":"act_ee4f80ec_1","toolName":"search_recipes","actionKey":"f6a3c6332a4713a7ddaae78004a16ca3"}
+{"type":"ActionCompleted","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","elapsedMillis":309,"actionId":"act_ee4f80ec_1","actionKey":"f6a3c6332a4713a7ddaae78004a16ca3","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":15,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","elapsedMillis":309,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","elapsedMillis":547,"text":"How many people will be eating this dinner plan?","actions":[]}
+{"type":"RunFinished","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","elapsedMillis":547,"terminal":"awaiting_input","question":"How many people will be eating this dinner plan?"}
+{"type":"RunStarted","runId":"8546aa196247d5b87d12fa907f621354","elapsedMillis":547}
+{"type":"TurnStarted","runId":"8546aa196247d5b87d12fa907f621354","elapsedMillis":547,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8546aa196247d5b87d12fa907f621354","elapsedMillis":801,"text":"","actions":[{"id":"act_ee4f80ec_2","toolName":"get_recipe","arguments":{"recipeId":"12345"}}]}
+{"type":"ActionValidated","runId":"8546aa196247d5b87d12fa907f621354","elapsedMillis":802,"actionId":"act_ee4f80ec_2","toolName":"get_recipe","arguments":{"recipeId":"12345"},"actionKey":"6f8c8a719b89d8f04de3a0bfadeed2ee"}
+{"type":"ActionStarted","runId":"8546aa196247d5b87d12fa907f621354","elapsedMillis":802,"actionId":"act_ee4f80ec_2","toolName":"get_recipe","actionKey":"6f8c8a719b89d8f04de3a0bfadeed2ee"}
+{"type":"ActionCompleted","runId":"8546aa196247d5b87d12fa907f621354","elapsedMillis":802,"actionId":"act_ee4f80ec_2","actionKey":"6f8c8a719b89d8f04de3a0bfadeed2ee","outcome":{"type":"failure","code":"recipe_not_found","message":"no recipe with id '12345'","retry":"ADJUST_ARGUMENTS"}}
+{"type":"TurnStarted","runId":"8546aa196247d5b87d12fa907f621354","elapsedMillis":802,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8546aa196247d5b87d12fa907f621354","elapsedMillis":1066,"text":"Which recipe would you like to include in the plan?","actions":[]}
+{"type":"RunFinished","runId":"8546aa196247d5b87d12fa907f621354","elapsedMillis":1066,"terminal":"awaiting_input","question":"Which recipe would you like to include in the plan?"}
+{"type":"trace","runId":"bd3fa5c051738aedd51a2b1a8b8d6036","actionId":"act_ee4f80ec_1","actionKey":"f6a3c6332a4713a7ddaae78004a16ca3","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"8546aa196247d5b87d12fa907f621354","actionId":"act_ee4f80ec_2","actionKey":"6f8c8a719b89d8f04de3a0bfadeed2ee","toolName":"get_recipe","arguments":{"recipeId":"12345"},"dispatched":true,"deduplicated":false,"outcomeCode":"recipe_not_found"}

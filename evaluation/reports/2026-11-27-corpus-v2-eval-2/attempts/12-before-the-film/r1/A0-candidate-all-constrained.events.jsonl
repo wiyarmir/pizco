@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","elapsedMillis":0}
+{"type":"TurnStarted","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","elapsedMillis":635,"text":"","actions":[{"id":"act_d4dee472_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionValidated","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","elapsedMillis":635,"actionId":"act_d4dee472_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"actionKey":"02038c0e907eec1b0f4f8185d3b3c355"}
+{"type":"ActionStarted","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","elapsedMillis":635,"actionId":"act_d4dee472_1","toolName":"search_recipes","actionKey":"02038c0e907eec1b0f4f8185d3b3c355"}
+{"type":"ActionCompleted","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","elapsedMillis":635,"actionId":"act_d4dee472_1","actionKey":"02038c0e907eec1b0f4f8185d3b3c355","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","elapsedMillis":635,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","elapsedMillis":1270,"text":"Are there any vegetarian recipes that can be prepared in 60 minutes for two dinners?","actions":[]}
+{"type":"RunFinished","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","elapsedMillis":1270,"terminal":"awaiting_input","question":"Are there any vegetarian recipes that can be prepared in 60 minutes for two dinners?"}
+{"type":"trace","runId":"8e8ccf8c4bafef49105a99b53a1e93fc","actionId":"act_d4dee472_1","actionKey":"02038c0e907eec1b0f4f8185d3b3c355","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"dispatched":true,"deduplicated":false}

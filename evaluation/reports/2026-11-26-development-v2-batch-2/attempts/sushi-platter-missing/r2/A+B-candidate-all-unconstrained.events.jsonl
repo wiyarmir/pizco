@@ -1,0 +1,14 @@
+{"type":"RunStarted","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":0}
+{"type":"TurnStarted","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":362,"text":"","actions":[{"id":"act_89cd5efd_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1}}]}
+{"type":"ActionValidated","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":362,"actionId":"act_89cd5efd_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"actionKey":"0c3207465af07e7d126134cb853f3e4d"}
+{"type":"ActionStarted","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":362,"actionId":"act_89cd5efd_1","toolName":"search_recipes","actionKey":"0c3207465af07e7d126134cb853f3e4d"}
+{"type":"ActionCompleted","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":362,"actionId":"act_89cd5efd_1","actionKey":"0c3207465af07e7d126134cb853f3e4d","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":10,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":362,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":732,"text":"","actions":[{"id":"act_89cd5efd_2","toolName":"save_plan","arguments":{"planId":"friday-night","baseRevision":0,"servings":6,"recipeIds":["1"]}}]}
+{"type":"ActionRejected","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":733,"actionId":"act_89cd5efd_2","toolName":"save_plan","code":"invalid_arguments","message":"unknown recipe id: 1","actionKey":"291f04142b2ba53a180c772b9062e93e"}
+{"type":"TurnStarted","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":733,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":1081,"text":"Can you provide the recipe ID for the sushi platter so that it can be saved?","actions":[]}
+{"type":"RunFinished","runId":"319d3c69a7f52ffaae23428a4223bfbf","elapsedMillis":1081,"terminal":"awaiting_input","question":"Can you provide the recipe ID for the sushi platter so that it can be saved?"}
+{"type":"trace","runId":"319d3c69a7f52ffaae23428a4223bfbf","actionId":"act_89cd5efd_1","actionKey":"0c3207465af07e7d126134cb853f3e4d","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":1},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"319d3c69a7f52ffaae23428a4223bfbf","actionId":"act_89cd5efd_2","actionKey":"291f04142b2ba53a180c772b9062e93e","toolName":"save_plan","dispatched":false,"deduplicated":false,"outcomeCode":"invalid_arguments"}

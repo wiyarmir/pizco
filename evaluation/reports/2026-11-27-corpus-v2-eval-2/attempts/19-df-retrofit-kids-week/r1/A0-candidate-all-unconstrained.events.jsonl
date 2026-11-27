@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"e9abbeb31bc1b556286db7880e6699a1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e9abbeb31bc1b556286db7880e6699a1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e9abbeb31bc1b556286db7880e6699a1","elapsedMillis":317,"text":"","actions":[{"id":"act_52ad7e48_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"e9abbeb31bc1b556286db7880e6699a1","elapsedMillis":317,"actionId":"act_52ad7e48_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":null,"limit":5},"actionKey":"b6b4be86b817795653a8ce026c454870"}
+{"type":"ActionStarted","runId":"e9abbeb31bc1b556286db7880e6699a1","elapsedMillis":317,"actionId":"act_52ad7e48_1","toolName":"search_recipes","actionKey":"b6b4be86b817795653a8ce026c454870"}
+{"type":"ActionCompleted","runId":"e9abbeb31bc1b556286db7880e6699a1","elapsedMillis":317,"actionId":"act_52ad7e48_1","actionKey":"b6b4be86b817795653a8ce026c454870","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e9abbeb31bc1b556286db7880e6699a1","elapsedMillis":317,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e9abbeb31bc1b556286db7880e6699a1","elapsedMillis":633,"text":"Do you want to try a different set of recipes or would you like to adjust the current plan to be dairy-free?","actions":[]}
+{"type":"RunFinished","runId":"e9abbeb31bc1b556286db7880e6699a1","elapsedMillis":633,"terminal":"awaiting_input","question":"Do you want to try a different set of recipes or would you like to adjust the current plan to be dairy-free?"}
+{"type":"trace","runId":"e9abbeb31bc1b556286db7880e6699a1","actionId":"act_52ad7e48_1","actionKey":"b6b4be86b817795653a8ce026c454870","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

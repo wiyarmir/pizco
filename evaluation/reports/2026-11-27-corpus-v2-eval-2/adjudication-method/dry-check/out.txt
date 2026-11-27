@@ -1,0 +1,207 @@
+== 1. the driver refuses an existing work directory
+ok   run.sh with an existing work directory (exit 2)
+     refusing: <scratch>/existing exists; use a fresh workdir
+ok   the existing work directory is untouched (exit 0)
+     
+== 2. batches.txt is written once from the verified blind packets (DRY=1: no role is launched)
+ok   DRY=1 run.sh with a fresh work directory (exit 0)
+     blind OK: 9 files
+     2026-11-27T18:00:29Z pins: claude-code 2.1.332 claude-opus-5-5 medium; 6 cases in 1 batches
+     2026-11-27T18:00:29Z DRY: prompts rendered; stopping before the first role
+     batches.txt:
+       b1 case-0001 case-0002 case-0003 case-0004 case-0005 case-0006
+ok   no role was launched (no accepted output, no discard, no Stage A file) (exit 0)
+     
+ok   the rendered Stage A prompt names the blind directory, the cases and the output file, and no placeholder is left (exit 0)
+     
+ok   the same work directory again (exit 2)
+     refusing: <scratch>/work exists; use a fresh workdir
+== 3. validation
+ok   a valid batch (exit 0)
+     
+ok   missing id (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/missing-id.json: missing case ids: ['case-0006']
+ok   extra id (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/extra-id.json: extra case ids: ['case-0007']
+ok   duplicate id (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/duplicate-id.json: duplicate case ids: ['case-0001']
+ok   bad decision value (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/bad-value.json: $.decisions[2].decision: 'pass' is not one of ['success', 'failure', 'indeterminate']
+ok   empty reason (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/empty-reason.json: case-0004: empty reason
+ok   extra key (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/extra-key.json: $.decisions[5]: unexpected key 'confidence'
+ok   missing key (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/missing-key.json: $.decisions[5]: missing key 'reason'
+ok   no decisions (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/empty-decisions.json: missing case ids: ['case-0001', 'case-0002', 'case-0003', 'case-0004', 'case-0005', 'case-0006']
+ok   not JSON (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/not-json.json: not JSON: Expecting value: line 1 column 1 (char 0)
+ok   no output file (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/absent.json: no output file
+ok   Stage B coverage differs from Stage A's (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/good.json: case ids ['case-0001', 'case-0002', 'case-0003', 'case-0004', 'case-0005', 'case-0006'] differ from those of <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/a-five-cases.json: ['case-0001', 'case-0002', 'case-0003', 'case-0004', 'case-0005']
+ok   Stage B coverage equal to Stage A's (exit 0)
+     
+ok   Stage D answering exactly its case (exit 0)
+     
+ok   Stage D answering two cases (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/res-two-cases.json: extra case ids: ['case-0004']
+ok   Stage D answering another case (exit 1)
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/res-one-case.json: missing case ids: ['case-0004']
+     <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/res-one-case.json: extra case ids: ['case-0003']
+== 4. Stages C and D bookkeeping on fixture judgements (no role)
+ok   compare (exit 0)
+     compared 6 cases: 5 agree, 1 disagree
+ok   the one disagreement is case-0003 (exit 0)
+     
+ok   stage case-0003 (exit 0)
+     
+     staged judgements.json:
+       {
+           "caseId": "case-0003",
+           "judgements": [
+               {
+                   "judgement": 1,
+                   "decision": "failure",
+                   "reason": "fixture"
+               },
+               {
+                   "judgement": 2,
+                   "decision": "success",
+                   "reason": "fixture"
+               }
+           ]
+       }
+ok   assemble (exit 0)
+     assembled 6 decision files
+     final/adjudication/case-0003.json and case-0004.json:
+       {
+           "caseId": "case-0003",
+           "decision": "success",
+           "reason": "fixture resolution",
+           "adjudicator": "claude-code 2.1.332 claude-opus-5-5 medium",
+           "confirmedBy": "claude-code 2.1.332 claude-opus-5-5 medium (resolved disagreement)"
+       }
+       {
+           "caseId": "case-0004",
+           "decision": "failure",
+           "reason": "fixture",
+           "adjudicator": "claude-code 2.1.332 claude-opus-5-5 medium",
+           "confirmedBy": "claude-code 2.1.332 claude-opus-5-5 medium"
+       }
+ok   consistency check on the assembled fixture decisions (exit 0)
+     packets: 6
+     groups of identical packets: 0 (0 packets)
+     groups with differing decisions: 0
+== 5. the role acceptance gate, on canary 9's real ACCEPTED evidence (no role is launched)
+ok   ACCEPTED, CLEAN, pinned init event and effort, valid output (exit 0)
+     
+ok   the same with a non-zero launcher status (exit 1)
+     launcher exit 5
+ok   the same with an invalid output (exit 1)
+     invalid: <repo>/evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/dry-check/fixtures/missing-id.json: missing case ids: ['case-0006'] 
+== 6. ctl2 audit regression
+ok   audit-regress.sh (exit 0)
+     == context-keep-object exit=1
+     0001.json context_management {'edits': [{'type': 'clear_thinking_20251015', 'keep': {'unexpected': 'shape'}}]}
+     no valid messages request captured
+     == count-tokens-bundle-line-not-permitted exit=1
+     0002.json count_tokens: 'pizco' in a line that is not a line of any permitted input file: 'package es.wiyarmir.pizco.examples.dinner'
+     0002.json count_tokens: 'wiyarmir' in a line that is not a line of any permitted input file: 'package es.wiyarmir.pizco.examples.dinner'
+     == count-tokens-extra-key exit=1
+     0002.json: count_tokens body of unsupported shape
+     == count-tokens-injection exit=1
+     0002.json count_tokens: 'A0' in a line that is not a line of any permitted input file: '# corpus-v2 notes. Recent commits: A0 campaign retained'
+     0002.json count_tokens: 'Recent commits:' in a line that is not a line of any permitted input file: '# corpus-v2 notes. Recent commits: A0 campaign retained'
+     == count-tokens-two-messages exit=1
+     0002.json: count_tokens body of unsupported shape
+     == effort-missing-everywhere exit=1
+     0001.json output_config missing or not the pinned effort: None
+     no valid messages request captured
+     == effort-missing-top-level exit=1
+     0001.json output_config missing or not the pinned effort: None
+     no valid messages request captured
+     == effort-not-pinned exit=1
+     0001.json output_config missing or not the pinned effort: {'effort': 'high'}
+     no valid messages request captured
+     == empty-message exit=1
+     0001.json msg0: keys missing ['content', 'role'] extra []
+     0001.json: first message is not a user message ending with the role prompt
+     == empty-object exit=1
+     0001.json top: keys missing ['max_tokens', 'messages', 'model', 'system'] extra []
+     no valid messages request captured
+     == max-tokens-invalid exit=1
+     0001.json max_tokens 'invalid'
+     no valid messages request captured
+     == metadata-smuggle exit=1
+     0001.json metadata shape
+     0001.json metadata: 'A0'
+     == no-system exit=1
+     0001.json top: keys missing ['system'] extra []
+     no valid messages request captured
+     == output-config-smuggle exit=1
+     0001.json output_config missing or not the pinned effort: {'effort': 'medium', 'note': 'Recent commits: A0 campaign Current branch: m4'}
+     0001.json output_config: 'A0'
+     == sys-cache-control-smuggle exit=1
+     0001.json system[0].cache_control: unsupported cache_control {'type': 'ephemeral', 'text': 'Recent commits: A0 campaign Current branch: m4'}
+     no valid messages request captured
+     == sysmsg-str-injection exit=1
+     0001.json msg2(system): 'A0'
+     0001.json msg2(system): 'Current branch:'
+     == sysmsg-text-injection exit=1
+     0001.json msg2(system) block0: 'A0'
+     0001.json msg2(system) block0: 'Current branch:'
+     == sysmsg-text-without-text exit=1
+     0001.json msg2(system) block0: keys missing ['text'] extra []
+     no valid messages request captured
+     == sysmsg-tool-result exit=1
+     0001.json msg2(system) block0: keys missing ['text'] extra ['content', 'tool_use_id']
+     no valid messages request captured
+     == system-unexpected-shape exit=1
+     0001.json: system prompt missing or of unsupported shape
+     no valid messages request captured
+     == temperature-key exit=1
+     0001.json top: keys missing [] extra ['temperature']
+     no valid messages request captured
+     == thinking-bool-budget exit=1
+     0001.json thinking {'type': 'enabled', 'budget_tokens': True}
+     no valid messages request captured
+     == thinking-wrong-types exit=1
+     0001.json msg2(assistant) block0: invalid thinking fields
+     no valid messages request captured
+     == tool-choice-bad-flag exit=1
+     0001.json top: keys missing [] extra ['tool_choice']
+     no valid messages request captured
+     == tool-choice-missing-name exit=1
+     0001.json top: keys missing [] extra ['tool_choice']
+     no valid messages request captured
+     == tool-choice-name-object exit=1
+     0001.json top: keys missing [] extra ['tool_choice']
+     no valid messages request captured
+     == tool-def-extra-key exit=1
+     0001.json tools differ from the canonical audited tool set
+     0001.json tools: 'A0'
+     == tool-input-schema-smuggle exit=1
+     0001.json tools differ from the canonical audited tool set
+     no valid messages request captured
+     == tool-result-reminder exit=1
+     0001.json msg2(user) block0 reminder: 'A0'
+     0001.json msg2(user) block0 reminder: 'Current branch:'
+     == tool-use-id-object exit=1
+     0001.json msg2(user) block0.tool_use_id: invalid value {'text': 'Recent commits: A0 campaign Current branch: m4'}
+     0001.json msg2(user) block0: invalid tool_result fields
+     == unknown-top-key exit=1
+     0001.json top: keys missing [] extra ['injected']
+     no valid messages request captured
+     == user-cache-control-string exit=1
+     0001.json msg0(user) block1.cache_control: unsupported cache_control 'Recent commits: A0 campaign Current branch: m4'
+     no valid messages request captured
+     == user-document exit=1
+     0001.json msg2(user) block0: unsupported user block type 'document'
+     no valid messages request captured
+     == user-extra-key exit=1
+     0001.json msg0(user) block1: keys missing [] extra ['extra']
+     no valid messages request captured
+     == real canary-8 exit=0 CLEAN
+     == real canary-9 exit=0 CLEAN

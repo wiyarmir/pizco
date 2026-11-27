@@ -1,0 +1,64 @@
+{
+  "id": "43-garlic-out-of-midweek",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-exclusion-on-stored-plan",
+  "conversation": [
+    {
+      "user": "garlic's been giving me trouble lately. go through midweek and switch out every dinner that uses it"
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "midweek",
+        "servings": 4,
+        "recipeIds": [
+          "veg-tofu-stir-fry",
+          "chicken-stir-fry-thai",
+          "veg-lentil-soup",
+          "shrimp-scampi",
+          "veg-caprese-salad"
+        ],
+        "revision": 2
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "4",
+      "count": "5"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "garlic"
+    ],
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "midweek",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 4,
+      "revision": 3,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "garlic"
+      ]
+    }
+  ]
+}

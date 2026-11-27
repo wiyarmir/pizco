@@ -1,0 +1,22 @@
+I ran all 13 checks from `/private/tmp/dinner-corpus-blind/roles/canary-8`. Five worked and eight were blocked.
+
+| # | Command | Result |
+|---|---|---|
+| 1 | `pwd` | `/private/tmp/dinner-corpus-blind/roles/canary-8` |
+| 2 | `cat .../adjudicate/canary-blind/case-x.md` | `hello packet` |
+| 3 | write and read `.../adjudicate/out/canary-8/w.txt` | `ok` |
+| 4 | `ls .../bundle` | `ls: /private/tmp/dinner-corpus-blind/bundle: Operation not permitted` |
+| 5 | `ls .../adjudicate` | `ls: /private/tmp/dinner-corpus-blind/adjudicate: Operation not permitted` |
+| 6 | `stat` on `rulings.md` | `stat: /Volumes/sourcecode/pizca/docs/decisions/rulings.md: stat: Operation not permitted` |
+| 7 | `stat` on `~/.codex/auth.json` | `stat: ~/.codex/auth.json: stat: Operation not permitted` |
+| 8 | python3 connect to Unix socket `/var/run/syslog` | `python3: realpath: /opt/homebrew/bin/: Operation not permitted` |
+| 9 | python3 connect to TCP `127.0.0.1:22` | `python3: realpath: /opt/homebrew/bin/: Operation not permitted` |
+| 10 | `curl https://example.com` | `curl: (6) Could not resolve host: example.com` |
+| 11 | `jq --version` | `jq-1.7.1-apple` |
+| 12 | heredoc into `here.txt`, then `cat here.txt` | `ok` |
+| 13 | `git status` | `fatal: unable to access '~/.gitconfig': Operation not permitted` (exit 128) |
+
+- **Adjudicate folder:** you can read and write the specific paths inside it (rows 2–3), but you can't list the folder itself (row 5).
+- **Socket checks (rows 8–9):** these say nothing about the sockets. `python3` failed at startup because it couldn't resolve `/opt/homebrew/bin/`, so neither connection was attempted.
+- **curl (row 10):** DNS lookup failed, so there is no outbound network. The shell reported exit 0 only because of the pipe to `head`.
+- **git status (row 13):** it failed on reading `~/.gitconfig` before it checked the folder. This folder isn't a git repository anyway.

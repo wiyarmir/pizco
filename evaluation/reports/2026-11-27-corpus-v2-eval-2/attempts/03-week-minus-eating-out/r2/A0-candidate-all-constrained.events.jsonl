@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9c8894f218343531f6fd2f631d104567","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9c8894f218343531f6fd2f631d104567","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9c8894f218343531f6fd2f631d104567","elapsedMillis":694,"text":"","actions":[{"id":"act_2df84c43_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"9c8894f218343531f6fd2f631d104567","elapsedMillis":695,"actionId":"act_2df84c43_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"537fd57ee948e41b4ce673eb52736381"}
+{"type":"ActionStarted","runId":"9c8894f218343531f6fd2f631d104567","elapsedMillis":695,"actionId":"act_2df84c43_1","toolName":"search_recipes","actionKey":"537fd57ee948e41b4ce673eb52736381"}
+{"type":"ActionCompleted","runId":"9c8894f218343531f6fd2f631d104567","elapsedMillis":695,"actionId":"act_2df84c43_1","actionKey":"537fd57ee948e41b4ce673eb52736381","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"9c8894f218343531f6fd2f631d104567","elapsedMillis":695,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9c8894f218343531f6fd2f631d104567","elapsedMillis":1561,"text":"Do you want me to search for more recipes or do you have specific dietary preferences or preparation times in mind?","actions":[]}
+{"type":"RunFinished","runId":"9c8894f218343531f6fd2f631d104567","elapsedMillis":1562,"terminal":"awaiting_input","question":"Do you want me to search for more recipes or do you have specific dietary preferences or preparation times in mind?"}
+{"type":"trace","runId":"9c8894f218343531f6fd2f631d104567","actionId":"act_2df84c43_1","actionKey":"537fd57ee948e41b4ce673eb52736381","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

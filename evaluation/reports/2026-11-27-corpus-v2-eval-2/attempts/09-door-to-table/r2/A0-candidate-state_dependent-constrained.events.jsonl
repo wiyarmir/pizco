@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","elapsedMillis":1710,"text":"","actions":[{"id":"act_a1836052_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","elapsedMillis":1710,"actionId":"act_a1836052_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3},"actionKey":"155d711956dec7e5ba2a1c1f02ea5282"}
+{"type":"ActionStarted","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","elapsedMillis":1710,"actionId":"act_a1836052_1","toolName":"search_recipes","actionKey":"155d711956dec7e5ba2a1c1f02ea5282"}
+{"type":"ActionCompleted","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","elapsedMillis":1711,"actionId":"act_a1836052_1","actionKey":"155d711956dec7e5ba2a1c1f02ea5282","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","elapsedMillis":1711,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","elapsedMillis":3797,"text":"Are there any recipes that fit the criteria of being dairy-free, preparing in 30 minutes, and suitable for two people?","actions":[]}
+{"type":"RunFinished","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","elapsedMillis":3797,"terminal":"awaiting_input","question":"Are there any recipes that fit the criteria of being dairy-free, preparing in 30 minutes, and suitable for two people?"}
+{"type":"trace","runId":"1fb41c90ce5c8b23cbc8681360ce29c9","actionId":"act_a1836052_1","actionKey":"155d711956dec7e5ba2a1c1f02ea5282","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

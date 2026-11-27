@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"09bb45db67c1d0e3adf04fa50c9c812b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"09bb45db67c1d0e3adf04fa50c9c812b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"09bb45db67c1d0e3adf04fa50c9c812b","elapsedMillis":594,"text":"","actions":[{"id":"act_828b8c2c_1","toolName":"search_recipes","arguments":{"query":"quick","tags":["quick"],"maxPrepMinutes":20,"limit":2}}]}
+{"type":"ActionValidated","runId":"09bb45db67c1d0e3adf04fa50c9c812b","elapsedMillis":594,"actionId":"act_828b8c2c_1","toolName":"search_recipes","arguments":{"query":"quick","tags":["quick"],"maxPrepMinutes":20,"limit":2},"actionKey":"0e383ad9cd114dfa6d583347c202b7ce"}
+{"type":"ActionStarted","runId":"09bb45db67c1d0e3adf04fa50c9c812b","elapsedMillis":595,"actionId":"act_828b8c2c_1","toolName":"search_recipes","actionKey":"0e383ad9cd114dfa6d583347c202b7ce"}
+{"type":"ActionCompleted","runId":"09bb45db67c1d0e3adf04fa50c9c812b","elapsedMillis":595,"actionId":"act_828b8c2c_1","actionKey":"0e383ad9cd114dfa6d583347c202b7ce","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":10,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"09bb45db67c1d0e3adf04fa50c9c812b","elapsedMillis":595,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"09bb45db67c1d0e3adf04fa50c9c812b","elapsedMillis":1178,"text":"Do you want to save the recipes with the plan name 'recover-two'?","actions":[]}
+{"type":"RunFinished","runId":"09bb45db67c1d0e3adf04fa50c9c812b","elapsedMillis":1178,"terminal":"awaiting_input","question":"Do you want to save the recipes with the plan name 'recover-two'?"}
+{"type":"trace","runId":"09bb45db67c1d0e3adf04fa50c9c812b","actionId":"act_828b8c2c_1","actionKey":"0e383ad9cd114dfa6d583347c202b7ce","toolName":"search_recipes","arguments":{"query":"quick","tags":["quick"],"maxPrepMinutes":20,"limit":2},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3fe905f5a828709333e25307db61ca68","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3fe905f5a828709333e25307db61ca68","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3fe905f5a828709333e25307db61ca68","elapsedMillis":332,"text":"","actions":[{"id":"act_3d725931_1","toolName":"search_recipes","arguments":{"query":"late-shift","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"3fe905f5a828709333e25307db61ca68","elapsedMillis":332,"actionId":"act_3d725931_1","toolName":"search_recipes","arguments":{"query":"late-shift","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2},"actionKey":"294f4fa51c10b7a1ba5855c8b205cddb"}
+{"type":"ActionStarted","runId":"3fe905f5a828709333e25307db61ca68","elapsedMillis":332,"actionId":"act_3d725931_1","toolName":"search_recipes","actionKey":"294f4fa51c10b7a1ba5855c8b205cddb"}
+{"type":"ActionCompleted","runId":"3fe905f5a828709333e25307db61ca68","elapsedMillis":332,"actionId":"act_3d725931_1","actionKey":"294f4fa51c10b7a1ba5855c8b205cddb","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"3fe905f5a828709333e25307db61ca68","elapsedMillis":332,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3fe905f5a828709333e25307db61ca68","elapsedMillis":596,"text":"Are there any recipes that fit the late-shift criteria?","actions":[]}
+{"type":"RunFinished","runId":"3fe905f5a828709333e25307db61ca68","elapsedMillis":596,"terminal":"awaiting_input","question":"Are there any recipes that fit the late-shift criteria?"}
+{"type":"trace","runId":"3fe905f5a828709333e25307db61ca68","actionId":"act_3d725931_1","actionKey":"294f4fa51c10b7a1ba5855c8b205cddb","toolName":"search_recipes","arguments":{"query":"late-shift","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

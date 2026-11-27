@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"21d446a9dc02be03435069ca9043dd0b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"21d446a9dc02be03435069ca9043dd0b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"21d446a9dc02be03435069ca9043dd0b","elapsedMillis":318,"text":"","actions":[{"id":"act_d2b7edc4_1","toolName":"search_recipes","arguments":{"query":"three","tags":["house-menu"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionRejected","runId":"21d446a9dc02be03435069ca9043dd0b","elapsedMillis":318,"actionId":"act_d2b7edc4_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"house-menu\")","actionKey":"d917dcee8f22945445ab7be7da5fe631"}
+{"type":"TurnStarted","runId":"21d446a9dc02be03435069ca9043dd0b","elapsedMillis":318,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"21d446a9dc02be03435069ca9043dd0b","elapsedMillis":657,"text":"Can you clarify what you mean by 'house-menu' and whether it refers to a specific type of meal or just a general category?","actions":[]}
+{"type":"RunFinished","runId":"21d446a9dc02be03435069ca9043dd0b","elapsedMillis":658,"terminal":"awaiting_input","question":"Can you clarify what you mean by 'house-menu' and whether it refers to a specific type of meal or just a general category?"}
+{"type":"trace","runId":"21d446a9dc02be03435069ca9043dd0b","actionId":"act_d2b7edc4_1","actionKey":"d917dcee8f22945445ab7be7da5fe631","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"78bc271c0ceaab053128154db23e9b17","elapsedMillis":0}
+{"type":"TurnStarted","runId":"78bc271c0ceaab053128154db23e9b17","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"78bc271c0ceaab053128154db23e9b17","elapsedMillis":615,"text":"","actions":[{"id":"act_abf14a4a_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"78bc271c0ceaab053128154db23e9b17","elapsedMillis":615,"actionId":"act_abf14a4a_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"c2484a710726a775f4dbc05392b45625"}
+{"type":"ActionStarted","runId":"78bc271c0ceaab053128154db23e9b17","elapsedMillis":615,"actionId":"act_abf14a4a_1","toolName":"search_recipes","actionKey":"c2484a710726a775f4dbc05392b45625"}
+{"type":"ActionCompleted","runId":"78bc271c0ceaab053128154db23e9b17","elapsedMillis":615,"actionId":"act_abf14a4a_1","actionKey":"c2484a710726a775f4dbc05392b45625","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"78bc271c0ceaab053128154db23e9b17","elapsedMillis":615,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"78bc271c0ceaab053128154db23e9b17","elapsedMillis":1302,"text":"Are there any recipes that fit the criteria of vegetarian and 30 minutes of preparation time for two dinners?","actions":[]}
+{"type":"RunFinished","runId":"78bc271c0ceaab053128154db23e9b17","elapsedMillis":1302,"terminal":"awaiting_input","question":"Are there any recipes that fit the criteria of vegetarian and 30 minutes of preparation time for two dinners?"}
+{"type":"trace","runId":"78bc271c0ceaab053128154db23e9b17","actionId":"act_abf14a4a_1","actionKey":"c2484a710726a775f4dbc05392b45625","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

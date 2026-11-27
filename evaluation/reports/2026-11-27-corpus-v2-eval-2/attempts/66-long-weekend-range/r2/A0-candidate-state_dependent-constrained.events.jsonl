@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"36aec9f87ed508782b8bd86af10af204","elapsedMillis":0}
+{"type":"TurnStarted","runId":"36aec9f87ed508782b8bd86af10af204","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"36aec9f87ed508782b8bd86af10af204","elapsedMillis":728,"text":"","actions":[{"id":"act_de673fdb_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"36aec9f87ed508782b8bd86af10af204","elapsedMillis":728,"actionId":"act_de673fdb_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"actionKey":"f9d78e497ca9d437154a7cc24f31852d"}
+{"type":"ActionStarted","runId":"36aec9f87ed508782b8bd86af10af204","elapsedMillis":728,"actionId":"act_de673fdb_1","toolName":"search_recipes","actionKey":"f9d78e497ca9d437154a7cc24f31852d"}
+{"type":"ActionCompleted","runId":"36aec9f87ed508782b8bd86af10af204","elapsedMillis":728,"actionId":"act_de673fdb_1","actionKey":"f9d78e497ca9d437154a7cc24f31852d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"36aec9f87ed508782b8bd86af10af204","elapsedMillis":728,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"36aec9f87ed508782b8bd86af10af204","elapsedMillis":1329,"text":"Are there any specific dietary preferences or restrictions you have in mind for the dinners?","actions":[]}
+{"type":"RunFinished","runId":"36aec9f87ed508782b8bd86af10af204","elapsedMillis":1329,"terminal":"awaiting_input","question":"Are there any specific dietary preferences or restrictions you have in mind for the dinners?"}
+{"type":"trace","runId":"36aec9f87ed508782b8bd86af10af204","actionId":"act_de673fdb_1","actionKey":"f9d78e497ca9d437154a7cc24f31852d","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

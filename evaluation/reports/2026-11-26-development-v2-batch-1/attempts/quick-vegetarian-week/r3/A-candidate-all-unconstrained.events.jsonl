@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","elapsedMillis":350,"text":"","actions":[{"id":"act_b7e729e1_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","elapsedMillis":350,"actionId":"act_b7e729e1_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"fde886487003700601e2d28318f6e98b"}
+{"type":"ActionStarted","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","elapsedMillis":350,"actionId":"act_b7e729e1_1","toolName":"search_recipes","actionKey":"fde886487003700601e2d28318f6e98b"}
+{"type":"ActionCompleted","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","elapsedMillis":350,"actionId":"act_b7e729e1_1","actionKey":"fde886487003700601e2d28318f6e98b","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","elapsedMillis":350,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","elapsedMillis":694,"text":"Are there any vegetarian recipes that meet the criteria of being under half an hour and suitable for two people?","actions":[]}
+{"type":"RunFinished","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","elapsedMillis":694,"terminal":"awaiting_input","question":"Are there any vegetarian recipes that meet the criteria of being under half an hour and suitable for two people?"}
+{"type":"trace","runId":"fdb48bc818d1831afe2aa7a6cedfb32e","actionId":"act_b7e729e1_1","actionKey":"fde886487003700601e2d28318f6e98b","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

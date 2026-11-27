@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"de7d923d1e201655c8c74b497e053ee1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"de7d923d1e201655c8c74b497e053ee1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"de7d923d1e201655c8c74b497e053ee1","elapsedMillis":637,"text":"","actions":[{"id":"act_1c75735a_1","toolName":"search_recipes","arguments":{"query":"shakshuka","tags":["vegan"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"de7d923d1e201655c8c74b497e053ee1","elapsedMillis":637,"actionId":"act_1c75735a_1","toolName":"search_recipes","arguments":{"query":"shakshuka","tags":["vegan"],"maxPrepMinutes":30,"limit":3},"actionKey":"6592478504e46ca7351bbde83be47761"}
+{"type":"ActionStarted","runId":"de7d923d1e201655c8c74b497e053ee1","elapsedMillis":637,"actionId":"act_1c75735a_1","toolName":"search_recipes","actionKey":"6592478504e46ca7351bbde83be47761"}
+{"type":"ActionCompleted","runId":"de7d923d1e201655c8c74b497e053ee1","elapsedMillis":637,"actionId":"act_1c75735a_1","actionKey":"6592478504e46ca7351bbde83be47761","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"de7d923d1e201655c8c74b497e053ee1","elapsedMillis":637,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"de7d923d1e201655c8c74b497e053ee1","elapsedMillis":1204,"text":"Do you want the shakshuka to be the first or second dinner?","actions":[]}
+{"type":"RunFinished","runId":"de7d923d1e201655c8c74b497e053ee1","elapsedMillis":1204,"terminal":"awaiting_input","question":"Do you want the shakshuka to be the first or second dinner?"}
+{"type":"trace","runId":"de7d923d1e201655c8c74b497e053ee1","actionId":"act_1c75735a_1","actionKey":"6592478504e46ca7351bbde83be47761","toolName":"search_recipes","arguments":{"query":"shakshuka","tags":["vegan"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}
