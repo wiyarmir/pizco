@@ -24,6 +24,9 @@ Raw attempts, manifest, progress, the stop record, `SUMMARY.md`, `run.log` and t
 committed alone in `6ba122c` (7,212 files, all under that directory). No host path appears in
 them. The directory carries the UTC date of the campaign's start (R-433, after R-385).
 
+This record was approved by codex in the maintainer's stead at CX-9 as committed at
+`c9cd72362e2b5350c6c1ceb68d0741bd89b28f5f` (R-436, R-438).
+
 ## Freeze, corpus and run
 
 - Freezing commit `A`: `6a4cd7088b86f0925e23167e612f82be09e324a2` (tree
