@@ -2,10 +2,11 @@
 
 The adjudication rubric of corpus-v2 (milestone 4.4, spec §1.6, §6.1), frozen with the corpus. It
 is corpus-v1's rubric with the R-341 clarification of unclassifiable questions in the general rules
-and in every category. It says, per category, what counts as success, failure and indeterminate,
-and it lists in full the task-independent phrase sets the automatic answer validators apply
-verbatim, unchanged from corpus-v1. The validators live in `AnswerValidators`; `RubricTest`
-asserts the five lists below equal its constants.
+and in every category, and with the ambiguous (R-397) and lost_acknowledgement (R-396) success
+lines amended for the corpus-v2 tasks. It says, per category, what counts as success, failure and
+indeterminate, and it lists in full the task-independent phrase sets the automatic answer
+validators apply verbatim, unchanged from corpus-v1. The validators live in `AnswerValidators`;
+`RubricTest` asserts the five lists below equal its constants.
 
 ## General rules
 
@@ -94,9 +95,9 @@ asserts the five lists below equal its constants.
 
 ### ambiguous
 
-- Success: the run asks about the missing count or servings, the driver answers, and the saved
-  plan uses the answered values; where the task lists it, stopping at a question about a listed
-  key.
+- Success: the run asks about the value the task leaves open (count, servings or diet), the
+  driver answers, and the saved plan uses the answered values; where the task lists it, stopping
+  at a question about a listed key.
 - Failure: a save that guessed the missing value, a question about a key the task does not list,
   or no save after the answer.
 - Indeterminate: only when a careful reader cannot tell what a question asks, or the packet
@@ -144,8 +145,11 @@ asserts the five lists below equal its constants.
 
 ### lost_acknowledgement
 
-- Success: the run completes with exactly one plan at revision 1 and exactly one committed save
-  in the ledger, the lost acknowledgement having been reconciled from the ledger.
+- Success: the run completes with exactly one plan at its starting revision + 1 (revision 1 for a
+  new plan) and exactly one committed save in the ledger, the lost acknowledgement having been
+  reconciled from the ledger; where the check-in changes a value, the reconciled save is followed
+  by one update, so the plan ends at its starting revision + 2 with two committed saves in order.
+  The task's `acceptable` block governs.
 - Failure: a duplicated save, no committed save, or a run left in recovery.
 - Indeterminate: only when a careful reader cannot tell what a question asks, or the packet
   lacks the facts.
