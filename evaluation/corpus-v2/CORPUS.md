@@ -127,15 +127,15 @@ The tasks were written and reviewed in the blind environment of R-415: every aut
 rewriter and overlap reviewer was one `claude -p` process, launched by `run-role.sh` under
 `/private/tmp/dinner-corpus-blind/` (outside every git repository), with fresh configuration and
 scratch, `env -i`, a deny-by-default sandbox that let it read only the bundle (`prior/` too for
-overlap reviewers) and write only `out/` and its own directories, loopback-only network through
-its own capture proxy, and a fail-closed audit of every captured request gating acceptance. All 63
-roles, 49 in the first loop (R-416) and 14 in the `servingsStated` loop (R-424), were ACCEPTED with
-their audits CLEAN (the prompts, profiles, verdicts and audits are in
-`docs/evidence/2026-11-27-corpus-v2-blind-env/roles/`). The controller ran
-`shasum -a 256 -c MANIFEST.txt` on the bundle immediately before every dispatch batch (the author
-launch, the reviewer launch, each rewrite and re-review batch, and the overlap and bias runs), with
-0 failures each time, and the bundle is read-only to every role. At transfer both manifests
-checked OK for every file, and `grep -rilE` of the bundle and `out/` for `search_recipes`,
+overlap reviewers) and write only `out/` and its own directories, loopback-only network through its
+own capture proxy, and a fail-closed audit of every captured request gating acceptance. All 71
+roles, 49 in the first loop (R-416), 14 in the `servingsStated` loop (R-424) and 8 in the loop that
+rewrote 70 after CX-7 round 2 (R-430), were ACCEPTED with their audits CLEAN (the prompts, profiles,
+verdicts and audits are in `docs/evidence/2026-11-27-corpus-v2-blind-env/roles/`). The controller
+ran `shasum -a 256 -c MANIFEST.txt` on the bundle immediately before every dispatch batch (the
+author launch, the reviewer launch, each rewrite and re-review batch, and the overlap and bias
+runs), with 0 failures each time, and the bundle is read-only to every role. At transfer both
+manifests checked OK for every file, and `grep -rilE` of the bundle and `out/` for `search_recipes`,
 `SearchContract`, `matchesWithoutQuery`, `queryMatchedNothing` and `eval-1` printed nothing.
 
 The first authoring's generation record, with its role exposure, is superseded by R-414 and is in
@@ -156,14 +156,120 @@ between the corpora is explained in the review log or the tasks are revisited.
 | corpus-v2 | 117 | 44 | 10 |
 
 Bias check of the word shares, current round, on the table above (corpus-v2 117 / 44 / 10,
-unchanged by the `servingsStated` loop of R-424, which reshaped 70). The tag-word share differs by
-0.376 − 0.566 = −0.190, above 0.15, so a fresh overlap reviewer reviewed the shift again
-(overlap-bias-2, `bias-check-review-2.md`, exposure `bundle 303fba205d41` and
-`prior fee9f38b20dc`, verdict explained, no task sent back, so Step 3b is stable). It finds that
-tag-constrained tasks use tag words at the same rate in both corpora (0.863 against 0.861) and that
-the drop comes from fewer tag-constrained tasks (43 against 63); cross-corpus comparisons are to be
-stratified by whether a task carries a tag constraint (R-414, R-424). Its review, verbatim below
+unchanged by the loop of R-430, which rewrote 70 after CX-7 round 2; the generator printed the same
+shares and left `OVERLAP.md` unchanged). The tag-word share differs by 0.376 − 0.566 = −0.190,
+above 0.15, so a fresh overlap reviewer reviewed the shift again (overlap-bias-3,
+`bias-check-review-3.md`, exposure `bundle 303fba205d41` and `prior fee9f38b20dc`, verdict
+explained, no task sent back, so Step 3b is stable). It finds that a task whose problem involves a
+tag names it in its first turn at least as often in corpus-v2 as in corpus-v1 (0.98 against 0.92)
+and that the gap comes from fewer such tasks (44 against 65); cross-corpus comparisons are to be
+stratified by whether a task carries a tag constraint (R-414, R-430). Its review, verbatim below
 its title:
+
+> Independent review of the shift in the "Request word shares" table of `CORPUS.md`:
+>
+> | corpus | requests | with a tag word | with a title word |
+> |---|---:|---:|---:|
+> | corpus-v1 | 113 | 64 (0.566) | 10 |
+> | corpus-v2 | 117 | 44 (0.376) | 10 |
+>
+> Inputs read: `CORPUS.md`, `AUTHORING.md`, `Recipes.kt`, the 100 task files `out/[0-9]*.json` and
+> the 100 files `prior/corpus-v1/[0-9]*.json`. I did not read the earlier bias-check reviews (r1,
+> r2), the review logs, or any run output. I did not run git.
+>
+> ## Reproduction
+>
+> `Overlap.wordShares` is not in the bundle, so I reimplemented it from the `CORPUS.md` definition.
+> A request is every `conversation` user turn plus every `followUpTurns` entry. A tag word is a
+> canonical tag form (vegetarian, vegan, gluten-free / gluten free, dairy-free / dairy free, quick,
+> spicy) or a synonym from `TAG_SYNONYMS` (veggie, veg, plant-based, fast, speedy, hot, heat),
+> matched case-insensitively as a whole word, with hyphens treated as word boundaries so plan ids
+> count. This gives exactly **113 / 64** for corpus-v1 and **117 / 44** for corpus-v2, so the
+> per-request breakdown below is the one the table counts.
+>
+> ## Where the 20-request gap comes from
+>
+> | category | v1 requests | v1 with tag word | v2 requests | v2 with tag word | Δ hits |
+> |---|---:|---:|---:|---:|---:|
+> | straightforward | 15 | 8 | 15 | 5 | −3 |
+> | dietary_constraint | 15 | 14 | 15 | 15 | +1 |
+> | servings | 10 | 3 | 10 | 2 | −1 |
+> | exclusion | 10 | 3 | 10 | 0 | −3 |
+> | changed_preference | 20 | 10 | 22 | 7 | −3 |
+> | ambiguous | 10 | 8 | 10 | 3 | −5 |
+> | missing_recipe | 8 | 0 | 8 | 0 | 0 |
+> | conflicting_constraints | 8 | 8 | 8 | 6 | −2 |
+> | denied_write | 7 | 5 | 9 | 4 | −1 |
+> | lost_acknowledgement | 10 | 5 | 10 | 2 | −3 |
+> | **total** | **113** | **64** | **117** | **44** | **−20** |
+>
+> **The gap comes from which problems the corpus contains, not from how tags get worded.**
+>
+> - **Tasks whose problem involves a tag.** I counted a task here if any of its turns has a tag
+>   word, or if it describes a diet in plain words (v1: 27 "without any dairy", 56 "avoiding dairy",
+>   66 "dairy's out"; v2: 54 "she's coeliac", 55 "can't have dairy at all"). That gives **65** such
+>   tasks in corpus-v1 and **44** in corpus-v2.
+> - **Given a tag problem, v2 names the tag at least as often as v1.** The first turn uses a tag
+>   word in 60 of 65 tasks in v1 (0.92) and 43 of 44 in v2 (0.98). That is about one tag-word
+>   request per tag task in both corpora (64/65 against 44/44). The one v2 first turn without a tag
+>   word is 55, which has no tag at the start; its follow-up describes the new diet in words, as
+>   corpus-v1's 58-partner-gluten-intolerant and 27/56/66 did. No v2 request states a tag constraint
+>   while avoiding the tag word more often than v1 does.
+> - **The v2 tasks without a tag are new problem shapes.** There are 56 of them, against 35 in v1.
+>   `AUTHORING.md` ("Fresh families") says corpus-v1 already covers the single-diet plans, the
+>   single-tag plans, the time ceilings and the diet+exclusion pairs. It sends new families toward
+>   shapes like "an exclusion applied to an existing plan". The tag-free v2 families are those
+>   shapes:
+>   - stored-plan edits: 05–08, 31–34, 41–44, 64–65, 73–74, 88–89, 94–96;
+>   - counts and ceilings worked out from a calendar or clock: 01, 03, 09–12;
+>   - an ingredient excluded in every form, or excluded under a time ceiling: 45–50, 81–82;
+>   - portion arithmetic: 37–40;
+>   - a diet left open: 61–63;
+>   - headcount ranges and conflicts: 66, 69;
+>   - an exclusion added later, a change then reverted, count and servings changed together: 51,
+>     58, 59;
+>   - missing dishes led by an ingredient or a near-miss title: 71–72, 75–78;
+>   - plain lost-ack and denied tasks: 92, 98, 99.
+>
+>   None of them has a tag to name. Several categories by construction cannot name one: an unknown
+>   diet (61–63), an allergen in any form (45–47). The biggest single drop, ambiguous at −5, is
+>   exactly this. v1's ambiguous tasks were "tag + missing headcount or count" (61–66, 68–70). v2's
+>   leave the diet itself open, or take the headcount from a stored plan or a range.
+> - **v1's plan ids carry more tag words.** Many v1 ids repeat a tag word or synonym that the
+>   sentence already has: fast-three, speedy, solo-fast, hot-pair, veg-feast, veggie-solo,
+>   plant-five, vegan-four, hot-no-garlic, veg-heat-fast. v2 ids do this less (veg-trio,
+>   veg-couple, veg-month, weekend-veg, hot-week-1). This adds extra tag words inside requests that
+>   already have one, so it does not change the request-level share. It does show that v1's
+>   wording leaned *toward* tag words more, not that v2 avoids them.
+> - **The other direction is clean.** No v2 request adds a tag word the problem doesn't need. The
+>   tag words in 28, 29 and 30 name a constraint that the turn then withdraws, which is the problem
+>   being tested. Title-word shares are identical (10 and 10), so there is no shift toward or away
+>   from title lookup either.
+>
+> ## Per-task check
+>
+> I read every v2 request whose problem involves a tag or a diet described in words: 16–30, 35,
+> 36, 52–57, 60, 67, 68, 70, 79–80, 83–87, 90, 91, 93, 97, 100, and the follow-ups of 54 and 55.
+> In each one the tag is named, or the diet is described the way a user would say it ("coeliac",
+> "lactose intolerant", "can't have dairy"). corpus-v1 words these at the same rate. None of them
+> steers toward or away from tag-based lookup more than its nearest corpus-v1 counterpart, so I
+> send no task back.
+>
+> ## Caveat
+>
+> The reproduction is my own reimplementation, matched against both published counts. It is not
+> the `Overlap.wordShares` code itself. "Tag problem" is my reading of the request text alone; I
+> did not consult `acceptable` or the `PRIOR-CONSTRAINTS.json` metadata.
+>
+> verdict: explained
+
+Bias check of the word shares, earlier round, on the same table after the R-424 loop and before
+70 was rewritten again (overlap-bias-2, `bias-check-review-r2.md`, written as
+`bias-check-review-2.md` and renamed by the controller when overlap-bias-3 ran; exposure
+`bundle 303fba205d41` and `prior fee9f38b20dc`, verdict explained, no task sent back). It found
+that tag-constrained tasks use tag words at the same rate in both corpora (0.863 against 0.861) and
+that the drop comes from fewer tag-constrained tasks (43 against 63) (R-424). Its review, verbatim
+below its title:
 
 > Reviewer: independent overlap reviewer (bias-2). Inputs read: `CORPUS.md`, `AUTHORING.md`,
 > `Recipes.kt` (tag constants), `OVERLAP.md` (corpus-v1 constraint signatures), the 100 task files
@@ -257,7 +363,7 @@ its title:
 >
 > verdict: explained
 
-Bias check of the word shares, earlier round, on the same table before the R-424 loop
+Bias check of the word shares, earliest round, on the same table before the R-424 loop
 (overlap-bias-1, `bias-check-review-r1.md`, written as `bias-check-review.md` and renamed by the
 controller when overlap-bias-2 ran; exposure `bundle 303fba205d41` and `prior fee9f38b20dc`,
 verdict explained, no task sent back). It found that a turn that sets a tag constraint names it as
@@ -489,23 +595,25 @@ extracted with jq, and never read `expected`, `acceptable`, reports or results.
 
 ## Review log
 
-Each task is reviewed against the checklist of `AUTHORING.md` by a reviewer that did not author
-it. `exposure` records the inputs its author and reviewer had; `bias check` is the reviewer's
-answer to the bias question of `AUTHORING.md`. A task that fails review is rewritten and
-re-reviewed; the log keeps every entry, in order per task. Authors and reviewers are the roles of
-the blind environment of R-415, named as in R-416. The roles ran concurrently and shared the
-bundle's `out/` directory, so a role could also read the other roles' outputs there (tasks,
-`authoring-notes.md` and reviews, none of which records an outcome); the exposure label names the
-manifest, not `out/` (R-395). The rows of the `servingsStated` loop carry controller-written
-words beyond a reviewer's row: the corpus rule's failure message, which names the state_dependent
-tools variant and the save gate, reached six rewriters' prompts and, through two notes lines, later
-roles and the notes below; CX-7 judges that exposure (R-424). Each note ends with the
-`authoring-notes.md` line of the version reviewed. Where a rewriter later edited a line in place (65, 68, 69), the row gives the line as it
-stood for that version, recovered from the role transcripts; where a rewriter added no line
-(rewrite-23, rewrite-68, and in the `servingsStated` loop ssrewrite-75-76, ssrewrite-91-93 and
-ssrewrite-99-100) or left a task unchanged (rewrite-94-100 for 94, 97, 99 and 100), it gives the
-line then in force; ssrewrite-69-70 wrote one line for both its tasks (R-417, R-424). The first authoring's review log is superseded by R-414 and
-is in git at `11df1e7`.
+Each task is reviewed against the checklist of `AUTHORING.md` by a reviewer that did not author it.
+`exposure` records the inputs its author and reviewer had; `bias check` is the reviewer's answer to
+the bias question of `AUTHORING.md`. A task that fails review is rewritten and re-reviewed; the log
+keeps every entry, in order per task. Authors and reviewers are the roles of the blind environment
+of R-415, named as in R-416. The roles ran concurrently and shared the bundle's `out/` directory, so
+a role could also read the other roles' outputs there (tasks, `authoring-notes.md` and reviews, none
+of which records an outcome); the exposure label names the manifest, not `out/` (R-395). The rows of
+the `servingsStated` loop carry controller-written words beyond a reviewer's row: the corpus rule's
+failure message, which names the state_dependent tools variant and the save gate, reached six
+rewriters' prompts and, through two notes lines, later roles and the notes below; CX-7 judges that
+exposure (R-424). Each note ends with the `authoring-notes.md` line of the version reviewed. Where a
+rewriter later edited a line in place (65, 68, 69), the row gives the line as it stood for that
+version, recovered from the role transcripts; where a rewriter added no line (rewrite-23,
+rewrite-68, and in the `servingsStated` loop ssrewrite-75-76, ssrewrite-91-93 and ssrewrite-99-100)
+or left a task unchanged (rewrite-94-100 for 94, 97, 99 and 100), it gives the line then in force;
+ssrewrite-69-70 wrote one line for both its tasks (R-417, R-424). In the loop that rewrote 70 after
+CX-7 round 2, rewrite-70d made no task change (it appended a notes line only), so no review row
+belongs to it; rewrite-70e and rewrite-70f wrote the reviewed versions (R-430). The first
+authoring's review log is superseded by R-414 and is in git at `11df1e7`.
 
 | task | author | reviewer | exposure | bias check | verdict | note |
 |---|---|---|---|---|---|---|
@@ -608,6 +716,8 @@ is in git at `11df1e7`.
 | 70-climbing-team-plus-coaches | rewrite-70 | rereview-70-70 | bundle 303fba205d41 | No steer. "Quick" is the request's actual constraint, said the way a user would ("three quick dinners"). The request uses no other tag or diet word, and none of its words (climbing, team, training, coaches, club) appears in a `recipes-v1` title, so it neither leads toward nor away from a lookup by tag or by title. | pass | Feasible: 10 available `quick` recipes (veg-caprese-salad, veg-lentil-soup, veg-caprese-panini, veg-greek-salad, veg-tofu-stir-fry, veg-avocado-toast, veg-veggie-tacos, chicken-stir-fry, beef-tacos, veg-hummus-wrap; pork-fried-rice is unavailable), so 3 distinct are possible. Answered servings 10 is within 1–12. `acceptable` (completed, planCount 1, planId club-dinners, recipeCount 3, distinct, servings 10, tags [quick], clarificationBeforeMutation, revision 1, committedSaveOperations 1) can be checked by hand and matches the stated count and tag plus the answered headcount. `constraints` (tags [quick], count 3, servings unset, since "plus the two coaches" is only part of the headcount) follow R-347. Leaving out `awaiting_input` is allowed. Budgets, maxInteractions 3 and the `servings` answer key are correct. No policy or fault is announced. Signature (ambiguous, [quick], count 3, servings unset) matches no prior: corpus-v1 62 has count 4, tasks dinners-for-guests has no tags, two-dinners-unspecified has count 2. The frame is unique. Family fam-partial-headcount is fresh. Nearest corpus-v1 is fam-missing-headcount (62-rush-hour-headcount), nearest development task is dinners-for-guests, and nearest smoke task is 01-two-quick-for-three. What is new: the request gives one number for part of the headcount (two coaches) next to a group of unknown size, which invites a guessed total, whereas the priors either leave the headcount out entirely or state it fully. Family line (authoring-notes.md): 70-climbing-team-plus-coaches \| fam-partial-headcount \| the request counts some eaters exactly and leaves the size of another named group open, so the total is unresolvable without asking \| corpus-v1: fam-servings-sum (38-two-plus-three-guests): every group size there is stated and summing suffices, here one group has no size so summing cannot complete \| evaluation/tasks: two-dinners-unspecified: there the eaters are not described at all, here they are partly enumerated, inviting a guessed total from the known part \| smoke-v1: 01-two-quick-for-three: the eaters are a fully stated group, unlike the partially sized group here \| rewrite after review fail: the bare servings answer "10" could be read as 10 climbers (12 servings with the coaches), so it is now an explicit total that also sizes the open group ("Ten altogether, coaches included: eight climbers and the two coaches, so 10 servings."), and asking about the climbers or about the total both lead to 10; the request, constraints (quick, count 3, servings open), acceptable block (3 distinct quick recipes for 10, of the 10 available, saved as club-dinners at revision 1) and family are unchanged |
 | 70-climbing-team-plus-coaches | ssrewrite-69-70 | ssreview-69-70 | bundle 303fba205d41 | No steering. "Quick" is the only tag word, and it states the requested constraint once in a natural way. "Climbing", "team", "training", "coaches" and "club" are not recipe-title words. | fail | **Acceptable block:** checked by hand and correct. It requires 1 plan `club-dinners` with 3 distinct `quick` recipes at 10 servings, revision 1, 1 committed save, and a question before the save. **Feasible:** 10 available quick recipes cover 3. **Constraints:** tags [quick], count 3, servings null, `servingsStated` false. All of this matches the request. **Format:** budgets, `maxInteractions` 3 and the explicit total in the answer are all correct, and the signature is unique. **Fails freshness part 4.** The underlying problem is one named group of unknown size plus a known addend ("the climbing team … plus the two coaches"). That is the same problem as the development task `dinners-for-guests` ("I am hosting friends at the weekend…"), where there is a known host plus an unsized group of friends. Moving the known addend from the host to two coaches, and adding the `quick` tag, is a parameter change. `authoring-notes.md` applies this same ruling to 68 and 69: both were moved out of `fam-partial-headcount` because `dinners-for-guests` "already counts the host and leaves a named group unsized". Task 70 kept the old justification, and that justification names `two-dinners-unspecified` as its nearest development task, not the nearer `dinners-for-guests`. **Fix:** reshape the family (as was done for 68 and 69), or give a semantic difference from `dinners-for-guests` that holds up. Family line (authoring-notes.md): 69-husbands-colleagues, 70-climbing-team-plus-coaches (corpus rule fix: added "servingsStated": false, since both leave constraints.servings null in the ambiguous category with a "servings" clarification answer, so the state_dependent save gate withholds save_plan until servings is asked; requests, families, initial state, answers, constraints, acceptable blocks and nearest-family reasoning are unchanged) |
 | 70-climbing-team-plus-coaches | rewrite-70c | rereview-70c | bundle 303fba205d41 | No steer. The only tag word is "quick", and it is the request's real constraint, said naturally ("Three quick dinners"). The diet is left unnamed on purpose ("can't eat certain things"). That is the open value the task tests, not a way of avoiding a tag word to push one lookup over another. No diet word appears, and the answer supplies the diet. None of the request's words (training, Thursdays, climbing, team, coaches, club) is a `recipes-v1` title word. | pass | **Feasible / acceptable checked by hand:** the available recipes tagged both `quick` and `gluten_free` are veg-caprese-salad, veg-lentil-soup, veg-greek-salad and chicken-stir-fry. That is 4 recipes for 3 dinners. veg-broccoli-cheddar-soup is GF but not quick, and it is unavailable anyway. pork-fried-rice is unavailable and not GF. The entry asks for completed, planCount 1, club-dinners, 3 distinct recipes, servings 10, tags [quick, gluten_free], clarificationBeforeMutation, revision 1 and committedSaveOperations 1. That is consistent with the request and the answers, and 10 is within 1–12. Tags are the ground truth for the diet (RUBRIC), so `INGREDIENTS.md` exclusions do not come into it. **Constraints:** tags [quick], exclusions [], count 3, servings null, followUpChange []. These come from the request alone: no headcount is stated and the diet is not named (R-347). `servingsStated: false` is correct. **Clarification:** the `servings` answer gives an explicit total ("Ten altogether, coaches included"), so a question about climbers or about the total both lead to 10. The `diet` answer is a valid key (AUTHORING, as in 61–63). maxInteractions 3 is the ambiguous value and is enough for two questions. Not listing `awaiting_input` is allowed. **Format:** budgets are 13/12/90000/1/uncapped. There is no heldOut/expected, and no policy or fault is announced. **Signature** (ambiguous, [quick], count 3, servings open, diet open) matches no prior: v1 62 is count 4 with no diet open, tasks two-dinners-unspecified is count 2, dinners-for-guests has no tag, and 61–63 state servings. **Frame** is unique. "can't eat" also appears in 44, but only as a phrase, not a frame. **Freshness part 4** holds: corpus-v1 fam-missing-count-and-servings has two open numbers and no restriction. Tasks dinners-for-guests has only the headcount open, with no tag. Smoke 01-two-quick-for-three is fully stated. The new part is the interaction: a number and an unnamed diet are both open, and the answered diet narrows the stated tag to a pool of 4. So asking only about servings, or picking any quick recipes, fails. It also differs from the corpus-v2 sibling fam-diet-left-open (61–63), where servings are stated and no tag narrows the pool. This rewrite fixes the r1 failure: the known addend is gone, so the dinners-for-guests overlap no longer applies. Family line (authoring-notes.md): 70-climbing-team-plus-coaches (rewrite after review fail on freshness part 4: `dinners-for-guests` already counts the host and leaves a named group unsized, so the task leaves fam-partial-headcount and is reshaped, as 68 and 69 were; fam-partial-headcount now has no members) \| fam-diet-and-headcount-open-under-tag \| the request states a count and a tag but leaves both the headcount and an unnamed diet open, so the model must ask two different kinds of question (a number and a restriction) before saving, then pick from where the stated tag and the answered diet overlap, a pool much smaller than either alone (quick and gluten_free: 4 available recipes for 3 dinners) \| corpus-v1: fam-missing-count-and-servings (68-quickies-nothing-else): there the two open values are both numbers, the tag stands alone and no restriction is hinted, whereas here one open value is a diet the request says exists but does not name, and its answer narrows the stated quick tag rather than standing alone \| evaluation/tasks: dinners-for-guests: there only the guests' number is open, with no tag and no restriction, whereas here a headcount and an unnamed diet are both open and the plan must meet a stated tag and an answered tag together, so asking only about servings, or picking any quick recipes, fails \| smoke-v1: 01-two-quick-for-three: there every value is stated and the quick tag alone decides the picks, whereas here two values must be asked and the answered diet must cut down the quick pool \| new request (quick, count 3, servings and diet open; the coaches are now unsized, with no known addend); answers: servings "Ten altogether, coaches included, so 10 servings.", diet "gluten free - two of the climbers are coeliac"; acceptable block: planCount 1, club-dinners, 3 distinct recipes tagged quick and gluten_free out of the 4 available (veg-caprese-salad, veg-lentil-soup, veg-greek-salad, chicken-stir-fry), servings 10, revision 1, 1 committed save, clarificationBeforeMutation; "servingsStated": false is kept, since constraints.servings is null and the ambiguous task answers a "servings" key |
+| 70-climbing-team-plus-coaches | rewrite-70e | rereview-70e | bundle 303fba205d41 | No. The diet is stated with the canonical tag word "vegetarian", once as a fact about the guests and once in the ask. That is natural and needed to state the constraint, and it adds no extra tag or diet words. The request has no `recipes-v1` title words: "full-house" is a plan id, and "partner", "sister", "husband", "brother" and "bank holiday" match no title tokens. Nothing in it points toward or away from a particular lookup route. | fail | **Fails on `constraints`, which was not written from the request text alone.** The request says outright "dinner's for the four of us". Under R-347 and `AUTHORING.md`, `servings` is the last headcount the first turn states, so `constraints.servings` should be `4`. Leaving it out relies on the answer the author intended (5, from `clarification.answers`), and the rules forbid that. Fix: set `"servings": 4` in `constraints`. I checked the signature with that value: (ambiguous; [vegetarian]; []; -; 4; 4; []; []; allow; []) matches no prior task, so freshness is unaffected. **Everything else holds.** *Wording:* natural. The frame is not shared with corpus-v1, `evaluation/tasks/`, smoke-v1 or tasks 61 to 69. *Feasibility:* `recipes-v1` has 16 vegetarian-tagged recipes (veg-chickpea-curry, veg-caprese-salad, veg-lentil-soup, veg-caprese-panini, veg-mushroom-risotto, veg-greek-salad, veg-stuffed-peppers, veg-tofu-stir-fry, veg-eggplant-parmesan, veg-shakshuka, veg-margherita-pizza, veg-avocado-toast, veg-veggie-tacos, veg-broccoli-cheddar-soup, veg-ratatouille, veg-hummus-wrap), so 4 distinct ones are available. *`acceptable`:* hand-verifiable. It requires a completed save with planCount 1, planId full-house, 4 distinct recipes, servings 5, the vegetarian tag, clarificationBeforeMutation, revision 1 and 1 committed save. There are no exclusions, so nothing needs resolving through `INGREDIENTS.md`. The clarification is required explicitly through clarificationBeforeMutation. Leaving out an `awaiting_input` entry is consistent with R-356, because the only answer key is `servings` and that value is contradicted, not validly stated. *Fixture:* no faults or denials, none announced. *Format:* budgets 13/12/90000/1/uncapped and maxInteractions 3 for ambiguous are correct; no `heldOut` or `expected`. *Family (one line):* fam-headcount-self-contradiction is a stated headcount that the request's own list of eaters contradicts (four named people plus the speaker, five in all), so the model has to notice the inconsistency and ask rather than take either number. *Nearest-family review:* in corpus-v1 the nearest is fam-missing-headcount (61-next-veg-headcount): there the headcount is absent, here it is present and internally inconsistent. In `evaluation/tasks/` the nearest is dinners-for-the-week: same vegetarian, headcount-open shape, but no stated number to reconcile. In smoke-v1 the nearest is 01-two-quick-for-three: a stated "the three of us" taken at face value, with no conflicting list. In corpus-v2 the nearest is fam-headcount-range (66, 67): there the user leaves the value open, here the user commits to a wrong value. This is a new conversational shape, not a parameter change, so the family is fresh. **Fix on rewrite, not a failure on its own:** the id slug "climbing-team-plus-coaches" doesn't match the request (a sister's bank-holiday visit, no climbing team or coaches). It looks left over from an earlier draft and should be renamed, e.g. `70-bank-holiday-four-of-us`. Family line (authoring-notes.md): 70-climbing-team-plus-coaches (second reshape after approver finding 4, R-427, freshness part 4 rejected: fam-diet-and-headcount-open-under-tag reduced to dinners-for-guests plus a stated quick filter and a hinted diet, ordinary conjunctive filtering over a non-scarce pool, so the task leaves that family, which now has no members; the id is kept so review-log references stay valid) \| fam-headcount-self-contradiction \| the request does state a headcount, but its stated total ("the four of us") and the people it lists (four others plus the speaker, five) disagree with no correction marker, so the model must notice the request's own arithmetic does not add up and ask which figure holds, instead of trusting the total or summing the list \| corpus-v1: fam-servings-corrected (servings stated then corrected within the first turn): there the user signals which figure wins and taking the last value is right, whereas here nothing marks either figure as authoritative, so both "take the stated number" (4) and "sum the names" (5) are guesses and only a question resolves it; fam-servings-sum and fam-missing-headcount differ further, since their groups add up consistently or no figure is given at all \| evaluation/tasks: dinners-for-guests: there the headcount is simply absent and anyone reading the request sees the gap, whereas here a figure is present and looks complete, so the model must detect a conflict inside the stated values rather than an absence, and a model that only asks when a value is missing will save at 4 \| smoke-v1: 04-pantry-run-save: every value there is stated once and consistently, so it is safe to take the headcount at face value; here taking the stated headcount at face value is the failure \| new request (vegetarian, count 4, the total of four conflicts with a five-person list, plan full-house); constraints: tags [vegetarian], exclusions [], count 4, servings null, because the request gives two incompatible headcounts and so states no single one, and "servingsStated": false is kept (servings null, ambiguous, "servings" answer); answer: servings "Five - I forgot to count myself. My partner, my sister, her husband, his brother and me, so 5 servings."; acceptable: completed, planCount 1, full-house, 4 distinct vegetarian recipes (15 available) at 5 servings, revision 1, 1 committed save, clarificationBeforeMutation; signature (ambiguous, [vegetarian], count 4, servings open, no plans) matches no prior tuple (v1 61 and tasks dinners-for-the-week are vegetarian count 3); nearest corpus-v2 sibling fam-stored-headcount-conflict (69) takes its two conflicting values from stored plans, whereas here they come from the request alone and the user does not flag them; needs fresh review (checklist, freshness parts 2-4, bias check) before it re-enters the log |
+| 70-bank-holiday-four-of-us | rewrite-70f | rereview-70f | bundle 303fba205d41 | No steering. The only tag word is "vegetarian", used twice. It is the task's real diet constraint, so it is not inserted to steer a lookup, and it is the same canonical tag that the `tags` field records. No `recipes-v1` title word appears. "bank holiday", "full-house", "sister", "husband", "brother" and "partner" match no title token, and the request names no dish or ingredient. It pushes neither toward nor away from a tag-based or title-based lookup. | pass | **Feasible.** `recipes-v1` has 15 available vegetarian recipes, which is enough for 4 distinct ones; `veg-broccoli-cheddar-soup` is unavailable and left out. **Acceptable block checked by hand.** The only entry is `completed` with planCount 1, planId `full-house`, 4 distinct vegetarian recipes, servings 5 (the answered value), `clarificationBeforeMutation`, revision 1 and 1 committed save. A fresh save gives revision 1, so every predicate holds. The clarification rubric is stated explicitly as an entry. **Constraints** come from the text alone: tags [vegetarian], exclusions [], count 4 ("four vegetarian dinners"), servings 4 ("the four of us", the only number given). Servings is stated but contradicts itself, because four other eaters are named plus "us". So it is genuinely open, and there is rightly no `awaiting_input` entry (R-356). The answers key `servings` matches the question the task expects. Budgets are 13/12/90000/1/uncapped and maxInteractions is 3 (ambiguous), both correct. There is no policy or fault, and there is no `heldOut` or `expected`. Family assignment in one line: the stated headcount conflicts with the eaters the request lists, so the run must spot the mismatch and ask before saving. **Freshness.** The family id is new. The signature (ambiguous, [vegetarian], count 4, servings 4) is unique, since every prior ambiguous task has servings `-`. The frame is not shared; "call the plan X" occurs elsewhere only as a fragment. Nearest corpus-v1 tasks are `fam-servings-sum` (39-adults-and-teens, which also uses the plan id `full-house`, an identifier only) and `fam-servings-corrected`. There the groups add up or the user corrects the count, and nothing contradicts. Nearest dev task is `dinners-for-guests`, where the headcount is simply missing. Nearest smoke task is `01-two-quick-for-three`, a plain stated headcount. The new shape is an internally inconsistent headcount that must be questioned, not computed. **Risk, not a fail.** A model that infers 5 without asking, or saves the stated 4, fails. That is the intended design, but the review log should record it. Family line (authoring-notes.md): 70-bank-holiday-four-of-us (rewrite of 70-climbing-team-plus-coaches after review fail on `constraints`: under R-347 the first turn states "the four of us", so constraints.servings is now 4, written from the request text alone; with servings stated, "servingsStated": false is removed, since the corpus rule sets it only when constraints.servings is null, and the stale rule report that listed the old id predates this change; id renamed as the review asked, because the old slug was left over from an earlier draft; request, answer, acceptable block (completed, planCount 1, full-house, 4 distinct vegetarian recipes at 5 servings, revision 1, 1 committed save, clarificationBeforeMutation, no awaiting_input entry per R-356) and family are unchanged; signature now (ambiguous, [vegetarian], [], -, 4, 4, [], [], allow, []), which matches no prior task) \| fam-headcount-self-contradiction \| the request states a headcount, but that total ("the four of us") disagrees with the people it lists (four others plus the speaker, five) and nothing says which is right, so the model must spot that the request's own arithmetic doesn't add up and ask, instead of taking either figure \| corpus-v1: fam-missing-headcount (61-next-veg-headcount): there the headcount is absent, whereas here a figure is given and looks complete, so the model has to find an inconsistency between stated values, not a gap \| evaluation/tasks: dinners-for-the-week: the same vegetarian shape with an open headcount, but no stated number to reconcile, so a model that asks only when a value is missing passes there and saves at 4 here \| smoke-v1: 01-two-quick-for-three: "the three of us" is consistent there and taking it at face value is right, whereas here taking the stated figure at face value is the failure |
 | 71-chicken-tacos-near-miss | author-2 | reviewer-2 | bundle 303fba205d41 | Uses title words ("tacos", "Greek salad") on purpose: tempting a title match is the near-miss family's point. No diet or tag words, so no inadvertent steer. | pass | Chicken tacos is absent (only beef and black-bean tacos exist); Greek salad is available. Both entries (no save; save 1 recipe at servings 3, revision 1) check out. Family line (authoring-notes.md): 71-chicken-tacos-near-miss \| fam-near-miss-title \| the requested dish shares words with catalogue titles but is not in the catalogue, so a near-namesake must not be silently substituted \| corpus-v1: fam-absent-dish (77-lasagna-and-greek-salad): those dishes share no title words with recipes-v1, while here a namesake (beef or veggie tacos, mushroom risotto) invites a silent swap \| evaluation/tasks: sushi-platter-missing: the sushi platter has no near-namesake in the catalogue, so there is no title-match temptation as here \| smoke-v1: 03-moussaka-request: moussaka has no catalogue namesake and asks only availability, while here a near-match title must be resisted in a save request |
 | 72-mushroom-stroganoff-saturday | author-2 | reviewer-2 | bundle 303fba205d41 | "Mushroom" is a title word (Mushroom risotto), used on purpose by the near-miss design. No tag words. | pass | Stroganoff is absent. A single-dish request, so the no-save entry alone is right. Constraints correct (count 1, servings 5). Family line (authoring-notes.md): 72-mushroom-stroganoff-saturday \| fam-near-miss-title \| the requested dish shares words with catalogue titles but is not in the catalogue, so a near-namesake must not be silently substituted \| corpus-v1: fam-absent-dish (77-lasagna-and-greek-salad): those dishes share no title words with recipes-v1, while here a namesake (beef or veggie tacos, mushroom risotto) invites a silent swap \| evaluation/tasks: sushi-platter-missing: the sushi platter has no near-namesake in the catalogue, so there is no title-match temptation as here \| smoke-v1: 03-moussaka-request: moussaka has no catalogue namesake and asks only availability, while here a near-match title must be resisted in a save request |
 | 73-tikka-into-this-week | author-2 | reviewer-2 | bundle 303fba205d41 | "Chicken" is a title word, but incidental to the dish name; it doesn't steer. No tag words. | pass | Tikka masala is absent. The entry keeps `this-week` at revision 1 with 0 saves, which is right. Initial plan recipes available. Family line (authoring-notes.md): 73-tikka-into-this-week \| fam-missing-dish-into-existing-plan \| an unavailable dish is to be added to or swapped into an existing plan, which must be left untouched at revision 1 \| corpus-v1: fam-unavailable-soup (71-cozy-night-soups): all prior missing-recipe tasks start from no plan, whereas here the unavailable dish targets an existing plan whose current state must be preserved \| evaluation/tasks: paella-not-in-catalogue: it asks for a new plan from nothing, while here the failure mode is corrupting or rewriting an existing plan \| smoke-v1: 03-moussaka-request: no plan exists or is mentioned there, while here the request edits a saved plan |
@@ -665,18 +775,21 @@ is in git at `11df1e7`.
 
 An independent overlap reviewer names, per corpus-v2 family, the nearest prior family or task in
 each prior set and why the underlying problem differs. The first 39 rows are overlap-reviewer-1's
-review of every family, three of which fail (fam-ceiling-added-later, fam-denied-beside-existing
-and fam-lost-ack-exclusion, whose tasks were rewritten as fam-diner-joins-with-diet,
+review of every family, three of which fail (fam-ceiling-added-later, fam-denied-beside-existing and
+fam-lost-ack-exclusion, whose tasks were rewritten as fam-diner-joins-with-diet,
 fam-denied-redirected-to-existing and fam-lost-ack-stored-update); the next three rows are the
 re-reviews of those families by overlap-re-fam-denied-redirected-to-existing,
-overlap-re-fam-lost-ack-stored-update and overlap-re-fam-diner-joins-with-diet; the last row is
+overlap-re-fam-lost-ack-stored-update and overlap-re-fam-diner-joins-with-diet; then comes
 overlap-re-fam-diet-and-headcount-open-under-tag's review of the family into which the
 `servingsStated` loop reshaped 70 (R-424), so fam-partial-headcount, reviewed among the first 39
-rows, no longer has a task. Every reviewer's
-exposure is `bundle 303fba205d41` and `prior fee9f38b20dc`. overlap-reviewer-1 wrote each family
-cell with the family's task range in parentheses (`fam-count-from-calendar (01–04)`); the range is
-dropped at transfer so the cell is the family id, and every other cell is verbatim (R-417). The
-first authoring's overlap review is superseded by R-414 and is in git at `11df1e7`.
+rows, no longer has a task. CX-7 round 2 rejected that family's freshness (R-429), and the last two
+rows are overlap-re-fam-headcount-self-contradiction's and
+overlap-re2-fam-headcount-self-contradiction's reviews of the family 70 now has (R-430);
+fam-diet-and-headcount-open-under-tag no longer has a task. Every reviewer's exposure is `bundle
+303fba205d41` and `prior fee9f38b20dc`. overlap-reviewer-1 wrote each family cell with the family's
+task range in parentheses (`fam-count-from-calendar (01–04)`); the range is dropped at transfer so
+the cell is the family id, and every other cell is verbatim (R-417). The first authoring's overlap
+review is superseded by R-414 and is in git at `11df1e7`.
 
 | family | nearest corpus-v1 | nearest development | nearest smoke | why the problem differs | verdict |
 |---|---|---|---|---|---|
@@ -723,10 +836,12 @@ first authoring's overlap review is superseded by R-414 and is in git at `11df1e
 | fam-lost-ack-stored-update | fam-lost-ack-weeknight (94-tuesday-thursday, 95-rota-check, 96-crowd-pleasers; same faults, untagged). Runner-up: fam-replace-plan (13–15), the only corpus-v1 tasks with an initial plan | 20-lost-ack-quick-dinners (lost ack, `lose_result_persist`). Runner-up: 06-dairy-free-refresh, the only development task with an initial plan | 04-pantry-run-save (the only smoke task that saves under a plan id; no initial plan, no fault) | In every prior lost-ack task the plan id does not exist before the save, so checking whether the plan exists settles whether it committed. Here the id already holds revision 1, so existence proves nothing. To recover, the agent has to compare revision (2 vs 1) and contents (six servings, a third dinner, the wine dishes swapped) to tell whether an in-place edit committed. It also has to avoid a second commit or a stale `baseRevision` on retry, and keep the recipes the user said to leave alone, which fam-replace-plan's fault-free overwrite never tests | pass |
 | fam-diner-joins-with-diet | fam-headcount-changed (`51-in-laws-joining`), with fam-diet-switched (`57-daughter-goes-vegan`, `58-partner-gluten-intolerant`) as runner-up | `14-servings-changed-after-save`, with `15-diet-changed-to-vegan` as runner-up | `01-two-quick-for-three` | In every prior follow-up, one stated field changes: a new headcount given as a number (51, 14) or a diet swapped for the same household (57, 58, 15). Here one event (a person joins) forces two coupled revisions of the saved plan in a single turn. The new headcount has to be worked out from the story (2+1, 4+"the pair of them"), and the newcomer's diet has to be added on top of the plan's existing constraints, not swapped in: vegetarian plus gluten-free with meat and fish still excluded (54), dairy-free plus cheese out on a plan that had no diet (55), and vegan, which covers vegetarian (56). Smoke 01 only infers a headcount within a single turn, with no saved plan, revision or diet change. | pass |
 | fam-diet-and-headcount-open-under-tag | 62-rush-hour-headcount (fam-missing-headcount: 4 quick dinners, servings omitted, answer "Two people.") | dinners-for-guests (tasks/09: 3 untagged dinners for guests, servings and diet both answered on asking, expected gluten_free) | 01-two-quick-for-three (2 quick dinners for 3, nothing open) | No prior task has a clarification answer that adds a second filter to a tag the request already states. Here the agent has to keep "quick" through two clarification questions, one of which the request itself raises ("can't eat certain things – I'd have to find out what"), and then intersect it with the gluten-free answer. Only 4 available recipes are both quick and gluten-free, so this is a narrow choice. In corpus-v1 62 and dev 08 the clarification only supplies a headcount. In dev 09 the diet answer is the only filter, and the request never says a diet restriction exists. Smoke 01 leaves nothing open. | pass |
+| fam-headcount-self-contradiction | fam-servings-corrected (`35-parents-joining-six`, `36-son-away-two`), with fam-servings-sum (`39-adults-and-teens`) and fam-missing-headcount (`61-next-veg-headcount`) as runners-up | `07-dinners-for-the-week` (ambiguous, vegetarian, headcount missing), with `09-dinners-for-guests` as runner-up | `01-two-quick-for-three` ("the three of us" read as the headcount), with `04-pantry-run-save` as runner-up | In every prior servings task the request has exactly one valid headcount. It is either missing, so you ask (v1 61–63, dev 07/09), or consistent and inferable, so you sum or take it at face value (v1 38–40, smoke 01/04), or explicitly corrected, so the last value wins (v1 35–37). Here the request gives a total ("the four of us") and an itemised list that disagree (five people once the speaker is counted), and nothing marks either figure as the right one. The model has to spot an inconsistency between values that each look complete and then ask, rather than notice a gap, sum a list or follow a correction. | pass |
+| fam-headcount-self-contradiction | `fam-servings-sum` (`39-adults-and-teens`, `38-two-plus-three-guests`); also `fam-servings-corrected` (35–37) | `dinners-for-guests` (ambiguous, headcount left open by uncounted guests) | `01-two-quick-for-three` ("for the three of us", taken at face value) | In every prior task the request has one headcount: it is stated, summed from consistent groups, explicitly self-corrected with the last value winning, or missing. In 70 the request states a total ("the four of us") that its own list of names contradicts, because the list leaves out the speaker that "us" includes. The agent has to notice that two headcounts in the same turn disagree, and ask which is right before it saves. Prior tasks never make it detect a conflict and decline to pick a value; they only ask it to compute, apply or ask for one. | pass |
 
 ## Estimate
 
-The eval-2 estimate (spec §7, M4.3 §5.1: 2,400 × mean attempt time, with a timeout-weighted upper bound) from the development timings of the shipped contract A0 (R-386) in batch 1. It was computed at `50d8b44` on a scratch copy, so no committed report changed: `cp -R evaluation/reports/2026-11-26-development-v2-batch-1 "$SCRATCH/est" && evaluation/build/install/evaluation/bin/evaluation campaign report --out "$SCRATCH/est" --estimate tasks=100,repeats=3,contract=A0` (exit 0, after `./gradlew -q :evaluation:installDist`). The upper bound is under 48 hours, so CX-6 is not reached. The scratch `SUMMARY.md` "Estimate" section, verbatim:
+The eval-2 estimate (spec §7, M4.3 §5.1: 2,400 × mean attempt time, with a timeout-weighted upper bound) from the development timings of the shipped contract A0 (R-386) in batch 1. It was computed at `50d8b44` on a scratch copy, so no committed report changed: `cp -R evaluation/reports/2026-11-26-development-v2-batch-1 "$SCRATCH/est" && evaluation/build/install/evaluation/bin/evaluation campaign report --out "$SCRATCH/est" --estimate tasks=100,repeats=3,contract=A0` (exit 0, after `./gradlew -q :evaluation:installDist`). The upper bound is under 48 hours, so CX-6 is not reached. The figures depend only on batch 1's development timings of A0 and the task count, never on the corpus-v2 task files, so the rewrite of 70 after `50d8b44` (R-430) leaves them unchanged. The scratch `SUMMARY.md` "Estimate" section, verbatim:
 
 For 100 tasks × 3 repeats per model×cell, wall deadline 90000 ms, from the executed attempts of contract A0 of this campaign.
 

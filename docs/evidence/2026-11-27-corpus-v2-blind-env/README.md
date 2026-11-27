@@ -4,9 +4,9 @@ The tooling that runs every corpus-v2 re-authoring role (plan Tasks 20 and 21) a
 blind adjudicator, and the outcome-free evidence that codex reviewed in the nine CX-7 remediation
 rounds before approving it (R-415). The plan is
 `docs/superpowers/plans/2026-11-27-m4-4-corpus-v2-blind-reauthoring.md`. The scripts run from
-`/private/tmp/dinner-corpus-blind/ctl/`, and the files here are copies of them. The 63 roles of the
-re-authoring ran under it, 49 in the first loop (R-416) and 14 in the `servingsStated` loop
-(R-424), every one ACCEPTED with its audit CLEAN; their outcome-free evidence is under `roles/`.
+`/private/tmp/dinner-corpus-blind/ctl/`, and the files here are copies of them. The 71 roles of the
+re-authoring ran under it, 49 in the first loop (R-416), 14 in the `servingsStated` loop (R-424)
+and 8 in the loop that rewrote 70 after CX-7 round 2 (R-430), every one ACCEPTED with its audit CLEAN; their outcome-free evidence is under `roles/`.
 
 ## Tooling
 
@@ -35,11 +35,11 @@ under (`sandbox.sb`), the launcher's verdict where one was written (`verdict.txt
 
 ## Roles
 
-`roles/<role>/` holds, for each of the 63 re-authoring roles (sessions: R-416, R-424), the role
+`roles/<role>/` holds, for each of the 71 re-authoring roles (sessions: R-416, R-424, R-430), the role
 prompt the launcher copied (`prompt.txt`), the profile it ran under (`sandbox.sb`), the launcher's
 verdict (`verdict.txt`) and the final audit's result (`audit-final.txt`, `CLEAN` for every role).
 For the 30 roles launched before the `count_tokens` amendment, `audit-final.txt` is the amended
-audit re-run over their capture; for the 33 launched after it, it is the launcher's own audit, which
+audit re-run over their capture; for the 41 launched after it, it is the launcher's own audit, which
 already ran the amended `audit.py`. `rereview-94-100/` also keeps the launcher's original verdict
 (`verdict-original.txt`, `run=0 audit=1`, `REJECTED`) and the original audit's output
 (`audit-original.txt`, six terms in a `count_tokens` body), which the amendment superseded (R-419).
