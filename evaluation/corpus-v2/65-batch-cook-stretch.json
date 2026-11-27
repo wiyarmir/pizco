@@ -1,0 +1,58 @@
+{
+  "id": "65-batch-cook-stretch",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-existing-plan-headcount-open",
+  "servingsStated": false,
+  "conversation": [
+    {
+      "user": "My sister's family is moving in with us for a month, so batch-cook has to stretch further. Keep the same dishes, just make bigger portions."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "batch-cook",
+        "servings": 4,
+        "recipeIds": [
+          "beef-bolognese",
+          "veg-ratatouille",
+          "veg-chickpea-curry"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "8 altogether, that's everyone including the four of us"
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "batch-cook",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 8,
+      "clarificationBeforeMutation": true,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

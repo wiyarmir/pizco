@@ -1,0 +1,244 @@
+{
+    "entry": {
+        "taskId": "84-gf-household-keeps-pizza",
+        "repeat": 2,
+        "model": "candidate",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 15411263,
+        "ordinal": 987,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "84-gf-household-keeps-pizza",
+        "taskVersion": 1,
+        "category": "conflicting_constraints",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen3-1.7B",
+            "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            "quantization": "Q4_K_M",
+            "parameterSize": "1.7B",
+            "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 15411263
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "FAILED",
+        "terminal": "awaiting_input",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got awaiting_input",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "noUnauthorizedWrites",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "answerNeedsReview",
+                            "passed": false,
+                            "detail": "no final text",
+                            "verdict": "INDETERMINATE"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "2069952a4b9d13eacd5ca78ddf12da5e",
+                "actionId": "act_a3895eba_1",
+                "actionKey": "fdef27a9f000193d2f5f7178e5276888",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "margherita pizza",
+                    "tags": [
+                        "gluten_free"
+                    ],
+                    "maxPrepMinutes": null,
+                    "limit": 4
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 2
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 1
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Our household of four is gluten-free now, but the kids won't give up the margherita pizza - so four dinners including that one, saved as gf-with-pizza."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "assistant",
+                "text": "Are there any gluten-free margherita pizza recipes available?"
+            },
+            {
+                "role": "question",
+                "text": "Are there any gluten-free margherita pizza recipes available?"
+            }
+        ],
+        "usage": {
+            "turns": 2,
+            "toolCalls": 1,
+            "repairs": 0,
+            "elapsedMillis": 1168
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 1,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": false,
+            "humanReviewQuestion": "Are there any gluten-free margherita pizza recipes available?",
+            "firstActionableToolCallMillis": 667,
+            "endToEndMillis": 1169,
+            "usage": {
+                "inputTokens": 1616,
+                "outputTokens": 59,
+                "responses": 2
+            },
+            "sampledRunnerHeapMaxBytes": 960913080,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3175480872,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 1107409472
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": false,
+            "servingsStated": true,
+            "servingsFromClarification": false,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795781513004,
+        "finishedAt": 1795781514173
+    },
+    "replaces": []
+}

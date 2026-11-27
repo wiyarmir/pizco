@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"0dea11fa6f0e005cbfc5500a605aa589","elapsedMillis":0}
+{"type":"TurnStarted","runId":"0dea11fa6f0e005cbfc5500a605aa589","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0dea11fa6f0e005cbfc5500a605aa589","elapsedMillis":373,"text":"","actions":[{"id":"act_74ae7d55_1","toolName":"search_recipes","arguments":{"query":"batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"0dea11fa6f0e005cbfc5500a605aa589","elapsedMillis":374,"actionId":"act_74ae7d55_1","toolName":"search_recipes","arguments":{"query":"batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"6e1a57f655daf9d0e72d97081a0b1dd3"}
+{"type":"ActionStarted","runId":"0dea11fa6f0e005cbfc5500a605aa589","elapsedMillis":374,"actionId":"act_74ae7d55_1","toolName":"search_recipes","actionKey":"6e1a57f655daf9d0e72d97081a0b1dd3"}
+{"type":"ActionCompleted","runId":"0dea11fa6f0e005cbfc5500a605aa589","elapsedMillis":374,"actionId":"act_74ae7d55_1","actionKey":"6e1a57f655daf9d0e72d97081a0b1dd3","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"0dea11fa6f0e005cbfc5500a605aa589","elapsedMillis":374,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0dea11fa6f0e005cbfc5500a605aa589","elapsedMillis":681,"text":"What specific dishes would you like to batch cook?","actions":[]}
+{"type":"RunFinished","runId":"0dea11fa6f0e005cbfc5500a605aa589","elapsedMillis":681,"terminal":"awaiting_input","question":"What specific dishes would you like to batch cook?"}
+{"type":"trace","runId":"0dea11fa6f0e005cbfc5500a605aa589","actionId":"act_74ae7d55_1","actionKey":"6e1a57f655daf9d0e72d97081a0b1dd3","toolName":"search_recipes","arguments":{"query":"batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

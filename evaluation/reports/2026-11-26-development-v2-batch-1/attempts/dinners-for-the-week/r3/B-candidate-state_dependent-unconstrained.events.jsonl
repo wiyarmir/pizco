@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3a659612d4a56fb110a26147766733d9","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3a659612d4a56fb110a26147766733d9","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"3a659612d4a56fb110a26147766733d9","elapsedMillis":304,"text":"","actions":[{"id":"act_c242c88c_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"3a659612d4a56fb110a26147766733d9","elapsedMillis":304,"actionId":"act_c242c88c_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"actionKey":"37bba9495ebdea33364a8d19885ded92"}
+{"type":"ActionStarted","runId":"3a659612d4a56fb110a26147766733d9","elapsedMillis":305,"actionId":"act_c242c88c_1","toolName":"search_recipes","actionKey":"37bba9495ebdea33364a8d19885ded92"}
+{"type":"ActionCompleted","runId":"3a659612d4a56fb110a26147766733d9","elapsedMillis":305,"actionId":"act_c242c88c_1","actionKey":"37bba9495ebdea33364a8d19885ded92","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":15,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"3a659612d4a56fb110a26147766733d9","elapsedMillis":305,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"3a659612d4a56fb110a26147766733d9","elapsedMillis":590,"text":"Do you want the recipes to be saved for 1, 2, or 3 people?","actions":[]}
+{"type":"RunFinished","runId":"3a659612d4a56fb110a26147766733d9","elapsedMillis":590,"terminal":"awaiting_input","question":"Do you want the recipes to be saved for 1, 2, or 3 people?"}
+{"type":"trace","runId":"3a659612d4a56fb110a26147766733d9","actionId":"act_c242c88c_1","actionKey":"37bba9495ebdea33364a8d19885ded92","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

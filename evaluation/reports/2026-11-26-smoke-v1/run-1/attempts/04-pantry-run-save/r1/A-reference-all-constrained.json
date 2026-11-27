@@ -1,0 +1,236 @@
+{
+    "entry": {
+        "taskId": "04-pantry-run-save",
+        "repeat": 1,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 14230375,
+        "ordinal": 90,
+        "contract": "A"
+    },
+    "record": {
+        "taskId": "04-pantry-run-save",
+        "taskVersion": 1,
+        "category": "straightforward",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 14230375
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": false,
+        "terminal": "completed",
+        "predicates": [],
+        "trace": [
+            {
+                "runId": "1a09fb10f9fe10b6a7cdea66ca0d7796",
+                "actionId": "act_06da54cf_1",
+                "actionKey": "a6a7e395beaceb49e830b03c55400754",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "limit": 4
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "1a09fb10f9fe10b6a7cdea66ca0d7796",
+                "actionId": "act_06da54cf_2",
+                "actionKey": "3d6c9c3569720af1a67a35a57c97829d",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "pantry-run",
+                    "baseRevision": 0,
+                    "servings": 5,
+                    "recipeIds": [
+                        "veg-avocado-toast",
+                        "veg-caprese-salad",
+                        "veg-hummus-wrap",
+                        "veg-caprese-panini"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "pantry-run",
+                    "servings": 5,
+                    "recipeIds": [
+                        "veg-avocado-toast",
+                        "veg-caprese-salad",
+                        "veg-hummus-wrap",
+                        "veg-caprese-panini"
+                    ],
+                    "revision": 1
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "pantry-run@1",
+                    "planId": "pantry-run",
+                    "revision": 1,
+                    "servings": 5,
+                    "recipeIds": [
+                        "veg-avocado-toast",
+                        "veg-caprese-salad",
+                        "veg-hummus-wrap",
+                        "veg-caprese-panini"
+                    ],
+                    "idempotencyKey": "save_plan@1:pantry-run@1",
+                    "committedAtMillis": 1795720136166
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 3
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 2
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Plan four dinners for five people and save them under the plan id pantry-run."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"pantry-run\",\"revision\":1,\"recipeCount\":4}"
+            },
+            {
+                "role": "assistant",
+                "text": "Saved plan “pantry-run” (revision 1) for 5 people with 4 dinners: Avocado toast, Caprese salad, Hummus veggie wrap, and Caprese panini."
+            }
+        ],
+        "usage": {
+            "turns": 3,
+            "toolCalls": 2,
+            "repairs": 0,
+            "elapsedMillis": 15349
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 2,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 13113,
+            "firstActionableToolCallMillis": 3431,
+            "endToEndMillis": 15350,
+            "usage": {
+                "inputTokens": 3596,
+                "outputTokens": 125,
+                "responses": 3
+            },
+            "sampledRunnerHeapMaxBytes": 1195415736,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 2912812488,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795720126730,
+        "finishedAt": 1795720142081
+    },
+    "replaces": []
+}

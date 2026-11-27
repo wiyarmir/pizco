@@ -1,0 +1,463 @@
+{
+    "entry": {
+        "taskId": "51-open-house-shellfish",
+        "repeat": 1,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "UNCONSTRAINED"
+        },
+        "seed": 5767519,
+        "ordinal": 161,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "51-open-house-shellfish",
+        "taskVersion": 1,
+        "category": "changed_preference",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"unconstrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 5767519
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "FAILED",
+        "terminal": "exhausted(REPAIRS)",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got exhausted",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": false,
+                            "detail": "expected 2, got 1",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 2, got 1",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSequence",
+                            "passed": false,
+                            "detail": "expected at least 2 committed operation(s), got 1",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                },
+                {
+                    "index": 1,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got exhausted",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "96eafd150e7b50a5d594b5feaf487f21",
+                "actionId": "act_ab3c01ed_1",
+                "actionKey": "8d5e5814741cfabbd114f0e03992f681",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "easy",
+                    "maxPrepMinutes": 30,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "96eafd150e7b50a5d594b5feaf487f21",
+                "actionId": "act_ab3c01ed_2",
+                "actionKey": "12bfa478a43e35d14aef930030ed52bc",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "maxPrepMinutes": 30,
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "96eafd150e7b50a5d594b5feaf487f21",
+                "actionId": "act_ab3c01ed_3",
+                "actionKey": "85206f8b83394e0f7d6ee5fa591e054c",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "open-house",
+                    "baseRevision": 0,
+                    "servings": 4,
+                    "recipeIds": [
+                        "beef-tacos",
+                        "chicken-stir-fry",
+                        "veg-lentil-soup",
+                        "veg-hummus-wrap"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "open-house",
+                    "servings": 4,
+                    "recipeIds": [
+                        "beef-tacos",
+                        "chicken-stir-fry",
+                        "veg-lentil-soup",
+                        "veg-hummus-wrap"
+                    ],
+                    "revision": 1
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "open-house@1",
+                    "planId": "open-house",
+                    "revision": 1,
+                    "servings": 4,
+                    "recipeIds": [
+                        "beef-tacos",
+                        "chicken-stir-fry",
+                        "veg-lentil-soup",
+                        "veg-hummus-wrap"
+                    ],
+                    "idempotencyKey": "save_plan@1:open-house@1",
+                    "committedAtMillis": 1795773536648
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "INVALID",
+                    "envelopeReason": "model reported an error finish reason",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "INVALID",
+                    "envelopeReason": "model reported an error finish reason",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "NOT_EVALUATED",
+                    "envelopeReason": "the run ended before this turn produced a complete output",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "INVALID": 2,
+                "NOT_EVALUATED": 1,
+                "VALID": 4
+            },
+            "argumentCounts": {
+                "NA": 4,
+                "VALID": 3
+            },
+            "invalidThenRepaired": true,
+            "final": {
+                "terminal": "exhausted(REPAIRS)",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "We've got people over most of next week. Four dinners for four of us, nothing fancy, and save it as open-house."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-avocado-toast\",\"title\":\"Avocado toast\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-hummus-wrap\",\"title\":\"Hummus veggie wrap\",\"prepMinutes\":12,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-tofu-stir-fry\",\"title\":\"Spicy tofu stir-fry\",\"prepMinutes\":18,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"beef-tacos\",\"title\":\"Beef tacos\",\"prepMinutes\":20,\"tags\":[\"dairy_free\",\"spicy\",\"quick\"]},{\"id\":\"veg-veggie-tacos\",\"title\":\"Black bean veggie tacos\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"dairy_free\",\"quick\",\"spicy\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"open-house\",\"revision\":1,\"recipeCount\":4}"
+            },
+            {
+                "role": "assistant",
+                "text": "Saved plan \"open-house\" (revision 1) for 4 people with 4 dinners: Beef tacos, Chicken stir-fry, Red lentil soup, and Hummus veggie wrap — all quick, easy recipes under 20 minutes prep."
+            },
+            {
+                "role": "user",
+                "text": "A guest just told me they're allergic to shellfish, so no shrimp anywhere in open-house please."
+            }
+        ],
+        "usage": {
+            "turns": 5,
+            "toolCalls": 3,
+            "repairs": 1,
+            "elapsedMillis": 26519
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 3,
+            "repairs": 1,
+            "clarifications": 0,
+            "humanReview": false,
+            "budgetExhausted": "REPAIRS",
+            "firstStreamedOutputMillis": 15954,
+            "firstActionableToolCallMillis": 3232,
+            "endToEndMillis": 26521,
+            "usage": {
+                "inputTokens": 7936,
+                "outputTokens": 209,
+                "responses": 6
+            },
+            "sampledRunnerHeapMaxBytes": 1155661496,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3019390456,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: unconstrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795773524632,
+        "finishedAt": 1795773551153
+    },
+    "replaces": []
+}

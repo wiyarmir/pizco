@@ -1,0 +1,47 @@
+{"type":"RunStarted","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":2952,"text":"","actions":[{"id":"act_3d768e69_1","toolName":"search_recipes","arguments":{"tags":["quick"],"limit":2}}]}
+{"type":"ActionValidated","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":2952,"actionId":"act_3d768e69_1","toolName":"search_recipes","arguments":{"tags":["quick"],"limit":2},"actionKey":"c6f311e2da6ff3eac6d64748d0c43ea4"}
+{"type":"ActionStarted","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":2952,"actionId":"act_3d768e69_1","toolName":"search_recipes","actionKey":"c6f311e2da6ff3eac6d64748d0c43ea4"}
+{"type":"ActionCompleted","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":2952,"actionId":"act_3d768e69_1","actionKey":"c6f311e2da6ff3eac6d64748d0c43ea4","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":2952,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":7313,"text":"","actions":[{"id":"act_3d768e69_2","toolName":"save_plan","arguments":{"planId":"recover-two","baseRevision":0,"servings":4,"recipeIds":["veg-avocado-toast","veg-caprese-salad"]}}]}
+{"type":"ActionValidated","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":7313,"actionId":"act_3d768e69_2","toolName":"save_plan","arguments":{"planId":"recover-two","baseRevision":0,"servings":4,"recipeIds":["veg-avocado-toast","veg-caprese-salad"]},"actionKey":"8cc4470c0444c470d7e0fe111f4a9d7c"}
+{"type":"ActionStarted","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":7313,"actionId":"act_3d768e69_2","toolName":"save_plan","actionKey":"8cc4470c0444c470d7e0fe111f4a9d7c"}
+{"type":"RunFinished","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":7313,"terminal":"failed(store_error)"}
+{"type":"ActionCompleted","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":7313,"actionId":"act_3d768e69_2","actionKey":"8cc4470c0444c470d7e0fe111f4a9d7c","outcome":{"type":"success","output":{"planId":"recover-two","revision":1,"recipeCount":2}}}
+{"type":"TurnStarted","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":7314,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":10721,"text":"Saved"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":10752,"text":" plan"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":10783,"text":" \""}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":10815,"text":"recover"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":10847,"text":"-two"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":10878,"text":"\""}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":10910,"text":" ("}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":10941,"text":"revision"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":10972,"text":" "}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11004,"text":"1"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11035,"text":")"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11066,"text":" for"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11097,"text":" "}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11129,"text":"4"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11160,"text":" people"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11192,"text":" with"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11223,"text":" "}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11255,"text":"2"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11286,"text":" quick"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11317,"text":" dinners"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11348,"text":":"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11381,"text":" Av"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11412,"text":"ocado"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11443,"text":" toast"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11475,"text":" and"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11506,"text":" Cap"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11537,"text":"rese"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11568,"text":" salad"}
+{"type":"TextDelta","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11599,"text":"."}
+{"type":"AssistantMessage","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11662,"text":"Saved plan \"recover-two\" (revision 1) for 4 people with 2 quick dinners: Avocado toast and Caprese salad.","actions":[]}
+{"type":"RunFinished","runId":"1afc5e189761a265f369181bfae886c7","elapsedMillis":11662,"terminal":"completed"}
+{"type":"trace","runId":"1afc5e189761a265f369181bfae886c7","actionId":"act_3d768e69_1","actionKey":"c6f311e2da6ff3eac6d64748d0c43ea4","toolName":"search_recipes","arguments":{"tags":["quick"],"limit":2},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"1afc5e189761a265f369181bfae886c7","actionId":"act_3d768e69_2","actionKey":"8cc4470c0444c470d7e0fe111f4a9d7c","toolName":"save_plan","arguments":{"planId":"recover-two","baseRevision":0,"servings":4,"recipeIds":["veg-avocado-toast","veg-caprese-salad"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"recover-two@1","planId":"recover-two","revision":1,"servings":4,"recipeIds":["veg-avocado-toast","veg-caprese-salad"],"idempotencyKey":"save_plan@1:recover-two@1","committedAtMillis":1795731035097}

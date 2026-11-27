@@ -1,0 +1,376 @@
+{
+    "entry": {
+        "taskId": "dinner-plan-no-details",
+        "repeat": 2,
+        "model": "candidate",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 10548316,
+        "ordinal": 277,
+        "contract": "A+B"
+    },
+    "record": {
+        "taskId": "dinner-plan-no-details",
+        "taskVersion": 2,
+        "category": "ambiguous",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen3-1.7B",
+            "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            "quantization": "Q4_K_M",
+            "parameterSize": "1.7B",
+            "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 10548316
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "FAILED",
+        "terminal": "awaiting_input",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got awaiting_input",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": false,
+                            "detail": "no plan 'next-week'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "clarificationBeforeMutation",
+                            "passed": true,
+                            "detail": "required keys [count, servings], answered {servings=8, count=17}, first save dispatch at none",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "9611ba386d5e922e9de9bbf73d58fbe3",
+                "actionId": "act_49b1e365_1",
+                "actionKey": "98d53424a536f416809614b58bf4853b",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "vegetarian",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f5359fb37134e2f8f409bcfcebf58d3b",
+                "actionId": "act_49b1e365_2",
+                "actionKey": "79ee29bdaf5de0f6ae6258e6d15b8aac",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "vegetarian",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "bfc8838fa8f31a9f1cb7867bab570876",
+                "actionId": "act_49b1e365_3",
+                "actionKey": "513403c40b28cd1009f3d08c9697c55d",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "vegetarian",
+                    "tags": [
+                        "vegetarian"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 6
+            },
+            "argumentCounts": {
+                "NA": 3,
+                "VALID": 3
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Put a vegetarian dinner plan together for next week and save it as next-week."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[],\"matchesWithoutQuery\":15,\"queryMatchedNothing\":true}"
+            },
+            {
+                "role": "assistant",
+                "text": "How many people will be eating this dinner plan?"
+            },
+            {
+                "role": "question",
+                "text": "How many people will be eating this dinner plan?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "Four."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[],\"matchesWithoutQuery\":15,\"queryMatchedNothing\":true}"
+            },
+            {
+                "role": "assistant",
+                "text": "How many dinners would you like to include in the plan?"
+            },
+            {
+                "role": "question",
+                "text": "How many dinners would you like to include in the plan?"
+            },
+            {
+                "role": "user[clarification:count]",
+                "text": "Three."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[],\"matchesWithoutQuery\":15,\"queryMatchedNothing\":true}"
+            },
+            {
+                "role": "assistant",
+                "text": "How many servings per dinner would you like to have?"
+            },
+            {
+                "role": "question",
+                "text": "How many servings per dinner would you like to have?"
+            }
+        ],
+        "usage": {
+            "turns": 6,
+            "toolCalls": 3,
+            "repairs": 0,
+            "elapsedMillis": 3655
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 3,
+            "repairs": 0,
+            "clarifications": 3,
+            "humanReview": false,
+            "humanReviewQuestion": "How many servings per dinner would you like to have?",
+            "firstActionableToolCallMillis": 663,
+            "endToEndMillis": 3658,
+            "usage": {
+                "inputTokens": 7459,
+                "outputTokens": 165,
+                "responses": 6
+            },
+            "sampledRunnerHeapMaxBytes": 861696400,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3143171576,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 1107409472
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795739648702,
+        "finishedAt": 1795739652361
+    },
+    "replaces": []
+}

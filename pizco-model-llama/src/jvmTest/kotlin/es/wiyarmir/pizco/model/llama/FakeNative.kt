@@ -52,6 +52,8 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
   }
 
   var renderBytes: ByteArray? = "RENDERED".toByteArray()
+  /** A template stand-in: `render` answers every message's role and content, one per line. */
+  var renderEchoesContents: Boolean = false
   /**
    * A tagged heap pointer, the shape Android hands back: negative as a signed `Long`. Every test
    * that drives this fake therefore proves the bindings never read a handle's sign (R-209).
@@ -138,6 +140,11 @@ internal class FakeNative(private val generations: List<Script> = listOf(Script(
     contents: Array<ByteArray>,
   ): ByteArray? {
     rendered.add(roles.map { it.decodeToString() } to contents.map { it.decodeToString() })
+    if (renderEchoesContents) {
+      return roles.indices
+        .joinToString("\n") { "${roles[it].decodeToString()}: ${contents[it].decodeToString()}" }
+        .encodeToByteArray()
+    }
     return renderBytes
   }
 

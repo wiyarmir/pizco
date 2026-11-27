@@ -1,0 +1,89 @@
+{
+  "id": "52-fire-pit-garlic",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-exclusion-added-later",
+  "conversation": [
+    {
+      "user": "Three spicy dinners for me and my partner, please, in a plan called fire-pit."
+    }
+  ],
+  "followUpTurns": [
+    "Ah, I forgot: my partner can't have garlic. Can you make sure none of them have it?"
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "spicy"
+    ],
+    "exclusions": [],
+    "count": 3,
+    "servings": 2,
+    "followUpChange": [
+      "exclusions"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "fire-pit",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "spicy"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "tags": [
+            "spicy"
+          ],
+          "recipeCount": 3
+        },
+        {
+          "revision": 2,
+          "servings": 2,
+          "tags": [
+            "spicy"
+          ],
+          "recipeCount": 3
+        }
+      ],
+      "excludesIngredients": [
+        "garlic"
+      ]
+    },
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "fire-pit",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "spicy"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "garlic"
+      ]
+    }
+  ]
+}

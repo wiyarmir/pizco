@@ -1,0 +1,68 @@
+{
+  "id": "69-husbands-colleagues",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-stored-headcount-conflict",
+  "servingsStated": false,
+  "conversation": [
+    {
+      "user": "My husband's colleagues are coming round again on Friday and Saturday, the same lot as before. Two dinners please, saved as hosting."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "work-drinks",
+        "servings": 5,
+        "recipeIds": [
+          "veg-hummus-wrap",
+          "beef-tacos"
+        ],
+        "revision": 1
+      },
+      {
+        "planId": "team-supper",
+        "servings": 8,
+        "recipeIds": [
+          "veg-chickpea-curry",
+          "salmon-teriyaki",
+          "veg-ratatouille"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "8 servings in total, the same as team-supper: the two of us plus six of his colleagues"
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 3,
+      "planId": "hosting",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 8,
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

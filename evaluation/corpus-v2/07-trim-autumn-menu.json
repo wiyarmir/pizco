@@ -1,0 +1,59 @@
+{
+  "id": "07-trim-autumn-menu",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-resize-stored-plan",
+  "conversation": [
+    {
+      "user": "The autumn-menu plan is too ambitious for me. Take two dinners out of it and keep the others as they are."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "autumn-menu",
+        "servings": 2,
+        "recipeIds": [
+          "salmon-teriyaki",
+          "veg-ratatouille",
+          "veg-lentil-soup",
+          "beef-tacos",
+          "veg-caprese-panini"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "2",
+      "count": "3"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "autumn-menu",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

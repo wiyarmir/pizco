@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"cebf934288c632dbcb501f9ab6c05b30","elapsedMillis":0}
+{"type":"TurnStarted","runId":"cebf934288c632dbcb501f9ab6c05b30","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"cebf934288c632dbcb501f9ab6c05b30","elapsedMillis":621,"text":"","actions":[{"id":"act_61c78b08_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"cebf934288c632dbcb501f9ab6c05b30","elapsedMillis":622,"actionId":"act_61c78b08_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":null,"limit":5},"actionKey":"25319124fd0a918174e267ec146bb050"}
+{"type":"ActionStarted","runId":"cebf934288c632dbcb501f9ab6c05b30","elapsedMillis":622,"actionId":"act_61c78b08_1","toolName":"search_recipes","actionKey":"25319124fd0a918174e267ec146bb050"}
+{"type":"ActionCompleted","runId":"cebf934288c632dbcb501f9ab6c05b30","elapsedMillis":622,"actionId":"act_61c78b08_1","actionKey":"25319124fd0a918174e267ec146bb050","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"cebf934288c632dbcb501f9ab6c05b30","elapsedMillis":622,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"cebf934288c632dbcb501f9ab6c05b30","elapsedMillis":1243,"text":"Do you want me to suggest alternative recipes or adjust the plan based on the search results?","actions":[]}
+{"type":"RunFinished","runId":"cebf934288c632dbcb501f9ab6c05b30","elapsedMillis":1243,"terminal":"awaiting_input","question":"Do you want me to suggest alternative recipes or adjust the plan based on the search results?"}
+{"type":"trace","runId":"cebf934288c632dbcb501f9ab6c05b30","actionId":"act_61c78b08_1","actionKey":"25319124fd0a918174e267ec146bb050","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

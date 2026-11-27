@@ -1,0 +1,9 @@
+1. **Finding 2 resolved.** The profile now restricts metadata, loopback access, Unix sockets, Mach services and IPC. Canary 9 demonstrates actual socket denials with Python running successfully. The reviewed profile and audit match their live copies; both canaries independently re-audit CLEAN.
+
+2. **Finding 3 resolved at the design level.** Separate role output directories, independent Stage B judgements, mechanical comparison and fresh disagreement resolution establish the required ordering and isolation. Rejected-output removal and downstream-discard rules are explicit.
+
+3. **Finding 4 resolved.** The permitted-line exception now derives from recorded role paths, and Revision 2 correctly identifies R-419. I reran the audit against all 32 existing forgery fixtures: every fixture was rejected, including the unauthorized bundle-line case.
+
+4. **Finding 5 remains blocking: missing effort configuration passes the audit.** In [audit.py](/Volumes/sourcecode/pizca/.superpowers/sdd/2026-11-26-m4-4-search-contract/blind-env2/audit.py:56), effort is checked only when `output_config` exists; that field remains optional. I removed top-level and message-level `output_config` from both canary-9 captures **in memory**, then ran the unchanged audit: **CLEAN, exit 0**. Require the pinned configuration on every inference request and add a missing-configuration rejection fixture. The proposed coverage, uniqueness and confirmation gates otherwise satisfy the design requirement; drivers still must implement and commit them. Task 25 should not dispatch until this audit gap is closed.
+
+VERDICT: CHANGES REQUIRED

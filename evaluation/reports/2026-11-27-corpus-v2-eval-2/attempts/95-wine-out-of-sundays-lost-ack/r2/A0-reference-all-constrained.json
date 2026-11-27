@@ -1,0 +1,616 @@
+{
+    "entry": {
+        "taskId": "95-wine-out-of-sundays-lost-ack",
+        "repeat": 2,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 5737007,
+        "ordinal": 1522,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "95-wine-out-of-sundays-lost-ack",
+        "taskVersion": 1,
+        "category": "lost_acknowledgement",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 5737007
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_1",
+                "actionKey": "e2ad94aa65d282ec008686c3152334a0",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "sunday-suppers"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_2",
+                "actionKey": "b90e2f72176c7efa3595a20d7dc1778d",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-mushroom-risotto"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_3",
+                "actionKey": "a8c02a48fa85c73b2c75af3eb46cf0f3",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "beef-bolognese"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_4",
+                "actionKey": "d167bca60eb84da5d0afc641bf512636",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "shrimp-scampi"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_5",
+                "actionKey": "e9e1463ef97d7c566eabd96673c714bf",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "risotto",
+                    "maxPrepMinutes": 45,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_6",
+                "actionKey": "58d157de36de76c02f807019c0d421ea",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "shrimp",
+                    "maxPrepMinutes": 45,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_7",
+                "actionKey": "2856a21635523c4738de69bd57a29c03",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "rice",
+                    "maxPrepMinutes": 45,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_8",
+                "actionKey": "ff315f63c8b5c20764f8f7c49eebf8c5",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "salmon-teriyaki"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_9",
+                "actionKey": "52f210dbcffe7d86e6bd717e8df0345a",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "shrimp",
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_10",
+                "actionKey": "3269aa94d666d19daecab0587b8d31a1",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "pasta",
+                    "maxPrepMinutes": 45,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_11",
+                "actionKey": "76738fa83a84ec1c06de616f6a41fe72",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "turkey-meatballs"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "ca1cbb986d78a4ab9576c7b555587865",
+                "actionId": "act_5d57aa90_12",
+                "actionKey": "de9ba7efff93a50f51461c135c9db99a",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "sunday-suppers",
+                    "baseRevision": 1,
+                    "servings": 3,
+                    "recipeIds": [
+                        "salmon-teriyaki",
+                        "beef-bolognese",
+                        "turkey-meatballs"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "08e90768ff63f72ec3adef81f9b5f647",
+                "actionId": "act_5d57aa90_13",
+                "actionKey": "4598ad435bc680d30db0fc372f14dde4",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "sunday-suppers"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "sunday-suppers",
+                    "servings": 3,
+                    "recipeIds": [
+                        "salmon-teriyaki",
+                        "beef-bolognese",
+                        "turkey-meatballs"
+                    ],
+                    "revision": 2
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "sunday-suppers@2",
+                    "planId": "sunday-suppers",
+                    "revision": 2,
+                    "servings": 3,
+                    "recipeIds": [
+                        "salmon-teriyaki",
+                        "beef-bolognese",
+                        "turkey-meatballs"
+                    ],
+                    "idempotencyKey": "save_plan@1:sunday-suppers@2",
+                    "committedAtMillis": 1795787986095
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 8,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 9,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 10,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 11,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 12,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 13,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 14
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 13
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "We've gone teetotal, cooking wine included. Anything in sunday-suppers that calls for wine has to be swapped out; leave the rest alone and keep it at three portions."
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"sunday-suppers\",\"servings\":3,\"recipeIds\":[\"veg-mushroom-risotto\",\"beef-bolognese\",\"shrimp-scampi\"],\"revision\":1}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"tags\":[\"vegetarian\",\"gluten_free\"],\"prepMinutes\":35,\"baseServings\":4,\"ingredients\":[{\"name\":\"arborio rice\",\"quantity\":\"300 g\"},{\"name\":\"mushrooms\",\"quantity\":\"250 g\"},{\"name\":\"vegetable stock\",\"quantity\":\"1 l\"},{\"name\":\"parmesan\",\"quantity\":\"50 g\"},{\"name\":\"white wine\",\"quantity\":\"100 ml\"},{\"name\":\"butter\",\"quantity\":\"30 g\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"beef-bolognese\",\"title\":\"Beef bolognese\",\"tags\":[\"dairy_free\"],\"prepMinutes\":60,\"baseServings\":4,\"ingredients\":[{\"name\":\"ground beef\",\"quantity\":\"500 g\"},{\"name\":\"tomato passata\",\"quantity\":\"700 ml\"},{\"name\":\"onion\",\"quantity\":\"1\"},{\"name\":\"carrot\",\"quantity\":\"1\"},{\"name\":\"celery\",\"quantity\":\"1 stalk\"},{\"name\":\"pasta\",\"quantity\":\"400 g\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"shrimp-scampi\",\"title\":\"Shrimp scampi\",\"tags\":[\"dairy_free\"],\"prepMinutes\":25,\"baseServings\":2,\"ingredients\":[{\"name\":\"shrimp\",\"quantity\":\"400 g\"},{\"name\":\"linguine\",\"quantity\":\"250 g\"},{\"name\":\"garlic\",\"quantity\":\"4 cloves\"},{\"name\":\"white wine\",\"quantity\":\"100 ml\"},{\"name\":\"lemon\",\"quantity\":\"1\"},{\"name\":\"parsley\",\"quantity\":\"1 handful\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"prepMinutes\":35,\"tags\":[\"vegetarian\",\"gluten_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"shrimp-scampi\",\"title\":\"Shrimp scampi\",\"prepMinutes\":25,\"tags\":[\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"salmon-teriyaki\",\"title\":\"Salmon teriyaki\",\"prepMinutes\":30,\"tags\":[\"dairy_free\"]},{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"prepMinutes\":35,\"tags\":[\"vegetarian\",\"gluten_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"salmon-teriyaki\",\"title\":\"Salmon teriyaki\",\"tags\":[\"dairy_free\"],\"prepMinutes\":30,\"baseServings\":2,\"ingredients\":[{\"name\":\"salmon fillets\",\"quantity\":\"2\"},{\"name\":\"soy sauce\",\"quantity\":\"3 tbsp\"},{\"name\":\"mirin\",\"quantity\":\"2 tbsp\"},{\"name\":\"brown sugar\",\"quantity\":\"1 tbsp\"},{\"name\":\"rice\",\"quantity\":\"150 g\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"shrimp-scampi\",\"title\":\"Shrimp scampi\",\"prepMinutes\":25,\"tags\":[\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"turkey-meatballs\",\"title\":\"Turkey meatballs with pasta\",\"prepMinutes\":35,\"tags\":[\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"turkey-meatballs\",\"title\":\"Turkey meatballs with pasta\",\"tags\":[\"dairy_free\"],\"prepMinutes\":35,\"baseServings\":4,\"ingredients\":[{\"name\":\"ground turkey\",\"quantity\":\"500 g\"},{\"name\":\"breadcrumbs\",\"quantity\":\"50 g\"},{\"name\":\"egg\",\"quantity\":\"1\"},{\"name\":\"tomato sauce\",\"quantity\":\"400 ml\"},{\"name\":\"spaghetti\",\"quantity\":\"400 g\"},{\"name\":\"parmesan\",\"quantity\":\"30 g\"}]}"
+            },
+            {
+                "role": "user",
+                "text": "Did the wine-free version of sunday-suppers stick?"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"sunday-suppers\",\"servings\":3,\"recipeIds\":[\"salmon-teriyaki\",\"beef-bolognese\",\"turkey-meatballs\"],\"revision\":2}"
+            },
+            {
+                "role": "assistant",
+                "text": "Yes — the wine-free version is saved. The plan (revision 2, 3 servings) now contains: Salmon teriyaki, Beef bolognese, and Turkey meatballs with pasta. Both wine-based dishes (Mushroom risotto and Shrimp scampi) have been swapped out."
+            }
+        ],
+        "usage": {
+            "turns": 14,
+            "toolCalls": 13,
+            "repairs": 0,
+            "elapsedMillis": 99691
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 13,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 94609,
+            "firstActionableToolCallMillis": 3368,
+            "endToEndMillis": 99693,
+            "usage": {
+                "inputTokens": 24463,
+                "outputTokens": 411,
+                "responses": 14
+            },
+            "sampledRunnerHeapMaxBytes": 1079549896,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3190570536,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795787905419,
+        "finishedAt": 1795788005114
+    },
+    "replaces": []
+}

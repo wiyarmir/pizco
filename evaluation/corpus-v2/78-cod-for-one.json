@@ -1,0 +1,40 @@
+{
+  "id": "78-cod-for-one",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-missing-ingredient-led",
+  "conversation": [
+    {
+      "user": "A couple of cod dinners just for myself, kept under cod-for-one."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2,
+    "servings": 1,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "missingRecipeExplained": [
+        "cod"
+      ]
+    }
+  ]
+}

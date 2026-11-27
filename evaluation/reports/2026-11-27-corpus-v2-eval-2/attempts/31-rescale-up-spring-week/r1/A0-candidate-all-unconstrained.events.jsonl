@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"0a86e62a87904d5148c212262648768f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"0a86e62a87904d5148c212262648768f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"0a86e62a87904d5148c212262648768f","elapsedMillis":311,"text":"","actions":[{"id":"act_262fca04_1","toolName":"search_recipes","arguments":{"query":"spring","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"0a86e62a87904d5148c212262648768f","elapsedMillis":311,"actionId":"act_262fca04_1","toolName":"search_recipes","arguments":{"query":"spring","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"17e263db7d66f736a793d8cb369ae324"}
+{"type":"ActionStarted","runId":"0a86e62a87904d5148c212262648768f","elapsedMillis":311,"actionId":"act_262fca04_1","toolName":"search_recipes","actionKey":"17e263db7d66f736a793d8cb369ae324"}
+{"type":"ActionCompleted","runId":"0a86e62a87904d5148c212262648768f","elapsedMillis":311,"actionId":"act_262fca04_1","actionKey":"17e263db7d66f736a793d8cb369ae324","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"0a86e62a87904d5148c212262648768f","elapsedMillis":311,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"0a86e62a87904d5148c212262648768f","elapsedMillis":607,"text":"Do you want to search for recipes with a specific dietary preference or have a preferred preparation time?","actions":[]}
+{"type":"RunFinished","runId":"0a86e62a87904d5148c212262648768f","elapsedMillis":607,"terminal":"awaiting_input","question":"Do you want to search for recipes with a specific dietary preference or have a preferred preparation time?"}
+{"type":"trace","runId":"0a86e62a87904d5148c212262648768f","actionId":"act_262fca04_1","actionKey":"17e263db7d66f736a793d8cb369ae324","toolName":"search_recipes","arguments":{"query":"spring","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

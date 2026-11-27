@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","elapsedMillis":580,"text":"","actions":[{"id":"act_e015a055_1","toolName":"search_recipes","arguments":{"query":"batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","elapsedMillis":580,"actionId":"act_e015a055_1","toolName":"search_recipes","arguments":{"query":"batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"c8fddb43e4a151581f8d5792a9623495"}
+{"type":"ActionStarted","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","elapsedMillis":580,"actionId":"act_e015a055_1","toolName":"search_recipes","actionKey":"c8fddb43e4a151581f8d5792a9623495"}
+{"type":"ActionCompleted","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","elapsedMillis":580,"actionId":"act_e015a055_1","actionKey":"c8fddb43e4a151581f8d5792a9623495","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","elapsedMillis":580,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","elapsedMillis":1239,"text":"Are there any recipes that you can find that are vegetarian and can be batch-cooked for a month?","actions":[]}
+{"type":"RunFinished","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","elapsedMillis":1239,"terminal":"awaiting_input","question":"Are there any recipes that you can find that are vegetarian and can be batch-cooked for a month?"}
+{"type":"trace","runId":"54987ddaa5924fa0f1f57b6319d9b9d0","actionId":"act_e015a055_1","actionKey":"c8fddb43e4a151581f8d5792a9623495","toolName":"search_recipes","arguments":{"query":"batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

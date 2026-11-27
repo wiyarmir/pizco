@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"937e3e35781270b0b1446f3d56f250eb","elapsedMillis":0}
+{"type":"TurnStarted","runId":"937e3e35781270b0b1446f3d56f250eb","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"937e3e35781270b0b1446f3d56f250eb","elapsedMillis":602,"text":"","actions":[{"id":"act_a2de687d_1","toolName":"search_recipes","arguments":{"query":"autumn","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"937e3e35781270b0b1446f3d56f250eb","elapsedMillis":603,"actionId":"act_a2de687d_1","toolName":"search_recipes","arguments":{"query":"autumn","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"0b23f847224677a578ea4e32453ea883"}
+{"type":"ActionStarted","runId":"937e3e35781270b0b1446f3d56f250eb","elapsedMillis":603,"actionId":"act_a2de687d_1","toolName":"search_recipes","actionKey":"0b23f847224677a578ea4e32453ea883"}
+{"type":"ActionCompleted","runId":"937e3e35781270b0b1446f3d56f250eb","elapsedMillis":603,"actionId":"act_a2de687d_1","actionKey":"0b23f847224677a578ea4e32453ea883","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"937e3e35781270b0b1446f3d56f250eb","elapsedMillis":603,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"937e3e35781270b0b1446f3d56f250eb","elapsedMillis":1327,"text":"Do you want me to adjust the search to include non-vegetarian recipes or would you prefer to keep the vegetarian focus?","actions":[]}
+{"type":"RunFinished","runId":"937e3e35781270b0b1446f3d56f250eb","elapsedMillis":1327,"terminal":"awaiting_input","question":"Do you want me to adjust the search to include non-vegetarian recipes or would you prefer to keep the vegetarian focus?"}
+{"type":"trace","runId":"937e3e35781270b0b1446f3d56f250eb","actionId":"act_a2de687d_1","actionKey":"0b23f847224677a578ea4e32453ea883","toolName":"search_recipes","arguments":{"query":"autumn","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

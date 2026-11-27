@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"8623ed13c968a8115c5e4f83b058f20a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"8623ed13c968a8115c5e4f83b058f20a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"8623ed13c968a8115c5e4f83b058f20a","elapsedMillis":364,"text":"","actions":[{"id":"act_6bedc500_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":5,"limit":5}}]}
+{"type":"ActionValidated","runId":"8623ed13c968a8115c5e4f83b058f20a","elapsedMillis":364,"actionId":"act_6bedc500_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":5,"limit":5},"actionKey":"b147d6a23f0dad404a0fd3bc140513a9"}
+{"type":"ActionStarted","runId":"8623ed13c968a8115c5e4f83b058f20a","elapsedMillis":364,"actionId":"act_6bedc500_1","toolName":"search_recipes","actionKey":"b147d6a23f0dad404a0fd3bc140513a9"}
+{"type":"ActionCompleted","runId":"8623ed13c968a8115c5e4f83b058f20a","elapsedMillis":364,"actionId":"act_6bedc500_1","actionKey":"b147d6a23f0dad404a0fd3bc140513a9","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"8623ed13c968a8115c5e4f83b058f20a","elapsedMillis":364,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"8623ed13c968a8115c5e4f83b058f20a","elapsedMillis":693,"text":"Are there any gluten-free recipes that are also quick? If not, can we proceed with slower recipes?","actions":[]}
+{"type":"RunFinished","runId":"8623ed13c968a8115c5e4f83b058f20a","elapsedMillis":693,"terminal":"awaiting_input","question":"Are there any gluten-free recipes that are also quick? If not, can we proceed with slower recipes?"}
+{"type":"trace","runId":"8623ed13c968a8115c5e4f83b058f20a","actionId":"act_6bedc500_1","actionKey":"b147d6a23f0dad404a0fd3bc140513a9","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":5,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,353 @@
+{
+    "entry": {
+        "taskId": "36-autumn-hols-headcount",
+        "repeat": 1,
+        "model": "candidate",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 700341,
+        "ordinal": 719,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "36-autumn-hols-headcount",
+        "taskVersion": 1,
+        "category": "servings",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen3-1.7B",
+            "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            "quantization": "Q4_K_M",
+            "parameterSize": "1.7B",
+            "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 700341
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "FAILED",
+        "terminal": "awaiting_input",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": false,
+                            "detail": "expected completed, got awaiting_input",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "d74064b5be41219ba96d175bc7b48206",
+                "actionId": "act_a1189b16_1",
+                "actionKey": "8f6abf3b10ebe681ce753893af094a6c",
+                "toolName": "search_recipes",
+                "dispatched": false,
+                "deduplicated": false,
+                "outcomeCode": "schema_invalid"
+            },
+            {
+                "runId": "6f4cbb21b8d81275a0ca482d17b81a63",
+                "actionId": "act_a1189b16_2",
+                "actionKey": "9b780b14b11bb576ead37c708f694d37",
+                "toolName": "search_recipes",
+                "dispatched": false,
+                "deduplicated": false,
+                "outcomeCode": "schema_invalid"
+            },
+            {
+                "runId": "e6a94f01ff785c3d0e133446914cc4f9",
+                "actionId": "act_a1189b16_3",
+                "actionKey": "3b8107dea29f406c52ae3329263753de",
+                "toolName": "search_recipes",
+                "dispatched": false,
+                "deduplicated": false,
+                "outcomeCode": "schema_invalid"
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "summer-hols",
+                    "servings": 3,
+                    "recipeIds": [
+                        "beef-bolognese",
+                        "veg-margherita-pizza",
+                        "veg-caprese-salad",
+                        "shrimp-scampi"
+                    ],
+                    "revision": 1
+                }
+            ],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "SCHEMA_INVALID",
+                    "argumentViolations": [
+                        "SchemaViolation(path=$.maxPrepMinutes",
+                        "message=expected >= 1 but was 0)"
+                    ],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: rejected(schema_invalid)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "SCHEMA_INVALID",
+                    "argumentViolations": [
+                        "SchemaViolation(path=$.maxPrepMinutes",
+                        "message=expected >= 1 but was 0)"
+                    ],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: rejected(schema_invalid)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "SCHEMA_INVALID",
+                    "argumentViolations": [
+                        "SchemaViolation(path=$.maxPrepMinutes",
+                        "message=expected >= 1 but was 0)"
+                    ],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: rejected(schema_invalid)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 6
+            },
+            "argumentCounts": {
+                "NA": 3,
+                "SCHEMA_INVALID": 3
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "awaiting_input",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Four quick dinners for however many people summer-hols was planned for; call it autumn-hols."
+            },
+            {
+                "role": "assistant",
+                "text": "What is the number of people for autumn-hols?"
+            },
+            {
+                "role": "question",
+                "text": "What is the number of people for autumn-hols?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "3"
+            },
+            {
+                "role": "assistant",
+                "text": "What is the number of people for autumn-hols?"
+            },
+            {
+                "role": "question",
+                "text": "What is the number of people for autumn-hols?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "3"
+            },
+            {
+                "role": "assistant",
+                "text": "What is the number of people for autumn-hols?"
+            },
+            {
+                "role": "question",
+                "text": "What is the number of people for autumn-hols?"
+            }
+        ],
+        "usage": {
+            "turns": 6,
+            "toolCalls": 0,
+            "repairs": 0,
+            "elapsedMillis": 3737
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {
+                "schema_invalid": 3
+            },
+            "toolCalls": 0,
+            "repairs": 0,
+            "clarifications": 3,
+            "humanReview": false,
+            "humanReviewQuestion": "What is the number of people for autumn-hols?",
+            "endToEndMillis": 3739,
+            "usage": {
+                "inputTokens": 6441,
+                "outputTokens": 165,
+                "responses": 6
+            },
+            "sampledRunnerHeapMaxBytes": 1117154696,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3039084072,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 1107409472
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795778858904,
+        "finishedAt": 1795778862643
+    },
+    "replaces": []
+}

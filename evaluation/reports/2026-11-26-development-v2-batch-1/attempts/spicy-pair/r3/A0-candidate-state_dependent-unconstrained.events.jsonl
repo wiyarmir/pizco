@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"900f343eb89f7e317eb07e1ff2f32437","elapsedMillis":0}
+{"type":"TurnStarted","runId":"900f343eb89f7e317eb07e1ff2f32437","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"900f343eb89f7e317eb07e1ff2f32437","elapsedMillis":298,"text":"","actions":[{"id":"act_8eff4b71_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionValidated","runId":"900f343eb89f7e317eb07e1ff2f32437","elapsedMillis":298,"actionId":"act_8eff4b71_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":60,"limit":2},"actionKey":"2448372b7becf25f37f3f1aa4013b695"}
+{"type":"ActionStarted","runId":"900f343eb89f7e317eb07e1ff2f32437","elapsedMillis":298,"actionId":"act_8eff4b71_1","toolName":"search_recipes","actionKey":"2448372b7becf25f37f3f1aa4013b695"}
+{"type":"ActionCompleted","runId":"900f343eb89f7e317eb07e1ff2f32437","elapsedMillis":298,"actionId":"act_8eff4b71_1","actionKey":"2448372b7becf25f37f3f1aa4013b695","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"900f343eb89f7e317eb07e1ff2f32437","elapsedMillis":298,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"900f343eb89f7e317eb07e1ff2f32437","elapsedMillis":584,"text":"Do you want the recipes to be saved for 1 or 2 people?","actions":[]}
+{"type":"RunFinished","runId":"900f343eb89f7e317eb07e1ff2f32437","elapsedMillis":584,"terminal":"awaiting_input","question":"Do you want the recipes to be saved for 1 or 2 people?"}
+{"type":"trace","runId":"900f343eb89f7e317eb07e1ff2f32437","actionId":"act_8eff4b71_1","actionKey":"2448372b7becf25f37f3f1aa4013b695","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":60,"limit":2},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,60 @@
+{
+  "id": "58-family-feast-shrinks",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-count-and-servings-together",
+  "conversation": [
+    {
+      "user": "There are six of us for the holidays; five dinners in a plan called family-feast, please."
+    }
+  ],
+  "followUpTurns": [
+    "Half the family has cancelled. It's three of us now, and three dinners will do."
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 5,
+    "servings": 6,
+    "followUpChange": [
+      "count",
+      "servings"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "family-feast",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 3,
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 6,
+          "recipeCount": 5
+        },
+        {
+          "revision": 2,
+          "servings": 3,
+          "recipeCount": 3
+        }
+      ]
+    }
+  ]
+}

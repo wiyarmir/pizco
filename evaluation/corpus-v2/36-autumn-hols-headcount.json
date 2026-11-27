@@ -1,0 +1,62 @@
+{
+  "id": "36-autumn-hols-headcount",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-from-stored-plan",
+  "conversation": [
+    {
+      "user": "Four quick dinners for however many people summer-hols was planned for; call it autumn-hols."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "summer-hols",
+        "servings": 3,
+        "recipeIds": [
+          "beef-bolognese",
+          "veg-margherita-pizza",
+          "veg-caprese-salad",
+          "shrimp-scampi"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "3"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "quick"
+    ],
+    "exclusions": [],
+    "count": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planId": "autumn-hols",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "quick"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

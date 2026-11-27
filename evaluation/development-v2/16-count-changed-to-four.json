@@ -1,0 +1,32 @@
+{
+  "id": "count-changed-to-four",
+  "version": 2,
+  "family": "count-changed-to-four",
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "servingsStated": true,
+  "conversation": [
+    { "user": "Save a plan called week-5 with two quick dinners for three people." }
+  ],
+  "followUpTurns": ["Could you make that four dinners instead?"],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "week-5",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": ["quick"],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        { "revision": 1, "servings": 3, "recipeCount": 2, "tags": ["quick"] },
+        { "revision": 2, "servings": 3, "recipeCount": 4, "tags": ["quick"] }
+      ]
+    }
+  ],
+  "constraints": { "tags": ["quick"], "count": 2, "servings": 3, "followUpChange": ["count"] }
+}

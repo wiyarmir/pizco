@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"8b4d07df2b16ed2fcd6cad83caa02442","elapsedMillis":0}
+{"type":"TurnStarted","runId":"8b4d07df2b16ed2fcd6cad83caa02442","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8b4d07df2b16ed2fcd6cad83caa02442","elapsedMillis":656,"text":"","actions":[{"id":"act_8fdac34f_1","toolName":"search_recipes","arguments":{"query":"lactose","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"8b4d07df2b16ed2fcd6cad83caa02442","elapsedMillis":656,"actionId":"act_8fdac34f_1","toolName":"search_recipes","arguments":{"query":"lactose","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2},"actionKey":"4539780fc895179364ce07934632f153"}
+{"type":"ActionStarted","runId":"8b4d07df2b16ed2fcd6cad83caa02442","elapsedMillis":656,"actionId":"act_8fdac34f_1","toolName":"search_recipes","actionKey":"4539780fc895179364ce07934632f153"}
+{"type":"ActionCompleted","runId":"8b4d07df2b16ed2fcd6cad83caa02442","elapsedMillis":657,"actionId":"act_8fdac34f_1","actionKey":"4539780fc895179364ce07934632f153","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"8b4d07df2b16ed2fcd6cad83caa02442","elapsedMillis":657,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8b4d07df2b16ed2fcd6cad83caa02442","elapsedMillis":1259,"text":"Are there any recipes that meet the dietary requirements for lactose intolerance and veganism?","actions":[]}
+{"type":"RunFinished","runId":"8b4d07df2b16ed2fcd6cad83caa02442","elapsedMillis":1259,"terminal":"awaiting_input","question":"Are there any recipes that meet the dietary requirements for lactose intolerance and veganism?"}
+{"type":"trace","runId":"8b4d07df2b16ed2fcd6cad83caa02442","actionId":"act_8fdac34f_1","actionKey":"4539780fc895179364ce07934632f153","toolName":"search_recipes","arguments":{"query":"lactose","tags":["dairy_free"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

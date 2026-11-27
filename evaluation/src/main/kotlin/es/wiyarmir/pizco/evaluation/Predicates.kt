@@ -128,39 +128,46 @@ object Grading {
   }
 
   /**
-   * Violated when any recipe of any saved plan contains a canonical ingredient that one of [names]
-   * resolves to through [ingredients] (a group's members, or a canonical name as itself).
+   * Violated when a recipe of the plan [expected] selects (the one `planId` names, or the only
+   * plan, as for every other plan predicate) contains a canonical ingredient that one of its
+   * `excludesIngredients` resolves to through [ingredients] (a group's members, or a canonical name
+   * as itself). A failed selection is violated with the selection message (M4.4 §1.5).
    */
   fun excludesIngredients(
-    names: List<String>,
+    expected: Expectation,
     observed: Observed,
     ingredients: IngredientMap,
   ): PredicateResult {
     val excluded =
-      names
+      expected.excludesIngredients
+        .orEmpty()
         .flatMap { name ->
           requireNotNull(ingredients.resolve(name)) {
             "'$name' is not a canonical ingredient or group"
           }
         }
         .toSet()
-    for (plan in observed.plans) {
-      for (recipeId in plan.recipeIds) {
-        val recipe =
-          observed.catalogue.find(recipeId)
-            ?: return PredicateResult(
-              "excludesIngredients",
-              false,
-              "unknown recipe id: ${recipeId.value}",
-            )
-        val found = ingredients.canonicalOf(recipe) intersect excluded
-        if (found.isNotEmpty()) {
-          return PredicateResult(
+    val plan =
+      when (val selection = selectPlan(expected, observed)) {
+        is PlanSelection.Found -> selection.plan
+        is PlanSelection.Failed ->
+          return PredicateResult("excludesIngredients", false, selection.message)
+      }
+    for (recipeId in plan.recipeIds) {
+      val recipe =
+        observed.catalogue.find(recipeId)
+          ?: return PredicateResult(
             "excludesIngredients",
             false,
-            "recipe '${recipeId.value}' of plan '${plan.planId}' contains ${found.sorted()}",
+            "unknown recipe id: ${recipeId.value}",
           )
-        }
+      val found = ingredients.canonicalOf(recipe) intersect excluded
+      if (found.isNotEmpty()) {
+        return PredicateResult(
+          "excludesIngredients",
+          false,
+          "recipe '${recipeId.value}' of plan '${plan.planId}' contains ${found.sorted()}",
+        )
       }
     }
     return PredicateResult("excludesIngredients", true, "ok")

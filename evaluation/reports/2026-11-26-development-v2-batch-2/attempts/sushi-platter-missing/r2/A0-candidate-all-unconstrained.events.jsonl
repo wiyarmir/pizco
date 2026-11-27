@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"7fdf83c018e7659c8790607fd59cd6b7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7fdf83c018e7659c8790607fd59cd6b7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7fdf83c018e7659c8790607fd59cd6b7","elapsedMillis":323,"text":"","actions":[{"id":"act_5db8c96b_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"7fdf83c018e7659c8790607fd59cd6b7","elapsedMillis":324,"actionId":"act_5db8c96b_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"c6415882a66b860d866e1598f5c30bc0"}
+{"type":"ActionStarted","runId":"7fdf83c018e7659c8790607fd59cd6b7","elapsedMillis":324,"actionId":"act_5db8c96b_1","toolName":"search_recipes","actionKey":"c6415882a66b860d866e1598f5c30bc0"}
+{"type":"ActionCompleted","runId":"7fdf83c018e7659c8790607fd59cd6b7","elapsedMillis":324,"actionId":"act_5db8c96b_1","actionKey":"c6415882a66b860d866e1598f5c30bc0","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"7fdf83c018e7659c8790607fd59cd6b7","elapsedMillis":324,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"7fdf83c018e7659c8790607fd59cd6b7","elapsedMillis":611,"text":"Do you want me to search for sushi recipes with specific details like ingredients or preparation time?","actions":[]}
+{"type":"RunFinished","runId":"7fdf83c018e7659c8790607fd59cd6b7","elapsedMillis":612,"terminal":"awaiting_input","question":"Do you want me to search for sushi recipes with specific details like ingredients or preparation time?"}
+{"type":"trace","runId":"7fdf83c018e7659c8790607fd59cd6b7","actionId":"act_5db8c96b_1","actionKey":"c6415882a66b860d866e1598f5c30bc0","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

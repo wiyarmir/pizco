@@ -1,0 +1,49 @@
+{
+  "id": "15-under-twenty-solo",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-quick-tag-tighter-clock",
+  "conversation": [
+    {
+      "user": "Five quick dinners for just me, though none of them should take a full 20 minutes. Plan: under-twenty."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "quick"
+    ],
+    "exclusions": [],
+    "maxPrepMinutes": 20,
+    "count": 5,
+    "servings": 1,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "under-twenty",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 1,
+      "tags": [
+        "quick"
+      ],
+      "maxPrepMinutesExclusive": 20,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

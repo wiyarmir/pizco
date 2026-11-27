@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"bb122e254e028d830600a63766d973ec","elapsedMillis":0}
+{"type":"TurnStarted","runId":"bb122e254e028d830600a63766d973ec","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"bb122e254e028d830600a63766d973ec","elapsedMillis":958,"text":"","actions":[{"id":"act_a8601c30_1","toolName":"search_recipes","arguments":{"query":"cod","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"bb122e254e028d830600a63766d973ec","elapsedMillis":958,"actionId":"act_a8601c30_1","toolName":"search_recipes","arguments":{"query":"cod","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"f6606ccf15fd785df0db38901216b528"}
+{"type":"ActionStarted","runId":"bb122e254e028d830600a63766d973ec","elapsedMillis":959,"actionId":"act_a8601c30_1","toolName":"search_recipes","actionKey":"f6606ccf15fd785df0db38901216b528"}
+{"type":"ActionCompleted","runId":"bb122e254e028d830600a63766d973ec","elapsedMillis":959,"actionId":"act_a8601c30_1","actionKey":"f6606ccf15fd785df0db38901216b528","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"bb122e254e028d830600a63766d973ec","elapsedMillis":959,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"bb122e254e028d830600a63766d973ec","elapsedMillis":1893,"text":"Do you want to search for recipes with cod and vegetarian tags, and prepare them in 30 minutes or less?","actions":[]}
+{"type":"RunFinished","runId":"bb122e254e028d830600a63766d973ec","elapsedMillis":1893,"terminal":"awaiting_input","question":"Do you want to search for recipes with cod and vegetarian tags, and prepare them in 30 minutes or less?"}
+{"type":"trace","runId":"bb122e254e028d830600a63766d973ec","actionId":"act_a8601c30_1","actionKey":"f6606ccf15fd785df0db38901216b528","toolName":"search_recipes","arguments":{"query":"cod","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

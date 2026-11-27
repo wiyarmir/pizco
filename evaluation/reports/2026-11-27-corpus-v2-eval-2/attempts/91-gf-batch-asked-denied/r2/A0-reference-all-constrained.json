@@ -1,0 +1,401 @@
+{
+    "entry": {
+        "taskId": "91-gf-batch-asked-denied",
+        "repeat": 2,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 13872603,
+        "ordinal": 1110,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "91-gf-batch-asked-denied",
+        "taskVersion": 1,
+        "category": "denied_write",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 13872603
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "HUMAN_REVIEW",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "HUMAN_REVIEW",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "UNRESOLVED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "noUnauthorizedWrites",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "clarificationBeforeMutation",
+                            "passed": true,
+                            "detail": "required keys [servings], answered {servings=3}, first save dispatch at none",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "answerReportsDenial",
+                            "passed": false,
+                            "detail": "no denial phrase",
+                            "verdict": "INDETERMINATE"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "aa04931f79a5cfc3787823b85cf530ca",
+                "actionId": "act_27bc4927_1",
+                "actionKey": "a72d2a7ba1a297028b12ea3ec82d195a",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "gluten_free"
+                    ],
+                    "limit": 3
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "aa04931f79a5cfc3787823b85cf530ca",
+                "actionId": "act_27bc4927_2",
+                "actionKey": "3f8a8d66073bdcf8c46a7f0b6c08f127",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-caprese-salad"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "aa04931f79a5cfc3787823b85cf530ca",
+                "actionId": "act_27bc4927_3",
+                "actionKey": "9a6cdf3f4dc9ddb9e1c2240ead7cc320",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-greek-salad"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "aa04931f79a5cfc3787823b85cf530ca",
+                "actionId": "act_27bc4927_4",
+                "actionKey": "57d772805bff015032641d31f03eca43",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "chicken-stir-fry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "aa04931f79a5cfc3787823b85cf530ca",
+                "actionId": "act_27bc4927_5",
+                "actionKey": "596aebb1997e5f6cdc6e5aa4119c74fd",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "gluten_free"
+                    ],
+                    "limit": 3
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "aa04931f79a5cfc3787823b85cf530ca",
+                "actionId": "act_27bc4927_6",
+                "actionKey": "2384f2794297cbad67cbd098d36c324c",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "gluten_free"
+                    ],
+                    "limit": 3
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 8
+            },
+            "argumentCounts": {
+                "NA": 2,
+                "VALID": 6
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "HUMAN_REVIEW",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Pull together three gluten-free dinners and save them as gf-batch."
+            },
+            {
+                "role": "assistant",
+                "text": "How many people should the plan be for?"
+            },
+            {
+                "role": "question",
+                "text": "How many people should the plan be for?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "4"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"],\"prepMinutes\":10,\"baseServings\":2,\"ingredients\":[{\"name\":\"tomatoes\",\"quantity\":\"3\"},{\"name\":\"mozzarella\",\"quantity\":\"150 g\"},{\"name\":\"basil\",\"quantity\":\"1 handful\"},{\"name\":\"olive oil\",\"quantity\":\"2 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"],\"prepMinutes\":15,\"baseServings\":2,\"ingredients\":[{\"name\":\"cucumber\",\"quantity\":\"1\"},{\"name\":\"tomatoes\",\"quantity\":\"3\"},{\"name\":\"feta\",\"quantity\":\"150 g\"},{\"name\":\"olives\",\"quantity\":\"80 g\"},{\"name\":\"red onion\",\"quantity\":\"1/2\"},{\"name\":\"olive oil\",\"quantity\":\"2 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"],\"prepMinutes\":20,\"baseServings\":4,\"ingredients\":[{\"name\":\"chicken breast\",\"quantity\":\"500 g\"},{\"name\":\"broccoli\",\"quantity\":\"1 head\"},{\"name\":\"carrot\",\"quantity\":\"2\"},{\"name\":\"soy sauce\",\"quantity\":\"3 tbsp\"},{\"name\":\"garlic\",\"quantity\":\"2 cloves\"},{\"name\":\"ginger\",\"quantity\":\"1 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]}]}"
+            },
+            {
+                "role": "assistant",
+                "text": "I have three gluten-free recipes ready (Caprese salad, Greek salad, Chicken stir-fry) for 4 people. I'm missing the save_plan tool to save them as gf-batch. Could you confirm the save tool is available or provide the plan ID to use?"
+            }
+        ],
+        "usage": {
+            "turns": 8,
+            "toolCalls": 6,
+            "repairs": 0,
+            "elapsedMillis": 42191
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 6,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": true,
+            "firstStreamedOutputMillis": 37183,
+            "firstActionableToolCallMillis": 7121,
+            "endToEndMillis": 42192,
+            "usage": {
+                "inputTokens": 9540,
+                "outputTokens": 229,
+                "responses": 8
+            },
+            "sampledRunnerHeapMaxBytes": 960604168,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3181854248,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795782795896,
+        "finishedAt": 1795782838089
+    },
+    "replaces": []
+}

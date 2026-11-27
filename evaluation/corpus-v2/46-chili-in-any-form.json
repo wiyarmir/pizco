@@ -1,0 +1,49 @@
+{
+  "id": "46-chili-in-any-form",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-ingredient-in-every-form",
+  "conversation": [
+    {
+      "user": "I'm allergic to chili, so nothing with it in any shape, fresh or dried. Four dinners for three, call it mild-week."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "chili"
+    ],
+    "count": 4,
+    "servings": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "mild-week",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "chili",
+        "chili flakes",
+        "chili powder"
+      ]
+    }
+  ]
+}

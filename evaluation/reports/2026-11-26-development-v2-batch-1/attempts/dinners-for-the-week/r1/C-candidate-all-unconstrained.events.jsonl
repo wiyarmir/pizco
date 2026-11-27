@@ -1,0 +1,30 @@
+{"type":"RunStarted","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":317,"text":"","actions":[{"id":"act_7d583488_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":317,"actionId":"act_7d583488_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"actionKey":"1c9e66db1dfbfa6e9b18ada1f5bd8ab0"}
+{"type":"ActionStarted","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":318,"actionId":"act_7d583488_1","toolName":"search_recipes","actionKey":"1c9e66db1dfbfa6e9b18ada1f5bd8ab0"}
+{"type":"ActionCompleted","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":318,"actionId":"act_7d583488_1","actionKey":"1c9e66db1dfbfa6e9b18ada1f5bd8ab0","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":318,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":778,"text":"","actions":[{"id":"act_7d583488_2","toolName":"save_plan","arguments":{"planId":"week-2","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"]}}]}
+{"type":"ActionValidated","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":778,"actionId":"act_7d583488_2","toolName":"save_plan","arguments":{"planId":"week-2","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"]},"actionKey":"09eb2a598ed2488b3359b481ca497fa9"}
+{"type":"ActionStarted","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":778,"actionId":"act_7d583488_2","toolName":"save_plan","actionKey":"09eb2a598ed2488b3359b481ca497fa9"}
+{"type":"ActionCompleted","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":778,"actionId":"act_7d583488_2","actionKey":"09eb2a598ed2488b3359b481ca497fa9","outcome":{"type":"success","output":{"planId":"week-2","revision":1,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":779,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1013,"text":"Plan"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1018,"text":" '"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1023,"text":"week"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1028,"text":"-"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1033,"text":"2"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1037,"text":"'"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1042,"text":" with"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1047,"text":" three"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1054,"text":" vegetarian"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1059,"text":" dinners"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1064,"text":" saved"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1069,"text":" successfully"}
+{"type":"TextDelta","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1074,"text":"."}
+{"type":"AssistantMessage","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1084,"text":"Plan 'week-2' with three vegetarian dinners saved successfully.","actions":[]}
+{"type":"RunFinished","runId":"a6944187c90161fa69c42b2440b364b0","elapsedMillis":1084,"terminal":"completed"}
+{"type":"trace","runId":"a6944187c90161fa69c42b2440b364b0","actionId":"act_7d583488_1","actionKey":"1c9e66db1dfbfa6e9b18ada1f5bd8ab0","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"a6944187c90161fa69c42b2440b364b0","actionId":"act_7d583488_2","actionKey":"09eb2a598ed2488b3359b481ca497fa9","toolName":"save_plan","arguments":{"planId":"week-2","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"week-2@1","planId":"week-2","revision":1,"servings":3,"recipeIds":["veg-avocado-toast","veg-caprese-salad","veg-hummus-wrap"],"idempotencyKey":"save_plan@1:week-2@1","committedAtMillis":1795728679870}

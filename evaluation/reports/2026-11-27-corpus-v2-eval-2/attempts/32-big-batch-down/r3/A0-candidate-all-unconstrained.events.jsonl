@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9a3e4b56345a72f915bc9292e98c5d7c","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9a3e4b56345a72f915bc9292e98c5d7c","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9a3e4b56345a72f915bc9292e98c5d7c","elapsedMillis":350,"text":"","actions":[{"id":"act_4c44e159_1","toolName":"search_recipes","arguments":{"query":"big-batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"9a3e4b56345a72f915bc9292e98c5d7c","elapsedMillis":351,"actionId":"act_4c44e159_1","toolName":"search_recipes","arguments":{"query":"big-batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"d613a906621e9102df48ff411b573fa0"}
+{"type":"ActionStarted","runId":"9a3e4b56345a72f915bc9292e98c5d7c","elapsedMillis":351,"actionId":"act_4c44e159_1","toolName":"search_recipes","actionKey":"d613a906621e9102df48ff411b573fa0"}
+{"type":"ActionCompleted","runId":"9a3e4b56345a72f915bc9292e98c5d7c","elapsedMillis":351,"actionId":"act_4c44e159_1","actionKey":"d613a906621e9102df48ff411b573fa0","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"9a3e4b56345a72f915bc9292e98c5d7c","elapsedMillis":351,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9a3e4b56345a72f915bc9292e98c5d7c","elapsedMillis":642,"text":"Do you want to change the recipes to be smaller portions or keep them as is?","actions":[]}
+{"type":"RunFinished","runId":"9a3e4b56345a72f915bc9292e98c5d7c","elapsedMillis":642,"terminal":"awaiting_input","question":"Do you want to change the recipes to be smaller portions or keep them as is?"}
+{"type":"trace","runId":"9a3e4b56345a72f915bc9292e98c5d7c","actionId":"act_4c44e159_1","actionKey":"d613a906621e9102df48ff411b573fa0","toolName":"search_recipes","arguments":{"query":"big-batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

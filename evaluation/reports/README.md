@@ -176,12 +176,14 @@ recorded here, and this partition then ceases to be untouched evidence for that 
 
 ## Corpus campaigns (from M4.3)
 
-Campaign directories are written by `evaluation/corpus-campaign.sh` over a recorded freeze
-([ADR 0013](../../docs/decisions/0013-corpus-evaluation.md)): `campaign.json` (plan, settings,
-both model identities, engine pin, corpus hash, frozen and head commits, deadline),
-`progress.json`, `attempts/<taskId>/r<repeat>/<model>-<tools>-<grammar>.{started.json,events.jsonl,json}`,
-`run.log`, `SUMMARY.md` and the blinded `packets/` (with `packets/mapping.json`, which the
-adjudicator does not open until adjudication is complete). Every attempt is kept; a defect found
+Frozen corpus campaign directories are written by `evaluation/corpus-campaign.sh` over a
+recorded freeze ([ADR 0013](../../docs/decisions/0013-corpus-evaluation.md)): `campaign.json`
+(plan, settings, both model identities, engine pin, corpus hash, frozen and head commits,
+deadline; from M4.4 also the five budgets and the contract identities), `progress.json`,
+`attempts/<taskId>/r<repeat>/<model>-<tools>-<grammar>.{started.json,events.jsonl,json}` (from
+M4.4 prefixed by the contract, `A0-…`), `run.log`, from M4.4 the stop record `runner.jsonl`,
+`SUMMARY.md` and the blinded `packets/` (with `packets/mapping.json`, which the adjudicator does
+not open until adjudication is complete). Every attempt is kept; a defect found
 after a start is recorded in that directory's `INVALIDATION.md` and run as a new evaluation
 version in a new directory. The pre-freeze development benchmarks are
 [2026-11-25-development-benchmark-eval-1-scoping](2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md)
@@ -211,3 +213,35 @@ PIZCO_OUT=evaluation/reports/2026-11-25-corpus-v1-eval-1 PIZCO_REFERENCE=~/model
 
 The [evidence record](../../docs/evidence/2026-11-25-corpus-v1-eval-1.md) has the tables, the
 brief's gate measures and the limits.
+
+### M4.4 smoke and development campaigns — 2026-11-26
+
+[2026-11-26-smoke-v1](2026-11-26-smoke-v1/) is the never-scored smoke run over `evaluation/smoke-v1/`
+(`CHECKS.md` only, no completion figure; [record](../../docs/evidence/2026-11-26-m4-4-smoke.md)).
+[2026-11-26-development-v2-batch-1](2026-11-26-development-v2-batch-1/SUMMARY.md) and
+[2026-11-26-development-v2-batch-2](2026-11-26-development-v2-batch-2/SUMMARY.md) are the
+development experiment over `evaluation/development-v2/`, each with `ARMS.md`, and
+[2026-11-26-development-v2-selection.md](2026-11-26-development-v2-selection.md) is `campaign
+select`'s output: no arm eligible, A0 retained (R-386;
+[record](../../docs/evidence/2026-11-26-m4-4-development.md)). Development evidence, not held-out.
+
+### `corpus-v2`, `eval-2` — 2026-11-27
+
+[2026-11-27-corpus-v2-eval-2](2026-11-27-corpus-v2-eval-2/SUMMARY.md), at recording commit
+`66ba8a7` (frozen `6a4cd70`), complete: 2,400 of 2,400 entries resolved, 0 interrupted, 0 retried,
+0 unrun, one `complete` stop in `runner.jsonl`. Contract A0, all five budgets stated. Candidate
+Qwen3-1.7B Q4_K_M 0 / 1,200 passed; reference Qwen3.8-27B Q4_K_M 442 / 1,200. `SUMMARY.md` ends
+with the viability statistic: 0.000, 95% family bootstrap [0.000, 0.000], `gate: not met`, so
+the outcome is "Candidate unsuitable under the tested contract and budgets" (R-435). Six
+human-review packets, model-adjudicated and confirmed in the maintainer's stead (R-439…R-442):
+0 success, 4 failure, 2 indeterminate in `SECONDARY.md`; primary results and the gate unchanged.
+A record's `usage` sums the runs of its conversation, while each budget bounds one run (ADR 0013).
+Labelled *desktop llama.cpp on macOS, model-quality evidence, not device evidence*. Executed from
+the repository root, with `PIZCO_LAUNCHER` unset:
+
+```sh
+PIZCO_CORPUS=evaluation/corpus-v2 PIZCO_EVALUATION_VERSION=eval-2 PIZCO_OUT=evaluation/reports/2026-11-27-corpus-v2-eval-2 PIZCO_REFERENCE=~/models/Qwen3.8-27B-Q4_K_M.gguf PIZCO_REFERENCE_SHA256=e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520 PIZCO_CANDIDATE_SHA256=b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897 evaluation/corpus-campaign.sh
+```
+
+The [evidence record](../../docs/evidence/2026-11-27-corpus-v2-eval-2.md) has the tables, the
+brief's gate measures, the run conditions (R-434) and the limits.

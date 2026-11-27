@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"c9559ab1d416dc2be1924aa15f6e9293","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c9559ab1d416dc2be1924aa15f6e9293","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c9559ab1d416dc2be1924aa15f6e9293","elapsedMillis":541,"text":"","actions":[{"id":"act_6bedaf6d_1","toolName":"search_recipes","arguments":{"query":"three dinners","tags":"house-menu","maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"c9559ab1d416dc2be1924aa15f6e9293","elapsedMillis":541,"actionId":"act_6bedaf6d_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"7e13a52026e1d69cd61711e14b5ba7dd"}
+{"type":"TurnStarted","runId":"c9559ab1d416dc2be1924aa15f6e9293","elapsedMillis":541,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c9559ab1d416dc2be1924aa15f6e9293","elapsedMillis":1054,"text":"Can you provide more details about the dietary preferences or any specific ingredients you want to include in the recipes?","actions":[]}
+{"type":"RunFinished","runId":"c9559ab1d416dc2be1924aa15f6e9293","elapsedMillis":1054,"terminal":"awaiting_input","question":"Can you provide more details about the dietary preferences or any specific ingredients you want to include in the recipes?"}
+{"type":"trace","runId":"c9559ab1d416dc2be1924aa15f6e9293","actionId":"act_6bedaf6d_1","actionKey":"7e13a52026e1d69cd61711e14b5ba7dd","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

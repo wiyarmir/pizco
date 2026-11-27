@@ -130,6 +130,7 @@ object Adjudication {
           status =
             outcome?.let { if (it.score == 1) AttemptStatus.PASSED else AttemptStatus.FAILED },
           interruptions = 0,
+          retries = 0,
           budgetExhausted = null,
           endToEndMillis = null,
           firstStreamedOutputMillis = null,

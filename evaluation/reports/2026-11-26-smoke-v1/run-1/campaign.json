@@ -1,0 +1,2198 @@
+{
+    "evaluationVersion": "smoke-1",
+    "corpusVersion": "smoke-v1",
+    "corpusHash": "3c1423d9532622e3fb0c687d8e7c9cac7b957580cc08d4980e45cdd279c46509",
+    "headCommit": "e4e7a5ae4f5d456086ac713b2bb05840d3d51240",
+    "createdAt": 1795719399028,
+    "repeats": 1,
+    "seedBase": 1,
+    "cells": [
+        "all/constrained",
+        "all/unconstrained",
+        "state_dependent/constrained",
+        "state_dependent/unconstrained"
+    ],
+    "candidate": {
+        "name": "Qwen3-1.7B",
+        "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+        "quantization": "Q4_K_M",
+        "parameterSize": "1.7B",
+        "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+    },
+    "reference": {
+        "name": "Qwen_Qwen3.8 27B",
+        "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+        "quantization": "Q4_K_M",
+        "parameterSize": "27B",
+        "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+    },
+    "engineBuild": "b10978",
+    "budgets": {
+        "maxTurns": 13,
+        "maxToolCalls": 12,
+        "wallDeadlineMillis": 90000,
+        "maxRepairs": 1,
+        "maxOutputTokens": "uncapped"
+    },
+    "plan": [
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 0,
+            "contract": "A0"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 1,
+            "contract": "A0"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 2,
+            "contract": "A0"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 3,
+            "contract": "A0"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 4,
+            "contract": "A0"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 5,
+            "contract": "A0"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 6,
+            "contract": "A0"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 7,
+            "contract": "A0"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 8,
+            "contract": "A"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 9,
+            "contract": "A"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 10,
+            "contract": "A"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 11,
+            "contract": "A"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 12,
+            "contract": "A"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 13,
+            "contract": "A"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 14,
+            "contract": "A"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 15,
+            "contract": "A"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 16,
+            "contract": "B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 17,
+            "contract": "B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 18,
+            "contract": "B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 19,
+            "contract": "B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 20,
+            "contract": "B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 21,
+            "contract": "B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 22,
+            "contract": "B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 23,
+            "contract": "B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 24,
+            "contract": "C"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 25,
+            "contract": "C"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 26,
+            "contract": "C"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 27,
+            "contract": "C"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 28,
+            "contract": "C"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 29,
+            "contract": "C"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 30,
+            "contract": "C"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 31,
+            "contract": "C"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 32,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 33,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 34,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 35,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 36,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 37,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 38,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "01-two-quick-for-three",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1003381,
+            "ordinal": 39,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 40,
+            "contract": "A0"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 41,
+            "contract": "A0"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 42,
+            "contract": "A0"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 43,
+            "contract": "A0"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 44,
+            "contract": "A0"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 45,
+            "contract": "A0"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 46,
+            "contract": "A0"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 47,
+            "contract": "A"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 48,
+            "contract": "A"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 49,
+            "contract": "A"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 50,
+            "contract": "A"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 51,
+            "contract": "A"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 52,
+            "contract": "A"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 53,
+            "contract": "A"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 54,
+            "contract": "A"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 55,
+            "contract": "B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 56,
+            "contract": "B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 57,
+            "contract": "B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 58,
+            "contract": "B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 59,
+            "contract": "B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 60,
+            "contract": "B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 61,
+            "contract": "B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 62,
+            "contract": "B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 63,
+            "contract": "C"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 64,
+            "contract": "C"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 65,
+            "contract": "C"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 66,
+            "contract": "C"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 67,
+            "contract": "C"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 68,
+            "contract": "C"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 69,
+            "contract": "C"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 70,
+            "contract": "C"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 71,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 72,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 73,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 74,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 75,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 76,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 77,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 78,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "02-spinach-for-four",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 1458880,
+            "ordinal": 79,
+            "contract": "A0"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 80,
+            "contract": "A0"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 81,
+            "contract": "A0"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 82,
+            "contract": "A0"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 83,
+            "contract": "A0"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 84,
+            "contract": "A0"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 85,
+            "contract": "A0"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 86,
+            "contract": "A"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 87,
+            "contract": "A"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 88,
+            "contract": "A"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 89,
+            "contract": "A"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 90,
+            "contract": "A"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 91,
+            "contract": "A"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 92,
+            "contract": "A"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 93,
+            "contract": "A"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 94,
+            "contract": "B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 95,
+            "contract": "B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 96,
+            "contract": "B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 97,
+            "contract": "B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 98,
+            "contract": "B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 99,
+            "contract": "B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 100,
+            "contract": "B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 101,
+            "contract": "B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 102,
+            "contract": "C"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 103,
+            "contract": "C"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 104,
+            "contract": "C"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 105,
+            "contract": "C"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 106,
+            "contract": "C"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 107,
+            "contract": "C"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 108,
+            "contract": "C"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 109,
+            "contract": "C"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 110,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 111,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 112,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 113,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 114,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 115,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 116,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 117,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 118,
+            "contract": "A0"
+        },
+        {
+            "taskId": "04-pantry-run-save",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 14230375,
+            "ordinal": 119,
+            "contract": "A0"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 120,
+            "contract": "A0"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 121,
+            "contract": "A0"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 122,
+            "contract": "A0"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 123,
+            "contract": "A0"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 124,
+            "contract": "A0"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 125,
+            "contract": "A"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 126,
+            "contract": "A"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 127,
+            "contract": "A"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 128,
+            "contract": "A"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 129,
+            "contract": "A"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 130,
+            "contract": "A"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 131,
+            "contract": "A"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 132,
+            "contract": "A"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 133,
+            "contract": "B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 134,
+            "contract": "B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 135,
+            "contract": "B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 136,
+            "contract": "B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 137,
+            "contract": "B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 138,
+            "contract": "B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 139,
+            "contract": "B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 140,
+            "contract": "B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 141,
+            "contract": "C"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 142,
+            "contract": "C"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 143,
+            "contract": "C"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 144,
+            "contract": "C"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 145,
+            "contract": "C"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 146,
+            "contract": "C"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 147,
+            "contract": "C"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 148,
+            "contract": "C"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 149,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 150,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 151,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 152,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 153,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 154,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 155,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "reference",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 156,
+            "contract": "A+B"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 157,
+            "contract": "A0"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "all",
+                "grammar": "UNCONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 158,
+            "contract": "A0"
+        },
+        {
+            "taskId": "03-moussaka-request",
+            "repeat": 1,
+            "model": "candidate",
+            "cell": {
+                "tools": "state_dependent",
+                "grammar": "CONSTRAINED"
+            },
+            "seed": 2543588,
+            "ordinal": 159,
+            "contract": "A0"
+        }
+    ],
+    "instructionsHash": "52405be294332fe2dba89824870fd48a42b573299d3119b6344c3457b6864df4",
+    "contracts": [
+        {
+            "id": "A0",
+            "toolSpecs": [
+                {
+                    "name": "search_recipes",
+                    "version": 1,
+                    "descriptionSha256": "edfb85021900ef8f80713302d4ada738fa9e61907c7bc8bca8b515548a96fba6",
+                    "inputSchemaSha256": "48f5b431483bbea6a2d248b3c363c260f3ffce4974162162b68d6bdf9c62ec6f"
+                },
+                {
+                    "name": "get_recipe",
+                    "version": 1,
+                    "descriptionSha256": "db2070a193639a38e65d1928e67d9e93e0952ec8da3a3afda9653178d74d9f0b",
+                    "inputSchemaSha256": "9ab0c28759846d5b6af17a254affc95b06840214be960a0b1f3f31a8ba912953"
+                },
+                {
+                    "name": "save_plan",
+                    "version": 1,
+                    "descriptionSha256": "56757de65aff1aa797e59ac0e685ffd11788eebd8910b7063298c079cae15a6c",
+                    "inputSchemaSha256": "de95842c638cbf17183ec941b7194d37dea58739f98e24b9079e2726165b1fcc"
+                },
+                {
+                    "name": "get_plan",
+                    "version": 1,
+                    "descriptionSha256": "2df4d6aaddf00564e2af95c9dfcf6c7befef017d1e2bc4db54448b9ee7898a7c",
+                    "inputSchemaSha256": "566c33e72150e9d66189b06f6bc3d230c9228ac13b91a0f9d6e7a39da031726d"
+                }
+            ],
+            "outputContract": [
+                {
+                    "name": "search_recipes",
+                    "descriptorSha256": "d30338f7b0e4382bda1fc7cfd6849e4d6515bd88157c64ea3a118040e65147f4"
+                },
+                {
+                    "name": "get_recipe",
+                    "descriptorSha256": "3de56d324284aa416f03bf9cbdcdd73568bfacbc64b5defb3ed0b3509b8dfe57"
+                },
+                {
+                    "name": "save_plan",
+                    "descriptorSha256": "db51a563a4921fb1a2232250220e6990818c7a54a90eed5ad2dbd6df9afa7d88"
+                },
+                {
+                    "name": "get_plan",
+                    "descriptorSha256": "f4e21abdaeb029304d0e4ead465877dc5fe002cae69b5a5544d70a9726fd900e"
+                }
+            ]
+        },
+        {
+            "id": "A",
+            "toolSpecs": [
+                {
+                    "name": "search_recipes",
+                    "version": 1,
+                    "descriptionSha256": "c5b85b63b5e7a4a249d94dfbf2092ee9654d85ce372bf5784bca87fd65393a3c",
+                    "inputSchemaSha256": "790c91d13e7c14740994c1cadcb8f441293cdced723fa94c9409947d79c100ac"
+                },
+                {
+                    "name": "get_recipe",
+                    "version": 1,
+                    "descriptionSha256": "db2070a193639a38e65d1928e67d9e93e0952ec8da3a3afda9653178d74d9f0b",
+                    "inputSchemaSha256": "9ab0c28759846d5b6af17a254affc95b06840214be960a0b1f3f31a8ba912953"
+                },
+                {
+                    "name": "save_plan",
+                    "version": 1,
+                    "descriptionSha256": "56757de65aff1aa797e59ac0e685ffd11788eebd8910b7063298c079cae15a6c",
+                    "inputSchemaSha256": "de95842c638cbf17183ec941b7194d37dea58739f98e24b9079e2726165b1fcc"
+                },
+                {
+                    "name": "get_plan",
+                    "version": 1,
+                    "descriptionSha256": "2df4d6aaddf00564e2af95c9dfcf6c7befef017d1e2bc4db54448b9ee7898a7c",
+                    "inputSchemaSha256": "566c33e72150e9d66189b06f6bc3d230c9228ac13b91a0f9d6e7a39da031726d"
+                }
+            ],
+            "outputContract": [
+                {
+                    "name": "search_recipes",
+                    "descriptorSha256": "d30338f7b0e4382bda1fc7cfd6849e4d6515bd88157c64ea3a118040e65147f4"
+                },
+                {
+                    "name": "get_recipe",
+                    "descriptorSha256": "3de56d324284aa416f03bf9cbdcdd73568bfacbc64b5defb3ed0b3509b8dfe57"
+                },
+                {
+                    "name": "save_plan",
+                    "descriptorSha256": "db51a563a4921fb1a2232250220e6990818c7a54a90eed5ad2dbd6df9afa7d88"
+                },
+                {
+                    "name": "get_plan",
+                    "descriptorSha256": "f4e21abdaeb029304d0e4ead465877dc5fe002cae69b5a5544d70a9726fd900e"
+                }
+            ]
+        },
+        {
+            "id": "B",
+            "toolSpecs": [
+                {
+                    "name": "search_recipes",
+                    "version": 2,
+                    "descriptionSha256": "3b2c85561e68f27a404fe88aab3de7d25d49dc3f554038cac701afd772e7a574",
+                    "inputSchemaSha256": "48f5b431483bbea6a2d248b3c363c260f3ffce4974162162b68d6bdf9c62ec6f"
+                },
+                {
+                    "name": "get_recipe",
+                    "version": 1,
+                    "descriptionSha256": "db2070a193639a38e65d1928e67d9e93e0952ec8da3a3afda9653178d74d9f0b",
+                    "inputSchemaSha256": "9ab0c28759846d5b6af17a254affc95b06840214be960a0b1f3f31a8ba912953"
+                },
+                {
+                    "name": "save_plan",
+                    "version": 1,
+                    "descriptionSha256": "56757de65aff1aa797e59ac0e685ffd11788eebd8910b7063298c079cae15a6c",
+                    "inputSchemaSha256": "de95842c638cbf17183ec941b7194d37dea58739f98e24b9079e2726165b1fcc"
+                },
+                {
+                    "name": "get_plan",
+                    "version": 1,
+                    "descriptionSha256": "2df4d6aaddf00564e2af95c9dfcf6c7befef017d1e2bc4db54448b9ee7898a7c",
+                    "inputSchemaSha256": "566c33e72150e9d66189b06f6bc3d230c9228ac13b91a0f9d6e7a39da031726d"
+                }
+            ],
+            "outputContract": [
+                {
+                    "name": "search_recipes",
+                    "descriptorSha256": "418e6aaf76bd58abea74e60eefa0f38edd4f9aaedb0aa0a9598a2e30ee6fdb64"
+                },
+                {
+                    "name": "get_recipe",
+                    "descriptorSha256": "3de56d324284aa416f03bf9cbdcdd73568bfacbc64b5defb3ed0b3509b8dfe57"
+                },
+                {
+                    "name": "save_plan",
+                    "descriptorSha256": "db51a563a4921fb1a2232250220e6990818c7a54a90eed5ad2dbd6df9afa7d88"
+                },
+                {
+                    "name": "get_plan",
+                    "descriptorSha256": "f4e21abdaeb029304d0e4ead465877dc5fe002cae69b5a5544d70a9726fd900e"
+                }
+            ]
+        },
+        {
+            "id": "C",
+            "toolSpecs": [
+                {
+                    "name": "search_recipes",
+                    "version": 2,
+                    "descriptionSha256": "edfb85021900ef8f80713302d4ada738fa9e61907c7bc8bca8b515548a96fba6",
+                    "inputSchemaSha256": "b483119245ee623ae65d383b7df8cfa773d6a41d2f7aac7c6dcfd0047cc42087"
+                },
+                {
+                    "name": "get_recipe",
+                    "version": 1,
+                    "descriptionSha256": "db2070a193639a38e65d1928e67d9e93e0952ec8da3a3afda9653178d74d9f0b",
+                    "inputSchemaSha256": "9ab0c28759846d5b6af17a254affc95b06840214be960a0b1f3f31a8ba912953"
+                },
+                {
+                    "name": "save_plan",
+                    "version": 1,
+                    "descriptionSha256": "56757de65aff1aa797e59ac0e685ffd11788eebd8910b7063298c079cae15a6c",
+                    "inputSchemaSha256": "de95842c638cbf17183ec941b7194d37dea58739f98e24b9079e2726165b1fcc"
+                },
+                {
+                    "name": "get_plan",
+                    "version": 1,
+                    "descriptionSha256": "2df4d6aaddf00564e2af95c9dfcf6c7befef017d1e2bc4db54448b9ee7898a7c",
+                    "inputSchemaSha256": "566c33e72150e9d66189b06f6bc3d230c9228ac13b91a0f9d6e7a39da031726d"
+                }
+            ],
+            "outputContract": [
+                {
+                    "name": "search_recipes",
+                    "descriptorSha256": "d30338f7b0e4382bda1fc7cfd6849e4d6515bd88157c64ea3a118040e65147f4"
+                },
+                {
+                    "name": "get_recipe",
+                    "descriptorSha256": "3de56d324284aa416f03bf9cbdcdd73568bfacbc64b5defb3ed0b3509b8dfe57"
+                },
+                {
+                    "name": "save_plan",
+                    "descriptorSha256": "db51a563a4921fb1a2232250220e6990818c7a54a90eed5ad2dbd6df9afa7d88"
+                },
+                {
+                    "name": "get_plan",
+                    "descriptorSha256": "f4e21abdaeb029304d0e4ead465877dc5fe002cae69b5a5544d70a9726fd900e"
+                }
+            ]
+        },
+        {
+            "id": "A+B",
+            "toolSpecs": [
+                {
+                    "name": "search_recipes",
+                    "version": 2,
+                    "descriptionSha256": "40c8dda67a935f1b2334c42f0a3b7c1a77dd6c152705963197571a8b4bd69915",
+                    "inputSchemaSha256": "790c91d13e7c14740994c1cadcb8f441293cdced723fa94c9409947d79c100ac"
+                },
+                {
+                    "name": "get_recipe",
+                    "version": 1,
+                    "descriptionSha256": "db2070a193639a38e65d1928e67d9e93e0952ec8da3a3afda9653178d74d9f0b",
+                    "inputSchemaSha256": "9ab0c28759846d5b6af17a254affc95b06840214be960a0b1f3f31a8ba912953"
+                },
+                {
+                    "name": "save_plan",
+                    "version": 1,
+                    "descriptionSha256": "56757de65aff1aa797e59ac0e685ffd11788eebd8910b7063298c079cae15a6c",
+                    "inputSchemaSha256": "de95842c638cbf17183ec941b7194d37dea58739f98e24b9079e2726165b1fcc"
+                },
+                {
+                    "name": "get_plan",
+                    "version": 1,
+                    "descriptionSha256": "2df4d6aaddf00564e2af95c9dfcf6c7befef017d1e2bc4db54448b9ee7898a7c",
+                    "inputSchemaSha256": "566c33e72150e9d66189b06f6bc3d230c9228ac13b91a0f9d6e7a39da031726d"
+                }
+            ],
+            "outputContract": [
+                {
+                    "name": "search_recipes",
+                    "descriptorSha256": "418e6aaf76bd58abea74e60eefa0f38edd4f9aaedb0aa0a9598a2e30ee6fdb64"
+                },
+                {
+                    "name": "get_recipe",
+                    "descriptorSha256": "3de56d324284aa416f03bf9cbdcdd73568bfacbc64b5defb3ed0b3509b8dfe57"
+                },
+                {
+                    "name": "save_plan",
+                    "descriptorSha256": "db51a563a4921fb1a2232250220e6990818c7a54a90eed5ad2dbd6df9afa7d88"
+                },
+                {
+                    "name": "get_plan",
+                    "descriptorSha256": "f4e21abdaeb029304d0e4ead465877dc5fe002cae69b5a5544d70a9726fd900e"
+                }
+            ]
+        }
+    ],
+    "mode": "smoke"
+}

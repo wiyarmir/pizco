@@ -1,0 +1,49 @@
+{
+  "id": "24-gf-then-df-if-four",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-preferred-tag-with-fallback",
+  "conversation": [
+    {
+      "user": "Everything has to be gluten-free for my husband. I'd like them dairy-free too, but only if you can find four dinners that are both; if there aren't four, gluten-free on its own is fine. Four dinners for the two of us, saved as gf-first."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "gluten_free",
+      "dairy_free"
+    ],
+    "exclusions": [],
+    "count": 4,
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "gf-first",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "gluten_free",
+        "dairy_free"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

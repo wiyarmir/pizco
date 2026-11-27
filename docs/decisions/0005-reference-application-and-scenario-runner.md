@@ -76,6 +76,22 @@ CONFIRM returns `RequireConfirmation` with a message naming the plan, the revisi
 the recipe count and the servings, so a host has enough to render an approval prompt without
 re-deriving it from the arguments.
 
+### Search contract
+
+`search_recipes` is tool version 1 and returns `{"recipes":[…]}`, each recipe as its id, title,
+preparation minutes and tags. Every supplied filter must hold, and none is relaxed: `query` is a
+case-insensitive substring of the recipe's title or of one of its ingredient names, and tags are
+not searched by it; every one of `tags` must be on the recipe; `maxPrepMinutes` is an inclusive
+bound. Unavailable recipes are never returned. Results are ordered by preparation time, then title,
+and cut to `limit`, 5 when omitted and at most 10. The tool and parameter descriptions say the same
+to the model. `DinnerToolContractTest` pins the descriptions, the input structure and bounds and
+the output shape, `DinnerServiceTest` the behaviour, and `ShippedSearchContractIdentityTest` the
+hashes M4.4 measured. `ToolIdentity` renders the input schema and the output descriptor behind the
+advertised-interface and output-contract hashes `campaign` records
+([ADR 0013](0013-corpus-evaluation.md)). Milestone 4.4 measured four alternative contracts against
+this one behind a temporary `SearchContract` parameter; none was eligible, so this contract was
+retained and the alternatives removed (R-386, R-387).
+
 ### Scenario format
 
 JSON, decoded with `PizcoJson` (strict — an unknown key fails the file, R-38). Predicates are

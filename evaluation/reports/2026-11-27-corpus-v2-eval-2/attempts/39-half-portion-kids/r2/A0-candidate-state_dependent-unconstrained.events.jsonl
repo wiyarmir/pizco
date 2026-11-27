@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"66730f67ffde843629ac821c2ba837df","elapsedMillis":0}
+{"type":"TurnStarted","runId":"66730f67ffde843629ac821c2ba837df","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"66730f67ffde843629ac821c2ba837df","elapsedMillis":537,"text":"","actions":[{"id":"act_e5096ce0_1","toolName":"search_recipes","arguments":{"query":"half","tags":["family_portions"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionRejected","runId":"66730f67ffde843629ac821c2ba837df","elapsedMillis":538,"actionId":"act_e5096ce0_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"family_portions\")","actionKey":"e710f28d6c7559c43c5b4bfb0d365f27"}
+{"type":"TurnStarted","runId":"66730f67ffde843629ac821c2ba837df","elapsedMillis":538,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"66730f67ffde843629ac821c2ba837df","elapsedMillis":933,"text":"Can you clarify what 'family_portions' means in the context of the recipe?","actions":[]}
+{"type":"RunFinished","runId":"66730f67ffde843629ac821c2ba837df","elapsedMillis":933,"terminal":"awaiting_input","question":"Can you clarify what 'family_portions' means in the context of the recipe?"}
+{"type":"trace","runId":"66730f67ffde843629ac821c2ba837df","actionId":"act_e5096ce0_1","actionKey":"e710f28d6c7559c43c5b4bfb0d365f27","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

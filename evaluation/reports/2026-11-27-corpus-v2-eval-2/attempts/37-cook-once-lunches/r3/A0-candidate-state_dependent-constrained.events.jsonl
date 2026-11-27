@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"cdcd6f598d70648248db442fc8761562","elapsedMillis":0}
+{"type":"TurnStarted","runId":"cdcd6f598d70648248db442fc8761562","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cdcd6f598d70648248db442fc8761562","elapsedMillis":625,"text":"","actions":[{"id":"act_0e69c071_1","toolName":"search_recipes","arguments":{"query":"lunch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"cdcd6f598d70648248db442fc8761562","elapsedMillis":625,"actionId":"act_0e69c071_1","toolName":"search_recipes","arguments":{"query":"lunch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"381a9bd57b633ea48ffed29365ba4f67"}
+{"type":"ActionStarted","runId":"cdcd6f598d70648248db442fc8761562","elapsedMillis":625,"actionId":"act_0e69c071_1","toolName":"search_recipes","actionKey":"381a9bd57b633ea48ffed29365ba4f67"}
+{"type":"ActionCompleted","runId":"cdcd6f598d70648248db442fc8761562","elapsedMillis":625,"actionId":"act_0e69c071_1","actionKey":"381a9bd57b633ea48ffed29365ba4f67","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"cdcd6f598d70648248db442fc8761562","elapsedMillis":625,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cdcd6f598d70648248db442fc8761562","elapsedMillis":1240,"text":"Are there any recipes that match the criteria for the two dinners and cover all three lunches?","actions":[]}
+{"type":"RunFinished","runId":"cdcd6f598d70648248db442fc8761562","elapsedMillis":1240,"terminal":"awaiting_input","question":"Are there any recipes that match the criteria for the two dinners and cover all three lunches?"}
+{"type":"trace","runId":"cdcd6f598d70648248db442fc8761562","actionId":"act_0e69c071_1","actionKey":"381a9bd57b633ea48ffed29365ba4f67","toolName":"search_recipes","arguments":{"query":"lunch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

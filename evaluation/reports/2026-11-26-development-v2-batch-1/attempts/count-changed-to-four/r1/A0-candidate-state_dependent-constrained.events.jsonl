@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c379ae57cd8c5d10cc405adcdb97e339","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c379ae57cd8c5d10cc405adcdb97e339","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c379ae57cd8c5d10cc405adcdb97e339","elapsedMillis":586,"text":"","actions":[{"id":"act_6a93832f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"c379ae57cd8c5d10cc405adcdb97e339","elapsedMillis":586,"actionId":"act_6a93832f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2},"actionKey":"75427283d70b34f28e7fb4e7bff4ba7e"}
+{"type":"ActionStarted","runId":"c379ae57cd8c5d10cc405adcdb97e339","elapsedMillis":586,"actionId":"act_6a93832f_1","toolName":"search_recipes","actionKey":"75427283d70b34f28e7fb4e7bff4ba7e"}
+{"type":"ActionCompleted","runId":"c379ae57cd8c5d10cc405adcdb97e339","elapsedMillis":586,"actionId":"act_6a93832f_1","actionKey":"75427283d70b34f28e7fb4e7bff4ba7e","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c379ae57cd8c5d10cc405adcdb97e339","elapsedMillis":586,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c379ae57cd8c5d10cc405adcdb97e339","elapsedMillis":1063,"text":"Do you want to save the plan with the recipes found?","actions":[]}
+{"type":"RunFinished","runId":"c379ae57cd8c5d10cc405adcdb97e339","elapsedMillis":1063,"terminal":"awaiting_input","question":"Do you want to save the plan with the recipes found?"}
+{"type":"trace","runId":"c379ae57cd8c5d10cc405adcdb97e339","actionId":"act_6a93832f_1","actionKey":"75427283d70b34f28e7fb4e7bff4ba7e","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

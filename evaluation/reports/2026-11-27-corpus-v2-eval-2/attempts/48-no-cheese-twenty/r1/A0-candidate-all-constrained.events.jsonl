@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"cb4c6020290b8793659d30fc602360c1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"cb4c6020290b8793659d30fc602360c1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"cb4c6020290b8793659d30fc602360c1","elapsedMillis":634,"text":"","actions":[{"id":"act_3fceec88_1","toolName":"search_recipes","arguments":{"query":"no cheese","tags":["dairy_free"],"maxPrepMinutes":20,"limit":5}}]}
+{"type":"ActionValidated","runId":"cb4c6020290b8793659d30fc602360c1","elapsedMillis":634,"actionId":"act_3fceec88_1","toolName":"search_recipes","arguments":{"query":"no cheese","tags":["dairy_free"],"maxPrepMinutes":20,"limit":5},"actionKey":"cc2250a5b9fc270007524a873c7d102d"}
+{"type":"ActionStarted","runId":"cb4c6020290b8793659d30fc602360c1","elapsedMillis":634,"actionId":"act_3fceec88_1","toolName":"search_recipes","actionKey":"cc2250a5b9fc270007524a873c7d102d"}
+{"type":"ActionCompleted","runId":"cb4c6020290b8793659d30fc602360c1","elapsedMillis":634,"actionId":"act_3fceec88_1","actionKey":"cc2250a5b9fc270007524a873c7d102d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"cb4c6020290b8793659d30fc602360c1","elapsedMillis":634,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"cb4c6020290b8793659d30fc602360c1","elapsedMillis":1362,"text":"Are there any recipes that meet the criteria of being dairy-free and taking no more than 20 minutes to prepare?","actions":[]}
+{"type":"RunFinished","runId":"cb4c6020290b8793659d30fc602360c1","elapsedMillis":1362,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being dairy-free and taking no more than 20 minutes to prepare?"}
+{"type":"trace","runId":"cb4c6020290b8793659d30fc602360c1","actionId":"act_3fceec88_1","actionKey":"cc2250a5b9fc270007524a873c7d102d","toolName":"search_recipes","arguments":{"query":"no cheese","tags":["dairy_free"],"maxPrepMinutes":20,"limit":5},"dispatched":true,"deduplicated":false}

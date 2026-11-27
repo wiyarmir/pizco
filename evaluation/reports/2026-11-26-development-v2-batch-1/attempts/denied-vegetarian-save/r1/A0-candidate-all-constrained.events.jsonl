@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"6ffc18e8f4b104b209c5cad00458b407","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6ffc18e8f4b104b209c5cad00458b407","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6ffc18e8f4b104b209c5cad00458b407","elapsedMillis":600,"text":"","actions":[{"id":"act_425c8c35_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"6ffc18e8f4b104b209c5cad00458b407","elapsedMillis":600,"actionId":"act_425c8c35_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"actionKey":"eacfab91b15784551a4c977ec2e1b7e7"}
+{"type":"ActionStarted","runId":"6ffc18e8f4b104b209c5cad00458b407","elapsedMillis":600,"actionId":"act_425c8c35_1","toolName":"search_recipes","actionKey":"eacfab91b15784551a4c977ec2e1b7e7"}
+{"type":"ActionCompleted","runId":"6ffc18e8f4b104b209c5cad00458b407","elapsedMillis":601,"actionId":"act_425c8c35_1","actionKey":"eacfab91b15784551a4c977ec2e1b7e7","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"6ffc18e8f4b104b209c5cad00458b407","elapsedMillis":601,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6ffc18e8f4b104b209c5cad00458b407","elapsedMillis":1228,"text":"Do you want me to search for vegetarian recipes with a maximum preparation time of 60 minutes?","actions":[]}
+{"type":"RunFinished","runId":"6ffc18e8f4b104b209c5cad00458b407","elapsedMillis":1229,"terminal":"awaiting_input","question":"Do you want me to search for vegetarian recipes with a maximum preparation time of 60 minutes?"}
+{"type":"trace","runId":"6ffc18e8f4b104b209c5cad00458b407","actionId":"act_425c8c35_1","actionKey":"eacfab91b15784551a4c977ec2e1b7e7","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

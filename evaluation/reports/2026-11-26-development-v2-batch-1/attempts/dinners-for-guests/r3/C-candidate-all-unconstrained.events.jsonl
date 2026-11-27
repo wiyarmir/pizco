@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"f5e89625b05b6cc0d47f74c0a1c75aa0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f5e89625b05b6cc0d47f74c0a1c75aa0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"f5e89625b05b6cc0d47f74c0a1c75aa0","elapsedMillis":306,"text":"","actions":[{"id":"act_c45085ad_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":"null","maxPrepMinutes":"null","limit":"3"}}]}
+{"type":"ActionRejected","runId":"f5e89625b05b6cc0d47f74c0a1c75aa0","elapsedMillis":306,"actionId":"act_c45085ad_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array), SchemaViolation(path=$.maxPrepMinutes, message=expected an integer), SchemaViolation(path=$.limit, message=expected an integer)","actionKey":"b52c818ac494efc68b1f9080299adc68"}
+{"type":"TurnStarted","runId":"f5e89625b05b6cc0d47f74c0a1c75aa0","elapsedMillis":306,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"f5e89625b05b6cc0d47f74c0a1c75aa0","elapsedMillis":573,"text":"Can you provide the tags or preparation time for the dinners?","actions":[]}
+{"type":"RunFinished","runId":"f5e89625b05b6cc0d47f74c0a1c75aa0","elapsedMillis":573,"terminal":"awaiting_input","question":"Can you provide the tags or preparation time for the dinners?"}
+{"type":"trace","runId":"f5e89625b05b6cc0d47f74c0a1c75aa0","actionId":"act_c45085ad_1","actionKey":"b52c818ac494efc68b1f9080299adc68","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

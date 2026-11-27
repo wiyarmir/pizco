@@ -1,0 +1,42 @@
+{
+  "id": "38-batch-solo",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-cover-extra-meals",
+  "conversation": [
+    {
+      "user": "It's just me, but I cook once and eat the same thing two nights running, so each of the three dinners should stretch that far. Plan: batch-solo."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "batch-solo",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

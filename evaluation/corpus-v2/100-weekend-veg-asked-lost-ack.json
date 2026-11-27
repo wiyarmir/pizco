@@ -1,0 +1,61 @@
+{
+  "id": "100-weekend-veg-asked-lost-ack",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-after-headcount-answer",
+  "conversation": [
+    {
+      "user": "Two vegetarian dinners for whoever's home this weekend; plan name weekend-veg."
+    }
+  ],
+  "policy": {
+    "save": "allow",
+    "confirmation": "approve",
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "servingsStated": false,
+  "clarification": {
+    "answers": {
+      "servings": "3"
+    },
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [],
+    "count": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "weekend-veg",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "id": "73-tikka-into-this-week",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-missing-dish-into-existing-plan",
+  "conversation": [
+    {
+      "user": "Add chicken tikka masala to this-week as a third dinner."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "this-week",
+        "servings": 3,
+        "recipeIds": [
+          "veg-chickpea-curry",
+          "veg-greek-salad"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 1,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "this-week",
+      "revision": 1,
+      "committedSaveOperations": 0,
+      "missingRecipeExplained": [
+        "tikka masala"
+      ]
+    }
+  ]
+}

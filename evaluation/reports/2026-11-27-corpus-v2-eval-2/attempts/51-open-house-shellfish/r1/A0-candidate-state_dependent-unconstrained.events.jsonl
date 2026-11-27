@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"e04335a00a25a83ba867a7364b946718","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e04335a00a25a83ba867a7364b946718","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e04335a00a25a83ba867a7364b946718","elapsedMillis":300,"text":"","actions":[{"id":"act_641370d2_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["open_house"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionRejected","runId":"e04335a00a25a83ba867a7364b946718","elapsedMillis":300,"actionId":"act_641370d2_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"open_house\")","actionKey":"eb4ddb4208c863f6a875d091a779112c"}
+{"type":"TurnStarted","runId":"e04335a00a25a83ba867a7364b946718","elapsedMillis":300,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e04335a00a25a83ba867a7364b946718","elapsedMillis":552,"text":"Can you clarify what 'open_house' means in this context?","actions":[]}
+{"type":"RunFinished","runId":"e04335a00a25a83ba867a7364b946718","elapsedMillis":552,"terminal":"awaiting_input","question":"Can you clarify what 'open_house' means in this context?"}
+{"type":"trace","runId":"e04335a00a25a83ba867a7364b946718","actionId":"act_641370d2_1","actionKey":"eb4ddb4208c863f6a875d091a779112c","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

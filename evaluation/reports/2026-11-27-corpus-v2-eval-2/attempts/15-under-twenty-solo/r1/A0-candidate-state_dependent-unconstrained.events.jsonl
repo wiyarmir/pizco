@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"62ff1bec3253a617b56da1a254699e0b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"62ff1bec3253a617b56da1a254699e0b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"62ff1bec3253a617b56da1a254699e0b","elapsedMillis":304,"text":"","actions":[{"id":"act_8edbb2a3_1","toolName":"search_recipes","arguments":{"query":"quick","tags":"under-twenty","maxPrepMinutes":19,"limit":5}}]}
+{"type":"ActionRejected","runId":"62ff1bec3253a617b56da1a254699e0b","elapsedMillis":304,"actionId":"act_8edbb2a3_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"987fa6f26353d45b09c81758d091e83d"}
+{"type":"TurnStarted","runId":"62ff1bec3253a617b56da1a254699e0b","elapsedMillis":304,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"62ff1bec3253a617b56da1a254699e0b","elapsedMillis":571,"text":"Can you provide more details about the dietary restrictions or other preferences for the recipes?","actions":[]}
+{"type":"RunFinished","runId":"62ff1bec3253a617b56da1a254699e0b","elapsedMillis":571,"terminal":"awaiting_input","question":"Can you provide more details about the dietary restrictions or other preferences for the recipes?"}
+{"type":"trace","runId":"62ff1bec3253a617b56da1a254699e0b","actionId":"act_8edbb2a3_1","actionKey":"987fa6f26353d45b09c81758d091e83d","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

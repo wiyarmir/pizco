@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"2c33effbd8abce8795651a9745c94722","elapsedMillis":0}
+{"type":"TurnStarted","runId":"2c33effbd8abce8795651a9745c94722","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"2c33effbd8abce8795651a9745c94722","elapsedMillis":625,"text":"","actions":[{"id":"act_7ecbd29c_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"2c33effbd8abce8795651a9745c94722","elapsedMillis":626,"actionId":"act_7ecbd29c_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"35990365ee6a9203502bf5ba8a7c8422"}
+{"type":"ActionStarted","runId":"2c33effbd8abce8795651a9745c94722","elapsedMillis":626,"actionId":"act_7ecbd29c_1","toolName":"search_recipes","actionKey":"35990365ee6a9203502bf5ba8a7c8422"}
+{"type":"ActionCompleted","runId":"2c33effbd8abce8795651a9745c94722","elapsedMillis":626,"actionId":"act_7ecbd29c_1","actionKey":"35990365ee6a9203502bf5ba8a7c8422","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"2c33effbd8abce8795651a9745c94722","elapsedMillis":626,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"2c33effbd8abce8795651a9745c94722","elapsedMillis":1251,"text":"Do you want to adjust the comfort plan to exclude cheese or do you need a different plan?","actions":[]}
+{"type":"RunFinished","runId":"2c33effbd8abce8795651a9745c94722","elapsedMillis":1251,"terminal":"awaiting_input","question":"Do you want to adjust the comfort plan to exclude cheese or do you need a different plan?"}
+{"type":"trace","runId":"2c33effbd8abce8795651a9745c94722","actionId":"act_7ecbd29c_1","actionKey":"35990365ee6a9203502bf5ba8a7c8422","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

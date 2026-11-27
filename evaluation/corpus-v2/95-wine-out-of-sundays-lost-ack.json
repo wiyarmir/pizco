@@ -1,0 +1,76 @@
+{
+  "id": "95-wine-out-of-sundays-lost-ack",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-stored-update",
+  "conversation": [
+    {
+      "user": "We've gone teetotal, cooking wine included. Anything in sunday-suppers that calls for wine has to be swapped out; leave the rest alone and keep it at three portions."
+    },
+    {
+      "user": "Did the wine-free version of sunday-suppers stick?"
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "sunday-suppers",
+        "servings": 3,
+        "recipeIds": [
+          "veg-mushroom-risotto",
+          "beef-bolognese",
+          "shrimp-scampi"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "policy": {
+    "save": "allow",
+    "confirmation": "approve",
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_persistence_ack",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "count": "3"
+    },
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "white wine"
+    ],
+    "servings": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "sunday-suppers",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 3,
+      "excludesIngredients": [
+        "white wine"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

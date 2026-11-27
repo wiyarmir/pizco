@@ -3,13 +3,13 @@ package es.wiyarmir.pizco.evaluation.campaign
 import arrow.core.raise.catch
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.budget.EpochClock
+import es.wiyarmir.pizco.evaluation.OutputTokenLimit
 import es.wiyarmir.pizco.evaluation.Scenario
 import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.ScenarioFiles
 import es.wiyarmir.pizco.evaluation.USAGE
 import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
 import es.wiyarmir.pizco.evaluation.corpus.Ingredients
-import es.wiyarmir.pizco.evaluation.live.BudgetRecord
 import es.wiyarmir.pizco.evaluation.live.DESKTOP_LLAMA_LABEL
 import es.wiyarmir.pizco.evaluation.live.HardwareProbe
 import es.wiyarmir.pizco.evaluation.live.LlamaLive
@@ -17,6 +17,7 @@ import es.wiyarmir.pizco.evaluation.live.LlamaMode
 import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
 import es.wiyarmir.pizco.evaluation.live.TaskPartition
+import es.wiyarmir.pizco.evaluation.live.record
 import es.wiyarmir.pizco.model.llama.LlamaPinned
 import java.nio.file.Files
 import java.nio.file.Path
@@ -148,7 +149,10 @@ internal fun parseCampaignArgs(argv: List<String>): CampaignParseResult {
 private const val CELLS_FORMAT =
   "all or a comma list of <all|state_dependent>/<constrained|unconstrained>"
 
-private const val BUDGETS_FORMAT = "maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>"
+/** The one spelling of the `--budgets` format: the refusal and [USAGE] both print it. */
+internal const val BUDGETS_FORMAT =
+  "maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>,maxRepairs=<n>," +
+    "maxOutputTokens=<n|uncapped>"
 
 private fun parseCells(value: String): List<Cell>? {
   if (value == "all") return ALL_CELLS
@@ -163,37 +167,60 @@ private fun parseCells(value: String): List<Cell>? {
   return cells.takeIf { it.isNotEmpty() && it.distinct().size == it.size }
 }
 
+/** All five keys, each stated: an override never leaves a budget to a run-time default. */
 private fun parseBudgets(value: String): ScenarioBudgets? {
   val fields =
     value.split(",").associate { item ->
-      val (key, number) = item.split("=").takeIf { it.size == 2 } ?: return null
-      key to (number.toLongOrNull()?.takeIf { it > 0 } ?: return null)
+      val (key, text) = item.split("=").takeIf { it.size == 2 } ?: return null
+      key to text
     }
-  if (fields.keys != setOf("maxTurns", "maxToolCalls", "wallDeadlineMillis")) return null
+  if (
+    fields.keys !=
+      setOf("maxTurns", "maxToolCalls", "wallDeadlineMillis", "maxRepairs", "maxOutputTokens")
+  ) {
+    return null
+  }
+  fun int(key: String): Int? = fields.getValue(key).toIntOrNull()
+  val outputTokens =
+    if (fields.getValue("maxOutputTokens") == "uncapped") OutputTokenLimit.Uncapped
+    else OutputTokenLimit.Capped(int("maxOutputTokens")?.takeIf { it > 0 } ?: return null)
   return ScenarioBudgets(
-    maxTurns = fields.getValue("maxTurns").toInt(),
-    maxToolCalls = fields.getValue("maxToolCalls").toInt(),
-    wallDeadlineMillis = fields.getValue("wallDeadlineMillis"),
+    maxTurns = int("maxTurns")?.takeIf { it > 0 } ?: return null,
+    maxToolCalls = int("maxToolCalls")?.takeIf { it > 0 } ?: return null,
+    wallDeadlineMillis =
+      fields.getValue("wallDeadlineMillis").toLongOrNull()?.takeIf { it > 0 } ?: return null,
+    // Zero is core's "no repair", which a task file may state too.
+    maxRepairs = int("maxRepairs")?.takeIf { it >= 0 } ?: return null,
+    maxOutputTokens = outputTokens,
   )
 }
 
 /**
  * `campaign`: the M4.3 campaign of spec §4.1 — every (task, repeat, model, tools, grammar), both
  * engines resident, resumable into the same `--out`, bounded by the deadline stored on the fresh
- * start, and run only at the recorded freeze of `<corpus>/FREEZE.json`.
+ * start, and run only at the recorded freeze of `<corpus>/FREEZE.json`. Every entry runs the
+ * shipped contract [SHIPPED_SEARCH_CONTRACT], recorded with the instructions hash and its
+ * identities (M4.4 §1.3, §5).
+ *
+ * `--skip-freeze` runs the development benchmark `evaluation/tasks` or its corpus-graded copy
+ * [DEVELOPMENT_COPY] without a freeze.
  *
  * Exit 0 when every plan entry has a final record, 3 when the run stopped at its deadline, 2 for
  * every usage error and refusal. [models] builds the four models keyed by (role, grammar); the
  * default opens each GGUF once through [LlamaLive.openBoth]. `--dry-run` never calls it.
+ * [repository] is where `report` and `packets` read `evaluation/<corpusVersion>`; null is the
+ * repository the command runs in.
  */
 internal fun runCampaign(
   argv: List<String>,
   @Suppress("UNUSED_PARAMETER") env: Map<String, String>,
   models: (CampaignArgs) -> Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> = LlamaModels(),
+  repository: Path? = null,
 ): Int {
   when (argv.firstOrNull()) {
-    "report" -> return runReport(argv.drop(1), packetsOnly = false)
-    "packets" -> return runReport(argv.drop(1), packetsOnly = true)
+    "report" -> return runReport(argv.drop(1), packetsOnly = false, repository)
+    "packets" -> return runReport(argv.drop(1), packetsOnly = true, repository)
+    "select" -> return runSelect(argv.drop(1))
   }
   val args =
     when (val parsed = parseCampaignArgs(argv)) {
@@ -202,16 +229,18 @@ internal fun runCampaign(
     }
   if (!Files.isDirectory(args.corpus)) return usage("not a directory: ${args.corpus}")
 
-  // The development benchmark is the one directory that may run without a freeze: it is the
-  // tuning set, and its numbers choose the corpus budgets before anything is frozen.
+  // The development benchmark and its corpus-graded copy are the directories that may run without
+  // a freeze: they are the tuning and selection sets, run before anything is frozen.
   val repoRoot = topLevel(args.corpus)
-  val development =
+  fun isCorpus(relative: String): Boolean =
     repoRoot != null &&
-      repoRoot.resolve("evaluation/tasks").let {
-        it.exists() && it.toRealPath() == args.corpus.toRealPath()
-      }
+      repoRoot.resolve(relative).let { it.exists() && it.toRealPath() == args.corpus.toRealPath() }
+  val benchmark = isCorpus("evaluation/tasks")
+  val development = benchmark || isCorpus(DEVELOPMENT_COPY)
   if (args.skipFreeze && !development) {
-    return refuse("--skip-freeze is accepted only with --corpus evaluation/tasks")
+    return refuse(
+      "--skip-freeze is accepted only with --corpus evaluation/tasks or $DEVELOPMENT_COPY"
+    )
   }
   if (args.budgets != null && !args.skipFreeze) {
     return refuse(
@@ -226,7 +255,7 @@ internal fun runCampaign(
 
   val loaded =
     catch({
-      if (development) ScenarioFiles.loadAll(args.corpus) else CorpusFiles.loadAll(args.corpus)
+      if (benchmark) ScenarioFiles.loadAll(args.corpus) else CorpusFiles.loadAll(args.corpus)
     }) { e ->
       return refuse("cannot read tasks in ${args.corpus}: ${e.message}")
     }
@@ -286,7 +315,14 @@ internal fun runCampaign(
         "whose stored deadline applies"
     )
   }
-  val plan = CampaignPlan.build(tasks.map { it.id }, args.repeats, args.seedBase, args.cells)
+  val plan =
+    CampaignPlan.build(
+      tasks.map { it.id },
+      args.repeats,
+      args.seedBase,
+      args.cells,
+      listOf(SHIPPED_SEARCH_CONTRACT),
+    )
 
   if (args.dryRun) {
     println(
@@ -334,8 +370,10 @@ internal fun runCampaign(
           candidate = recordOf(ModelRole.candidate),
           reference = recordOf(ModelRole.reference),
           engineBuild = LlamaPinned.ENGINE_BUILD,
-          budgets = BudgetRecord(budget.maxTurns, budget.maxToolCalls, budget.wallDeadlineMillis),
+          budgets = budget.record(),
           plan = plan,
+          instructionsHash = ContractIdentities.instructionsHash(),
+          contracts = listOf(ContractIdentities.shipped()),
         )
       if (resuming) {
         val stored = io { store.manifest() }
@@ -381,19 +419,25 @@ internal fun runCampaign(
   }
 }
 
+/** The corpus-graded copy of the development benchmark (M4.4 §1.9), runnable without a freeze. */
+internal const val DEVELOPMENT_COPY = "evaluation/${ArmsReport.DEVELOPMENT_CORPUS}"
+
 /**
- * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>]` and `campaign packets --out
- * <dir>`, from the attempt files alone (spec §4.4, §7). `report` writes `SUMMARY.md`, the packets,
- * the "Estimate" section when asked, and `SECONDARY.md` once `<dir>/adjudication/` exists;
- * `packets` rewrites only the packets. The tasks are read from `evaluation/<corpusVersion>` of the
- * repository the command runs in and must hash to the manifest's `corpusHash`.
+ * `campaign report --out <dir> [--estimate tasks=<n>,repeats=<n>[,contract=<id>]]` and `campaign
+ * packets --out <dir>`, from the attempt files alone (spec §4.4, §7). `report` writes `SUMMARY.md`,
+ * `ARMS.md` when [writesArmsMd], the packets, the "Estimate" section when asked (over one
+ * contract's timings: `contract=` names one of the campaign's, and is required when it has
+ * several), and `SECONDARY.md` once `<dir>/adjudication/` exists; `packets` rewrites only the
+ * packets. The tasks are read from `evaluation/<corpusVersion>` of [repository] (null: the
+ * repository the command runs in) and must hash to the manifest's `corpusHash`. A smoke run's
+ * report is `CHECKS.md` alone ([SmokeChecks]); `packets` and `--estimate` refuse it.
  *
  * Exit 0 on success, 2 for a usage error, a missing or invalid `--out`, or any refusal.
  */
-private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
+private fun runReport(argv: List<String>, packetsOnly: Boolean, repository: Path?): Int {
   val command = if (packetsOnly) "campaign packets" else "campaign report"
   var out: Path? = null
-  var estimate: Pair<Int, Int>? = null
+  var estimate: EstimateRequest? = null
   var i = 0
   while (i < argv.size) {
     val flag = argv[i]
@@ -411,26 +455,62 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
   return try {
     val store = CampaignStore(dir)
     val manifest = store.manifest()
-    val tasks = campaignTasks(manifest)
+    if (manifest.mode == CampaignMode.smoke) {
+      // Never scored (M4.4 §1.10, R-349): no packets, SUMMARY.md, ARMS.md or estimate.
+      if (packetsOnly || estimate != null) {
+        return refuse("$command refused: a smoke run reports CHECKS.md alone")
+      }
+      // Loaded ungraded, for the corpus hash: the checks themselves read the records alone.
+      campaignTasks(manifest, repository)
+      val checks = dir.resolve(SmokeChecks.FILE)
+      checks.writeText(SmokeChecks.markdown(manifest, store.attempts(), SmokePrompts.read(dir)))
+      println("checks: $checks")
+      return 0
+    }
+    // An estimate is over one contract's timings: refused before anything is written.
+    val contracts = manifest.plan.map { it.contractId }.distinct()
+    val estimateContract = estimate?.contract
+    if (estimateContract != null && estimateContract !in contracts) {
+      return refuse(
+        "--estimate contract=$estimateContract is not one of the campaign's contracts " +
+          contracts.joinToString(", ")
+      )
+    }
+    if (estimate != null && estimateContract == null && contracts.size > 1) {
+      return refuse(
+        "--estimate on a campaign with several contracts (${contracts.joinToString(", ")}) " +
+          "needs contract=<id>"
+      )
+    }
+    val tasks = campaignTasks(manifest, repository)
     val attempts = store.attempts()
     val packets = Packets.write(dir, attempts, tasks, manifest.seedBase.toLong())
     println("packets: $packets in ${dir.resolve("packets")}")
     if (packetsOnly) return 0
     val obs = CampaignStats.observations(store, tasks)
-    val summary = CampaignReport.summaryMarkdown(manifest, attempts, obs, store.progress())
+    val invalidated = dir.resolve("INVALIDATION.md").exists()
+    val summary =
+      CampaignReport.summaryMarkdown(manifest, attempts, obs, store.progress(), invalidated)
     val estimated =
-      estimate?.let { (taskCount, repeats) ->
+      estimate?.let { request ->
+        val timed = obs.filter { request.contract == null || it.contract == request.contract }
         val wall = manifest.budgets.wallDeadlineMillis
         "\n" +
           CampaignReport.estimateMarkdown(
-            CampaignStats.estimate(obs, taskCount, repeats, wall),
-            taskCount,
-            repeats,
+            CampaignStats.estimate(timed, request.tasks, request.repeats, wall),
+            request.tasks,
+            request.repeats,
             wall,
+            request.contract,
           )
       } ?: ""
     dir.resolve("SUMMARY.md").writeText(summary + estimated)
     println("summary: ${dir.resolve("SUMMARY.md")}")
+    if (writesArmsMd(manifest)) {
+      val arms = ArmsReport.markdown(manifest, attempts, obs, store.progress())
+      dir.resolve("ARMS.md").writeText(arms)
+      println("arms: ${dir.resolve("ARMS.md")}")
+    }
     val adjudication = dir.resolve("adjudication")
     if (Files.isDirectory(adjudication)) {
       val secondary =
@@ -450,30 +530,137 @@ private fun runReport(argv: List<String>, packetsOnly: Boolean): Int {
   }
 }
 
-private const val ESTIMATE_FORMAT = "tasks=<n>,repeats=<n>"
+/**
+ * Whether `campaign report` writes `ARMS.md` (spec §3.4): for a manifest of more than one contract,
+ * never for a smoke run, which reports `CHECKS.md` alone (pre-flight ruling 8; its branch in
+ * `runReport` also runs before this one).
+ */
+internal fun writesArmsMd(manifest: CampaignManifest): Boolean =
+  manifest.mode != CampaignMode.smoke && CampaignReport.contractIds(manifest).size > 1
 
-private fun parseEstimate(value: String): Pair<Int, Int>? {
-  val fields =
-    value.split(",").associate { item ->
-      val (key, number) = item.split("=").takeIf { it.size == 2 } ?: return null
-      key to (number.toIntOrNull()?.takeIf { it > 0 } ?: return null)
+/**
+ * `campaign select --batch <dir> [--batch <dir>] --out <file>` (spec §3.3): the pre-registered rule
+ * applied to the development batches, each arm judged against its own batch's A0. The selection
+ * document is written to `--out` whatever the outcome.
+ *
+ * Exit 0 on a selection or on A0 retained, 3 when a batch is incomplete (no selection), 2 for a
+ * usage error or a refusal.
+ */
+private fun runSelect(argv: List<String>): Int {
+  val batches = mutableListOf<Path>()
+  var out: Path? = null
+  var i = 0
+  while (i < argv.size) {
+    val flag = argv[i]
+    val value = argv.getOrNull(i + 1)
+    when (flag) {
+      "--batch" -> batches.add(Paths.get(value ?: return usage("--batch needs a directory")))
+      "--out" -> out = Paths.get(value ?: return usage("--out needs a file"))
+      else -> return usage("unknown argument '$flag'")
     }
-  if (fields.keys != setOf("tasks", "repeats")) return null
-  return fields.getValue("tasks") to fields.getValue("repeats")
+    i += 2
+  }
+  if (batches.isEmpty()) return usage("campaign select needs --batch")
+  val file = out ?: return usage("campaign select needs --out")
+  for (dir in batches) {
+    if (!dir.resolve("campaign.json").exists()) return usage("not a campaign directory: $dir")
+  }
+  return try {
+    val read = batches.map { dir ->
+      val store = CampaignStore(dir)
+      val manifest = store.manifest()
+      // Never scored (M4.4 §1.10): refused before anything is computed over it.
+      if (manifest.mode == CampaignMode.smoke) {
+        return refuse("campaign select refused: $dir is a smoke run, which is never scored")
+      }
+      SelectionBatch(
+        label = displayPath(dir),
+        manifest = manifest,
+        attempts = store.attempts(),
+        obs = CampaignStats.observations(store, campaignTasks(manifest)),
+        progress = store.progress(),
+        invalidated = dir.resolve("INVALIDATION.md").exists(),
+      )
+    }
+    val selection = ArmsReport.select(read)
+    file.writeText(selection.markdown)
+    println("selection: $file")
+    when (val outcome = selection.outcome) {
+      is SelectionOutcome.Incomplete -> {
+        System.err.println("no selection: ${outcome.reasons.first()}")
+        3
+      }
+      is SelectionOutcome.Selected -> {
+        println("selected: ${outcome.arm}")
+        0
+      }
+      SelectionOutcome.RetainA0 -> {
+        println("no eligible arm: A0 is retained")
+        0
+      }
+    }
+  } catch (e: Exception) {
+    refuse("campaign select refused: ${e.message ?: e::class.simpleName}")
+  }
 }
 
 /**
- * The campaign's tasks, from `evaluation/<corpusVersion>`, refused unless they hash as recorded.
+ * [dir] as the committed selection document names it: relative to the repository it is in, else
+ * with the home directory written `~`, so no `$HOME` reaches a committed file.
  */
-private fun campaignTasks(manifest: CampaignManifest): Map<String, Scenario> {
-  val repo =
-    checkNotNull(topLevel(Paths.get("").toAbsolutePath())) {
-      "the report runs inside the repository that holds evaluation/${manifest.corpusVersion}"
+private fun displayPath(dir: Path): String {
+  val absolute = realish(dir)
+  val root = topLevel(Paths.get("").toAbsolutePath())
+  if (root != null && absolute.startsWith(root)) return root.relativize(absolute).toString()
+  val home = Paths.get(System.getProperty("user.home")).toRealPath()
+  return if (absolute.startsWith(home)) "~/${home.relativize(absolute)}" else dir.toString()
+}
+
+private const val ESTIMATE_FORMAT = "tasks=<n>,repeats=<n>[,contract=<id>]"
+
+/**
+ * [contract], when given, restricts the timing observations to that contract's entries. It is
+ * required on a campaign of several contracts, so an estimate never pools arms; the cell keys then
+ * carry no contract, since every estimate is over exactly one.
+ */
+private data class EstimateRequest(val tasks: Int, val repeats: Int, val contract: String?)
+
+private fun parseEstimate(value: String): EstimateRequest? {
+  val fields =
+    value.split(",").associate { item ->
+      val (key, text) = item.split("=").takeIf { it.size == 2 } ?: return null
+      key to text
     }
+  if (
+    fields.keys != setOf("tasks", "repeats") && fields.keys != setOf("tasks", "repeats", "contract")
+  )
+    return null
+  fun count(key: String): Int? = fields.getValue(key).toIntOrNull()?.takeIf { it > 0 }
+  val contract = fields["contract"]
+  if (contract != null && contract.isEmpty()) return null
+  return EstimateRequest(count("tasks") ?: return null, count("repeats") ?: return null, contract)
+}
+
+/**
+ * The campaign's tasks, from `evaluation/<corpusVersion>` of [repository] (null: the one the
+ * command runs in), refused unless they hash as recorded.
+ */
+private fun campaignTasks(
+  manifest: CampaignManifest,
+  repository: Path? = null,
+): Map<String, Scenario> {
+  val repo =
+    repository
+      ?: checkNotNull(topLevel(Paths.get("").toAbsolutePath())) {
+        "the report runs inside the repository that holds evaluation/${manifest.corpusVersion}"
+      }
   val corpus = repo.resolve("evaluation").resolve(manifest.corpusVersion)
   check(Files.isDirectory(corpus)) { "no corpus directory $corpus" }
   val ids = manifest.plan.map { it.taskId }.toSet()
-  val selected = CorpusFiles.loadAll(corpus).filter { it.id in ids }
+  val selected =
+    CorpusFiles.loadAll(corpus, graded = manifest.mode != CampaignMode.smoke).filter {
+      it.id in ids
+    }
   val missing = ids - selected.map { it.id }.toSet()
   check(missing.isEmpty()) { "$corpus lacks the campaign's tasks ${missing.sorted()}" }
   check(corpusHash(selected) == manifest.corpusHash) {

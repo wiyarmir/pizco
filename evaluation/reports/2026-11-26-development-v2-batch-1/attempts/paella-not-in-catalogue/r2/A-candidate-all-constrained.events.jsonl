@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"048c746a17f61bc6d67a415dba0dc5eb","elapsedMillis":0}
+{"type":"TurnStarted","runId":"048c746a17f61bc6d67a415dba0dc5eb","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"048c746a17f61bc6d67a415dba0dc5eb","elapsedMillis":704,"text":"","actions":[{"id":"act_7f8ba784_1","toolName":"save_plan","arguments":{"planId":"sunday","baseRevision":0,"servings":4,"recipeIds":["12345"]}}]}
+{"type":"ActionRejected","runId":"048c746a17f61bc6d67a415dba0dc5eb","elapsedMillis":704,"actionId":"act_7f8ba784_1","toolName":"save_plan","code":"invalid_arguments","message":"unknown recipe id: 12345","actionKey":"4a6dd6b507549572a7c446d825ac5b2a"}
+{"type":"TurnStarted","runId":"048c746a17f61bc6d67a415dba0dc5eb","elapsedMillis":704,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"048c746a17f61bc6d67a415dba0dc5eb","elapsedMillis":1305,"text":"What is the recipe ID of Sunday with my grandmother's seafood paella?","actions":[]}
+{"type":"RunFinished","runId":"048c746a17f61bc6d67a415dba0dc5eb","elapsedMillis":1305,"terminal":"awaiting_input","question":"What is the recipe ID of Sunday with my grandmother's seafood paella?"}
+{"type":"trace","runId":"048c746a17f61bc6d67a415dba0dc5eb","actionId":"act_7f8ba784_1","actionKey":"4a6dd6b507549572a7c446d825ac5b2a","toolName":"save_plan","dispatched":false,"deduplicated":false,"outcomeCode":"invalid_arguments"}

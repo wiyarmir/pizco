@@ -1,0 +1,42 @@
+{
+  "id": "37-cook-once-lunches",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "servings",
+  "family": "fam-servings-cover-extra-meals",
+  "conversation": [
+    {
+      "user": "Two dinners for the three of us, and each one should also cover all three of our lunches the next day. Save as cook-once."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2,
+    "servings": 6,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "cook-once",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 6,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

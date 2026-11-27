@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"83a49fc5f73725eadfeb24546e70bb33","elapsedMillis":0}
+{"type":"TurnStarted","runId":"83a49fc5f73725eadfeb24546e70bb33","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"83a49fc5f73725eadfeb24546e70bb33","elapsedMillis":327,"text":"","actions":[{"id":"act_a2d84c9f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["gluten_free","dairy_free"],"maxPrepMinutes":60,"limit":7}}]}
+{"type":"ActionValidated","runId":"83a49fc5f73725eadfeb24546e70bb33","elapsedMillis":328,"actionId":"act_a2d84c9f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["gluten_free","dairy_free"],"maxPrepMinutes":60,"limit":7},"actionKey":"c20a03a40f78702cf5c534d8bb29d0b5"}
+{"type":"ActionStarted","runId":"83a49fc5f73725eadfeb24546e70bb33","elapsedMillis":328,"actionId":"act_a2d84c9f_1","toolName":"search_recipes","actionKey":"c20a03a40f78702cf5c534d8bb29d0b5"}
+{"type":"ActionCompleted","runId":"83a49fc5f73725eadfeb24546e70bb33","elapsedMillis":328,"actionId":"act_a2d84c9f_1","actionKey":"c20a03a40f78702cf5c534d8bb29d0b5","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"83a49fc5f73725eadfeb24546e70bb33","elapsedMillis":328,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"83a49fc5f73725eadfeb24546e70bb33","elapsedMillis":629,"text":"Do you want to adjust the plan to include only gluten-free recipes or do you want to search for specific recipes?","actions":[]}
+{"type":"RunFinished","runId":"83a49fc5f73725eadfeb24546e70bb33","elapsedMillis":629,"terminal":"awaiting_input","question":"Do you want to adjust the plan to include only gluten-free recipes or do you want to search for specific recipes?"}
+{"type":"trace","runId":"83a49fc5f73725eadfeb24546e70bb33","actionId":"act_a2d84c9f_1","actionKey":"c20a03a40f78702cf5c534d8bb29d0b5","toolName":"search_recipes","arguments":{"query":"dinner","tags":["gluten_free","dairy_free"],"maxPrepMinutes":60,"limit":7},"dispatched":true,"deduplicated":false}

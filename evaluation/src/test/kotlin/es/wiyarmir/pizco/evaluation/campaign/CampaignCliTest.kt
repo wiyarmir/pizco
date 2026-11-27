@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.evaluation.campaign
 
+import es.wiyarmir.pizco.evaluation.OutputTokenLimit
 import es.wiyarmir.pizco.evaluation.ReportJson
 import es.wiyarmir.pizco.evaluation.ScenarioBudgets
 import es.wiyarmir.pizco.evaluation.corpus.CorpusFiles
@@ -10,7 +11,9 @@ import es.wiyarmir.pizco.evaluation.live.ModelProbe
 import es.wiyarmir.pizco.evaluation.live.ModelRecord
 import es.wiyarmir.pizco.evaluation.live.ModelUnderTest
 import es.wiyarmir.pizco.evaluation.live.TaskPartition
+import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
+import es.wiyarmir.pizco.testing.ScriptedStep
 import java.io.ByteArrayOutputStream
 import java.io.PrintStream
 import java.nio.file.Files
@@ -39,6 +42,8 @@ class CampaignCliTest {
 
   private val tasksDir: Path = Paths.get(System.getProperty("tasks.dir") ?: "tasks")
   private val corpusDir: Path = Paths.get(System.getProperty("corpus.dir") ?: "corpus-v1")
+  private val developmentDir: Path =
+    Paths.get(System.getProperty("development.dir") ?: "development-v2")
 
   private val out
     get() = temp.resolve("campaign")
@@ -81,15 +86,17 @@ class CampaignCliTest {
   private fun planned(stdout: String): List<List<String>> =
     stdout.lines().filter { it.startsWith("plan ") }.map { it.split(" ") }
 
-  private fun fakes(): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
+  private fun fakes(
+    steps: (ModelRole, LlamaMode) -> List<ScriptedStep> = { _, _ ->
+      listOf(ScriptedModelAdapter.text("Ok."))
+    }
+  ): Map<Pair<ModelRole, LlamaMode>, ModelUnderTest> =
     ModelRole.entries
       .flatMap { role -> LlamaMode.entries.map { role to it } }
       .associateWith { (role, mode) ->
         ModelUnderTest(
           name = role.name,
-          adapterFactory = { _, _ ->
-            ScriptedModelAdapter(listOf(ScriptedModelAdapter.text("Ok.")))
-          },
+          adapterFactory = { _, _ -> ScriptedModelAdapter(steps(role, mode)) },
           infoProbe = {
             ModelProbe(
               ModelRecord(
@@ -143,7 +150,7 @@ class CampaignCliTest {
           "eval-2",
           "--skip-freeze",
           "--budgets",
-          "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000",
+          "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000,maxRepairs=2,maxOutputTokens=256",
         )
       )
 
@@ -166,7 +173,14 @@ class CampaignCliTest {
         dryRun = true,
         evaluationVersion = "eval-2",
         skipFreeze = true,
-        budgets = ScenarioBudgets(maxTurns = 5, maxToolCalls = 9, wallDeadlineMillis = 30_000),
+        budgets =
+          ScenarioBudgets(
+            maxTurns = 5,
+            maxToolCalls = 9,
+            wallDeadlineMillis = 30_000,
+            maxRepairs = 2,
+            maxOutputTokens = OutputTokenLimit.Capped(256),
+          ),
       ),
       assertIs<CampaignParseResult.Parsed>(parsed).args,
     )
@@ -227,6 +241,98 @@ class CampaignCliTest {
     assertTrue(planned(run.stdout).isEmpty())
   }
 
+  /**
+   * A committed repository whose `evaluation/development-v2` holds corpus-v1's [task] as a
+   * corpus-graded development task beside a JSON file that is not a task, and whose
+   * `evaluation/corpus-v1/INGREDIENTS.md` is [ingredients] (null: absent).
+   */
+  private fun developmentCopy(
+    task: String = "27-dairy-free-household.json",
+    ingredients: String? = corpusDir.resolve("INGREDIENTS.md").readText(),
+  ): Path {
+    val repo = temp.resolve("repo")
+    val copy = Files.createDirectories(repo.resolve("evaluation/development-v2"))
+    corpusDir.resolve(task).copyTo(copy.resolve(task))
+    // Not a task file name: the corpus loader reads `NN-name.json` files alone.
+    copy.resolve("review-log.json").writeText("""{"rows":[]}""")
+    if (ingredients != null) {
+      Files.createDirectories(repo.resolve("evaluation/corpus-v1"))
+        .resolve("INGREDIENTS.md")
+        .writeText(ingredients)
+    }
+    fun git(vararg args: String) =
+      runGit(
+        listOf(
+          "-C",
+          repo.toString(),
+          "-c",
+          "user.name=test",
+          "-c",
+          "user.email=test@example.invalid",
+          "-c",
+          "commit.gpgsign=false",
+        ) + args
+      )
+    git("init", "-q")
+    git("add", "-A")
+    git("commit", "-q", "-m", "development copy")
+    return repo
+  }
+
+  @Test
+  fun skipFreezeIsAcceptedForTheDevelopmentCopy() {
+    val repo = developmentCopy()
+    val copy = repo.resolve("evaluation/development-v2")
+
+    val run = run(*common(copy), "--skip-freeze", "--repeats", "1", models = { fakes() })
+
+    assertEquals(0, run.code, run.stderr)
+    val store = CampaignStore(out)
+    val manifest = store.manifest()
+    assertEquals("development-v2", manifest.corpusVersion)
+    assertEquals(null, manifest.frozenCommit, "the development copy runs without a freeze")
+    assertEquals(null, manifest.mode)
+    assertEquals(
+      corpusHash(CorpusFiles.loadAll(copy)),
+      manifest.corpusHash,
+      "loaded as a graded corpus",
+    )
+    val attempts = store.attempts()
+    assertEquals(8, attempts.size)
+    assertTrue(attempts.all { it.record.graded && it.record.acceptableGrade != null })
+    assertTrue(attempts.all { it.entry.taskId == "27-dairy-free-household" })
+  }
+
+  @Test
+  fun theDevelopmentCopyGradesWithCorpusV1Ingredients() {
+    val absent = developmentCopy(ingredients = null)
+    val copy = absent.resolve("evaluation/development-v2")
+    val missing = run(*common(copy), "--skip-freeze", "--repeats", "1", models = { fakes() })
+    assertEquals(2, missing.code)
+    assertContains(
+      missing.stderr,
+      "no ${absent.toRealPath().resolve("evaluation/corpus-v1/INGREDIENTS.md")}",
+    )
+    assertFalse(out.exists())
+
+    absent.resolve("evaluation/corpus-v1").let(Files::createDirectories)
+    absent.resolve("evaluation/corpus-v1/INGREDIENTS.md").writeText("| a | b | c |")
+    val unreadable = run(*common(copy), "--skip-freeze", "--repeats", "1", models = { fakes() })
+    assertEquals(2, unreadable.code)
+    assertContains(
+      unreadable.stderr,
+      "unreadable ${absent.toRealPath().resolve("evaluation/corpus-v1/INGREDIENTS.md")}",
+    )
+    assertFalse(out.exists())
+
+    absent
+      .resolve("evaluation/corpus-v1/INGREDIENTS.md")
+      .writeText(corpusDir.resolve("INGREDIENTS.md").readText())
+    val graded = run(*common(copy), "--skip-freeze", "--repeats", "1", models = { fakes() })
+    assertEquals(0, graded.code, graded.stderr)
+    assertTrue(CampaignStore(out).attempts().all { it.record.acceptableGrade != null })
+  }
+
   @Test
   fun theCorpusRequiresFreezeJson() {
     val corpus = Files.createDirectories(temp.resolve("corpus-v9"))
@@ -258,7 +364,12 @@ class CampaignCliTest {
 
   @Test
   fun budgetsOverrideIsRefusedWithoutSkipFreeze() {
-    val run = run(*common(corpusDir), "--budgets", "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=1")
+    val run =
+      run(
+        *common(corpusDir),
+        "--budgets",
+        "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=1,maxRepairs=1,maxOutputTokens=uncapped",
+      )
 
     assertEquals(2, run.code)
     assertContains(run.stderr, "--budgets is accepted only together with --skip-freeze")
@@ -280,12 +391,19 @@ class CampaignCliTest {
         "--repeats",
         "1",
         "--budgets",
-        "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000",
+        "maxTurns=5,maxToolCalls=9,wallDeadlineMillis=30000,maxRepairs=2,maxOutputTokens=256",
         models = { fakes() },
       )
 
     assertEquals(0, run.code, run.stderr)
-    val expected = BudgetRecord(maxTurns = 5, maxToolCalls = 9, wallDeadlineMillis = 30_000)
+    val expected =
+      BudgetRecord(
+        maxTurns = 5,
+        maxToolCalls = 9,
+        wallDeadlineMillis = 30_000,
+        maxRepairs = 2,
+        maxOutputTokens = OutputTokenLimit.Capped(256),
+      )
     val manifest =
       ReportJson.decodeFromString(
         CampaignManifest.serializer(),
@@ -303,11 +421,152 @@ class CampaignCliTest {
   }
 
   @Test
+  fun budgetsOverrideTakesAllFiveFields() {
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--repeats",
+        "1",
+        "--budgets",
+        "maxTurns=13,maxToolCalls=12,wallDeadlineMillis=90000,maxRepairs=1,maxOutputTokens=uncapped",
+        models = { fakes() },
+      )
+
+    assertEquals(0, run.code, run.stderr)
+    val expected = BudgetRecord(13, 12, 90000, 1, OutputTokenLimit.Uncapped)
+    val text = out.resolve("campaign.json").readText()
+    val manifest = ReportJson.decodeFromString(CampaignManifest.serializer(), text)
+    assertEquals(expected, manifest.budgets)
+    assertContains(text, "\"maxOutputTokens\": \"uncapped\"", message = text)
+    val attempts = CampaignStore(out).attempts()
+    assertEquals(8, attempts.size)
+    assertTrue(
+      attempts.all { it.record.budgets == expected },
+      attempts.map { it.record.budgets }.toString(),
+    )
+  }
+
+  @Test
+  fun aThreeFieldBudgetsOverrideIsRefused() {
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--budgets",
+        "maxTurns=13,maxToolCalls=12,wallDeadlineMillis=90000",
+        "--dry-run",
+      )
+
+    assertEquals(2, run.code)
+    val fiveKeys =
+      "maxTurns=<n>,maxToolCalls=<n>,wallDeadlineMillis=<n>,maxRepairs=<n>," +
+        "maxOutputTokens=<n|uncapped>"
+    assertContains(run.stderr, fiveKeys)
+    // The refusal and the usage text below it both name the format, and only the five-key one.
+    val named = Regex(Regex.escape("maxTurns=<n>")).findAll(run.stderr).count()
+    assertEquals(2, named, run.stderr)
+    assertEquals(named, Regex(Regex.escape(fiveKeys)).findAll(run.stderr).count(), run.stderr)
+    assertTrue(planned(run.stdout).isEmpty())
+    assertFalse(out.exists())
+  }
+
+  private fun budgetsArg(budgets: String): CampaignParseResult =
+    parseCampaignArgs(
+      listOf("--corpus", "c", "--out", "o", "--candidate", "a", "--reference", "b") +
+        listOf("--budgets", budgets)
+    )
+
+  @Test
+  fun maxRepairsZeroIsAcceptedAndNegativeRefused() {
+    val zero =
+      budgetsArg("maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=0,maxOutputTokens=1")
+    assertEquals(0, assertIs<CampaignParseResult.Parsed>(zero).args.budgets?.maxRepairs)
+    assertIs<CampaignParseResult.Invalid>(
+      budgetsArg("maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=-1,maxOutputTokens=1")
+    )
+    assertIs<CampaignParseResult.Invalid>(
+      budgetsArg("maxTurns=0,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=0,maxOutputTokens=1"),
+      "the other four stay positive",
+    )
+    assertIs<CampaignParseResult.Invalid>(
+      budgetsArg("maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=0,maxOutputTokens=0")
+    )
+  }
+
+  @Test
+  fun anIntBudgetBeyondIntRangeIsRefusedNotWrapped() {
+    for (budgets in
+      listOf(
+        "maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=1,maxOutputTokens=3000000000",
+        "maxTurns=3000000000,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=1,maxOutputTokens=1",
+        "maxTurns=1,maxToolCalls=3000000000,wallDeadlineMillis=1,maxRepairs=1,maxOutputTokens=1",
+        "maxTurns=1,maxToolCalls=1,wallDeadlineMillis=1,maxRepairs=3000000000,maxOutputTokens=1",
+      )) {
+      assertIs<CampaignParseResult.Invalid>(budgetsArg(budgets), budgets)
+    }
+    val long =
+      budgetsArg(
+        "maxTurns=1,maxToolCalls=1,wallDeadlineMillis=3000000000,maxRepairs=1,maxOutputTokens=1"
+      )
+    assertEquals(
+      3_000_000_000L,
+      assertIs<CampaignParseResult.Parsed>(long).args.budgets?.wallDeadlineMillis,
+      "the deadline is a Long",
+    )
+  }
+
+  @Test
+  fun aScriptedAdapterFailureReachesTheSummaryTable() {
+    val failing = fakes { role, mode ->
+      if (role == ModelRole.candidate && mode == LlamaMode.CONSTRAINED) {
+        listOf(ScriptedStep.Fail(ModelFailure("llama_deadline", "deadline at /tmp/x")))
+      } else listOf(ScriptedModelAdapter.text("Ok."))
+    }
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--repeats",
+        "1",
+        models = { failing },
+      )
+    assertEquals(0, run.code, run.stderr)
+    val codes =
+      CampaignStore(out).attempts().associate {
+        it.entry.fileStem() to it.record.adapterFailureCode
+      }
+    assertEquals(
+      setOf("A0-candidate-all-constrained", "A0-candidate-state_dependent-constrained"),
+      codes.filterValues { it == "llama_deadline" }.keys,
+      codes.toString(),
+    )
+
+    val report = run("report", "--out", out.toString())
+
+    assertEquals(0, report.code, report.stderr)
+    val summary = out.resolve("SUMMARY.md").readText()
+    val rows = summary.lines()
+    assertTrue("| candidate | all / constrained | llama_deadline | 1 |" in rows, summary)
+    assertTrue(
+      "| candidate | state_dependent / constrained | llama_deadline | 1 |" in rows,
+      summary,
+    )
+    assertTrue("| candidate | all / unconstrained | none | 0 |" in rows, summary)
+    assertFalse("/tmp/x" in summary, "the adapter's message is never reported")
+  }
+
+  @Test
   fun dryRunPrintsThePlanAndWritesNothing() {
     val run = run(*common(), "--skip-freeze", "--only", "quick-vegetarian-week", "--dry-run")
 
     assertEquals(0, run.code, run.stderr)
-    val expected = CampaignPlan.build(listOf("quick-vegetarian-week"), 3, 1)
+    val expected =
+      CampaignPlan.build(listOf("quick-vegetarian-week"), 3, 1, contracts = listOf("A0"))
     assertEquals(
       expected.map {
         listOf(
@@ -322,6 +581,72 @@ class CampaignCliTest {
       planned(run.stdout),
     )
     assertFalse(out.exists(), "a dry run creates no directory")
+  }
+
+  @Test
+  fun withoutContractsTheShippedDefaultIsRecorded() {
+    val run =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--repeats",
+        "1",
+        models = { fakes() },
+      )
+
+    assertEquals(0, run.code, run.stderr)
+    val manifest =
+      ReportJson.decodeFromString(
+        CampaignManifest.serializer(),
+        out.resolve("campaign.json").readText(),
+      )
+    assertEquals(listOf("A0"), manifest.contracts!!.map { it.id })
+    assertEquals(SHIPPED_SEARCH_CONTRACT, manifest.contracts!!.single().id)
+    assertEquals(listOf(ContractIdentities.shipped()), manifest.contracts)
+    assertEquals(ContractIdentities.instructionsHash(), manifest.instructionsHash)
+    assertTrue(manifest.plan.all { it.contract == "A0" }, "every entry names its contract")
+    val attempts = CampaignStore(out).attempts()
+    assertEquals(8, attempts.size)
+    assertTrue(attempts.all { it.entry.contract == "A0" })
+    assertTrue(
+      out.resolve("attempts/quick-vegetarian-week/r1/A0-candidate-all-constrained.json").exists()
+    )
+
+    // A resume records the same contract, so it is the same experiment.
+    val resumed =
+      run(
+        *common(),
+        "--skip-freeze",
+        "--only",
+        "quick-vegetarian-week",
+        "--repeats",
+        "1",
+        models = { fakes() },
+      )
+    assertEquals(0, resumed.code, resumed.stderr)
+  }
+
+  @Test
+  fun dryRunAppendsNoRunnerLine() {
+    val only = arrayOf("--skip-freeze", "--only", "quick-vegetarian-week", "--repeats", "1")
+    val fresh = run(*common(), *only, "--dry-run")
+    assertEquals(0, fresh.code, fresh.stderr)
+    assertFalse(out.resolve("runner.jsonl").exists(), "a fresh dry run appends no runner line")
+
+    val real = run(*common(), *only, models = { fakes() })
+    assertEquals(0, real.code, real.stderr)
+    val runnerLog = out.resolve("runner.jsonl")
+    assertTrue(runnerLog.exists(), "a real run appends to runner.jsonl")
+    assertEquals(2, runnerLog.readText().lines().count { it.isNotEmpty() }, "one start, one stop")
+    val before = runnerLog.readBytes()
+
+    val resumed = run(*common(), *only, "--dry-run")
+
+    assertEquals(0, resumed.code, resumed.stderr)
+    assertContains(resumed.stdout, "resume")
+    assertTrue(before.contentEquals(runnerLog.readBytes()), "a resumed dry run appends nothing")
   }
 
   @Test
@@ -431,5 +756,96 @@ class CampaignCliTest {
     assertEquals(2, mismatch.code)
     assertContains(mismatch.stderr, "corpus hash")
     assertFalse(out.resolve("SUMMARY.md").exists())
+  }
+
+  /** Two development tasks of `evaluation/tasks`, which `campaign report` and `select` load. */
+  private fun devTasks(): Pair<List<String>, String> {
+    val ids = CorpusFiles.loadAll(tasksDir).map { it.id }.take(2)
+    return ids to corpusHash(CorpusFiles.loadAll(tasksDir).filter { it.id in ids })
+  }
+
+  @Test
+  fun reportOnALegacyCampaignWritesNoArmsMd() {
+    val (ids, hash) = devTasks()
+    writeCampaign(out, CampaignPlan.build(ids, 1, 1), corpusHash = hash, corpusVersion = "tasks") {
+      Planned.Done(recordFor(it))
+    }
+    val legacy = run("report", "--out", out.toString())
+    assertEquals(0, legacy.code, legacy.stderr)
+    assertTrue(out.resolve("SUMMARY.md").exists())
+    assertFalse(out.resolve("ARMS.md").exists(), "a single-contract campaign has no arms")
+
+    val several = temp.resolve("several")
+    writeBatch(several, listOf("A0", "A"), ids, 1, hash, "tasks") { _, _, _ -> 1 }
+    val report = run("report", "--out", several.toString())
+    assertEquals(0, report.code, report.stderr)
+    val arms = several.resolve("ARMS.md").readText()
+    assertContains(arms, "- contracts: A0, A")
+    assertContains(arms, "- complete: yes (resolved 32/32 planned entries)")
+  }
+
+  @Test
+  fun selectRefusesABatchOutsideTheDevelopmentCorpus() {
+    val (ids, hash) = devTasks()
+    writeBatch(out, listOf("A0", "A"), ids, 1, hash, "tasks") { _, _, _ -> 1 }
+    val file = temp.resolve("SELECTION.md")
+
+    val select = run("select", "--batch", out.toString(), "--out", file.toString())
+
+    assertEquals(2, select.code)
+    assertContains(select.stderr, "corpus version tasks is not development-v2")
+    assertFalse(file.exists(), "a refusal writes no selection document")
+    assertEquals(2, run("select", "--out", file.toString()).code)
+    assertEquals(2, run("select", "--batch", out.toString()).code)
+    assertEquals(
+      2,
+      run("select", "--batch", temp.resolve("none").toString(), "--out", "$file").code,
+    )
+  }
+
+  /**
+   * Two tasks of `evaluation/development-v2`, the corpus `campaign select` reads its batches on.
+   */
+  private fun developmentTasks(): Pair<List<String>, String> {
+    val all = CorpusFiles.loadAll(developmentDir)
+    val ids = all.map { it.id }.take(2)
+    return ids to corpusHash(all.filter { it.id in ids })
+  }
+
+  @Test
+  fun selectOnACompleteDevelopmentBatchSelectsAndExitsZero() {
+    val (ids, hash) = developmentTasks()
+    // A0's candidate passes nothing and A's everything; the reference is the same under both.
+    writeBatch(out, listOf("A0", "A"), ids, 1, hash) { contract, model, _ ->
+      if (model == ModelRole.reference) 1 else if (contract == "A") 2 else 0
+    }
+    val file = temp.resolve("SELECTION.md")
+
+    val select = run("select", "--batch", out.toString(), "--out", file.toString())
+
+    assertEquals(0, select.code, select.stderr)
+    assertContains(select.stdout, "selected: A")
+    val doc = file.readText()
+    assertContains(doc, "corpus development-v2")
+    assertTrue(doc.trimEnd().endsWith("selected: A"), doc)
+  }
+
+  @Test
+  fun selectOnAnIncompleteDevelopmentBatchSelectsNothingAndExitsThree() {
+    val (ids, hash) = developmentTasks()
+    val plan = CampaignPlan.build(ids, 1, 1, ALL_CELLS, listOf("A0", "A"))
+    val unfinished = plan.last()
+    writeCampaign(out, plan, hash, ArmsReport.DEVELOPMENT_CORPUS) { entry ->
+      if (entry == unfinished) Planned.Unfinished else Planned.Done(recordFor(entry))
+    }
+    val file = temp.resolve("SELECTION.md")
+
+    val select = run("select", "--batch", out.toString(), "--out", file.toString())
+
+    assertEquals(3, select.code, select.stderr)
+    assertContains(select.stderr, "no selection: batch ")
+    val doc = file.readText()
+    assertContains(doc, "No selection: partial data is never selected from (spec §3.3).")
+    assertFalse(doc.contains("selected: A"), doc)
   }
 }

@@ -1,0 +1,57 @@
+{"type":"RunStarted","runId":"074d3be2fc43ed584e127bf031adf009","elapsedMillis":0}
+{"type":"TurnStarted","runId":"074d3be2fc43ed584e127bf031adf009","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"074d3be2fc43ed584e127bf031adf009","elapsedMillis":2715,"text":"How many people should the plan be for?","actions":[]}
+{"type":"RunFinished","runId":"074d3be2fc43ed584e127bf031adf009","elapsedMillis":2715,"terminal":"awaiting_input","question":"How many people should the plan be for?"}
+{"type":"RunStarted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":2715}
+{"type":"TurnStarted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":2715,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":5520,"text":"","actions":[{"id":"act_b3e1447e_1","toolName":"get_plan","arguments":{"planId":"kids-week"}}]}
+{"type":"ActionValidated","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":5520,"actionId":"act_b3e1447e_1","toolName":"get_plan","arguments":{"planId":"kids-week"},"actionKey":"39698ba76d3319004c65a1f5c90143b5"}
+{"type":"ActionStarted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":5520,"actionId":"act_b3e1447e_1","toolName":"get_plan","actionKey":"39698ba76d3319004c65a1f5c90143b5"}
+{"type":"ActionCompleted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":5520,"actionId":"act_b3e1447e_1","actionKey":"39698ba76d3319004c65a1f5c90143b5","outcome":{"type":"success","output":{"planId":"kids-week","servings":5,"recipeIds":["veg-caprese-panini","veg-eggplant-parmesan","chicken-stir-fry-thai"],"revision":1}}}
+{"type":"TurnStarted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":5520,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":9038,"text":"","actions":[{"id":"act_b3e1447e_2","toolName":"search_recipes","arguments":{"tags":["dairy_free"],"limit":10}}]}
+{"type":"ActionValidated","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":9038,"actionId":"act_b3e1447e_2","toolName":"search_recipes","arguments":{"tags":["dairy_free"],"limit":10},"actionKey":"818f823525298e9e0b43d8f205bd92b0"}
+{"type":"ActionStarted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":9038,"actionId":"act_b3e1447e_2","toolName":"search_recipes","actionKey":"818f823525298e9e0b43d8f205bd92b0"}
+{"type":"ActionCompleted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":9038,"actionId":"act_b3e1447e_2","actionKey":"818f823525298e9e0b43d8f205bd92b0","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"beef-tacos","title":"Beef tacos","prepMinutes":20,"tags":["dairy_free","spicy","quick"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"chicken-stir-fry","title":"Chicken stir-fry","prepMinutes":20,"tags":["gluten_free","dairy_free","quick"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"shrimp-scampi","title":"Shrimp scampi","prepMinutes":25,"tags":["dairy_free"]},{"id":"chicken-stir-fry-thai","title":"Thai basil chicken","prepMinutes":25,"tags":["gluten_free","dairy_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":9038,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":14850,"text":"","actions":[{"id":"act_b3e1447e_3","toolName":"save_plan","arguments":{"planId":"kids-week","baseRevision":1,"servings":5,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","chicken-stir-fry-thai"]}}]}
+{"type":"ActionValidated","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":14851,"actionId":"act_b3e1447e_3","toolName":"save_plan","arguments":{"planId":"kids-week","baseRevision":1,"servings":5,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","chicken-stir-fry-thai"]},"actionKey":"e58d9e4d2513e2f0460e423b02fff3d9"}
+{"type":"ActionStarted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":14851,"actionId":"act_b3e1447e_3","toolName":"save_plan","actionKey":"e58d9e4d2513e2f0460e423b02fff3d9"}
+{"type":"ActionCompleted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":14851,"actionId":"act_b3e1447e_3","actionKey":"e58d9e4d2513e2f0460e423b02fff3d9","outcome":{"type":"success","output":{"planId":"kids-week","revision":2,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":14851,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19184,"text":"I"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19219,"text":"'ve"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19263,"text":" updated"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19303,"text":" kids"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19344,"text":"-week"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19378,"text":" for"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19413,"text":" "}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19448,"text":"5"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19483,"text":" people"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19517,"text":" with"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19552,"text":" three"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19587,"text":" dairy"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19624,"text":"-free"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19665,"text":" dinners"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19701,"text":":"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19735,"text":" Av"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19769,"text":"ocado"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19802,"text":" toast"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19836,"text":","}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19870,"text":" Hum"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19903,"text":"mus"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19937,"text":" veg"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":19970,"text":"gie"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":20004,"text":" wrap"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":20037,"text":","}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":20070,"text":" and"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":20103,"text":" Thai"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":20141,"text":" basil"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":20180,"text":" chicken"}
+{"type":"TextDelta","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":20214,"text":"."}
+{"type":"AssistantMessage","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":20281,"text":"I've updated kids-week for 5 people with three dairy-free dinners: Avocado toast, Hummus veggie wrap, and Thai basil chicken.","actions":[]}
+{"type":"RunFinished","runId":"d344b79fa91a619162cfbec05dc4e0b8","elapsedMillis":20281,"terminal":"completed"}
+{"type":"trace","runId":"d344b79fa91a619162cfbec05dc4e0b8","actionId":"act_b3e1447e_1","actionKey":"39698ba76d3319004c65a1f5c90143b5","toolName":"get_plan","arguments":{"planId":"kids-week"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"d344b79fa91a619162cfbec05dc4e0b8","actionId":"act_b3e1447e_2","actionKey":"818f823525298e9e0b43d8f205bd92b0","toolName":"search_recipes","arguments":{"tags":["dairy_free"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"d344b79fa91a619162cfbec05dc4e0b8","actionId":"act_b3e1447e_3","actionKey":"e58d9e4d2513e2f0460e423b02fff3d9","toolName":"save_plan","arguments":{"planId":"kids-week","baseRevision":1,"servings":5,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","chicken-stir-fry-thai"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"kids-week@2","planId":"kids-week","revision":2,"servings":5,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","chicken-stir-fry-thai"],"idempotencyKey":"save_plan@1:kids-week@2","committedAtMillis":1795779810361}

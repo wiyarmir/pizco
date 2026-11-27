@@ -1,0 +1,71 @@
+{
+  "id": "18-veg-retrofit-weekday",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "dietary_constraint",
+  "family": "fam-diet-on-stored-plan",
+  "conversation": [
+    {
+      "user": "We've decided to stop eating meat and fish. Go through the weekday plan and change any dinner that isn't vegetarian, keeping the same number of dinners."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "weekday",
+        "servings": 3,
+        "recipeIds": [
+          "beef-tacos",
+          "shrimp-scampi",
+          "veg-avocado-toast",
+          "veg-tofu-stir-fry",
+          "turkey-meatballs"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "3",
+      "count": "5"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [
+      "meat",
+      "fish"
+    ],
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "weekday",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "meat",
+        "fish"
+      ]
+    }
+  ]
+}

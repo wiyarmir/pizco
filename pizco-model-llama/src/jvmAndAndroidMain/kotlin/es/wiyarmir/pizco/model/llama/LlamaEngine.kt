@@ -90,16 +90,23 @@ internal constructor(
       ?.plus(config.thinkingSuppressionPrefix.encodeToByteArray())
 
   /**
-   * The prompt [prompt] builds for a tool-less request of [messages] under [instructions], as text,
-   * so a test can read what the model is actually sent. Both modes send the same prompt.
+   * The prompt a generation of [request] in [constrained] mode sends, tools included: what
+   * [LlamaProtocol.prepare] builds, through the GGUF's embedded chat template, as text. It lets a
+   * harness read what the model is actually shown. Both modes send the same prompt; only the
+   * grammar differs. Throws [IllegalStateException] when the template does not render.
    */
-  internal fun renderPrompt(messages: List<Message>, instructions: String?): String {
-    val request =
-      ModelRequest(instructions.orEmpty(), messages, tools = emptyList(), GenerationLimits())
-    val prepared = LlamaProtocol.prepare(request, constrained = false)
+  internal fun renderRequestPrompt(request: ModelRequest, constrained: Boolean): String {
+    val prepared = LlamaProtocol.prepare(request, constrained)
     return checkNotNull(prompt(prepared.messages)) { "the chat template did not render" }
       .decodeToString()
   }
+
+  /** [renderRequestPrompt] for a tool-less request of [messages] under [instructions]. */
+  internal fun renderPrompt(messages: List<Message>, instructions: String?): String =
+    renderRequestPrompt(
+      ModelRequest(instructions.orEmpty(), messages, tools = emptyList(), GenerationLimits()),
+      constrained = false,
+    )
 
   /** Process memory as the shim reads it. Cheap; safe during a generation. */
   public fun footprint(): Footprint {

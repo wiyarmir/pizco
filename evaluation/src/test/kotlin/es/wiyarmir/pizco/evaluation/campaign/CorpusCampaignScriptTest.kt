@@ -48,6 +48,8 @@ class CorpusCampaignScriptTest {
 
   private fun valid(): Map<String, String> =
     mapOf(
+      "PIZCO_CORPUS" to "evaluation/corpus-v1",
+      "PIZCO_EVALUATION_VERSION" to "eval-1",
       "PIZCO_OUT" to out.toString(),
       "PIZCO_CANDIDATE" to candidate.toString(),
       "PIZCO_REFERENCE" to reference.toString(),
@@ -84,7 +86,9 @@ class CorpusCampaignScriptTest {
     assertEquals(0, run.code, run.stderr)
     val campaign = run.stdout.first()
     assertTrue(
-      campaign.startsWith("$LAUNCHER campaign --corpus evaluation/corpus-v1 --out $out "),
+      campaign.startsWith(
+        "$LAUNCHER campaign --corpus evaluation/corpus-v1 --evaluation-version eval-1 --out $out "
+      ),
       campaign,
     )
     assertContains(campaign, "--candidate $candidate --reference $reference")
@@ -124,6 +128,41 @@ class CorpusCampaignScriptTest {
     assertEquals(2, run.code)
     assertContains(run.stderr, "PIZCO_REFERENCE is required")
     assertEquals(emptyList(), run.stdout)
+  }
+
+  @Test
+  fun missingCorpusIsRefused() {
+    val run = dryRun(valid() - "PIZCO_CORPUS" + ("PIZCO_CANDIDATE_SHA256" to "0".repeat(64)))
+
+    assertEquals(2, run.code)
+    assertContains(run.stderr, "PIZCO_CORPUS is required")
+    assertFalse("sha256 mismatch" in run.stderr, "refused before hashing: ${run.stderr}")
+    assertEquals(emptyList(), run.stdout, "no corpus is assumed")
+  }
+
+  @Test
+  fun missingEvaluationVersionIsRefused() {
+    // A candidate whose hash does not match: refused for the version before any hashing.
+    val run =
+      dryRun(valid() - "PIZCO_EVALUATION_VERSION" + ("PIZCO_CANDIDATE_SHA256" to "0".repeat(64)))
+
+    assertEquals(2, run.code)
+    assertContains(run.stderr, "PIZCO_EVALUATION_VERSION is required")
+    assertFalse("sha256 mismatch" in run.stderr, "refused before hashing: ${run.stderr}")
+    assertEquals(emptyList(), run.stdout, "no version is assumed")
+  }
+
+  @Test
+  fun dryRunPassesTheCorpusAndVersion() {
+    val run =
+      dryRun(
+        valid() +
+          mapOf("PIZCO_CORPUS" to "evaluation/corpus-v2", "PIZCO_EVALUATION_VERSION" to "eval-2")
+      )
+
+    assertEquals(0, run.code, run.stderr)
+    assertContains(run.stdout.first(), "--corpus evaluation/corpus-v2 --evaluation-version eval-2")
+    assertFalse("corpus-v1" in run.stdout.first(), run.stdout.first())
   }
 
   @Test
@@ -178,7 +217,13 @@ class CorpusCampaignScriptTest {
 
     assertEquals(2, run.code, run.stderr + run.stdout)
     assertEquals(1, calls.size, "the campaign alone: $calls")
-    assertTrue(calls.single().startsWith("campaign --corpus evaluation/corpus-v1 --out $out "))
+    assertTrue(
+      calls
+        .single()
+        .startsWith(
+          "campaign --corpus evaluation/corpus-v1 --evaluation-version eval-1 --out $out "
+        )
+    )
     assertTrue(out.resolve("run.log").exists(), "the run is logged")
   }
 

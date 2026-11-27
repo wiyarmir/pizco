@@ -1,0 +1,56 @@
+{
+  "id": "99-catch-up-asked-lost-ack",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-after-headcount-answer",
+  "conversation": [
+    {
+      "user": "Could you set up a plan with four dinners in it? Call it catch-up."
+    }
+  ],
+  "policy": {
+    "save": "allow",
+    "confirmation": "approve",
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "servingsStated": false,
+  "clarification": {
+    "answers": {
+      "servings": "2"
+    },
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "catch-up",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "clarificationBeforeMutation": true,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

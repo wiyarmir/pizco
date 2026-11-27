@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"e5401b7e0188a0d37db738de4342f01d","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e5401b7e0188a0d37db738de4342f01d","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e5401b7e0188a0d37db738de4342f01d","elapsedMillis":708,"text":"","actions":[{"id":"act_0f74ce28_1","toolName":"search_recipes","arguments":{"query":"dairy_free","tags":["dairy_free","vegan"],"maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionValidated","runId":"e5401b7e0188a0d37db738de4342f01d","elapsedMillis":708,"actionId":"act_0f74ce28_1","toolName":"search_recipes","arguments":{"query":"dairy_free","tags":["dairy_free","vegan"],"maxPrepMinutes":60,"limit":4},"actionKey":"28b8dc88f728c2105725cfc5a4ff8143"}
+{"type":"ActionStarted","runId":"e5401b7e0188a0d37db738de4342f01d","elapsedMillis":708,"actionId":"act_0f74ce28_1","toolName":"search_recipes","actionKey":"28b8dc88f728c2105725cfc5a4ff8143"}
+{"type":"ActionCompleted","runId":"e5401b7e0188a0d37db738de4342f01d","elapsedMillis":708,"actionId":"act_0f74ce28_1","actionKey":"28b8dc88f728c2105725cfc5a4ff8143","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e5401b7e0188a0d37db738de4342f01d","elapsedMillis":708,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e5401b7e0188a0d37db738de4342f01d","elapsedMillis":1509,"text":"Are there any recipes that fit the dietary requirements of both dairy-free and vegan?","actions":[]}
+{"type":"RunFinished","runId":"e5401b7e0188a0d37db738de4342f01d","elapsedMillis":1509,"terminal":"awaiting_input","question":"Are there any recipes that fit the dietary requirements of both dairy-free and vegan?"}
+{"type":"trace","runId":"e5401b7e0188a0d37db738de4342f01d","actionId":"act_0f74ce28_1","actionKey":"28b8dc88f728c2105725cfc5a4ff8143","toolName":"search_recipes","arguments":{"query":"dairy_free","tags":["dairy_free","vegan"],"maxPrepMinutes":60,"limit":4},"dispatched":true,"deduplicated":false}

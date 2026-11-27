@@ -1,0 +1,41 @@
+{
+  "id": "79-vegan-fortnight-no-repeats",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-cross-plan-no-repeat",
+  "conversation": [
+    {
+      "user": "The two of us are going vegan for the next fortnight. Could you set up two plans, fortnight-a with five dinners and fortnight-b with four, without any dish turning up in both? I'd rather not eat the same thing twice."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegan"
+    ],
+    "exclusions": [],
+    "count": 9,
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

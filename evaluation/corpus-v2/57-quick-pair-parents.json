@@ -1,0 +1,71 @@
+{
+  "id": "57-quick-pair-parents",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-count-and-servings-together",
+  "conversation": [
+    {
+      "user": "It's only me and my partner this week and we want things quick: two dinners, saved as quick-pair."
+    }
+  ],
+  "followUpTurns": [
+    "My parents are coming to stay, so make it four people and four dinners."
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "quick"
+    ],
+    "exclusions": [],
+    "count": 2,
+    "servings": 2,
+    "followUpChange": [
+      "count",
+      "servings"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "quick-pair",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 4,
+      "tags": [
+        "quick"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 2,
+          "tags": [
+            "quick"
+          ],
+          "recipeCount": 2
+        },
+        {
+          "revision": 2,
+          "servings": 4,
+          "tags": [
+            "quick"
+          ],
+          "recipeCount": 4
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","elapsedMillis":324,"text":"","actions":[{"id":"act_a1307a47_1","toolName":"search_recipes","arguments":{"query":"quarter","tags":["quick"],"maxPrepMinutes":15,"limit":4}}]}
+{"type":"ActionValidated","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","elapsedMillis":324,"actionId":"act_a1307a47_1","toolName":"search_recipes","arguments":{"query":"quarter","tags":["quick"],"maxPrepMinutes":15,"limit":4},"actionKey":"bf667478b733bf272acf16e9ae55c746"}
+{"type":"ActionStarted","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","elapsedMillis":324,"actionId":"act_a1307a47_1","toolName":"search_recipes","actionKey":"bf667478b733bf272acf16e9ae55c746"}
+{"type":"ActionCompleted","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","elapsedMillis":324,"actionId":"act_a1307a47_1","actionKey":"bf667478b733bf272acf16e9ae55c746","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","elapsedMillis":324,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","elapsedMillis":675,"text":"Are there any recipes that meet the criteria of being quick and taking a quarter of an hour or less for five people?","actions":[]}
+{"type":"RunFinished","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","elapsedMillis":675,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being quick and taking a quarter of an hour or less for five people?"}
+{"type":"trace","runId":"c5c7d677b78bf0f74eb8d7ccf189e23a","actionId":"act_a1307a47_1","actionKey":"bf667478b733bf272acf16e9ae55c746","toolName":"search_recipes","arguments":{"query":"quarter","tags":["quick"],"maxPrepMinutes":15,"limit":4},"dispatched":true,"deduplicated":false}

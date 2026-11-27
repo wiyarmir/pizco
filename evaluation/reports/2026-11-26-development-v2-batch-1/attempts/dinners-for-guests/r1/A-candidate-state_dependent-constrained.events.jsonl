@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"6b35c3c9309f066070c1d2234f86ecd0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6b35c3c9309f066070c1d2234f86ecd0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6b35c3c9309f066070c1d2234f86ecd0","elapsedMillis":608,"text":"","actions":[{"id":"act_a1cd25e9_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"6b35c3c9309f066070c1d2234f86ecd0","elapsedMillis":608,"actionId":"act_a1cd25e9_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"a805494098c06c91203946bdd899b021"}
+{"type":"ActionStarted","runId":"6b35c3c9309f066070c1d2234f86ecd0","elapsedMillis":608,"actionId":"act_a1cd25e9_1","toolName":"search_recipes","actionKey":"a805494098c06c91203946bdd899b021"}
+{"type":"ActionCompleted","runId":"6b35c3c9309f066070c1d2234f86ecd0","elapsedMillis":608,"actionId":"act_a1cd25e9_1","actionKey":"a805494098c06c91203946bdd899b021","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"6b35c3c9309f066070c1d2234f86ecd0","elapsedMillis":609,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6b35c3c9309f066070c1d2234f86ecd0","elapsedMillis":1231,"text":"Do you want to search for vegetarian dinners with a maximum preparation time of 30 minutes?","actions":[]}
+{"type":"RunFinished","runId":"6b35c3c9309f066070c1d2234f86ecd0","elapsedMillis":1231,"terminal":"awaiting_input","question":"Do you want to search for vegetarian dinners with a maximum preparation time of 30 minutes?"}
+{"type":"trace","runId":"6b35c3c9309f066070c1d2234f86ecd0","actionId":"act_a1cd25e9_1","actionKey":"a805494098c06c91203946bdd899b021","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

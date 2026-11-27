@@ -1,0 +1,72 @@
+{"type":"RunStarted","runId":"651247f17af7654e32ebcadb44ed71c7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"651247f17af7654e32ebcadb44ed71c7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"651247f17af7654e32ebcadb44ed71c7","elapsedMillis":3748,"text":"How many dinners were in the spring-term plan? (I don't have that plan's id to look it up.)","actions":[]}
+{"type":"RunFinished","runId":"651247f17af7654e32ebcadb44ed71c7","elapsedMillis":3748,"terminal":"awaiting_input","question":"How many dinners were in the spring-term plan? (I don't have that plan's id to look it up.)"}
+{"type":"RunStarted","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":3748}
+{"type":"TurnStarted","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":3748,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":6938,"text":"","actions":[{"id":"act_74e2c57e_1","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10}}]}
+{"type":"ActionValidated","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":6938,"actionId":"act_74e2c57e_1","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10},"actionKey":"238677339729ac404d8fae0c981f399b"}
+{"type":"ActionStarted","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":6938,"actionId":"act_74e2c57e_1","toolName":"search_recipes","actionKey":"238677339729ac404d8fae0c981f399b"}
+{"type":"ActionCompleted","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":6938,"actionId":"act_74e2c57e_1","actionKey":"238677339729ac404d8fae0c981f399b","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-panini","title":"Caprese panini","prepMinutes":15,"tags":["vegetarian","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-shakshuka","title":"Shakshuka","prepMinutes":25,"tags":["vegetarian","gluten_free","spicy"]}]}}}
+{"type":"TurnStarted","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":6938,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":13843,"text":"","actions":[{"id":"act_74e2c57e_2","toolName":"save_plan","arguments":{"planId":"school-week","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-caprese-panini","veg-tofu-stir-fry","veg-chickpea-curry"]}}]}
+{"type":"ActionValidated","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":13844,"actionId":"act_74e2c57e_2","toolName":"save_plan","arguments":{"planId":"school-week","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-caprese-panini","veg-tofu-stir-fry","veg-chickpea-curry"]},"actionKey":"4099652d848fa87ffc27cce9db9e9237"}
+{"type":"ActionStarted","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":13844,"actionId":"act_74e2c57e_2","toolName":"save_plan","actionKey":"4099652d848fa87ffc27cce9db9e9237"}
+{"type":"ActionCompleted","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":13844,"actionId":"act_74e2c57e_2","actionKey":"4099652d848fa87ffc27cce9db9e9237","outcome":{"type":"success","output":{"planId":"school-week","revision":1,"recipeCount":5}}}
+{"type":"TurnStarted","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":13844,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":17990,"text":"Saved"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18046,"text":" the"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18102,"text":" plan"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18158,"text":" '"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18214,"text":"school"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18270,"text":"-week"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18325,"text":"'"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18381,"text":" ("}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18436,"text":"revision"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18492,"text":" "}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18548,"text":"1"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18603,"text":")"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18659,"text":" for"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18715,"text":" "}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18770,"text":"3"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18827,"text":" people"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18883,"text":" with"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18939,"text":" "}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":18994,"text":"5"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19050,"text":" vegetarian"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19105,"text":" dinners"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19162,"text":":"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19219,"text":" Av"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19278,"text":"ocado"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19336,"text":" toast"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19395,"text":","}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19453,"text":" Hum"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19510,"text":"mus"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19573,"text":" veg"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19631,"text":"gie"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19687,"text":" wrap"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19754,"text":","}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19810,"text":" Cap"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19866,"text":"rese"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19926,"text":" pan"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":19983,"text":"ini"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20039,"text":","}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20094,"text":" Sp"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20151,"text":"icy"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20280,"text":" tofu"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20365,"text":" stir"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20422,"text":"-f"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20477,"text":"ry"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20534,"text":","}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20592,"text":" and"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20652,"text":" Chick"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20710,"text":"pe"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20767,"text":"a"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20824,"text":" coconut"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20880,"text":" curry"}
+{"type":"TextDelta","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":20936,"text":"."}
+{"type":"AssistantMessage","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":21027,"text":"Saved the plan 'school-week' (revision 1) for 3 people with 5 vegetarian dinners: Avocado toast, Hummus veggie wrap, Caprese panini, Spicy tofu stir-fry, and Chickpea coconut curry.","actions":[]}
+{"type":"RunFinished","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","elapsedMillis":21027,"terminal":"completed"}
+{"type":"trace","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","actionId":"act_74e2c57e_1","actionKey":"238677339729ac404d8fae0c981f399b","toolName":"search_recipes","arguments":{"tags":["vegetarian"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"2f1d2d7ccee47de216d5fe4dcfec6da9","actionId":"act_74e2c57e_2","actionKey":"4099652d848fa87ffc27cce9db9e9237","toolName":"save_plan","arguments":{"planId":"school-week","baseRevision":0,"servings":3,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-caprese-panini","veg-tofu-stir-fry","veg-chickpea-curry"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"school-week@1","planId":"school-week","revision":1,"servings":3,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-caprese-panini","veg-tofu-stir-fry","veg-chickpea-curry"],"idempotencyKey":"save_plan@1:school-week@1","committedAtMillis":1795775886267}

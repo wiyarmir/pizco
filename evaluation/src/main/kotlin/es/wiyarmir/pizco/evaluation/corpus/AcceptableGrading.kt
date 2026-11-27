@@ -70,7 +70,9 @@ object AcceptableGrading {
     ingredients: IngredientMap,
     driver: ClarificationDriver,
   ): List<PredicateResult> = buildList {
-    entry.excludesIngredients?.let { add(Grading.excludesIngredients(it, observed, ingredients)) }
+    if (entry.excludesIngredients != null) {
+      add(Grading.excludesIngredients(entry, observed, ingredients))
+    }
     entry.questionAbout?.let {
       add(AnswerValidators.questionAbout(it, observed.pendingQuestion, driver))
     }

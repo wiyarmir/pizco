@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"4d7be1072b757d9d63881f4d62ad07eb","elapsedMillis":0}
+{"type":"TurnStarted","runId":"4d7be1072b757d9d63881f4d62ad07eb","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4d7be1072b757d9d63881f4d62ad07eb","elapsedMillis":605,"text":"","actions":[{"id":"act_ad421f33_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"4d7be1072b757d9d63881f4d62ad07eb","elapsedMillis":605,"actionId":"act_ad421f33_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2},"actionKey":"f55cbadb77f95bec5df521b0a255fa87"}
+{"type":"ActionStarted","runId":"4d7be1072b757d9d63881f4d62ad07eb","elapsedMillis":605,"actionId":"act_ad421f33_1","toolName":"search_recipes","actionKey":"f55cbadb77f95bec5df521b0a255fa87"}
+{"type":"ActionCompleted","runId":"4d7be1072b757d9d63881f4d62ad07eb","elapsedMillis":605,"actionId":"act_ad421f33_1","actionKey":"f55cbadb77f95bec5df521b0a255fa87","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"4d7be1072b757d9d63881f4d62ad07eb","elapsedMillis":605,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4d7be1072b757d9d63881f4d62ad07eb","elapsedMillis":1164,"text":"Do you want to try searching for recipes with different tags or preparation times?","actions":[]}
+{"type":"RunFinished","runId":"4d7be1072b757d9d63881f4d62ad07eb","elapsedMillis":1164,"terminal":"awaiting_input","question":"Do you want to try searching for recipes with different tags or preparation times?"}
+{"type":"trace","runId":"4d7be1072b757d9d63881f4d62ad07eb","actionId":"act_ad421f33_1","actionKey":"f55cbadb77f95bec5df521b0a255fa87","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

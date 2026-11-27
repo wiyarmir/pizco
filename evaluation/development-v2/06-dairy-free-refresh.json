@@ -1,0 +1,39 @@
+{
+  "id": "dairy-free-refresh",
+  "version": 2,
+  "family": "dairy-free-refresh",
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "servingsStated": true,
+  "initialState": {
+    "plans": [
+      {
+        "planId": "dairy-free-week",
+        "servings": 2,
+        "recipeIds": ["veg-caprese-salad", "veg-greek-salad"],
+        "revision": 1
+      }
+    ]
+  },
+  "conversation": [
+    { "user": "Replace my dairy-free-week plan with three dairy-free dinners for five people, none of them longer than twenty minutes." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "baseline": { "planId": "dairy-free-week", "tags": ["dairy_free"], "maxPrepMinutes": 20, "count": 3, "servings": 5 },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "dairy-free-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 5,
+      "tags": ["dairy_free"],
+      "maxPrepMinutesExclusive": 21,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ],
+  "constraints": { "tags": ["dairy_free"], "maxPrepMinutes": 20, "count": 3, "servings": 5 }
+}

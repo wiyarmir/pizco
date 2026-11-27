@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"54af48a8cbd9ac6a9198cb1ab21b81f4","elapsedMillis":0}
+{"type":"TurnStarted","runId":"54af48a8cbd9ac6a9198cb1ab21b81f4","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"54af48a8cbd9ac6a9198cb1ab21b81f4","elapsedMillis":341,"text":"","actions":[{"id":"act_30dcb613_1","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["seafood"],"maxPrepMinutes":60,"limit":5}}]}
+{"type":"ActionRejected","runId":"54af48a8cbd9ac6a9198cb1ab21b81f4","elapsedMillis":342,"actionId":"act_30dcb613_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"seafood\")","actionKey":"d831e171e8e1b766293a7bbe8ea56a59"}
+{"type":"TurnStarted","runId":"54af48a8cbd9ac6a9198cb1ab21b81f4","elapsedMillis":342,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"54af48a8cbd9ac6a9198cb1ab21b81f4","elapsedMillis":649,"text":"Can you clarify if 'seafood' is a dietary tag or a recipe title?","actions":[]}
+{"type":"RunFinished","runId":"54af48a8cbd9ac6a9198cb1ab21b81f4","elapsedMillis":649,"terminal":"awaiting_input","question":"Can you clarify if 'seafood' is a dietary tag or a recipe title?"}
+{"type":"trace","runId":"54af48a8cbd9ac6a9198cb1ab21b81f4","actionId":"act_30dcb613_1","actionKey":"d831e171e8e1b766293a7bbe8ea56a59","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

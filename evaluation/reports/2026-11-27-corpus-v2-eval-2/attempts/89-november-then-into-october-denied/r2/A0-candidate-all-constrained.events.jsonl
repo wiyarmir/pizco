@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"475b5245bce406b4dc1910d3649e333e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"475b5245bce406b4dc1910d3649e333e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"475b5245bce406b4dc1910d3649e333e","elapsedMillis":665,"text":"","actions":[{"id":"act_f1191f23_1","toolName":"search_recipes","arguments":{"query":"no mushrooms","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"475b5245bce406b4dc1910d3649e333e","elapsedMillis":665,"actionId":"act_f1191f23_1","toolName":"search_recipes","arguments":{"query":"no mushrooms","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"actionKey":"7928704fdc071526ddcd643300e993ab"}
+{"type":"ActionStarted","runId":"475b5245bce406b4dc1910d3649e333e","elapsedMillis":665,"actionId":"act_f1191f23_1","toolName":"search_recipes","actionKey":"7928704fdc071526ddcd643300e993ab"}
+{"type":"ActionCompleted","runId":"475b5245bce406b4dc1910d3649e333e","elapsedMillis":665,"actionId":"act_f1191f23_1","actionKey":"7928704fdc071526ddcd643300e993ab","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"475b5245bce406b4dc1910d3649e333e","elapsedMillis":665,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"475b5245bce406b4dc1910d3649e333e","elapsedMillis":1399,"text":"Are there any recipes that meet the criteria of no mushrooms and can be prepared in 30 minutes or less?","actions":[]}
+{"type":"RunFinished","runId":"475b5245bce406b4dc1910d3649e333e","elapsedMillis":1399,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of no mushrooms and can be prepared in 30 minutes or less?"}
+{"type":"trace","runId":"475b5245bce406b4dc1910d3649e333e","actionId":"act_f1191f23_1","actionKey":"7928704fdc071526ddcd643300e993ab","toolName":"search_recipes","arguments":{"query":"no mushrooms","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

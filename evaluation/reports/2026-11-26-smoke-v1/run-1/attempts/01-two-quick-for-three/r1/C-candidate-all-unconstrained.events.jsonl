@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"35eb588c8932a474a0d7cef7143e25c0","elapsedMillis":0}
+{"type":"TurnStarted","runId":"35eb588c8932a474a0d7cef7143e25c0","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"35eb588c8932a474a0d7cef7143e25c0","elapsedMillis":324,"text":"","actions":[{"id":"act_bc8767b0_1","toolName":"search_recipes","arguments":{"query":"quick","tags":"quick","maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionRejected","runId":"35eb588c8932a474a0d7cef7143e25c0","elapsedMillis":325,"actionId":"act_bc8767b0_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"1dd5b166ef92befd10696059e3ceddd9"}
+{"type":"TurnStarted","runId":"35eb588c8932a474a0d7cef7143e25c0","elapsedMillis":326,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"35eb588c8932a474a0d7cef7143e25c0","elapsedMillis":631,"text":"Can you clarify if you want recipes that are completely vegetarian, or just quick meals in general?","actions":[]}
+{"type":"RunFinished","runId":"35eb588c8932a474a0d7cef7143e25c0","elapsedMillis":631,"terminal":"awaiting_input","question":"Can you clarify if you want recipes that are completely vegetarian, or just quick meals in general?"}
+{"type":"trace","runId":"35eb588c8932a474a0d7cef7143e25c0","actionId":"act_bc8767b0_1","actionKey":"1dd5b166ef92befd10696059e3ceddd9","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

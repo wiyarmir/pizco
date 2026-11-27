@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5fc247acb64fef355651264b4f0016d7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5fc247acb64fef355651264b4f0016d7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5fc247acb64fef355651264b4f0016d7","elapsedMillis":325,"text":"","actions":[{"id":"act_391a2cba_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"5fc247acb64fef355651264b4f0016d7","elapsedMillis":326,"actionId":"act_391a2cba_1","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"54c8129732e90fd1d1b2fdfaebcd2a35"}
+{"type":"ActionStarted","runId":"5fc247acb64fef355651264b4f0016d7","elapsedMillis":326,"actionId":"act_391a2cba_1","toolName":"search_recipes","actionKey":"54c8129732e90fd1d1b2fdfaebcd2a35"}
+{"type":"ActionCompleted","runId":"5fc247acb64fef355651264b4f0016d7","elapsedMillis":326,"actionId":"act_391a2cba_1","actionKey":"54c8129732e90fd1d1b2fdfaebcd2a35","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5fc247acb64fef355651264b4f0016d7","elapsedMillis":326,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5fc247acb64fef355651264b4f0016d7","elapsedMillis":627,"text":"Can you provide the recipe details for the sushi platter so that we can save it as a plan?","actions":[]}
+{"type":"RunFinished","runId":"5fc247acb64fef355651264b4f0016d7","elapsedMillis":627,"terminal":"awaiting_input","question":"Can you provide the recipe details for the sushi platter so that we can save it as a plan?"}
+{"type":"trace","runId":"5fc247acb64fef355651264b4f0016d7","actionId":"act_391a2cba_1","actionKey":"54c8129732e90fd1d1b2fdfaebcd2a35","toolName":"search_recipes","arguments":{"query":"sushi","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,67 @@
+{
+  "id": "94-book-group-rescaled-lost-ack",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-stored-update",
+  "conversation": [
+    {
+      "user": "Book group has grown and there are six of us now. Bump book-group up to six servings and keep the same three dinners."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "book-group",
+        "servings": 4,
+        "recipeIds": [
+          "veg-chickpea-curry",
+          "beef-tacos",
+          "veg-greek-salad"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "policy": {
+    "save": "allow",
+    "confirmation": "approve",
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "servings": 6,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "book-group",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

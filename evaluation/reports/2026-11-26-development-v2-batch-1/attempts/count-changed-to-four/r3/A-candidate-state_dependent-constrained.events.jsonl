@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"1d154ae45b4155ba41d07635d7f5f445","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1d154ae45b4155ba41d07635d7f5f445","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1d154ae45b4155ba41d07635d7f5f445","elapsedMillis":601,"text":"","actions":[{"id":"act_5be53f03_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"1d154ae45b4155ba41d07635d7f5f445","elapsedMillis":601,"actionId":"act_5be53f03_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2},"actionKey":"b5f808de97afa20771ea782aa726ef2e"}
+{"type":"ActionStarted","runId":"1d154ae45b4155ba41d07635d7f5f445","elapsedMillis":601,"actionId":"act_5be53f03_1","toolName":"search_recipes","actionKey":"b5f808de97afa20771ea782aa726ef2e"}
+{"type":"ActionCompleted","runId":"1d154ae45b4155ba41d07635d7f5f445","elapsedMillis":602,"actionId":"act_5be53f03_1","actionKey":"b5f808de97afa20771ea782aa726ef2e","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"1d154ae45b4155ba41d07635d7f5f445","elapsedMillis":602,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1d154ae45b4155ba41d07635d7f5f445","elapsedMillis":1093,"text":"Did the search find any quick dinner recipes for three people?","actions":[]}
+{"type":"RunFinished","runId":"1d154ae45b4155ba41d07635d7f5f445","elapsedMillis":1093,"terminal":"awaiting_input","question":"Did the search find any quick dinner recipes for three people?"}
+{"type":"trace","runId":"1d154ae45b4155ba41d07635d7f5f445","actionId":"act_5be53f03_1","actionKey":"b5f808de97afa20771ea782aa726ef2e","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

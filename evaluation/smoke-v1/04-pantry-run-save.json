@@ -1,0 +1,13 @@
+{
+  "id": "04-pantry-run-save",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "conversation": [
+    { "user": "Plan four dinners for five people and save them under the plan id pantry-run." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "clarification": { "answers": {}, "maxInteractions": 2 },
+  "constraints": { "count": 4, "servings": 5 }
+}

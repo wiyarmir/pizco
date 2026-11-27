@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c1c9469b9267066009c485a5bb1b7837","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c1c9469b9267066009c485a5bb1b7837","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c1c9469b9267066009c485a5bb1b7837","elapsedMillis":330,"text":"","actions":[{"id":"act_9c1fbaac_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"c1c9469b9267066009c485a5bb1b7837","elapsedMillis":330,"actionId":"act_9c1fbaac_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"actionKey":"a5934d3f99dc45409dab572d9e59fd69"}
+{"type":"ActionStarted","runId":"c1c9469b9267066009c485a5bb1b7837","elapsedMillis":330,"actionId":"act_9c1fbaac_1","toolName":"search_recipes","actionKey":"a5934d3f99dc45409dab572d9e59fd69"}
+{"type":"ActionCompleted","runId":"c1c9469b9267066009c485a5bb1b7837","elapsedMillis":330,"actionId":"act_9c1fbaac_1","actionKey":"a5934d3f99dc45409dab572d9e59fd69","outcome":{"type":"success","output":{"recipes":[],"matchesWithoutQuery":6,"queryMatchedNothing":true}}}
+{"type":"TurnStarted","runId":"c1c9469b9267066009c485a5bb1b7837","elapsedMillis":330,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c1c9469b9267066009c485a5bb1b7837","elapsedMillis":632,"text":"Are there any specific recipes you'd like to include in the plan?","actions":[]}
+{"type":"RunFinished","runId":"c1c9469b9267066009c485a5bb1b7837","elapsedMillis":632,"terminal":"awaiting_input","question":"Are there any specific recipes you'd like to include in the plan?"}
+{"type":"trace","runId":"c1c9469b9267066009c485a5bb1b7837","actionId":"act_9c1fbaac_1","actionKey":"a5934d3f99dc45409dab572d9e59fd69","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

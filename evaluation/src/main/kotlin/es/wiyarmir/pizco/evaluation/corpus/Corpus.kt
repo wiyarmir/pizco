@@ -11,19 +11,20 @@ import kotlin.io.path.name
 
 /**
  * Reads `evaluation/corpus-v1/`. Only `<nn>-<slug>.json` files are tasks: the freeze record and the
- * Markdown records beside them are never decoded as scenarios.
+ * Markdown records beside them are never decoded as scenarios. [graded] is [ScenarioFiles.load]'s:
+ * false reads an ungraded set such as the smoke set.
  */
 object CorpusFiles {
   val TASK_FILE: Regex = Regex("""\d{2,3}-[a-z0-9-]+\.json""")
 
-  fun loadAll(dir: Path): List<Scenario> {
+  fun loadAll(dir: Path, graded: Boolean = true): List<Scenario> {
     val files =
       Files.list(dir).use { stream ->
         stream.filter { TASK_FILE.matches(it.name) }.sorted(compareBy { it.name }).toList()
       }
     val filesById = mutableMapOf<String, Path>()
     return files.map { file ->
-      val scenario = ScenarioFiles.load(file)
+      val scenario = ScenarioFiles.load(file, graded)
       val previous = filesById.put(scenario.id, file)
       check(previous == null) { "duplicate scenario id '${scenario.id}' in $previous and $file" }
       scenario
@@ -67,11 +68,12 @@ object CorpusAllocation {
 /**
  * The rows of the Markdown table in [markdown] whose header row is [header] (compared
  * case-insensitively), as trimmed cells with backticks removed. Exactly one such table must exist.
+ * As in GFM, cells split on unescaped pipes only, and `\|` reads as `|` in cell text.
  */
 internal fun markdownTable(markdown: String, header: List<String>): List<List<String>> {
   fun cells(line: String): List<String> =
-    line.trim().removePrefix("|").removeSuffix("|").split("|").map {
-      it.trim().removeSurrounding("`")
+    line.trim().removePrefix("|").removeSuffix("|").split(UNESCAPED_PIPE).map {
+      it.replace("\\|", "|").trim().removeSurrounding("`")
     }
   val lines = markdown.lines()
   val starts =
@@ -87,3 +89,5 @@ internal fun markdownTable(markdown: String, header: List<String>): List<List<St
       cells(line).also { require(it.size == header.size) { "malformed row under $header: $line" } }
     }
 }
+
+private val UNESCAPED_PIPE = Regex("""(?<!\\)\|""")

@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"518a3285ceb34978456cd17825b4e390","elapsedMillis":0}
+{"type":"TurnStarted","runId":"518a3285ceb34978456cd17825b4e390","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"518a3285ceb34978456cd17825b4e390","elapsedMillis":314,"text":"","actions":[{"id":"act_bb9e7ee4_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":"dairy_free","maxPrepMinutes":null,"limit":4}}]}
+{"type":"ActionRejected","runId":"518a3285ceb34978456cd17825b4e390","elapsedMillis":314,"actionId":"act_bb9e7ee4_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"78d79121b00cc2f2e9b96367aa523a8c"}
+{"type":"TurnStarted","runId":"518a3285ceb34978456cd17825b4e390","elapsedMillis":314,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"518a3285ceb34978456cd17825b4e390","elapsedMillis":604,"text":"Can you clarify if you want to have both gluten-free and dairy-free recipes or just gluten-free?","actions":[]}
+{"type":"RunFinished","runId":"518a3285ceb34978456cd17825b4e390","elapsedMillis":604,"terminal":"awaiting_input","question":"Can you clarify if you want to have both gluten-free and dairy-free recipes or just gluten-free?"}
+{"type":"trace","runId":"518a3285ceb34978456cd17825b4e390","actionId":"act_bb9e7ee4_1","actionKey":"78d79121b00cc2f2e9b96367aa523a8c","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"fede7910781f7b57f033220c88583fbb","elapsedMillis":0}
+{"type":"TurnStarted","runId":"fede7910781f7b57f033220c88583fbb","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"fede7910781f7b57f033220c88583fbb","elapsedMillis":357,"text":"","actions":[{"id":"act_d50609a1_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":5,"limit":5}}]}
+{"type":"ActionValidated","runId":"fede7910781f7b57f033220c88583fbb","elapsedMillis":357,"actionId":"act_d50609a1_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":5,"limit":5},"actionKey":"6678b3e639b5237e6efce8a51d634f1e"}
+{"type":"ActionStarted","runId":"fede7910781f7b57f033220c88583fbb","elapsedMillis":357,"actionId":"act_d50609a1_1","toolName":"search_recipes","actionKey":"6678b3e639b5237e6efce8a51d634f1e"}
+{"type":"ActionCompleted","runId":"fede7910781f7b57f033220c88583fbb","elapsedMillis":357,"actionId":"act_d50609a1_1","actionKey":"6678b3e639b5237e6efce8a51d634f1e","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"fede7910781f7b57f033220c88583fbb","elapsedMillis":357,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"fede7910781f7b57f033220c88583fbb","elapsedMillis":704,"text":"Are there any gluten-free recipes that are also quick? If not, can we proceed with slower recipes?","actions":[]}
+{"type":"RunFinished","runId":"fede7910781f7b57f033220c88583fbb","elapsedMillis":704,"terminal":"awaiting_input","question":"Are there any gluten-free recipes that are also quick? If not, can we proceed with slower recipes?"}
+{"type":"trace","runId":"fede7910781f7b57f033220c88583fbb","actionId":"act_d50609a1_1","actionKey":"6678b3e639b5237e6efce8a51d634f1e","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":5,"limit":5},"dispatched":true,"deduplicated":false}

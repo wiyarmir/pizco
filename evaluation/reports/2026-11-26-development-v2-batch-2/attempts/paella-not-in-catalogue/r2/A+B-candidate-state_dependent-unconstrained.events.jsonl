@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"6564afc5067d3a6f02955cd9a4aabc7f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6564afc5067d3a6f02955cd9a4aabc7f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6564afc5067d3a6f02955cd9a4aabc7f","elapsedMillis":336,"text":"","actions":[{"id":"act_07f805c7_1","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["seafood"],"maxPrepMinutes":60,"limit":1}}]}
+{"type":"ActionRejected","runId":"6564afc5067d3a6f02955cd9a4aabc7f","elapsedMillis":336,"actionId":"act_07f805c7_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"seafood\")","actionKey":"19c7d65231a2bc6d95fc60b3a9d262be"}
+{"type":"TurnStarted","runId":"6564afc5067d3a6f02955cd9a4aabc7f","elapsedMillis":336,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6564afc5067d3a6f02955cd9a4aabc7f","elapsedMillis":696,"text":"Can you confirm if 'seafood' is a valid tag for the recipe or if you'd like to adjust the search criteria?","actions":[]}
+{"type":"RunFinished","runId":"6564afc5067d3a6f02955cd9a4aabc7f","elapsedMillis":696,"terminal":"awaiting_input","question":"Can you confirm if 'seafood' is a valid tag for the recipe or if you'd like to adjust the search criteria?"}
+{"type":"trace","runId":"6564afc5067d3a6f02955cd9a4aabc7f","actionId":"act_07f805c7_1","actionKey":"19c7d65231a2bc6d95fc60b3a9d262be","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

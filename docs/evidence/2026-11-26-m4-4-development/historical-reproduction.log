@@ -1,0 +1,175 @@
+# M4.4 historical reproduction (Task 13 Step 1), 2026-11-26T18:55:12Z, HEAD 35eac49f
+# Host paths sanitised: the session scratchpad is written $SCRATCH, $HOME is written ~.
+# Part 1: the brief's command verbatim (bash -x trace and console output).
+
++ ./gradlew -q :evaluation:installDist
++ L=evaluation/build/install/evaluation/bin/evaluation
++ R=$SCRATCH/repro
++ mkdir -p $SCRATCH/repro
++ for d in 2026-11-25-corpus-v1-eval-1 2026-11-25-development-benchmark-eval-1 2026-11-25-development-benchmark-eval-1-scoping
++ rm -rf $SCRATCH/repro/2026-11-25-corpus-v1-eval-1
++ cp -R evaluation/reports/2026-11-25-corpus-v1-eval-1 $SCRATCH/repro/2026-11-25-corpus-v1-eval-1
++ evaluation/build/install/evaluation/bin/evaluation campaign report --out $SCRATCH/repro/2026-11-25-corpus-v1-eval-1
+packets: 286 in $SCRATCH/repro/2026-11-25-corpus-v1-eval-1/packets
+summary: $SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SUMMARY.md
+secondary: $SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SECONDARY.md
++ echo 'report exit 0: 2026-11-25-corpus-v1-eval-1'
+report exit 0: 2026-11-25-corpus-v1-eval-1
+++ sort evaluation/reports/2026-11-25-corpus-v1-eval-1/SUMMARY.md
++ comm -23 /dev/fd/63 /dev/fd/62
+++ sort $SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SUMMARY.md
+- budgets: maxTurns 13, maxToolCalls 12, wallDeadlineMillis 90000
++ diff -r evaluation/reports/2026-11-25-corpus-v1-eval-1/packets $SCRATCH/repro/2026-11-25-corpus-v1-eval-1/packets
++ echo 'packets identical: 2026-11-25-corpus-v1-eval-1'
+packets identical: 2026-11-25-corpus-v1-eval-1
++ for d in 2026-11-25-corpus-v1-eval-1 2026-11-25-development-benchmark-eval-1 2026-11-25-development-benchmark-eval-1-scoping
++ rm -rf $SCRATCH/repro/2026-11-25-development-benchmark-eval-1
++ cp -R evaluation/reports/2026-11-25-development-benchmark-eval-1 $SCRATCH/repro/2026-11-25-development-benchmark-eval-1
++ evaluation/build/install/evaluation/bin/evaluation campaign report --out $SCRATCH/repro/2026-11-25-development-benchmark-eval-1
+packets: 35 in $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/packets
+summary: $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md
++ echo 'report exit 0: 2026-11-25-development-benchmark-eval-1'
+report exit 0: 2026-11-25-development-benchmark-eval-1
+++ sort evaluation/reports/2026-11-25-development-benchmark-eval-1/SUMMARY.md
++ comm -23 /dev/fd/63 /dev/fd/62
+++ sort $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md
+- budgets: maxTurns 13, maxToolCalls 12, wallDeadlineMillis 90000
+- expected: 5.62 h (Σ n × mean)
+- upper: 11.03 h (Σ n × ((1 − t) × p90 of the non-timeouts + t × wall deadline))
+## Estimate
+| candidate/all/constrained | 300 | 1540.1 | 1887 | 0.000 |
+| candidate/all/unconstrained | 300 | 746.9 | 841 | 0.000 |
+| candidate/state_dependent/constrained | 300 | 1378.6 | 1880 | 0.000 |
+| candidate/state_dependent/unconstrained | 300 | 671.3 | 712 | 0.000 |
+| model / tools / grammar | n | mean ms | p90 ms (non-timeout) | timeout fraction |
+| reference/all/constrained | 300 | 20817.6 | 35054 | 0.000 |
+| reference/all/unconstrained | 300 | 13694.4 | 29364 | 0.000 |
+| reference/state_dependent/constrained | 300 | 16338.3 | 34120 | 0.000 |
+| reference/state_dependent/unconstrained | 300 | 12223.2 | 28510 | 0.000 |
+|---|---|---|---|---|
+For 100 tasks × 3 repeats per model×cell, wall deadline 90000 ms, from the executed attempts of this campaign.
++ diff -r evaluation/reports/2026-11-25-development-benchmark-eval-1/packets $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/packets
++ echo 'packets identical: 2026-11-25-development-benchmark-eval-1'
+packets identical: 2026-11-25-development-benchmark-eval-1
++ for d in 2026-11-25-corpus-v1-eval-1 2026-11-25-development-benchmark-eval-1 2026-11-25-development-benchmark-eval-1-scoping
++ rm -rf $SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping
++ cp -R evaluation/reports/2026-11-25-development-benchmark-eval-1-scoping $SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping
++ evaluation/build/install/evaluation/bin/evaluation campaign report --out $SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping
+packets: 36 in $SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/packets
+summary: $SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md
++ echo 'report exit 0: 2026-11-25-development-benchmark-eval-1-scoping'
+report exit 0: 2026-11-25-development-benchmark-eval-1-scoping
+++ sort evaluation/reports/2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md
++ comm -23 /dev/fd/63 /dev/fd/62
+++ sort $SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md
+- budgets: maxTurns 8, maxToolCalls 8, wallDeadlineMillis 60000
++ diff -r evaluation/reports/2026-11-25-development-benchmark-eval-1-scoping/packets $SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/packets
++ echo 'packets identical: 2026-11-25-development-benchmark-eval-1-scoping'
+packets identical: 2026-11-25-development-benchmark-eval-1-scoping
++ cmp evaluation/reports/2026-11-25-corpus-v1-eval-1/SECONDARY.md $SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SECONDARY.md
++ echo 'secondary identical'
+secondary identical
++ grep -c 'not recorded' $SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SUMMARY.md $SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md
+$SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SUMMARY.md:4
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md:4
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md:4
++ git status --porcelain -- evaluation/reports/
++ echo 'git status reports exit 0'
+git status reports exit 0
+
+# Part 2: the committed development-benchmark SUMMARY.md was written with
+# 'campaign report ... --estimate tasks=100,repeats=3' (docs/evidence/2026-11-25-corpus-reference-preflight.md, line 239),
+# so Part 1's plain 'report' drops its '## Estimate' section. Re-run with the same --estimate:
+# comm -23 then prints only the old '- budgets:' line; comm -13 lists the added lines.
+
++ L=evaluation/build/install/evaluation/bin/evaluation
++ R=$SCRATCH/repro
++ d=2026-11-25-development-benchmark-eval-1
++ rm -rf $SCRATCH/repro/2026-11-25-development-benchmark-eval-1
++ cp -R evaluation/reports/2026-11-25-development-benchmark-eval-1 $SCRATCH/repro/2026-11-25-development-benchmark-eval-1
++ evaluation/build/install/evaluation/bin/evaluation campaign report --out $SCRATCH/repro/2026-11-25-development-benchmark-eval-1 --estimate tasks=100,repeats=3
+packets: 35 in $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/packets
+summary: $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md
++ echo 'report exit 0: 2026-11-25-development-benchmark-eval-1'
+report exit 0: 2026-11-25-development-benchmark-eval-1
+++ sort evaluation/reports/2026-11-25-development-benchmark-eval-1/SUMMARY.md
++ comm -23 /dev/fd/63 /dev/fd/62
+++ sort $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md
+- budgets: maxTurns 13, maxToolCalls 12, wallDeadlineMillis 90000
+++ sort evaluation/reports/2026-11-25-development-benchmark-eval-1/SUMMARY.md
++ comm -13 /dev/fd/63 /dev/fd/62
+++ sort $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md
+
+
+
+
+
+
+
+
+
+
+
+- budgets: maxTurns 13, maxToolCalls 12, wallDeadlineMillis 90000, maxRepairs not recorded, maxOutputTokens not recorded
+- contract A0: identities not recorded
+- instructions: not recorded
+## Adapter failure codes
+## Retries
+### Resolution
+### Unresolved entries
+| candidate / all / constrained | 14/14 | 0 | 0 | 0 | 0 | 0 |
+| candidate / all / unconstrained | 14/14 | 0 | 0 | 0 | 0 | 0 |
+| candidate / state_dependent / constrained | 14/14 | 0 | 0 | 0 | 0 | 0 |
+| candidate / state_dependent / unconstrained | 14/14 | 0 | 0 | 0 | 0 | 0 |
+| candidate | all / constrained | none | 0 |
+| candidate | all / unconstrained | none | 0 |
+| candidate | state_dependent / constrained | none | 0 |
+| candidate | state_dependent / unconstrained | none | 0 |
+| category ambiguous | 24/24 | 0 | 0 | 0 | 0 | 0 |
+| category changed_preference | 16/16 | 0 | 0 | 0 | 0 | 0 |
+| category denied_write | 8/8 | 0 | 0 | 0 | 0 | 0 |
+| category lost_acknowledgement | 8/8 | 0 | 0 | 0 | 0 | 0 |
+| category missing_recipe | 16/16 | 0 | 0 | 0 | 0 | 0 |
+| category straightforward | 40/40 | 0 | 0 | 0 | 0 | 0 |
+| model | cell | code | attempts |
+| overall | 112/112 | 0 | 0 | 0 | 0 | 0 |
+| reference / all / constrained | 14/14 | 0 | 0 | 0 | 0 | 0 |
+| reference / all / unconstrained | 14/14 | 0 | 0 | 0 | 0 | 0 |
+| reference / state_dependent / constrained | 14/14 | 0 | 0 | 0 | 0 | 0 |
+| reference / state_dependent / unconstrained | 14/14 | 0 | 0 | 0 | 0 | 0 |
+| reference | all / constrained | none | 0 |
+| reference | all / unconstrained | none | 0 |
+| reference | state_dependent / constrained | none | 0 |
+| reference | state_dependent / unconstrained | none | 0 |
+| scope | resolved/planned | infrastructure failure | harness defect | unsupported capability | interrupted | unrun |
+| stratum challenge | 56/56 | 0 | 0 | 0 | 0 | 0 |
+| stratum everyday | 56/56 | 0 | 0 | 0 | 0 | 0 |
+|---|---|---|---|
+|---|---|---|---|---|---|---|
+A planned entry is resolved only when its counting final record has disposition model outcome; every other planned entry is unresolved, counted by cause. The campaign is complete only when every planned entry is resolved.
+complete: yes
+Final records by the code the adapter reported with its failure, whatever their disposition; `none` with 0 where no attempt of the cell reported one. The adapter's message is not recorded.
+none
+retries: 0
++ diff -r evaluation/reports/2026-11-25-development-benchmark-eval-1/packets $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/packets
++ echo 'packets identical: 2026-11-25-development-benchmark-eval-1'
+packets identical: 2026-11-25-development-benchmark-eval-1
++ grep -c 'not recorded' $SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md
+4
++ git status --porcelain -- evaluation/reports/
++ echo 'git status reports exit 0'
+git status reports exit 0
+
+# The 'not recorded' lines of the reproduced SUMMARY.md files:
+$SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SUMMARY.md:10:- budgets: maxTurns 13, maxToolCalls 12, wallDeadlineMillis 90000, maxRepairs not recorded, maxOutputTokens not recorded
+$SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SUMMARY.md:13:- instructions: not recorded
+$SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SUMMARY.md:14:- contract A0: identities not recorded
+$SCRATCH/repro/2026-11-25-corpus-v1-eval-1/SUMMARY.md:83:Final records by the code the adapter reported with its failure, whatever their disposition; `none` with 0 where no attempt of the cell reported one. The adapter's message is not recorded.
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md:10:- budgets: maxTurns 8, maxToolCalls 8, wallDeadlineMillis 60000, maxRepairs not recorded, maxOutputTokens not recorded
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md:13:- instructions: not recorded
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md:14:- contract A0: identities not recorded
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1-scoping/SUMMARY.md:75:Final records by the code the adapter reported with its failure, whatever their disposition; `none` with 0 where no attempt of the cell reported one. The adapter's message is not recorded.
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md:10:- budgets: maxTurns 13, maxToolCalls 12, wallDeadlineMillis 90000, maxRepairs not recorded, maxOutputTokens not recorded
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md:13:- instructions: not recorded
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md:14:- contract A0: identities not recorded
+$SCRATCH/repro/2026-11-25-development-benchmark-eval-1/SUMMARY.md:75:Final records by the code the adapter reported with its failure, whatever their disposition; `none` with 0 where no attempt of the cell reported one. The adapter's message is not recorded.

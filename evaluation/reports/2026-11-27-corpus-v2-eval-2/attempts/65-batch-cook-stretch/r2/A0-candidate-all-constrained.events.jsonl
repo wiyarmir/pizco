@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"2f6601c5ab1c331d25871e885d16a334","elapsedMillis":0}
+{"type":"TurnStarted","runId":"2f6601c5ab1c331d25871e885d16a334","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"2f6601c5ab1c331d25871e885d16a334","elapsedMillis":608,"text":"","actions":[{"id":"act_1c86b543_1","toolName":"search_recipes","arguments":{"query":"batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"2f6601c5ab1c331d25871e885d16a334","elapsedMillis":608,"actionId":"act_1c86b543_1","toolName":"search_recipes","arguments":{"query":"batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"5c7bf21fe483932927b6831b898b3027"}
+{"type":"ActionStarted","runId":"2f6601c5ab1c331d25871e885d16a334","elapsedMillis":608,"actionId":"act_1c86b543_1","toolName":"search_recipes","actionKey":"5c7bf21fe483932927b6831b898b3027"}
+{"type":"ActionCompleted","runId":"2f6601c5ab1c331d25871e885d16a334","elapsedMillis":608,"actionId":"act_1c86b543_1","actionKey":"5c7bf21fe483932927b6831b898b3027","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"2f6601c5ab1c331d25871e885d16a334","elapsedMillis":608,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"2f6601c5ab1c331d25871e885d16a334","elapsedMillis":1240,"text":"Do you want to adjust the recipe parameters or would you like me to suggest new recipes?","actions":[]}
+{"type":"RunFinished","runId":"2f6601c5ab1c331d25871e885d16a334","elapsedMillis":1240,"terminal":"awaiting_input","question":"Do you want to adjust the recipe parameters or would you like me to suggest new recipes?"}
+{"type":"trace","runId":"2f6601c5ab1c331d25871e885d16a334","actionId":"act_1c86b543_1","actionKey":"5c7bf21fe483932927b6831b898b3027","toolName":"search_recipes","arguments":{"query":"batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

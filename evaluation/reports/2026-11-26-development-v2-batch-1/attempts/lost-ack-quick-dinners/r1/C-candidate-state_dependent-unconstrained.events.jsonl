@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"dcb952c1d7338447c1149484fdc9f696","elapsedMillis":0}
+{"type":"TurnStarted","runId":"dcb952c1d7338447c1149484fdc9f696","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"dcb952c1d7338447c1149484fdc9f696","elapsedMillis":286,"text":"","actions":[{"id":"act_c467b4af_1","toolName":"search_recipes","arguments":{"query":"two","tags":"quick","maxPrepMinutes":"4","limit":"2"}}]}
+{"type":"ActionRejected","runId":"dcb952c1d7338447c1149484fdc9f696","elapsedMillis":286,"actionId":"act_c467b4af_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array), SchemaViolation(path=$.maxPrepMinutes, message=expected an integer), SchemaViolation(path=$.limit, message=expected an integer)","actionKey":"54493bdf0f3b2b267f84ec1564907133"}
+{"type":"TurnStarted","runId":"dcb952c1d7338447c1149484fdc9f696","elapsedMillis":286,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"dcb952c1d7338447c1149484fdc9f696","elapsedMillis":570,"text":"Can you clarify if 'two' refers to the number of recipes or the number of people?","actions":[]}
+{"type":"RunFinished","runId":"dcb952c1d7338447c1149484fdc9f696","elapsedMillis":570,"terminal":"awaiting_input","question":"Can you clarify if 'two' refers to the number of recipes or the number of people?"}
+{"type":"trace","runId":"dcb952c1d7338447c1149484fdc9f696","actionId":"act_c467b4af_1","actionKey":"54493bdf0f3b2b267f84ec1564907133","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

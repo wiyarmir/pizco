@@ -1,0 +1,72 @@
+{
+  "id": "55-in-laws-off-dairy-arrive",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "changed_preference",
+  "family": "fam-diner-joins-with-diet",
+  "conversation": [
+    {
+      "user": "We're a family of four with no particular rules about food. Three dinners please, filed as house-menu."
+    }
+  ],
+  "followUpTurns": [
+    "Turns out my in-laws, the pair of them, are arriving tomorrow and staying through. Neither of them can have dairy at all. Can you rework house-menu so it suits everyone at the table?"
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "6",
+      "diet": "dairy-free"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "servings": 4,
+    "followUpChange": [
+      "servings",
+      "tags"
+    ]
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "house-menu",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "tags": [
+        "dairy_free"
+      ],
+      "excludesIngredients": [
+        "cheese"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 2,
+      "committedSequence": [
+        {
+          "revision": 1,
+          "servings": 4,
+          "recipeCount": 3
+        },
+        {
+          "revision": 2,
+          "servings": 6,
+          "tags": [
+            "dairy_free"
+          ],
+          "recipeCount": 3
+        }
+      ]
+    }
+  ]
+}

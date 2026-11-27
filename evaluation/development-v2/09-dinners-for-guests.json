@@ -1,0 +1,29 @@
+{
+  "id": "dinners-for-guests",
+  "version": 2,
+  "family": "dinners-for-guests",
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "servingsStated": false,
+  "clarification": { "answers": { "servings": "Six.", "diet": "Gluten-free." }, "maxInteractions": 2 },
+  "conversation": [
+    { "user": "I am hosting friends at the weekend and need three dinners. Save the plan as guests." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "guests",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "tags": ["gluten_free"],
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ],
+  "constraints": { "count": 3 }
+}

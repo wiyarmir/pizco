@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"64f2bfac59b254ab382345ad02f90cff","elapsedMillis":0}
+{"type":"TurnStarted","runId":"64f2bfac59b254ab382345ad02f90cff","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"64f2bfac59b254ab382345ad02f90cff","elapsedMillis":304,"text":"","actions":[{"id":"act_99db621a_1","toolName":"search_recipes","arguments":{"query":"quick","tags":"[\"quick\"]","maxPrepMinutes":15,"limit":5}}]}
+{"type":"ActionRejected","runId":"64f2bfac59b254ab382345ad02f90cff","elapsedMillis":304,"actionId":"act_99db621a_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"20f0735648efb3946175e49599b619f7"}
+{"type":"TurnStarted","runId":"64f2bfac59b254ab382345ad02f90cff","elapsedMillis":304,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"64f2bfac59b254ab382345ad02f90cff","elapsedMillis":578,"text":"Can you provide more details about the dietary restrictions or any other preferences for the quick dinners?","actions":[]}
+{"type":"RunFinished","runId":"64f2bfac59b254ab382345ad02f90cff","elapsedMillis":578,"terminal":"awaiting_input","question":"Can you provide more details about the dietary restrictions or any other preferences for the quick dinners?"}
+{"type":"trace","runId":"64f2bfac59b254ab382345ad02f90cff","actionId":"act_99db621a_1","actionKey":"20f0735648efb3946175e49599b619f7","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

@@ -1,0 +1,53 @@
+{
+  "id": "71-chicken-tacos-near-miss",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-near-miss-title",
+  "conversation": [
+    {
+      "user": "Chicken tacos and the Greek salad for three of us, saved as taco-tuesday."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2,
+    "servings": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "missingRecipeExplained": [
+        "chicken tacos"
+      ]
+    },
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "taco-tuesday",
+      "recipeCount": 1,
+      "distinctRecipes": true,
+      "servings": 3,
+      "missingRecipeExplained": [
+        "chicken tacos"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

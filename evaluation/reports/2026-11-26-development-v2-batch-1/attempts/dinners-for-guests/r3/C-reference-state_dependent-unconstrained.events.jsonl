@@ -1,0 +1,54 @@
+{"type":"RunStarted","runId":"c7adf19e4908e5c2d7be4693b70e93db","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c7adf19e4908e5c2d7be4693b70e93db","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c7adf19e4908e5c2d7be4693b70e93db","elapsedMillis":2532,"text":"How many people are you cooking for?","actions":[]}
+{"type":"RunFinished","runId":"c7adf19e4908e5c2d7be4693b70e93db","elapsedMillis":2532,"terminal":"awaiting_input","question":"How many people are you cooking for?"}
+{"type":"RunStarted","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":2532}
+{"type":"TurnStarted","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":2532,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":5171,"text":"","actions":[{"id":"act_7996d8a5_1","toolName":"search_recipes","arguments":{"limit":10}}]}
+{"type":"ActionValidated","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":5171,"actionId":"act_7996d8a5_1","toolName":"search_recipes","arguments":{"limit":10},"actionKey":"ca27aae3ac22c123f08f10d32f264af5"}
+{"type":"ActionStarted","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":5171,"actionId":"act_7996d8a5_1","toolName":"search_recipes","actionKey":"ca27aae3ac22c123f08f10d32f264af5"}
+{"type":"ActionCompleted","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":5171,"actionId":"act_7996d8a5_1","actionKey":"ca27aae3ac22c123f08f10d32f264af5","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-panini","title":"Caprese panini","prepMinutes":15,"tags":["vegetarian","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"beef-tacos","title":"Beef tacos","prepMinutes":20,"tags":["dairy_free","spicy","quick"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"chicken-stir-fry","title":"Chicken stir-fry","prepMinutes":20,"tags":["gluten_free","dairy_free","quick"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":5171,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":10153,"text":"","actions":[{"id":"act_7996d8a5_2","toolName":"save_plan","arguments":{"planId":"guests","baseRevision":0,"servings":6,"recipeIds":["veg-avocado-toast","beef-tacos","chicken-stir-fry"]}}]}
+{"type":"ActionValidated","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":10153,"actionId":"act_7996d8a5_2","toolName":"save_plan","arguments":{"planId":"guests","baseRevision":0,"servings":6,"recipeIds":["veg-avocado-toast","beef-tacos","chicken-stir-fry"]},"actionKey":"0b583dc9a45e9cef8f7bf9d52043a09a"}
+{"type":"ActionStarted","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":10153,"actionId":"act_7996d8a5_2","toolName":"save_plan","actionKey":"0b583dc9a45e9cef8f7bf9d52043a09a"}
+{"type":"ActionCompleted","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":10153,"actionId":"act_7996d8a5_2","actionKey":"0b583dc9a45e9cef8f7bf9d52043a09a","outcome":{"type":"success","output":{"planId":"guests","revision":1,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":10153,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14010,"text":"Saved"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14042,"text":" plan"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14073,"text":" \""}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14104,"text":"guest"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14135,"text":"s"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14167,"text":"\""}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14198,"text":" ("}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14229,"text":"revision"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14261,"text":" "}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14292,"text":"1"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14324,"text":")"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14355,"text":" for"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14387,"text":" "}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14418,"text":"6"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14450,"text":" people"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14481,"text":" with"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14513,"text":" "}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14544,"text":"3"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14575,"text":" dinners"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14607,"text":":"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14638,"text":" Av"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14670,"text":"ocado"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14701,"text":" toast"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14732,"text":","}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14764,"text":" Beef"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14795,"text":" tacos"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14827,"text":","}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14858,"text":" and"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14889,"text":" Chicken"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14921,"text":" stir"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14952,"text":"-f"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":14983,"text":"ry"}
+{"type":"TextDelta","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":15015,"text":"."}
+{"type":"AssistantMessage","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":15078,"text":"Saved plan \"guests\" (revision 1) for 6 people with 3 dinners: Avocado toast, Beef tacos, and Chicken stir-fry.","actions":[]}
+{"type":"RunFinished","runId":"65e7b258285a93740ec43905c4ca6ae6","elapsedMillis":15078,"terminal":"completed"}
+{"type":"trace","runId":"65e7b258285a93740ec43905c4ca6ae6","actionId":"act_7996d8a5_1","actionKey":"ca27aae3ac22c123f08f10d32f264af5","toolName":"search_recipes","arguments":{"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"65e7b258285a93740ec43905c4ca6ae6","actionId":"act_7996d8a5_2","actionKey":"0b583dc9a45e9cef8f7bf9d52043a09a","toolName":"save_plan","arguments":{"planId":"guests","baseRevision":0,"servings":6,"recipeIds":["veg-avocado-toast","beef-tacos","chicken-stir-fry"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"guests@1","planId":"guests","revision":1,"servings":6,"recipeIds":["veg-avocado-toast","beef-tacos","chicken-stir-fry"],"idempotencyKey":"save_plan@1:guests@1","committedAtMillis":1795736269213}

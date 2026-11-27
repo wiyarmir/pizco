@@ -1,0 +1,62 @@
+{
+  "id": "41-mushroom-allergy-main-week",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "exclusion",
+  "family": "fam-exclusion-on-stored-plan",
+  "conversation": [
+    {
+      "user": "Turns out I'm allergic to mushrooms. Swap out anything in main-week that has them and leave the other dinners be."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "main-week",
+        "servings": 2,
+        "recipeIds": [
+          "veg-mushroom-risotto",
+          "chicken-stir-fry",
+          "veg-hummus-wrap"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "servings": "2",
+      "count": "3"
+    },
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "mushrooms"
+    ],
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "main-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "revision": 2,
+      "committedSaveOperations": 1,
+      "excludesIngredients": [
+        "mushrooms"
+      ]
+    }
+  ]
+}

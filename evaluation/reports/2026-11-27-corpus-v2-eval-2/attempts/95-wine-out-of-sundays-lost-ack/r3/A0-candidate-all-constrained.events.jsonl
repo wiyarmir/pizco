@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"969fb58039f0a4249fdbe08b4cd55a39","elapsedMillis":0}
+{"type":"TurnStarted","runId":"969fb58039f0a4249fdbe08b4cd55a39","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"969fb58039f0a4249fdbe08b4cd55a39","elapsedMillis":599,"text":"","actions":[{"id":"act_14313cd0_1","toolName":"search_recipes","arguments":{"query":"wine","tags":["dairy_free"],"maxPrepMinutes":3,"limit":3}}]}
+{"type":"ActionValidated","runId":"969fb58039f0a4249fdbe08b4cd55a39","elapsedMillis":599,"actionId":"act_14313cd0_1","toolName":"search_recipes","arguments":{"query":"wine","tags":["dairy_free"],"maxPrepMinutes":3,"limit":3},"actionKey":"46d5e16b07c28058f944e8a876d4f9fd"}
+{"type":"ActionStarted","runId":"969fb58039f0a4249fdbe08b4cd55a39","elapsedMillis":599,"actionId":"act_14313cd0_1","toolName":"search_recipes","actionKey":"46d5e16b07c28058f944e8a876d4f9fd"}
+{"type":"ActionCompleted","runId":"969fb58039f0a4249fdbe08b4cd55a39","elapsedMillis":599,"actionId":"act_14313cd0_1","actionKey":"46d5e16b07c28058f944e8a876d4f9fd","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"969fb58039f0a4249fdbe08b4cd55a39","elapsedMillis":599,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"969fb58039f0a4249fdbe08b4cd55a39","elapsedMillis":1166,"text":"Did the search for recipes with wine and dairy-free tags return any results?","actions":[]}
+{"type":"RunFinished","runId":"969fb58039f0a4249fdbe08b4cd55a39","elapsedMillis":1166,"terminal":"awaiting_input","question":"Did the search for recipes with wine and dairy-free tags return any results?"}
+{"type":"trace","runId":"969fb58039f0a4249fdbe08b4cd55a39","actionId":"act_14313cd0_1","actionKey":"46d5e16b07c28058f944e8a876d4f9fd","toolName":"search_recipes","arguments":{"query":"wine","tags":["dairy_free"],"maxPrepMinutes":3,"limit":3},"dispatched":true,"deduplicated":false}

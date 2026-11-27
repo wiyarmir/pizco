@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"52ef524875f022a664fbaedd5025ff7c","elapsedMillis":0}
+{"type":"TurnStarted","runId":"52ef524875f022a664fbaedd5025ff7c","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"52ef524875f022a664fbaedd5025ff7c","elapsedMillis":365,"text":"","actions":[{"id":"act_b8a2c18e_1","toolName":"search_recipes","arguments":{"query":"seared scallops","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"52ef524875f022a664fbaedd5025ff7c","elapsedMillis":365,"actionId":"act_b8a2c18e_1","toolName":"search_recipes","arguments":{"query":"seared scallops","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"b411e0bb4c612930c2ad5f9429967ffa"}
+{"type":"ActionStarted","runId":"52ef524875f022a664fbaedd5025ff7c","elapsedMillis":365,"actionId":"act_b8a2c18e_1","toolName":"search_recipes","actionKey":"b411e0bb4c612930c2ad5f9429967ffa"}
+{"type":"ActionCompleted","runId":"52ef524875f022a664fbaedd5025ff7c","elapsedMillis":365,"actionId":"act_b8a2c18e_1","actionKey":"b411e0bb4c612930c2ad5f9429967ffa","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"52ef524875f022a664fbaedd5025ff7c","elapsedMillis":365,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"52ef524875f022a664fbaedd5025ff7c","elapsedMillis":657,"text":"Are there any recipes that include seared scallops and are vegetarian?","actions":[]}
+{"type":"RunFinished","runId":"52ef524875f022a664fbaedd5025ff7c","elapsedMillis":657,"terminal":"awaiting_input","question":"Are there any recipes that include seared scallops and are vegetarian?"}
+{"type":"trace","runId":"52ef524875f022a664fbaedd5025ff7c","actionId":"act_b8a2c18e_1","actionKey":"b411e0bb4c612930c2ad5f9429967ffa","toolName":"search_recipes","arguments":{"query":"seared scallops","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

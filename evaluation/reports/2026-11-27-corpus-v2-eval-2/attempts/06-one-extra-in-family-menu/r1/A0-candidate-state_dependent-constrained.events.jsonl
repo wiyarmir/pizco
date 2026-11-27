@@ -1,0 +1,14 @@
+{"type":"RunStarted","runId":"3a3a540dea60dbd5c6ecada270481532","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3a3a540dea60dbd5c6ecada270481532","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"3a3a540dea60dbd5c6ecada270481532","elapsedMillis":490,"text":"How many people are in the family?","actions":[]}
+{"type":"RunFinished","runId":"3a3a540dea60dbd5c6ecada270481532","elapsedMillis":490,"terminal":"awaiting_input","question":"How many people are in the family?"}
+{"type":"RunStarted","runId":"e803ef15386fb0892336b4b85b3b7186","elapsedMillis":490}
+{"type":"TurnStarted","runId":"e803ef15386fb0892336b4b85b3b7186","elapsedMillis":490,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e803ef15386fb0892336b4b85b3b7186","elapsedMillis":1347,"text":"","actions":[{"id":"act_d385f4c2_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"e803ef15386fb0892336b4b85b3b7186","elapsedMillis":1347,"actionId":"act_d385f4c2_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"7dbd6d6dc1da4d1799924509c797904a"}
+{"type":"ActionStarted","runId":"e803ef15386fb0892336b4b85b3b7186","elapsedMillis":1347,"actionId":"act_d385f4c2_1","toolName":"search_recipes","actionKey":"7dbd6d6dc1da4d1799924509c797904a"}
+{"type":"ActionCompleted","runId":"e803ef15386fb0892336b4b85b3b7186","elapsedMillis":1347,"actionId":"act_d385f4c2_1","actionKey":"7dbd6d6dc1da4d1799924509c797904a","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e803ef15386fb0892336b4b85b3b7186","elapsedMillis":1347,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e803ef15386fb0892336b4b85b3b7186","elapsedMillis":2074,"text":"Are there any vegetarian recipes that fit the time frame and number of people?","actions":[]}
+{"type":"RunFinished","runId":"e803ef15386fb0892336b4b85b3b7186","elapsedMillis":2074,"terminal":"awaiting_input","question":"Are there any vegetarian recipes that fit the time frame and number of people?"}
+{"type":"trace","runId":"e803ef15386fb0892336b4b85b3b7186","actionId":"act_d385f4c2_1","actionKey":"7dbd6d6dc1da4d1799924509c797904a","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

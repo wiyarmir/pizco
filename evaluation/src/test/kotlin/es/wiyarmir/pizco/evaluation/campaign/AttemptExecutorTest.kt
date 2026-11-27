@@ -23,6 +23,7 @@ import es.wiyarmir.pizco.evaluation.live.Variant
 import es.wiyarmir.pizco.examples.dinner.DinnerToolNames
 import es.wiyarmir.pizco.examples.dinner.RecipeCatalogues
 import es.wiyarmir.pizco.examples.dinner.RecipeTags
+import es.wiyarmir.pizco.model.ModelFailure
 import es.wiyarmir.pizco.model.Usage
 import es.wiyarmir.pizco.testing.ScriptedModelAdapter
 import es.wiyarmir.pizco.testing.ScriptedStep
@@ -170,6 +171,40 @@ class AttemptExecutorTest {
     assertEquals(UsageRecord(), attempt.measures.usage)
     assertNull(attempt.finalState, "no run, no final state")
     assertEquals(listOf("unavailable"), identities)
+  }
+
+  @Test
+  fun aScriptedAdapterFailureRecordsItsCode() = runTest {
+    val attempt =
+      executor()
+        .run(
+          model =
+            model {
+              listOf(
+                ScriptedStep.Fail(ModelFailure("llama_deadline", "deadline at /Users/someone/x"))
+              )
+            }
+        )
+
+    assertEquals("llama_deadline", attempt.adapterFailureCode)
+    assertEquals("failed(model_error)", attempt.terminal)
+    // The disposition is what `disposition(...)` computes today: `llama_deadline` is not an
+    // infrastructure code, so the attempt is a model outcome that failed.
+    assertEquals(Disposition.MODEL_OUTCOME, attempt.disposition)
+    assertNull(attempt.dispositionReason)
+    assertEquals(AttemptStatus.FAILED, attempt.status)
+    assertTrue(
+      attempt.toString().contains("/Users/someone").not(),
+      "the adapter's message is never recorded",
+    )
+  }
+
+  @Test
+  fun aSuccessRecordsNoAdapterCode() = runTest {
+    val attempt = executor().run()
+
+    assertEquals(AttemptStatus.PASSED, attempt.status)
+    assertNull(attempt.adapterFailureCode)
   }
 
   @Test

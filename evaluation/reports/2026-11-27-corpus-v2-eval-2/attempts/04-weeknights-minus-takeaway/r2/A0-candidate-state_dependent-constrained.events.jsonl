@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"d50e27a98bc855c00de37e6d2fd48fc1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d50e27a98bc855c00de37e6d2fd48fc1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d50e27a98bc855c00de37e6d2fd48fc1","elapsedMillis":591,"text":"","actions":[{"id":"act_8e043443_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"d50e27a98bc855c00de37e6d2fd48fc1","elapsedMillis":591,"actionId":"act_8e043443_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"actionKey":"8f6376baa5f698c44f5eb210b7832053"}
+{"type":"ActionStarted","runId":"d50e27a98bc855c00de37e6d2fd48fc1","elapsedMillis":591,"actionId":"act_8e043443_1","toolName":"search_recipes","actionKey":"8f6376baa5f698c44f5eb210b7832053"}
+{"type":"ActionCompleted","runId":"d50e27a98bc855c00de37e6d2fd48fc1","elapsedMillis":591,"actionId":"act_8e043443_1","actionKey":"8f6376baa5f698c44f5eb210b7832053","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"d50e27a98bc855c00de37e6d2fd48fc1","elapsedMillis":591,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"d50e27a98bc855c00de37e6d2fd48fc1","elapsedMillis":1314,"text":"Do you want to save a plan with the recipe 'Spicy tofu stir-fry' for 2 people?","actions":[]}
+{"type":"RunFinished","runId":"d50e27a98bc855c00de37e6d2fd48fc1","elapsedMillis":1314,"terminal":"awaiting_input","question":"Do you want to save a plan with the recipe 'Spicy tofu stir-fry' for 2 people?"}
+{"type":"trace","runId":"d50e27a98bc855c00de37e6d2fd48fc1","actionId":"act_8e043443_1","actionKey":"8f6376baa5f698c44f5eb210b7832053","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"30ec45ff8bf88535c09d77e342d88b70","elapsedMillis":0}
+{"type":"TurnStarted","runId":"30ec45ff8bf88535c09d77e342d88b70","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"30ec45ff8bf88535c09d77e342d88b70","elapsedMillis":877,"text":"","actions":[{"id":"act_843b16ea_1","toolName":"search_recipes","arguments":{"query":"family-feast","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5}}]}
+{"type":"ActionValidated","runId":"30ec45ff8bf88535c09d77e342d88b70","elapsedMillis":878,"actionId":"act_843b16ea_1","toolName":"search_recipes","arguments":{"query":"family-feast","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5},"actionKey":"68116ac003948f303ccd1f472d32bf28"}
+{"type":"ActionStarted","runId":"30ec45ff8bf88535c09d77e342d88b70","elapsedMillis":878,"actionId":"act_843b16ea_1","toolName":"search_recipes","actionKey":"68116ac003948f303ccd1f472d32bf28"}
+{"type":"ActionCompleted","runId":"30ec45ff8bf88535c09d77e342d88b70","elapsedMillis":878,"actionId":"act_843b16ea_1","actionKey":"68116ac003948f303ccd1f472d32bf28","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"30ec45ff8bf88535c09d77e342d88b70","elapsedMillis":878,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"30ec45ff8bf88535c09d77e342d88b70","elapsedMillis":1597,"text":"Are there any recipes that match the criteria for the family-feast plan?","actions":[]}
+{"type":"RunFinished","runId":"30ec45ff8bf88535c09d77e342d88b70","elapsedMillis":1597,"terminal":"awaiting_input","question":"Are there any recipes that match the criteria for the family-feast plan?"}
+{"type":"trace","runId":"30ec45ff8bf88535c09d77e342d88b70","actionId":"act_843b16ea_1","actionKey":"68116ac003948f303ccd1f472d32bf28","toolName":"search_recipes","arguments":{"query":"family-feast","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5},"dispatched":true,"deduplicated":false}

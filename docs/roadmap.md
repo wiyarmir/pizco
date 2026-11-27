@@ -15,6 +15,7 @@ Status: living document · started 2026-09-06. Binds the [testing strategy](test
 | **4.1** — done pending merge of PR #11 | 6 — broaden evidence | Generated operation sequences in `pizco-testing` (`GeneratedSequenceTest`): kotest-property choice lists interpreted against an independent reference model; `LedgerTool`/`CountingStore` fixtures; invariants I1–I6; refusal table; cancellation guarantee; mandatory coverage; symbolic regressions ([ADR 0011](decisions/0011-generated-sequences-and-reference-model.md), R-243…R-269) | Run 2026-10-07 at `faca963`, all exit 0: `./gradlew ktfmtCheck`; `./gradlew :pizco-testing:jvmTest`; `./gradlew :pizco-testing:testAndroidHostTest :pizco-testing:iosSimulatorArm64Test :pizco-testing:macosArm64Test :pizco-testing:jsNodeTest`; `./gradlew :pizco-testing:compileTestKotlinIosArm64`. 187/187 tests on each of the five executing targets at `faca963`; the jvm row was re-executed with `./gradlew :pizco-testing:jvmTest --rerun` on 2026-10-07 at `61b16d7`, exit 0, 188/188 (0 failures, 0 errors, 0 skipped), and the other four targets' figures stay from the `faca963` run; coverage satisfied; no defects found in this run ([evidence](evidence/README.md)) |
 | **4.2** — done (PR #13, `dc8466b`) | 6 — broaden evidence | Kotlin/JS browser consumer (`examples/browser`), IndexedDB persistence, headless-Chrome library suites, Playwright lifecycle and HTTP evidence; live path opt-in ([ADR 0012](decisions/0012-browser-consumer-and-indexeddb-persistence.md), R-271…R-321) | `examples/browser/build.sh` run 2026-11-04 at `d55a24a`, clean tree, exit 0: four published JS modules resolved from a fresh evidence repository, all SHA-256 matched; consumer unit suite 47 executed, 0 skipped, 0 failed (Karma / headless Chrome 156.0.8078.81); Playwright 11/11 deterministic scenarios passed (Playwright / bundled Chromium 156.0.8078.4). Library suites in headless Chrome: `./gradlew :pizco-core:jsBrowserTest :pizco-testing:jsBrowserTest :pizco-model-http:jsBrowserTest :examples:shared-domain:jsBrowserTest`. First green CI run 37798938241 at `103f0aa`; agent run pending maintainer acceptance (R-213); no live model run ([evidence](evidence/2026-10-08-browser-consumer.md)) |
 | **4.3** — done (PR #14, `f3cdf20`; adjudication PR #15, `d46a4d5`; confirmed in the maintainer's stead, R-344) | 6 — broaden evidence | Held-out 100-task corpus `corpus-v1` (100 tasks, 37 families, two strata, ten categories), any-of grading with frozen answer validators, the resumable `campaign` runner with `report` and blinded `packets`, the two-commit freeze, family-bootstrap statistics ([ADR 0013](decisions/0013-corpus-evaluation.md), R-322…R-344) | Campaign `eval-1` run 2026-11-25 by `evaluation/corpus-campaign.sh` at recording commit `f769ccd` (frozen `cbd5488`), exit 0: 2,400 of 2,400 attempts, 0 interrupted, 0 unrun; completion candidate (Qwen3-1.7B Q4_K_M) 0 / 1,200, reference (Qwen3.8-27B Q4_K_M, a new configuration) 660 / 1,200; the brief's four gate measures answered; duplicate effects 0; 286 packets, re-rendered without the `null`-argument model tell (R-340) adjudicated blind by codex (R-341, R-342, R-343) and confirmed by a blind codex pass in the maintainer's stead, 286 of 286 (R-344): 80 success, 206 failure, 0 indeterminate, adjudicated completion 740 / 2,400 (`SECONDARY.md`, labelled model-adjudicated and confirmed in the maintainer's stead; primary results unchanged). Desktop model-quality evidence, not device evidence; agent run pending maintainer acceptance (R-213) ([evidence](evidence/2026-11-25-corpus-v1-eval-1.md)) |
+| **4.4** — outcome recorded: candidate unsuitable under the tested contract and budgets (R-435); done pending merge of PR #17 ([spec](superpowers/specs/2026-11-26-m4-4-search-contract-design.md), R-345) | 6 — broaden evidence | Search-contract alignment and small-model viability: the `search_recipes` arms A0 (control), A (wording), B (recovery feedback, tool v2), C (tags matched by the text query, tool v2) and conditionally A+B, selected by a pre-registered rule on a versioned, corpus-graded copy of the 14 development tasks; the selected contract shipped to every consumer; a fresh 100-task `corpus-v2` authored by isolated, blind roles; campaign `eval-2` against the viability gate (candidate completion ≥ 0.30 cell-averaged with 95% family-bootstrap lower bound ≥ 0.20, zero unauthorized or duplicate committed effects) ([ADR 0005](decisions/0005-reference-application-and-scenario-runner.md), [ADR 0013](decisions/0013-corpus-evaluation.md), R-345…R-443) | **Search semantics:** ADR 0005 "Search contract", tested in `examples/shared-domain` (`DinnerServiceTest.combinedFiltersStayConjunctive`, `aGenuineNoMatchReturnsNothing`; `DinnerToolsRuntimeTest.quickQueryWithQuickTagThenSaveCommitsQuickRecipesOnce` for a user constraint kept through to the saved plan). **Smoke** ([record](evidence/2026-11-26-m4-4-smoke.md)): three legacy reports reproduced; smoke run 1, 160 planned entries over five contracts, all five integration checks verified, no repair, no completion figure. **Development experiment** ([record](evidence/2026-11-26-m4-4-development.md)): batch 1 (A0, A, B, C) 1,344 of 1,344 and batch 2 (A0, A+B) 672 of 672, both complete; candidate gains 0 for A, B and A+B and 22/168 for C, below 0.30; no arm eligible, A0 retained (R-386), so no exploratory replay ran (Q7) and the arms were removed (R-387). **corpus-v2:** 100 tasks in 39 families by isolated blind roles (R-415, R-416, R-430), frozen at `6a4cd70` with `FREEZE.json` at `66ba8a7` (R-431). **eval-2** ([record](evidence/2026-11-27-corpus-v2-eval-2.md)), run 2026-11-27 by `evaluation/corpus-campaign.sh` at `66ba8a7`, exit 0: 2,400 of 2,400 entries resolved, 0 interrupted, 0 retried, 0 unrun, no `INVALIDATION.md`; candidate (Qwen3-1.7B Q4_K_M) 0 / 1,200 passed, reference (Qwen3.8-27B Q4_K_M) 442 / 1,200; viability statistic 0.000, 95% family bootstrap [0.000, 0.000], gate not met; the brief's four gate measures answered; adapter failure codes none; duplicate and unauthorized effects 0 for both models; a resident Ollama runner worsened both models' timing and caused seven reference deadline stops, which cannot move the gate (R-434). **Outcome:** "Candidate unsuitable under the tested contract and budgets" (R-435); 6 packets, model-adjudicated and confirmed in the maintainer's stead (R-439…R-442): 0 success, 4 failure, 2 indeterminate in `SECONDARY.md`; primary results and the gate unchanged. Desktop model-quality evidence, not device evidence; agent run pending maintainer acceptance (R-213) |
 
 ## Milestone 2 follow-ups (recorded 2026-09-09, from the PR #2 final review)
 
@@ -371,24 +372,20 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
 - **`identity` prints the conversion keys**: extend `evaluation identity` to print
   `general.source.*`, `general.repo_url` and `general.sampling.*` (or "not present in header"),
   so spec §2.2's conversion details come from the command rather than a separate script.
-- **eval-1 adjudication confirmed in the maintainer's stead** (2026-11-26, R-344): the maintainer
-  delegated confirmation to codex, and a blind codex pass confirmed all 286
-  `adjudication/<caseId>.json` decisions (`confirmedBy` set; no human adjudication). The
-  maintainer can still override a case by editing its `decision` and `reason`, removing
-  `adjudicator` and `confirmedBy`, and rerunning `campaign report`. Residual behavioural tells
-  remain in the packets (the candidate's fixed argument key set and order; the reference's more
-  calls, longer transcripts and 12 packets with no tool call), so an adjudicator can still guess
-  the model from behaviour.
 - **`RUBRIC.md` of the next corpus version states that "unclassifiable" is the driver's limit, not
   an adjudication outcome** (R-341), so the category lines cannot be read as making every
-  classifier miss indeterminate.
+  classifier miss indeterminate. **Closed by M4.4:** `evaluation/corpus-v2/RUBRIC.md` states R-341
+  (spec §1.6).
 - **Record the adapter failure code**: a `failed(model_error)` attempt record keeps neither the
   adapter's code (`llama_context_overflow`, `llama_deadline`, …) nor its message, so the five
-  eval-1 cases are explained from timings only; add the code to the attempt record.
+  eval-1 cases are explained from timings only; add the code to the attempt record. **Closed by
+  M4.4:** `AttemptRecord.adapterFailureCode` and `SUMMARY.md`'s adapter-code table (R-363).
 - **The candidate's free-text `query`**: eval-1's candidate adds a `query` to `search_recipes`
   that matches nothing in 919 of 1,095 first searches and then stops to ask (R-338); a next corpus
   or evaluation version should decide whether the tool description, the tool's matching or the
-  prompt changes, as a new version, never as tuning of eval-1.
+  prompt changes, as a new version, never as tuning of eval-1. **Closed by M4.4:** wording (A),
+  recovery feedback (B) and tag matching (C) were tested against A0 under a pre-registered rule;
+  none was eligible and A0 was retained (R-386); eval-2 then missed the viability gate (R-435).
 - **Writer error can hide the attempt's error**: in `CampaignRunner`'s `finally`, an exception
   from the record writer replaces the attempt's own; attach it with `addSuppressed` instead.
 - **`FreezeCheck` pathspecs and publish durability**: use `:(literal)` on every git pathspec
@@ -400,24 +397,28 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
 - **Competing-creator test**: the test of two creators of `campaign.json` accepts any failure type
   from the loser; assert the create-only refusal itself.
 - **`revision` on `ambiguous` and `missing_recipe` entries**: their `completed` entries carry no
-  `revision` predicate; a next corpus version should add it where a save is expected.
+  `revision` predicate; a next corpus version should add it where a save is expected. **Closed by
+  M4.4:** `CorpusV2Test.revisionWhereASaveIsExpected` and the development copy (R-358).
 - **Record `maxRepairs` and `maxOutputTokens` in the manifest**: eval-1 ran with `maxRepairs` 1
   (core's default) and `maxOutputTokens` uncapped, and neither `campaign.json` `budgets`
   (`BudgetRecord`) nor the `SUMMARY.md` budgets line shows them (R-339). Record both, and set them
   explicitly from the task budgets, in the next evaluation version (harness change, eval-2).
+  **Closed by M4.4:** all five budgets are stated, applied and recorded (R-362).
 - **`progress.json` on a deadline stop**: `Progress.finishedAt` is set only when every entry is
   complete, so the actual end of a deadline-stopped campaign (spec §4.1) is recoverable only from
-  the attempt records; record it.
+  the attempt records; record it. **Closed by M4.4:** the `runner.jsonl` stop record and
+  `progress.json` `stops` (R-364).
 - **`excludesIngredients` checks every plan**: the predicate iterates all of `observed.plans`, not
   the plan the entry selects; no corpus-v1 task combines it with an initial plan, but a corpus-v2
-  task would.
+  task would. **Closed by M4.4:** it grades the selected plan
+  (`PredicateTest.excludesIngredientsGradesTheSelectedPlanNotASeededOne`, `28999a6`).
 - **Harness deferred minors from the M4.3 build** (none affects an eval-1 record):
   - `ScenarioRunner` has no test of the `saveProposals` / `policyRejectedSaves` event counting
     that feeds `answerReportsDenial`.
   - `Main.kt`'s summary does not count `HUMAN_REVIEW` and its detail is empty for `acceptable`
     tasks (corpus runs go through `LiveRunner`, not that summary).
   - `missingRecipeExplained(emptyList())` is silently indeterminate; a `require` would catch the
-    authoring defect.
+    authoring defect. **Closed by M4.4:** task loading refuses it (`Scenario.kt`, spec §6.1).
   - `templateFamily` is a pinned `chatml` constant, printed for the reference's template too;
     derive it from the template (the template SHA-256 stays the identity).
   - The llama cancellation smoke test awaits `firstDelta` without a timeout, so a throwing
@@ -434,6 +435,56 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
     not a wrong report.
   - `runCampaign` takes an unused `env` parameter (`@Suppress("UNUSED_PARAMETER")`); drop it or
     document why the dispatcher signature needs it.
+
+## Milestone 4.4 follow-ups (recorded 2026-11-27, from the M4.4 build)
+
+- **Recipe-inclusion predicates for a later corpus schema** (R-403, R-423): `Expectation` cannot
+  require that an available dish named in the request appears in the saved plan (corpus-v2 71, 75,
+  76; corpus-v1 77) or that a stored plan's other dinners are kept (corpus-v2 05–08, 16–19, 31–33,
+  41–44, 64–65, 94–96), so a run that drops a named dish or rebuilds a stored plan can pass; add
+  such predicates in the next corpus version, never to a frozen one.
+- **Compare corpus-v1 and corpus-v2 absolute scores only when stratified by tag constraint**
+  (R-416, R-430): fewer corpus-v2 tasks involve a tag (44 against 65 in the frozen corpus's bias
+  check, overlap-bias-3, R-430; the earliest round, overlap-bias-1, counted 46 of 117 against 67 of
+  113 request turns that set one, R-416), which gives a tag-word share of 0.376 against 0.566 in
+  `evaluation/corpus-v2/CORPUS.md`; an unstratified comparison mixes what the corpus measures with
+  model behaviour. The eval-2 record applies it.
+- **The candidate after M4.4's outcome** (R-435): Qwen3-1.7B Q4_K_M is unsuitable under the
+  tested contract and budgets. Next: a replacement candidate in a later milestone, or a narrower
+  supported scope as a hypothesis that a later pre-registered test must establish. No eval-2
+  subgroup establishes a scope (Q6).
+- **Check the resident Ollama runner before any later model run on this host** (R-434): it served
+  requests during eval-2, worsened both models' timing and caused reference deadline stops; a
+  campaign that needs the reference control without contention reruns it under a new evaluation
+  version.
+- **Deferred minors from the M4.4 build** (R-437, triaged in R-443), none affecting a recorded
+  result:
+  - `DinnerServiceTest` checks the `cumin` ingredient match twice (`searchQueryMatchesIngredients`
+    and the moved literal test); keep one.
+  - The comment of `CampaignStoreTest.resumeWithReorderedContractsIsRefused` names the removed
+    `--contracts` option; describe the manifest's contract list instead.
+  - Campaign progress is recomputed from disk after every attempt: `CampaignRunner` calls
+    `CampaignStore.writeProgress()`, whose `progress()` re-decodes every final record, lists every
+    entry's numbered stems and re-reads `runner.jsonl`, so the bookkeeping is O(n²) in plan size
+    (batch 1's median finish-to-next-start gap rose by quarter from 72 to 167, 242 and 328 ms);
+    maintain it incrementally.
+  - `docs/evidence/2026-11-25-corpus-reference-preflight/waitidle.sh` runs
+    `pgrep -f Runner.Worker`, which matches its own literal in a wrapper's argv (fail-safe: a
+    false busy only, never a false idle); use `pgrep -f '[R]unner.Worker'` in the next copy and
+    leave the committed M4.3 script as it is.
+  - The eval-2 adjudication drivers call `launch … || die`
+    (`evaluation/reports/2026-11-27-corpus-v2-eval-2/adjudication-method/lib.sh`), which disables
+    `set -e` inside `launch`, so a failed `mkdir`, `render` or `cp` does not stop the driver at
+    that line (every case still fails closed downstream); harden `launch` with `… || return 1` on
+    those commands before the drivers are reused. The committed drivers stay as they ran.
+  - `Overlap.TAG_SYNONYMS` lacks `coeliac`, which R-347 maps to a tag, so requests containing it
+    (corpus-v1 22; corpus-v2 16, 29 and 54) count toward neither word share (R-346); add it in the
+    next corpus version's measure, never to the frozen corpus-v2 shares.
+- **Still open from M4.3**: the M4.3 follow-ups that spec §1.11 left out of scope stay listed
+  above (the `identity` conversion keys, the writer error, `FreezeCheck` pathspecs and publish
+  durability, the execution ordinal, the `campaign.json` mode, the competing-creator test and the
+  remaining harness minors). Older platform and core follow-ups, JVM publication consumption, live
+  browser evidence and release-configuration device performance stay deferred, not waived.
 
 ## Decisions taken for this roadmap
 

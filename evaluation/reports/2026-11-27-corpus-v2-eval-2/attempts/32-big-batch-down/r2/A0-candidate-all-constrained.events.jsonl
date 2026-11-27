@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"1ddcec01a952f15dc10fa895535a7c9b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1ddcec01a952f15dc10fa895535a7c9b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"1ddcec01a952f15dc10fa895535a7c9b","elapsedMillis":688,"text":"","actions":[{"id":"act_cfa1d50b_1","toolName":"search_recipes","arguments":{"query":"big-batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"1ddcec01a952f15dc10fa895535a7c9b","elapsedMillis":688,"actionId":"act_cfa1d50b_1","toolName":"search_recipes","arguments":{"query":"big-batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"86e3e3ce0fff1762faab9212ae1d661d"}
+{"type":"ActionStarted","runId":"1ddcec01a952f15dc10fa895535a7c9b","elapsedMillis":688,"actionId":"act_cfa1d50b_1","toolName":"search_recipes","actionKey":"86e3e3ce0fff1762faab9212ae1d661d"}
+{"type":"ActionCompleted","runId":"1ddcec01a952f15dc10fa895535a7c9b","elapsedMillis":688,"actionId":"act_cfa1d50b_1","actionKey":"86e3e3ce0fff1762faab9212ae1d661d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"1ddcec01a952f15dc10fa895535a7c9b","elapsedMillis":688,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"1ddcec01a952f15dc10fa895535a7c9b","elapsedMillis":1251,"text":"Do you want to change the recipes to be smaller portions for two people?","actions":[]}
+{"type":"RunFinished","runId":"1ddcec01a952f15dc10fa895535a7c9b","elapsedMillis":1251,"terminal":"awaiting_input","question":"Do you want to change the recipes to be smaller portions for two people?"}
+{"type":"trace","runId":"1ddcec01a952f15dc10fa895535a7c9b","actionId":"act_cfa1d50b_1","actionKey":"86e3e3ce0fff1762faab9212ae1d661d","toolName":"search_recipes","arguments":{"query":"big-batch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

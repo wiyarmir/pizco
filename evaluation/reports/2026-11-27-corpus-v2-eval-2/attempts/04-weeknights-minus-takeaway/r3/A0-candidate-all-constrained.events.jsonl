@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","elapsedMillis":621,"text":"","actions":[{"id":"act_e0beb289_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","elapsedMillis":621,"actionId":"act_e0beb289_1","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"actionKey":"0ce199c365ccbb5d2588b997bd18356a"}
+{"type":"ActionStarted","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","elapsedMillis":621,"actionId":"act_e0beb289_1","toolName":"search_recipes","actionKey":"0ce199c365ccbb5d2588b997bd18356a"}
+{"type":"ActionCompleted","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","elapsedMillis":621,"actionId":"act_e0beb289_1","actionKey":"0ce199c365ccbb5d2588b997bd18356a","outcome":{"type":"success","output":{"recipes":[{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]}]}}}
+{"type":"TurnStarted","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","elapsedMillis":621,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","elapsedMillis":1161,"text":"Do you want to save a plan with the found recipes?","actions":[]}
+{"type":"RunFinished","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","elapsedMillis":1161,"terminal":"awaiting_input","question":"Do you want to save a plan with the found recipes?"}
+{"type":"trace","runId":"8b7fa92ae527cda1cf5af8c1a351a9c1","actionId":"act_e0beb289_1","actionKey":"0ce199c365ccbb5d2588b997bd18356a","toolName":"search_recipes","arguments":{"query":"spicy","tags":["spicy"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

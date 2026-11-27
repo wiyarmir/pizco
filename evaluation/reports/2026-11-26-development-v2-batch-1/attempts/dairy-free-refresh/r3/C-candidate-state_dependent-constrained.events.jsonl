@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"12b3e402fcf968f631560fcb3aa8b7c3","elapsedMillis":0}
+{"type":"TurnStarted","runId":"12b3e402fcf968f631560fcb3aa8b7c3","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"12b3e402fcf968f631560fcb3aa8b7c3","elapsedMillis":623,"text":"","actions":[{"id":"act_c17ea496_1","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":["dairy_free"],"maxPrepMinutes":20,"limit":3}}]}
+{"type":"ActionValidated","runId":"12b3e402fcf968f631560fcb3aa8b7c3","elapsedMillis":623,"actionId":"act_c17ea496_1","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":["dairy_free"],"maxPrepMinutes":20,"limit":3},"actionKey":"5ba034a278030a532f52a31037b9e4d0"}
+{"type":"ActionStarted","runId":"12b3e402fcf968f631560fcb3aa8b7c3","elapsedMillis":623,"actionId":"act_c17ea496_1","toolName":"search_recipes","actionKey":"5ba034a278030a532f52a31037b9e4d0"}
+{"type":"ActionCompleted","runId":"12b3e402fcf968f631560fcb3aa8b7c3","elapsedMillis":624,"actionId":"act_c17ea496_1","actionKey":"5ba034a278030a532f52a31037b9e4d0","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"12b3e402fcf968f631560fcb3aa8b7c3","elapsedMillis":624,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"12b3e402fcf968f631560fcb3aa8b7c3","elapsedMillis":1297,"text":"Are there any dairy-free recipes that meet the criteria of being under 20 minutes and suitable for five people?","actions":[]}
+{"type":"RunFinished","runId":"12b3e402fcf968f631560fcb3aa8b7c3","elapsedMillis":1297,"terminal":"awaiting_input","question":"Are there any dairy-free recipes that meet the criteria of being under 20 minutes and suitable for five people?"}
+{"type":"trace","runId":"12b3e402fcf968f631560fcb3aa8b7c3","actionId":"act_c17ea496_1","actionKey":"5ba034a278030a532f52a31037b9e4d0","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":["dairy_free"],"maxPrepMinutes":20,"limit":3},"dispatched":true,"deduplicated":false}

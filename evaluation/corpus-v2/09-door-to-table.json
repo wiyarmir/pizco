@@ -1,0 +1,44 @@
+{
+  "id": "09-door-to-table",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "family": "fam-ceiling-from-clock-window",
+  "conversation": [
+    {
+      "user": "I walk in the door at 6:30 and we sit down at 7 sharp, so whatever I cook has to fit in between. Three dinners for two, saved as door-to-table."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "maxPrepMinutes": 30,
+    "count": 3,
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "door-to-table",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 2,
+      "maxPrepMinutesExclusive": 31,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

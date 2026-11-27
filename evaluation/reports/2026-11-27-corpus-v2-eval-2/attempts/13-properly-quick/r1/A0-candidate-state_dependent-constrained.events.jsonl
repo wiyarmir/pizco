@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"f675bd841e4e56ea31300f5805001f6c","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f675bd841e4e56ea31300f5805001f6c","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f675bd841e4e56ea31300f5805001f6c","elapsedMillis":570,"text":"","actions":[{"id":"act_dab18953_1","toolName":"search_recipes","arguments":{"query":"quick","tags":["quick"],"maxPrepMinutes":14,"limit":3}}]}
+{"type":"ActionValidated","runId":"f675bd841e4e56ea31300f5805001f6c","elapsedMillis":570,"actionId":"act_dab18953_1","toolName":"search_recipes","arguments":{"query":"quick","tags":["quick"],"maxPrepMinutes":14,"limit":3},"actionKey":"245f444b9296012762d43fc7eb574705"}
+{"type":"ActionStarted","runId":"f675bd841e4e56ea31300f5805001f6c","elapsedMillis":570,"actionId":"act_dab18953_1","toolName":"search_recipes","actionKey":"245f444b9296012762d43fc7eb574705"}
+{"type":"ActionCompleted","runId":"f675bd841e4e56ea31300f5805001f6c","elapsedMillis":570,"actionId":"act_dab18953_1","actionKey":"245f444b9296012762d43fc7eb574705","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"f675bd841e4e56ea31300f5805001f6c","elapsedMillis":570,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f675bd841e4e56ea31300f5805001f6c","elapsedMillis":1216,"text":"Are there any recipes that meet the criteria of being quick and under 15 minutes for three people?","actions":[]}
+{"type":"RunFinished","runId":"f675bd841e4e56ea31300f5805001f6c","elapsedMillis":1216,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being quick and under 15 minutes for three people?"}
+{"type":"trace","runId":"f675bd841e4e56ea31300f5805001f6c","actionId":"act_dab18953_1","actionKey":"245f444b9296012762d43fc7eb574705","toolName":"search_recipes","arguments":{"query":"quick","tags":["quick"],"maxPrepMinutes":14,"limit":3},"dispatched":true,"deduplicated":false}

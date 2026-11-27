@@ -1,0 +1,13 @@
+{
+  "id": "02-spinach-for-four",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "straightforward",
+  "conversation": [
+    { "user": "A big bag of spinach needs using up. Which two dinners could I make with it for four people?" }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "clarification": { "answers": {}, "maxInteractions": 2 },
+  "constraints": { "count": 2, "servings": 4 }
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"ae023456600e461a8d10e7cfc7736b65","elapsedMillis":0}
+{"type":"TurnStarted","runId":"ae023456600e461a8d10e7cfc7736b65","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"ae023456600e461a8d10e7cfc7736b65","elapsedMillis":324,"text":"","actions":[{"id":"act_6ad22c36_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"ae023456600e461a8d10e7cfc7736b65","elapsedMillis":324,"actionId":"act_6ad22c36_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"d6886e26572ef43a5641004f22eb464d"}
+{"type":"ActionStarted","runId":"ae023456600e461a8d10e7cfc7736b65","elapsedMillis":324,"actionId":"act_6ad22c36_1","toolName":"search_recipes","actionKey":"d6886e26572ef43a5641004f22eb464d"}
+{"type":"ActionCompleted","runId":"ae023456600e461a8d10e7cfc7736b65","elapsedMillis":324,"actionId":"act_6ad22c36_1","actionKey":"d6886e26572ef43a5641004f22eb464d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"ae023456600e461a8d10e7cfc7736b65","elapsedMillis":324,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"ae023456600e461a8d10e7cfc7736b65","elapsedMillis":623,"text":"Do you want to search for recipes with vegetarian options or would you like to adjust the search parameters?","actions":[]}
+{"type":"RunFinished","runId":"ae023456600e461a8d10e7cfc7736b65","elapsedMillis":623,"terminal":"awaiting_input","question":"Do you want to search for recipes with vegetarian options or would you like to adjust the search parameters?"}
+{"type":"trace","runId":"ae023456600e461a8d10e7cfc7736b65","actionId":"act_6ad22c36_1","actionKey":"d6886e26572ef43a5641004f22eb464d","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

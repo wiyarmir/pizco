@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"053f4a8b62ccd06bc058752718fc7a59","elapsedMillis":0}
+{"type":"TurnStarted","runId":"053f4a8b62ccd06bc058752718fc7a59","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"053f4a8b62ccd06bc058752718fc7a59","elapsedMillis":659,"text":"","actions":[{"id":"act_e7c0a82a_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"053f4a8b62ccd06bc058752718fc7a59","elapsedMillis":659,"actionId":"act_e7c0a82a_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"actionKey":"f84189231fd7a780d188f72273da12f4"}
+{"type":"ActionStarted","runId":"053f4a8b62ccd06bc058752718fc7a59","elapsedMillis":659,"actionId":"act_e7c0a82a_1","toolName":"search_recipes","actionKey":"f84189231fd7a780d188f72273da12f4"}
+{"type":"ActionCompleted","runId":"053f4a8b62ccd06bc058752718fc7a59","elapsedMillis":660,"actionId":"act_e7c0a82a_1","actionKey":"f84189231fd7a780d188f72273da12f4","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"053f4a8b62ccd06bc058752718fc7a59","elapsedMillis":660,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"053f4a8b62ccd06bc058752718fc7a59","elapsedMillis":1282,"text":"Do you want to adjust the search parameters or would you like me to try a different query?","actions":[]}
+{"type":"RunFinished","runId":"053f4a8b62ccd06bc058752718fc7a59","elapsedMillis":1282,"terminal":"awaiting_input","question":"Do you want to adjust the search parameters or would you like me to try a different query?"}
+{"type":"trace","runId":"053f4a8b62ccd06bc058752718fc7a59","actionId":"act_e7c0a82a_1","actionKey":"f84189231fd7a780d188f72273da12f4","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

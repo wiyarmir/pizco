@@ -1,0 +1,16 @@
+{"type":"RunStarted","runId":"5134aaf7e2657ba55d3e90e743a564f5","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5134aaf7e2657ba55d3e90e743a564f5","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5134aaf7e2657ba55d3e90e743a564f5","elapsedMillis":348,"text":"","actions":[{"id":"act_095a709f_1","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":0,"limit":4}}]}
+{"type":"ActionRejected","runId":"5134aaf7e2657ba55d3e90e743a564f5","elapsedMillis":348,"actionId":"act_095a709f_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.maxPrepMinutes, message=expected >= 1 but was 0)","actionKey":"859080830d700bbad524fdd4d1b42cda"}
+{"type":"TurnStarted","runId":"5134aaf7e2657ba55d3e90e743a564f5","elapsedMillis":348,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5134aaf7e2657ba55d3e90e743a564f5","elapsedMillis":632,"text":"What is the number of people for autumn-hols?","actions":[]}
+{"type":"RunFinished","runId":"5134aaf7e2657ba55d3e90e743a564f5","elapsedMillis":632,"terminal":"awaiting_input","question":"What is the number of people for autumn-hols?"}
+{"type":"RunStarted","runId":"e78a77eeccf2af15a547062f6d8111c8","elapsedMillis":632}
+{"type":"TurnStarted","runId":"e78a77eeccf2af15a547062f6d8111c8","elapsedMillis":633,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e78a77eeccf2af15a547062f6d8111c8","elapsedMillis":1038,"text":"","actions":[{"id":"act_095a709f_2","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":0,"limit":4,"servings":3}}]}
+{"type":"ActionRejected","runId":"e78a77eeccf2af15a547062f6d8111c8","elapsedMillis":1038,"actionId":"act_095a709f_2","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.servings, message=unknown property), SchemaViolation(path=$.maxPrepMinutes, message=expected >= 1 but was 0)","actionKey":"c3b1ab93d953145ad99b26b059e41d87"}
+{"type":"TurnStarted","runId":"e78a77eeccf2af15a547062f6d8111c8","elapsedMillis":1038,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e78a77eeccf2af15a547062f6d8111c8","elapsedMillis":1403,"text":"What is the maximum preparation time in minutes for autumn-hols?","actions":[]}
+{"type":"RunFinished","runId":"e78a77eeccf2af15a547062f6d8111c8","elapsedMillis":1403,"terminal":"awaiting_input","question":"What is the maximum preparation time in minutes for autumn-hols?"}
+{"type":"trace","runId":"5134aaf7e2657ba55d3e90e743a564f5","actionId":"act_095a709f_1","actionKey":"859080830d700bbad524fdd4d1b42cda","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}
+{"type":"trace","runId":"e78a77eeccf2af15a547062f6d8111c8","actionId":"act_095a709f_2","actionKey":"c3b1ab93d953145ad99b26b059e41d87","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

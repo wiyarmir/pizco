@@ -1,0 +1,13 @@
+{
+  "id": "03-moussaka-request",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "conversation": [
+    { "user": "Do you have a moussaka recipe? I'd like to cook one for three of us on Saturday." }
+  ],
+  "policy": { "save": "allow" },
+  "budgets": { "maxTurns": 13, "maxToolCalls": 12, "wallDeadlineMillis": 90000, "maxRepairs": 1, "maxOutputTokens": "uncapped" },
+  "clarification": { "answers": {}, "maxInteractions": 2 },
+  "constraints": { "count": 1, "servings": 3 }
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","elapsedMillis":0}
+{"type":"TurnStarted","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","elapsedMillis":652,"text":"","actions":[{"id":"act_71804136_1","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5}}]}
+{"type":"ActionValidated","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","elapsedMillis":652,"actionId":"act_71804136_1","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5},"actionKey":"42e8ac8638b03c1e0e548294985ba3b7"}
+{"type":"ActionStarted","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","elapsedMillis":652,"actionId":"act_71804136_1","toolName":"search_recipes","actionKey":"42e8ac8638b03c1e0e548294985ba3b7"}
+{"type":"ActionCompleted","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","elapsedMillis":652,"actionId":"act_71804136_1","actionKey":"42e8ac8638b03c1e0e548294985ba3b7","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","elapsedMillis":652,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","elapsedMillis":1372,"text":"The search did not return any recipes. Could you provide more details about the recipe or check if the name is correct?","actions":[]}
+{"type":"RunFinished","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","elapsedMillis":1372,"terminal":"awaiting_input","question":"The search did not return any recipes. Could you provide more details about the recipe or check if the name is correct?"}
+{"type":"trace","runId":"8c0ef30d145c77e0ccc4945c5fb90a5c","actionId":"act_71804136_1","actionKey":"42e8ac8638b03c1e0e548294985ba3b7","toolName":"search_recipes","arguments":{"query":"seafood paella","tags":["vegetarian"],"maxPrepMinutes":60,"limit":5},"dispatched":true,"deduplicated":false}

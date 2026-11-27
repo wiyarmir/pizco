@@ -18,6 +18,7 @@ import es.wiyarmir.pizco.testing.ScriptedStep
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
@@ -25,6 +26,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.decodeFromJsonElement
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
@@ -102,6 +104,53 @@ class DinnerToolsRuntimeTest {
       setOf(DinnerToolNames.SEARCH, DinnerToolNames.SAVE_PLAN),
       started.map { it.toolName }.toSet(),
     )
+  }
+
+  @Test
+  fun quickQueryWithQuickTagThenSaveCommitsQuickRecipesOnce() = runTest {
+    val service = v1Service()
+    val quickTag = buildJsonObject { putJsonArray("tags") { add(JsonPrimitive(RecipeTags.QUICK)) } }
+    val quickQuery = buildJsonObject {
+      put("query", "quick")
+      putJsonArray("tags") { add(JsonPrimitive(RecipeTags.QUICK)) }
+    }
+    val adapter =
+      ScriptedModelAdapter(
+        listOf(
+          ScriptedModelAdapter.call(DinnerToolNames.SEARCH, quickQuery, id = "a1"),
+          ScriptedModelAdapter.call(DinnerToolNames.SEARCH, quickTag, id = "a2"),
+          ScriptedStep.Dynamic { request ->
+            ScriptedModelAdapter.call(
+              DinnerToolNames.SAVE_PLAN,
+              saveArgs("week-1", 0, 2, lastToolResultIds(request).take(3)),
+              id = "a3",
+            )
+          },
+          ScriptedModelAdapter.text("done"),
+        )
+      )
+    val recorder = EventRecorder()
+    val sess = session(adapter, service)
+
+    val result = sess.send("three quick dinners for two", recorder)
+
+    assertIs<RunResult.Completed>(result)
+    val toolResults = sess.snapshots.value!!.state.transcript.filterIsInstance<Message.ToolResult>()
+    val empty =
+      assertIs<ToolOutcome.Success>(toolResults.first { it.actionId.value == "a1" }.outcome)
+    assertEquals(
+      """{"recipes":[]}""",
+      PizcoJson.encodeToString(JsonObject.serializer(), empty.output.jsonObject),
+      "the text query searches no tag, and no hint is added",
+    )
+    val plan = assertNotNull(service.repository.get("week-1"))
+    assertEquals(3, plan.recipeIds.size)
+    for (id in plan.recipeIds) {
+      assertTrue(RecipeTags.QUICK in assertNotNull(service.recipe(id)).tags, "${id.value} is quick")
+    }
+    assertEquals(1, service.repository.ledger().size)
+    val started = recorder.ofType<RunEvent.ActionStarted>().groupingBy { it.toolName }.eachCount()
+    assertEquals(mapOf(DinnerToolNames.SEARCH to 2, DinnerToolNames.SAVE_PLAN to 1), started)
   }
 
   @Test

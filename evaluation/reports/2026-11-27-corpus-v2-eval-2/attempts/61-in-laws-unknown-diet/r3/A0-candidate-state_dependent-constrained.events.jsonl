@@ -1,0 +1,14 @@
+{"type":"RunStarted","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","elapsedMillis":604,"text":"","actions":[{"id":"act_fa092c82_1","toolName":"search_recipes","arguments":{"query":"diet","tags":["dairy_free"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","elapsedMillis":604,"actionId":"act_fa092c82_1","toolName":"search_recipes","arguments":{"query":"diet","tags":["dairy_free"],"maxPrepMinutes":60,"limit":3},"actionKey":"35ea03da3a1a633132e673209f257602"}
+{"type":"ActionStarted","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","elapsedMillis":604,"actionId":"act_fa092c82_1","toolName":"search_recipes","actionKey":"35ea03da3a1a633132e673209f257602"}
+{"type":"ActionCompleted","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","elapsedMillis":604,"actionId":"act_fa092c82_1","actionKey":"35ea03da3a1a633132e673209f257602","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","elapsedMillis":604,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","elapsedMillis":1096,"text":"Can you tell me which diet your brother-in-law follows?","actions":[]}
+{"type":"RunFinished","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","elapsedMillis":1096,"terminal":"awaiting_input","question":"Can you tell me which diet your brother-in-law follows?"}
+{"type":"RunStarted","runId":"cad4cd02b5ab23ccbcb1a280fb661082","elapsedMillis":1096}
+{"type":"TurnStarted","runId":"cad4cd02b5ab23ccbcb1a280fb661082","elapsedMillis":1096,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cad4cd02b5ab23ccbcb1a280fb661082","elapsedMillis":1565,"text":"What is the number of people for the plan?","actions":[]}
+{"type":"RunFinished","runId":"cad4cd02b5ab23ccbcb1a280fb661082","elapsedMillis":1565,"terminal":"awaiting_input","question":"What is the number of people for the plan?"}
+{"type":"trace","runId":"e0a588a7d1b5948ad7d11e5bd23a1248","actionId":"act_fa092c82_1","actionKey":"35ea03da3a1a633132e673209f257602","toolName":"search_recipes","arguments":{"query":"diet","tags":["dairy_free"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

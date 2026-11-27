@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"6fa24ef9a79af55079799599093914f6","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6fa24ef9a79af55079799599093914f6","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"6fa24ef9a79af55079799599093914f6","elapsedMillis":334,"text":"","actions":[{"id":"act_221a909d_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":"dairy_free","maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"6fa24ef9a79af55079799599093914f6","elapsedMillis":334,"actionId":"act_221a909d_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"8f5d9df9882b5a5e26df090988978f5a"}
+{"type":"TurnStarted","runId":"6fa24ef9a79af55079799599093914f6","elapsedMillis":335,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"6fa24ef9a79af55079799599093914f6","elapsedMillis":628,"text":"Can you clarify if your housemate has a gluten or dairy intolerance?","actions":[]}
+{"type":"RunFinished","runId":"6fa24ef9a79af55079799599093914f6","elapsedMillis":628,"terminal":"awaiting_input","question":"Can you clarify if your housemate has a gluten or dairy intolerance?"}
+{"type":"trace","runId":"6fa24ef9a79af55079799599093914f6","actionId":"act_221a909d_1","actionKey":"8f5d9df9882b5a5e26df090988978f5a","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

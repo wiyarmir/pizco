@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"f072414b1de401ea3056072aee593e73","elapsedMillis":0}
+{"type":"TurnStarted","runId":"f072414b1de401ea3056072aee593e73","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f072414b1de401ea3056072aee593e73","elapsedMillis":502,"text":"","actions":[{"id":"act_db1a6e9c_1","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"]}}]}
+{"type":"ActionValidated","runId":"f072414b1de401ea3056072aee593e73","elapsedMillis":503,"actionId":"act_db1a6e9c_1","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"]},"actionKey":"358b80eb177aad7906cc249a651c3658"}
+{"type":"ActionStarted","runId":"f072414b1de401ea3056072aee593e73","elapsedMillis":503,"actionId":"act_db1a6e9c_1","toolName":"search_recipes","actionKey":"358b80eb177aad7906cc249a651c3658"}
+{"type":"ActionCompleted","runId":"f072414b1de401ea3056072aee593e73","elapsedMillis":503,"actionId":"act_db1a6e9c_1","actionKey":"358b80eb177aad7906cc249a651c3658","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"f072414b1de401ea3056072aee593e73","elapsedMillis":503,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"f072414b1de401ea3056072aee593e73","elapsedMillis":1140,"text":"Are there any recipes that don't contain mushrooms and can be used for the main week?","actions":[]}
+{"type":"RunFinished","runId":"f072414b1de401ea3056072aee593e73","elapsedMillis":1140,"terminal":"awaiting_input","question":"Are there any recipes that don't contain mushrooms and can be used for the main week?"}
+{"type":"trace","runId":"f072414b1de401ea3056072aee593e73","actionId":"act_db1a6e9c_1","actionKey":"358b80eb177aad7906cc249a651c3658","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"]},"dispatched":true,"deduplicated":false}
