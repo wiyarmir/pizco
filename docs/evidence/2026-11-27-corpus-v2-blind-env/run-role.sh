@@ -17,7 +17,7 @@ tok="<OAuth access token read from the login keychain at launch; never written t
 cd "$R/roles/$role"
 set +e
 env -i HOME=/Users/wiyarmir USER=wiyarmir LOGNAME=wiyarmir PATH=/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin TERM=dumb LANG=en_US.UTF-8 \
-  TMPDIR="$R/rt/$role/tmp/" CLAUDE_CODE_TMPDIR="$R/rt/$role/tmp" CLAUDE_TMPDIR="$R/rt/$role/tmp" CLAUDE_CONFIG_DIR="$R/rt/$role/config" \
+  TMPDIR="$R/rt/$role/tmp/" TMPPREFIX="$R/rt/$role/tmp/zsh" CLAUDE_CODE_TMPDIR="$R/rt/$role/tmp" CLAUDE_TMPDIR="$R/rt/$role/tmp" CLAUDE_CONFIG_DIR="$R/rt/$role/config" \
   ANTHROPIC_BASE_URL="http://127.0.0.1:$port" CLAUDE_CODE_OAUTH_TOKEN="$tok" DISABLE_TELEMETRY=1 DISABLE_ERROR_REPORTING=1 CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
   /usr/bin/sandbox-exec -f "$R/evidence/$role/sandbox.sb" "$CL" -p --model opus --strict-mcp-config --setting-sources user --dangerously-skip-permissions --no-session-persistence --output-format stream-json --verbose "$prompt" \
   < /dev/null > "$R/evidence/$role/stream.jsonl" 2> "$R/evidence/$role/stderr"

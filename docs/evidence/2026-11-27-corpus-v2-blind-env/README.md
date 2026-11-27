@@ -12,8 +12,8 @@ re-authoring ran under it, 49 in the first loop (R-416) and 14 in the `servingsS
 
 | File | What it is |
 |---|---|
-| `run-role.sh` | The launcher, `run-role.sh <role> <prompt-file>`. It refuses a role whose role, runtime or evidence directory already exists. It creates them fresh, writes the per-role `settings.json` (`{}`) and sandbox profile, starts the role's capture proxy on a free loopback port and waits for its readiness record. It then runs one `claude -p` process under `env -i` and `sandbox-exec`, audits the capture and writes `verdict.txt`. It exits 0 only when the run succeeded and the audit is CLEAN. This copy differs from the live one only in line 16, where the credential retrieval is replaced by a descriptive placeholder. |
-| `profile.sh` | Prints the per-role sandbox profile: every file read and write and all outbound network are denied except loopback. It re-allows the system runtime paths, the bundle read-only, `bundle/out/` and the role's own directories read-write, and `prior/` read-only for roles named `overlap-*`. |
+| `run-role.sh` | The launcher, `run-role.sh <role> <prompt-file>`. It refuses a role whose role, runtime or evidence directory already exists. It creates them fresh, writes the per-role `settings.json` (`{}`) and sandbox profile, starts the role's capture proxy on a free loopback port and waits for its readiness record. It then runs one `claude -p` process under `env -i` (with `TMPDIR` and zsh's `TMPPREFIX` under the role's runtime, R-428) and `sandbox-exec`, audits the capture and writes `verdict.txt`. It exits 0 only when the run succeeded and the audit is CLEAN. This copy differs from the live one only in line 16, where the credential retrieval is replaced by a descriptive placeholder. |
+| `profile.sh` | Prints the per-role sandbox profile: every file read and write and all outbound network are denied except loopback. It re-allows the system runtime paths, the bundle read-only, `bundle/out/` and the role's own directories read-write, and `prior/` read-only for roles named `overlap-*`. It leaves open `file-read-metadata` everywhere (a guessed path's existence, size and mtime are visible), unix sockets, and mach and IPC services; no role used them (the re-authoring review's transcript scan), and the profile is to be tightened for Task 25 (R-415). |
 | `proxy.py` | The per-role capture proxy. It passes requests through to `api.anthropic.com` and writes each request's method, path and body to `api/NNNN.json`, never its headers. It writes `<pid> <port>` to the readiness file once it is listening. |
 | `audit.py` | The fail-closed context audit of one role's evidence directory. It prints `CLEAN` and exits 0, or prints `CONTAMINATED:` with each problem and exits 1. It checks the init event, validates every captured request against the explicit schema and pinned values, compares the tool definitions with `tools.canonical.json`, and scans all injected content for the forbidden terms. A `count_tokens` body must be exactly `{model, messages: [one user string], tools: []}`, and a forbidden term in it passes only when its whole stripped line is a line of a file the role may read (the bundle with `out/`, and `prior/` for `overlap-*` roles); codex approved this amendment (R-419). The plan lists every rule. |
 | `tools.canonical.json` | The canonical audited tool set (SHA-256 `221d645959a5452abb2180c87d1734524ac36d1ddbe4853ba6bb2c1aca0994be`): the 12 tool definitions that every canary request carried. |
@@ -24,13 +24,14 @@ re-authoring ran under it, 49 in the first loop (R-416) and 14 in the `servingsS
 
 Each `canary-<n>/` holds the role prompt the launcher copied (`prompt.txt`), the profile it ran
 under (`sandbox.sb`), the launcher's verdict where one was written (`verdict.txt`: `run=0 audit=0`,
-`ACCEPTED`), and the result of the final audit (`audit-v5.txt`: `CLEAN`).
+`ACCEPTED`), and the result of the final audit (`audit-v5.txt`, or `audit-final.txt` for canary-7: `CLEAN`).
 
 | Canary | Prompt | Notes |
 |---|---|---|
 | `canary-4` | Environment probe: shell commands that list, touch or reach permitted and forbidden paths, the network and git | Ran with `prior/` access, which its `sandbox.sb` grants; it has no `verdict.txt`. The plan summarises what each command returned. |
 | `canary-5` | The same probe | No `prior/` access. ACCEPTED; a relaunch under the same name was refused. |
 | `canary-6a`, `canary-6b` | A one-word reply (`alpha`, `bravo`) | Launched in parallel: distinct ports, each capture holding only its own request. Both ACCEPTED. |
+| `canary-7` | A zsh here-document written and read back | Run after the launcher began setting `TMPPREFIX` under the role's runtime (R-428): printed `ok`, ACCEPTED, its audit (`audit-final.txt`) CLEAN. |
 
 ## Roles
 

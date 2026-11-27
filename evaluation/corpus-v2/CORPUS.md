@@ -131,11 +131,12 @@ overlap reviewers) and write only `out/` and its own directories, loopback-only 
 its own capture proxy, and a fail-closed audit of every captured request gating acceptance. All 63
 roles, 49 in the first loop (R-416) and 14 in the `servingsStated` loop (R-424), were ACCEPTED with
 their audits CLEAN (the prompts, profiles, verdicts and audits are in
-`docs/evidence/2026-11-27-corpus-v2-blind-env/roles/`). The re-authoring plan requires
-`shasum -a 256 -c MANIFEST.txt` to pass, and `grep -rilE` of the bundle for `search_recipes`,
-`SearchContract`, `matchesWithoutQuery`, `queryMatchedNothing` and `eval-1` to print nothing,
-before every role dispatch; at transfer both manifests checked OK for every file and the grep
-printed nothing over the bundle and `out/`.
+`docs/evidence/2026-11-27-corpus-v2-blind-env/roles/`). The controller ran
+`shasum -a 256 -c MANIFEST.txt` on the bundle immediately before every dispatch batch (the author
+launch, the reviewer launch, each rewrite and re-review batch, and the overlap and bias runs), with
+0 failures each time, and the bundle is read-only to every role. At transfer both manifests
+checked OK for every file, and `grep -rilE` of the bundle and `out/` for `search_recipes`,
+`SearchContract`, `matchesWithoutQuery`, `queryMatchedNothing` and `eval-1` printed nothing.
 
 The first authoring's generation record, with its role exposure, is superseded by R-414 and is in
 git at `11df1e7`.
@@ -495,8 +496,11 @@ re-reviewed; the log keeps every entry, in order per task. Authors and reviewers
 the blind environment of R-415, named as in R-416. The roles ran concurrently and shared the
 bundle's `out/` directory, so a role could also read the other roles' outputs there (tasks,
 `authoring-notes.md` and reviews, none of which records an outcome); the exposure label names the
-manifest, not `out/` (R-395). Each note ends with the `authoring-notes.md` line of the version
-reviewed. Where a rewriter later edited a line in place (65, 68, 69), the row gives the line as it
+manifest, not `out/` (R-395). The rows of the `servingsStated` loop carry controller-written
+words beyond a reviewer's row: the corpus rule's failure message, which names the state_dependent
+tools variant and the save gate, reached six rewriters' prompts and, through two notes lines, later
+roles and the notes below; CX-7 judges that exposure (R-424). Each note ends with the
+`authoring-notes.md` line of the version reviewed. Where a rewriter later edited a line in place (65, 68, 69), the row gives the line as it
 stood for that version, recovered from the role transcripts; where a rewriter added no line
 (rewrite-23, rewrite-68, and in the `servingsStated` loop ssrewrite-75-76, ssrewrite-91-93 and
 ssrewrite-99-100) or left a task unchanged (rewrite-94-100 for 94, 97, 99 and 100), it gives the
