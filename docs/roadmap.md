@@ -444,9 +444,11 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   41–44, 64–65, 94–96), so a run that drops a named dish or rebuilds a stored plan can pass; add
   such predicates in the next corpus version, never to a frozen one.
 - **Compare corpus-v1 and corpus-v2 absolute scores only when stratified by tag constraint**
-  (R-430, R-431): fewer corpus-v2 requests set a tag constraint (46 of 117 against 67 of 113, so a
-  tag-word share of 0.376 against 0.566 in `evaluation/corpus-v2/CORPUS.md`), so an unstratified
-  comparison mixes what the corpus measures with model behaviour. The eval-2 record applies it.
+  (R-416, R-430): fewer corpus-v2 tasks involve a tag (44 against 65 in the frozen corpus's bias
+  check, overlap-bias-3, R-430; the earliest round, overlap-bias-1, counted 46 of 117 against 67 of
+  113 request turns that set one, R-416), which gives a tag-word share of 0.376 against 0.566 in
+  `evaluation/corpus-v2/CORPUS.md`; an unstratified comparison mixes what the corpus measures with
+  model behaviour. The eval-2 record applies it.
 - **The candidate after M4.4's outcome** (R-435): Qwen3-1.7B Q4_K_M is unsuitable under the
   tested contract and budgets. Next: a replacement candidate in a later milestone, or a narrower
   supported scope as a hypothesis that a later pre-registered test must establish. No eval-2
@@ -455,8 +457,20 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   model-adjudicated and confirmed in the maintainer's stead, in the milestone PR or the authorized
   follow-up PR; the result is secondary and never enters the gate.
 - **Check the resident Ollama runner before any later model run on this host** (R-434): it served
-  requests during eval-2, worsened both models' timing and caused reference deadline stops; a campaign that needs the reference control
-  without contention reruns it under a new evaluation version.
+  requests during eval-2, worsened both models' timing and caused reference deadline stops; a
+  campaign that needs the reference control without contention reruns it under a new evaluation
+  version.
+- **Deferred code minors from the M4.4 build** (R-437), none affecting a recorded result:
+  - `CampaignRunner` refuses a plan entry naming a contract other than A0 only after it has
+    quarantined an interruption or retired a retry of that entry; check the contract first.
+  - `LlamaEngine.renderRequestPrompt` is public with no caller outside its own test
+    (`RenderRequestPromptTest`); make it `internal`.
+  - `DinnerServiceTest` checks the `cumin` ingredient match twice (`searchQueryMatchesIngredients`
+    and the moved literal test); keep one.
+  - The comment of `CampaignStoreTest.resumeWithReorderedContractsIsRefused` names the removed
+    `--contracts` option; describe the manifest's contract list instead.
+  - The other "minor (deferred)" items of the build ledger (Tasks 2–23) are triaged against the
+    current code in Task 26's whole-branch review and land here or as fixes (R-437).
 - **Still open from M4.3**: the M4.3 follow-ups that spec §1.11 left out of scope stay listed
   above (the `identity` conversion keys, the writer error, `FreezeCheck` pathspecs and publish
   durability, the execution ordinal, the `campaign.json` mode, the competing-creator test and the

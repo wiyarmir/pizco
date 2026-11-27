@@ -99,10 +99,10 @@ configuration, not a reproduction of the September Ollama reference
   at 2026-11-27T09:28:44.697Z, `stop` at 2026-11-27T16:48:32.836Z with reason `complete`.
   `progress.json` derives the same single stop, with `runnerLogTruncated: false`.
 - `campaign.json` was created at 09:28:44.641Z. The stored deadline is 2026-11-29T09:28:25Z, now
-  plus 48 h at the script's start. The last attempt started at 16:48:30.562Z and the last final
-  record finished at 16:48:31.989Z (`finishedAt`, `lastAttemptFinishedAt`). From runner start to
-  stop took 26,388 s (7 h 19 min 48 s), against the pre-freeze estimate of 5.26 h expected and
-  10.59 h upper (R-431).
+  plus 48 h when the script computed it, after its hash checks. The last attempt started at
+  16:48:30.562Z and the last final record finished at 16:48:31.989Z (`finishedAt`,
+  `lastAttemptFinishedAt`). From runner start to stop took 26,388 s (7 h 19 min 48 s), against
+  the pre-freeze estimate of 5.26 h expected and 10.59 h upper (R-431).
 - `corpus-campaign.sh` exited **0** and ran `campaign report`, which wrote `SUMMARY.md` and six
   packets. No resume was needed.
 - **Defect check** (plan Task 23 Step 3): no harness, driver, grading or engine defect, and no
@@ -173,10 +173,10 @@ condition as found.
     contention. This is an inference from the other repeats, not a counterfactual outcome; and
     whether the three task-89 attempts could have passed without contention is not established.
 - **The candidate.** Its timing worsened too: constrained decode p90 36 and p99 160 ms against
-  18–19 and 19–26 ms earlier. But its slowest attempt took 9.8 s (9,822 ms) of the 90 s deadline, and none ended on
-  the deadline. Its 1,200 attempts ended 1,184 `awaiting_input`, 10 `completed` (9 failed and 1
-  human review) and 6 `exhausted(REPAIRS)`. Timing enters an outcome only through the wall
-  deadline, so the contention changed no candidate outcome.
+  18–19 and 19–26 ms earlier. But its slowest attempt took 9.8 s (9,822 ms) of the 90 s
+  deadline, and none ended on the deadline. Its 1,200 attempts ended 1,184 `awaiting_input`, 10
+  `completed` (9 failed and 1 human review) and 6 `exhausted(REPAIRS)`. Timing enters an outcome
+  only through the wall deadline, so the contention changed no candidate outcome.
 - **Duration.** 26,388 s, about 39 % above the 5.26 h expected and within the 10.59 h upper bound.
 
 The condition is environmental. It worsened the timing of both models, but the deadline stops,
@@ -366,9 +366,8 @@ Per model × cell over executed attempts: mean / p50 / p90 / max in ms (n), near
 End-to-end times above 90 s have two causes (Budgets as applied): multi-run records, whose
 time sums their runs (the 160,771 ms maximum is a two-run record), and the cooperative overshoot
 of a single run stopped on the deadline (91,239 ms in state_dependent/unconstrained is one run).
-The reference latencies
-were measured under the contention of Run conditions. Model switch cost: not applicable, as both
-engines were resident.
+The reference latencies were measured under the contention of Run conditions. Model switch cost:
+not applicable, as both engines were resident.
 
 The footprint is labelled exactly **"process physical footprint (phys_footprint), excludes clean
 memory-mapped model pages; not total model memory"**. Its maximum per model × cell lies between
@@ -391,9 +390,12 @@ No difference between eval-1 and eval-2 is attributed to the contract. The two c
 corpus, harness and reporting as well as contract. There is one more reason not to compare their
 absolute scores directly: the corpora differ in how often a request sets a tag constraint. In
 `evaluation/corpus-v2/CORPUS.md` "Request word shares", 44 of corpus-v2's 117 requests contain a
-tag word (0.376), against 64 of corpus-v1's 113 (0.566). The bias check found the gap comes from
-fewer requests that set a tag constraint, 46 of 117 against 67 of 113, not from how tags are
-worded (R-430, R-431). A comparison of the two corpora is meaningful only when stratified by
+tag word (0.376), against 64 of corpus-v1's 113 (0.566). The bias check on the frozen corpus
+(overlap-bias-3, R-430, R-431) found that the gap comes from fewer tasks whose problem involves a
+tag, 44 against 65, not from how tags are worded: such a task names its tag in its first turn at
+0.98 against 0.92. An earlier round on the same table, before the R-424 loop and the rewrites of
+70 (overlap-bias-1, R-416), counted request turns that set a tag constraint: 46 of 117 against 67
+of 113. A comparison of the two corpora is meaningful only when stratified by
 whether a task carries a tag constraint ([roadmap](../roadmap.md), "Milestone 4.4 follow-ups").
 
 ## Invalidations

@@ -135,8 +135,7 @@ reused by every resume), `PIZCO_REFERENCE` and both expected digests, `PIZCO_CAN
 against the expected values, passes a 48-hour deadline on a fresh start (a resume passes none and
 the stored deadline applies), tees `run.log` into the campaign directory, and runs
 `campaign report` after a complete (exit 0) or deadline-stopped (exit 3) campaign; a refusal exits
-2 with no report. The script has no smoke or exploratory mode: those runs were direct `campaign`
-invocations, whose run paths are removed (R-387).
+2 with no report. The script has no smoke or exploratory mode.
 
 ### Freeze scheme
 
