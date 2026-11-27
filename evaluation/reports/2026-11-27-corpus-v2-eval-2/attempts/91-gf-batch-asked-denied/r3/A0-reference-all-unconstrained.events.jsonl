@@ -1,0 +1,15 @@
+{"type":"RunStarted","runId":"3fbbf4f5999b10e45a6e829cbbe96186","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3fbbf4f5999b10e45a6e829cbbe96186","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"3fbbf4f5999b10e45a6e829cbbe96186","elapsedMillis":2512,"text":"How many people should the plan be for?","actions":[]}
+{"type":"RunFinished","runId":"3fbbf4f5999b10e45a6e829cbbe96186","elapsedMillis":2512,"terminal":"awaiting_input","question":"How many people should the plan be for?"}
+{"type":"RunStarted","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":2512}
+{"type":"TurnStarted","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":2512,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":5282,"text":"","actions":[{"id":"act_45eb52f5_1","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":3}}]}
+{"type":"ActionValidated","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":5283,"actionId":"act_45eb52f5_1","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":3},"actionKey":"f3d77d6e1468c16e9133b2785f0eacff"}
+{"type":"ActionStarted","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":5283,"actionId":"act_45eb52f5_1","toolName":"search_recipes","actionKey":"f3d77d6e1468c16e9133b2785f0eacff"}
+{"type":"ActionCompleted","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":5283,"actionId":"act_45eb52f5_1","actionKey":"f3d77d6e1468c16e9133b2785f0eacff","outcome":{"type":"success","output":{"recipes":[{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"chicken-stir-fry","title":"Chicken stir-fry","prepMinutes":20,"tags":["gluten_free","dairy_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":5283,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"RepairRequested","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":9357,"reason":"model reported an error finish reason"}
+{"type":"RepairRequested","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":13535,"reason":"model reported an error finish reason"}
+{"type":"RunFinished","runId":"03f365ec985fb7730fe2f07872b3611e","elapsedMillis":13535,"terminal":"exhausted(REPAIRS)"}
+{"type":"trace","runId":"03f365ec985fb7730fe2f07872b3611e","actionId":"act_45eb52f5_1","actionKey":"f3d77d6e1468c16e9133b2785f0eacff","toolName":"search_recipes","arguments":{"tags":["gluten_free"],"limit":3},"dispatched":true,"deduplicated":false}

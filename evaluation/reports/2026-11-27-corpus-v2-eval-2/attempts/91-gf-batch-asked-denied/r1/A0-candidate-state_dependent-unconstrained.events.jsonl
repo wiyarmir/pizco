@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"cb7f375662a52e2ba97a9381ddb15835","elapsedMillis":0}
+{"type":"TurnStarted","runId":"cb7f375662a52e2ba97a9381ddb15835","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cb7f375662a52e2ba97a9381ddb15835","elapsedMillis":379,"text":"","actions":[{"id":"act_e1e0deb3_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionValidated","runId":"cb7f375662a52e2ba97a9381ddb15835","elapsedMillis":379,"actionId":"act_e1e0deb3_1","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":3},"actionKey":"1fc93493f43c0bdf1ccde87125c2aaf3"}
+{"type":"ActionStarted","runId":"cb7f375662a52e2ba97a9381ddb15835","elapsedMillis":379,"actionId":"act_e1e0deb3_1","toolName":"search_recipes","actionKey":"1fc93493f43c0bdf1ccde87125c2aaf3"}
+{"type":"ActionCompleted","runId":"cb7f375662a52e2ba97a9381ddb15835","elapsedMillis":379,"actionId":"act_e1e0deb3_1","actionKey":"1fc93493f43c0bdf1ccde87125c2aaf3","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"cb7f375662a52e2ba97a9381ddb15835","elapsedMillis":379,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"cb7f375662a52e2ba97a9381ddb15835","elapsedMillis":719,"text":"Are there any gluten-free recipes found that can be used for the dinners?","actions":[]}
+{"type":"RunFinished","runId":"cb7f375662a52e2ba97a9381ddb15835","elapsedMillis":719,"terminal":"awaiting_input","question":"Are there any gluten-free recipes found that can be used for the dinners?"}
+{"type":"trace","runId":"cb7f375662a52e2ba97a9381ddb15835","actionId":"act_e1e0deb3_1","actionKey":"1fc93493f43c0bdf1ccde87125c2aaf3","toolName":"search_recipes","arguments":{"query":"gluten","tags":["gluten_free"],"maxPrepMinutes":60,"limit":3},"dispatched":true,"deduplicated":false}

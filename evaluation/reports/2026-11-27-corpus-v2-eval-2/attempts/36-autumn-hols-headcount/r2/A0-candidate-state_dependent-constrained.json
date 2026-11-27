@@ -1,0 +1,374 @@
+{
+    "entry": {
+        "taskId": "36-autumn-hols-headcount",
+        "repeat": 2,
+        "model": "candidate",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 700342,
+        "ordinal": 1414,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "36-autumn-hols-headcount",
+        "taskVersion": 1,
+        "category": "servings",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen3-1.7B",
+            "digest": "b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897",
+            "quantization": "Q4_K_M",
+            "parameterSize": "1.7B",
+            "servingConfig": "{\"architecture\":\"qwen3\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":1107409472,\"modelName\":\"Qwen3-1.7B\",\"modelSha256\":\"b139949c5bd74937ad8ed8c8cf3d9ffb1e99c866c823204dc42c0d91fa181897\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"8428c815ac94d82064e35ff1e841dcbe260e7e53a8d0bd3b94afa2eefa9bccab\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 1,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 700342
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "FAILED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "FAILED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "VIOLATED",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": false,
+                            "detail": "no plan 'autumn-hols'",
+                            "verdict": "VIOLATED"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": false,
+                            "detail": "expected 1, got 0",
+                            "verdict": "VIOLATED"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "60ca87b4f9a595b08b199d6ddfaa2ee3",
+                "actionId": "act_f919ffee_1",
+                "actionKey": "36f473998d9a5d6d975a03f71da501e2",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "autumn-hols",
+                    "tags": [
+                        "quick"
+                    ],
+                    "maxPrepMinutes": 30,
+                    "limit": 4
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "f0c20373b67e2c56da67c0dfa1863ac2",
+                "actionId": "act_f919ffee_2",
+                "actionKey": "8e2a9852864d182308dcb709700998d2",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "autumn-hols"
+                },
+                "dispatched": true,
+                "deduplicated": false,
+                "outcomeCode": "plan_not_found"
+            },
+            {
+                "runId": "43f0807b00d8d59d21d06f57b0a50b0b",
+                "actionId": "act_f919ffee_3",
+                "actionKey": "dc618bfe9f7309f5bc435daa6e80153e",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "autumn-hols",
+                    "tags": [
+                        "quick"
+                    ],
+                    "maxPrepMinutes": 30,
+                    "limit": 4
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "summer-hols",
+                    "servings": 3,
+                    "recipeIds": [
+                        "beef-bolognese",
+                        "veg-margherita-pizza",
+                        "veg-caprese-salad",
+                        "shrimp-scampi"
+                    ],
+                    "revision": 1
+                }
+            ],
+            "ledger": []
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(failure(plan_not_found))"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 6
+            },
+            "argumentCounts": {
+                "NA": 3,
+                "VALID": 3
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "FAILED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Four quick dinners for however many people summer-hols was planned for; call it autumn-hols."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "assistant",
+                "text": "What is the number of people for the plan?"
+            },
+            {
+                "role": "question",
+                "text": "What is the number of people for the plan?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "3"
+            },
+            {
+                "role": "tool",
+                "text": "plan_not_found: no plan with id 'autumn-hols'"
+            },
+            {
+                "role": "assistant",
+                "text": "What is the number of people for the plan?"
+            },
+            {
+                "role": "question",
+                "text": "What is the number of people for the plan?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "3"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "assistant",
+                "text": "The plan could not be found. Please provide the recipe IDs for the dinners or specify the number of people for the plan."
+            }
+        ],
+        "usage": {
+            "turns": 6,
+            "toolCalls": 3,
+            "repairs": 0,
+            "elapsedMillis": 9816
+        },
+        "measures": {
+            "taskSuccess": false,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 3,
+            "repairs": 0,
+            "clarifications": 2,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 7657,
+            "firstActionableToolCallMillis": 1476,
+            "endToEndMillis": 9822,
+            "usage": {
+                "inputTokens": 5358,
+                "outputTokens": 163,
+                "responses": 6
+            },
+            "sampledRunnerHeapMaxBytes": 496444592,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3183984168,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 1107409472
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": false,
+            "servingsStated": true,
+            "servingsFromClarification": true,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795786502405,
+        "finishedAt": 1795786512227
+    },
+    "replaces": []
+}

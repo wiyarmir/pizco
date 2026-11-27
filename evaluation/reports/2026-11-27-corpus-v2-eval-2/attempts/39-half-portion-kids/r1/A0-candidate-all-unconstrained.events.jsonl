@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"15b811b16c65326a0be1a925245dbf06","elapsedMillis":0}
+{"type":"TurnStarted","runId":"15b811b16c65326a0be1a925245dbf06","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"15b811b16c65326a0be1a925245dbf06","elapsedMillis":316,"text":"","actions":[{"id":"act_73c3d9d7_1","toolName":"search_recipes","arguments":{"query":"half","tags":["family_portions"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"15b811b16c65326a0be1a925245dbf06","elapsedMillis":316,"actionId":"act_73c3d9d7_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"family_portions\")","actionKey":"901f481a0b47cc0e18643a1146b5cdde"}
+{"type":"TurnStarted","runId":"15b811b16c65326a0be1a925245dbf06","elapsedMillis":316,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"15b811b16c65326a0be1a925245dbf06","elapsedMillis":595,"text":"Can you clarify what 'family-portions' means in this context?","actions":[]}
+{"type":"RunFinished","runId":"15b811b16c65326a0be1a925245dbf06","elapsedMillis":595,"terminal":"awaiting_input","question":"Can you clarify what 'family-portions' means in this context?"}
+{"type":"trace","runId":"15b811b16c65326a0be1a925245dbf06","actionId":"act_73c3d9d7_1","actionKey":"901f481a0b47cc0e18643a1146b5cdde","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

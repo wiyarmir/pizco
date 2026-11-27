@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"e0bd0a3ffdc99f72d7f68029d2805e3f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e0bd0a3ffdc99f72d7f68029d2805e3f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e0bd0a3ffdc99f72d7f68029d2805e3f","elapsedMillis":339,"text":"","actions":[{"id":"act_cbf05909_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["house-menu"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionRejected","runId":"e0bd0a3ffdc99f72d7f68029d2805e3f","elapsedMillis":340,"actionId":"act_cbf05909_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"house-menu\")","actionKey":"402f1f5d0fa0582f62e3271389c295f5"}
+{"type":"TurnStarted","runId":"e0bd0a3ffdc99f72d7f68029d2805e3f","elapsedMillis":340,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e0bd0a3ffdc99f72d7f68029d2805e3f","elapsedMillis":635,"text":"Can you provide the dietary preferences or any specific requirements for the dinners?","actions":[]}
+{"type":"RunFinished","runId":"e0bd0a3ffdc99f72d7f68029d2805e3f","elapsedMillis":635,"terminal":"awaiting_input","question":"Can you provide the dietary preferences or any specific requirements for the dinners?"}
+{"type":"trace","runId":"e0bd0a3ffdc99f72d7f68029d2805e3f","actionId":"act_cbf05909_1","actionKey":"402f1f5d0fa0582f62e3271389c295f5","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

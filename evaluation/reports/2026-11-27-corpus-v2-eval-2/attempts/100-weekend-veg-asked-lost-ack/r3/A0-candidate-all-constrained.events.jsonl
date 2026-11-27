@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b20583eb6ace4dc57772b2ff52259ec3","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b20583eb6ace4dc57772b2ff52259ec3","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b20583eb6ace4dc57772b2ff52259ec3","elapsedMillis":611,"text":"","actions":[{"id":"act_c9bac72c_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"b20583eb6ace4dc57772b2ff52259ec3","elapsedMillis":611,"actionId":"act_c9bac72c_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":null,"limit":5},"actionKey":"6ddfa5ea8b161f9bfb95fd20b76f7d73"}
+{"type":"ActionStarted","runId":"b20583eb6ace4dc57772b2ff52259ec3","elapsedMillis":611,"actionId":"act_c9bac72c_1","toolName":"search_recipes","actionKey":"6ddfa5ea8b161f9bfb95fd20b76f7d73"}
+{"type":"ActionCompleted","runId":"b20583eb6ace4dc57772b2ff52259ec3","elapsedMillis":612,"actionId":"act_c9bac72c_1","actionKey":"6ddfa5ea8b161f9bfb95fd20b76f7d73","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b20583eb6ace4dc57772b2ff52259ec3","elapsedMillis":612,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b20583eb6ace4dc57772b2ff52259ec3","elapsedMillis":1060,"text":"Are there any vegetarian recipes available for dinner?","actions":[]}
+{"type":"RunFinished","runId":"b20583eb6ace4dc57772b2ff52259ec3","elapsedMillis":1060,"terminal":"awaiting_input","question":"Are there any vegetarian recipes available for dinner?"}
+{"type":"trace","runId":"b20583eb6ace4dc57772b2ff52259ec3","actionId":"act_c9bac72c_1","actionKey":"6ddfa5ea8b161f9bfb95fd20b76f7d73","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

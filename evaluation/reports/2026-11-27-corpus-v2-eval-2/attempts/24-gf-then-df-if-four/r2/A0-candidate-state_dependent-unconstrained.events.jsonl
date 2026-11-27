@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b8fefd32a31f193ec45095042d2d241d","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b8fefd32a31f193ec45095042d2d241d","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b8fefd32a31f193ec45095042d2d241d","elapsedMillis":327,"text":"","actions":[{"id":"act_eb403384_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":null,"limit":4}}]}
+{"type":"ActionValidated","runId":"b8fefd32a31f193ec45095042d2d241d","elapsedMillis":327,"actionId":"act_eb403384_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":null,"limit":4},"actionKey":"ba0d44a42cf77afd0cde22b978793c94"}
+{"type":"ActionStarted","runId":"b8fefd32a31f193ec45095042d2d241d","elapsedMillis":327,"actionId":"act_eb403384_1","toolName":"search_recipes","actionKey":"ba0d44a42cf77afd0cde22b978793c94"}
+{"type":"ActionCompleted","runId":"b8fefd32a31f193ec45095042d2d241d","elapsedMillis":327,"actionId":"act_eb403384_1","actionKey":"ba0d44a42cf77afd0cde22b978793c94","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b8fefd32a31f193ec45095042d2d241d","elapsedMillis":327,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b8fefd32a31f193ec45095042d2d241d","elapsedMillis":674,"text":"Are there any gluten-free recipes that are also dairy-free? If not, can we find four gluten-free recipes for the two of you?","actions":[]}
+{"type":"RunFinished","runId":"b8fefd32a31f193ec45095042d2d241d","elapsedMillis":674,"terminal":"awaiting_input","question":"Are there any gluten-free recipes that are also dairy-free? If not, can we find four gluten-free recipes for the two of you?"}
+{"type":"trace","runId":"b8fefd32a31f193ec45095042d2d241d","actionId":"act_eb403384_1","actionKey":"ba0d44a42cf77afd0cde22b978793c94","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":null,"limit":4},"dispatched":true,"deduplicated":false}

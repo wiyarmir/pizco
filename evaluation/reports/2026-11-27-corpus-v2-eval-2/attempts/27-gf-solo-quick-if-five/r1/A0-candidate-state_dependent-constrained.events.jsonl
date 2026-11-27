@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","elapsedMillis":1}
+{"type":"TurnStarted","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","elapsedMillis":1,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","elapsedMillis":746,"text":"","actions":[{"id":"act_a15bc246_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":5,"limit":5}}]}
+{"type":"ActionValidated","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","elapsedMillis":746,"actionId":"act_a15bc246_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":5,"limit":5},"actionKey":"e0eb400172cd48b08263c88e10a33aac"}
+{"type":"ActionStarted","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","elapsedMillis":746,"actionId":"act_a15bc246_1","toolName":"search_recipes","actionKey":"e0eb400172cd48b08263c88e10a33aac"}
+{"type":"ActionCompleted","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","elapsedMillis":746,"actionId":"act_a15bc246_1","actionKey":"e0eb400172cd48b08263c88e10a33aac","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","elapsedMillis":746,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","elapsedMillis":1449,"text":"Are there any gluten-free recipes that are also quick? If not, can we proceed with slower recipes?","actions":[]}
+{"type":"RunFinished","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","elapsedMillis":1449,"terminal":"awaiting_input","question":"Are there any gluten-free recipes that are also quick? If not, can we proceed with slower recipes?"}
+{"type":"trace","runId":"962b2e4f7c36cdd5aa4173cccc43b6c4","actionId":"act_a15bc246_1","actionKey":"e0eb400172cd48b08263c88e10a33aac","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":5,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"8a30fc60268bddf9bef3c8b87600f1c9","elapsedMillis":0}
+{"type":"TurnStarted","runId":"8a30fc60268bddf9bef3c8b87600f1c9","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8a30fc60268bddf9bef3c8b87600f1c9","elapsedMillis":315,"text":"","actions":[{"id":"act_ee888010_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"8a30fc60268bddf9bef3c8b87600f1c9","elapsedMillis":315,"actionId":"act_ee888010_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"2f3ce78aef9522b37039a51f438f19fe"}
+{"type":"ActionStarted","runId":"8a30fc60268bddf9bef3c8b87600f1c9","elapsedMillis":315,"actionId":"act_ee888010_1","toolName":"search_recipes","actionKey":"2f3ce78aef9522b37039a51f438f19fe"}
+{"type":"ActionCompleted","runId":"8a30fc60268bddf9bef3c8b87600f1c9","elapsedMillis":315,"actionId":"act_ee888010_1","actionKey":"2f3ce78aef9522b37039a51f438f19fe","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"8a30fc60268bddf9bef3c8b87600f1c9","elapsedMillis":315,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8a30fc60268bddf9bef3c8b87600f1c9","elapsedMillis":577,"text":"Do you want to rework the comfort plan with the new recipe list?","actions":[]}
+{"type":"RunFinished","runId":"8a30fc60268bddf9bef3c8b87600f1c9","elapsedMillis":577,"terminal":"awaiting_input","question":"Do you want to rework the comfort plan with the new recipe list?"}
+{"type":"trace","runId":"8a30fc60268bddf9bef3c8b87600f1c9","actionId":"act_ee888010_1","actionKey":"2f3ce78aef9522b37039a51f438f19fe","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

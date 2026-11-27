@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"1f94a769a206e4a74817088b9d23e8e9","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1f94a769a206e4a74817088b9d23e8e9","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1f94a769a206e4a74817088b9d23e8e9","elapsedMillis":326,"text":"","actions":[{"id":"act_34c3c730_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["batch-solo"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionRejected","runId":"1f94a769a206e4a74817088b9d23e8e9","elapsedMillis":326,"actionId":"act_34c3c730_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"batch-solo\")","actionKey":"331343f52f1a2b206dd0d59e1da0cbbd"}
+{"type":"TurnStarted","runId":"1f94a769a206e4a74817088b9d23e8e9","elapsedMillis":326,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1f94a769a206e4a74817088b9d23e8e9","elapsedMillis":601,"text":"Can you please specify the dietary preferences or any other constraints for the recipes?","actions":[]}
+{"type":"RunFinished","runId":"1f94a769a206e4a74817088b9d23e8e9","elapsedMillis":601,"terminal":"awaiting_input","question":"Can you please specify the dietary preferences or any other constraints for the recipes?"}
+{"type":"trace","runId":"1f94a769a206e4a74817088b9d23e8e9","actionId":"act_34c3c730_1","actionKey":"331343f52f1a2b206dd0d59e1da0cbbd","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

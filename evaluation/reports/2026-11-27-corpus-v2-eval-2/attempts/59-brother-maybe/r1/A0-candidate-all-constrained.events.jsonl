@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3b4748cc564ba93d8f1bc1af6f48d250","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3b4748cc564ba93d8f1bc1af6f48d250","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3b4748cc564ba93d8f1bc1af6f48d250","elapsedMillis":619,"text":"","actions":[{"id":"act_dce81572_1","toolName":"search_recipes","arguments":{"query":"dinners","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"3b4748cc564ba93d8f1bc1af6f48d250","elapsedMillis":620,"actionId":"act_dce81572_1","toolName":"search_recipes","arguments":{"query":"dinners","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"0862a07aa694006594aea03137d63449"}
+{"type":"ActionStarted","runId":"3b4748cc564ba93d8f1bc1af6f48d250","elapsedMillis":620,"actionId":"act_dce81572_1","toolName":"search_recipes","actionKey":"0862a07aa694006594aea03137d63449"}
+{"type":"ActionCompleted","runId":"3b4748cc564ba93d8f1bc1af6f48d250","elapsedMillis":620,"actionId":"act_dce81572_1","actionKey":"0862a07aa694006594aea03137d63449","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"3b4748cc564ba93d8f1bc1af6f48d250","elapsedMillis":620,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3b4748cc564ba93d8f1bc1af6f48d250","elapsedMillis":1136,"text":"Are there any recipes that meet the criteria for three vegetarian dinners?","actions":[]}
+{"type":"RunFinished","runId":"3b4748cc564ba93d8f1bc1af6f48d250","elapsedMillis":1136,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria for three vegetarian dinners?"}
+{"type":"trace","runId":"3b4748cc564ba93d8f1bc1af6f48d250","actionId":"act_dce81572_1","actionKey":"0862a07aa694006594aea03137d63449","toolName":"search_recipes","arguments":{"query":"dinners","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

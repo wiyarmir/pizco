@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"abe0a2791f3354851776c3a134a682ea","elapsedMillis":0}
+{"type":"TurnStarted","runId":"abe0a2791f3354851776c3a134a682ea","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"abe0a2791f3354851776c3a134a682ea","elapsedMillis":300,"text":"","actions":[{"id":"act_ddaf2e5e_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"abe0a2791f3354851776c3a134a682ea","elapsedMillis":300,"actionId":"act_ddaf2e5e_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":4},"actionKey":"4745bcebd64f78b492de721ba9645dcc"}
+{"type":"ActionStarted","runId":"abe0a2791f3354851776c3a134a682ea","elapsedMillis":301,"actionId":"act_ddaf2e5e_1","toolName":"search_recipes","actionKey":"4745bcebd64f78b492de721ba9645dcc"}
+{"type":"ActionCompleted","runId":"abe0a2791f3354851776c3a134a682ea","elapsedMillis":301,"actionId":"act_ddaf2e5e_1","actionKey":"4745bcebd64f78b492de721ba9645dcc","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"abe0a2791f3354851776c3a134a682ea","elapsedMillis":301,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"abe0a2791f3354851776c3a134a682ea","elapsedMillis":527,"text":"Did the search find any quick dinner recipes?","actions":[]}
+{"type":"RunFinished","runId":"abe0a2791f3354851776c3a134a682ea","elapsedMillis":527,"terminal":"awaiting_input","question":"Did the search find any quick dinner recipes?"}
+{"type":"trace","runId":"abe0a2791f3354851776c3a134a682ea","actionId":"act_ddaf2e5e_1","actionKey":"4745bcebd64f78b492de721ba9645dcc","toolName":"search_recipes","arguments":{"query":"dinner","tags":["quick"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

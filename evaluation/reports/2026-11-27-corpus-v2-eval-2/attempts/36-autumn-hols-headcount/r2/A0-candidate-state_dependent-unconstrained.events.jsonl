@@ -1,0 +1,45 @@
+{"type":"RunStarted","runId":"e12ca04fb26fd2621ca34687de7fc725","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e12ca04fb26fd2621ca34687de7fc725","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e12ca04fb26fd2621ca34687de7fc725","elapsedMillis":529,"text":"","actions":[{"id":"act_f46ce895_1","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"e12ca04fb26fd2621ca34687de7fc725","elapsedMillis":529,"actionId":"act_f46ce895_1","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":30,"limit":4},"actionKey":"37fa5be5e1dcf734ebd0a6e3ce3a84cc"}
+{"type":"ActionStarted","runId":"e12ca04fb26fd2621ca34687de7fc725","elapsedMillis":529,"actionId":"act_f46ce895_1","toolName":"search_recipes","actionKey":"37fa5be5e1dcf734ebd0a6e3ce3a84cc"}
+{"type":"ActionCompleted","runId":"e12ca04fb26fd2621ca34687de7fc725","elapsedMillis":529,"actionId":"act_f46ce895_1","actionKey":"37fa5be5e1dcf734ebd0a6e3ce3a84cc","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e12ca04fb26fd2621ca34687de7fc725","elapsedMillis":529,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e12ca04fb26fd2621ca34687de7fc725","elapsedMillis":873,"text":"What is the number of people for the plan?","actions":[]}
+{"type":"RunFinished","runId":"e12ca04fb26fd2621ca34687de7fc725","elapsedMillis":873,"terminal":"awaiting_input","question":"What is the number of people for the plan?"}
+{"type":"RunStarted","runId":"400b157c5462a476b8a73403688fe583","elapsedMillis":874}
+{"type":"TurnStarted","runId":"400b157c5462a476b8a73403688fe583","elapsedMillis":874,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"400b157c5462a476b8a73403688fe583","elapsedMillis":1233,"text":"","actions":[{"id":"act_f46ce895_2","toolName":"get_plan","arguments":{"planId":"autumn-hols"}}]}
+{"type":"ActionValidated","runId":"400b157c5462a476b8a73403688fe583","elapsedMillis":1234,"actionId":"act_f46ce895_2","toolName":"get_plan","arguments":{"planId":"autumn-hols"},"actionKey":"ea0675ba838a4aee1337ca5d9e6aeb97"}
+{"type":"ActionStarted","runId":"400b157c5462a476b8a73403688fe583","elapsedMillis":1234,"actionId":"act_f46ce895_2","toolName":"get_plan","actionKey":"ea0675ba838a4aee1337ca5d9e6aeb97"}
+{"type":"ActionCompleted","runId":"400b157c5462a476b8a73403688fe583","elapsedMillis":1234,"actionId":"act_f46ce895_2","actionKey":"ea0675ba838a4aee1337ca5d9e6aeb97","outcome":{"type":"failure","code":"plan_not_found","message":"no plan with id 'autumn-hols'","retry":"ADJUST_ARGUMENTS"}}
+{"type":"TurnStarted","runId":"400b157c5462a476b8a73403688fe583","elapsedMillis":1234,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"400b157c5462a476b8a73403688fe583","elapsedMillis":1548,"text":"What is the number of people for the plan?","actions":[]}
+{"type":"RunFinished","runId":"400b157c5462a476b8a73403688fe583","elapsedMillis":1548,"terminal":"awaiting_input","question":"What is the number of people for the plan?"}
+{"type":"RunStarted","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":1549}
+{"type":"TurnStarted","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":1549,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2046,"text":"","actions":[{"id":"act_f46ce895_3","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2046,"actionId":"act_f46ce895_3","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":30,"limit":4},"actionKey":"a94e73f6912748e680b7242f9a601665"}
+{"type":"ActionStarted","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2046,"actionId":"act_f46ce895_3","toolName":"search_recipes","actionKey":"a94e73f6912748e680b7242f9a601665"}
+{"type":"ActionCompleted","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2046,"actionId":"act_f46ce895_3","actionKey":"a94e73f6912748e680b7242f9a601665","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2046,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2284,"text":"No"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2294,"text":" recipes"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2300,"text":" found"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2307,"text":" for"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2313,"text":" autumn"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2319,"text":"-h"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2326,"text":"ols"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2331,"text":"."}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2337,"text":" Try"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2343,"text":" adjusting"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2349,"text":" the"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2356,"text":" query"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2362,"text":" or"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2369,"text":" tags"}
+{"type":"TextDelta","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2377,"text":"."}
+{"type":"AssistantMessage","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2404,"text":"No recipes found for autumn-hols. Try adjusting the query or tags.","actions":[]}
+{"type":"RunFinished","runId":"b95a690d4a20ee06520a8c29cf6d87b1","elapsedMillis":2404,"terminal":"completed"}
+{"type":"trace","runId":"e12ca04fb26fd2621ca34687de7fc725","actionId":"act_f46ce895_1","actionKey":"37fa5be5e1dcf734ebd0a6e3ce3a84cc","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"400b157c5462a476b8a73403688fe583","actionId":"act_f46ce895_2","actionKey":"ea0675ba838a4aee1337ca5d9e6aeb97","toolName":"get_plan","arguments":{"planId":"autumn-hols"},"dispatched":true,"deduplicated":false,"outcomeCode":"plan_not_found"}
+{"type":"trace","runId":"b95a690d4a20ee06520a8c29cf6d87b1","actionId":"act_f46ce895_3","actionKey":"a94e73f6912748e680b7242f9a601665","toolName":"search_recipes","arguments":{"query":"autumn-hols","tags":["quick"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

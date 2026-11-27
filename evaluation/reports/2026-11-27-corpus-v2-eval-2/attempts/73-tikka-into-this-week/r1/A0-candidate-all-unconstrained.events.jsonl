@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"103c945a21fbb315be5b93f7c23e636a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"103c945a21fbb315be5b93f7c23e636a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"103c945a21fbb315be5b93f7c23e636a","elapsedMillis":328,"text":"","actions":[{"id":"act_baa93b5f_1","toolName":"search_recipes","arguments":{"query":"chicken","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"103c945a21fbb315be5b93f7c23e636a","elapsedMillis":328,"actionId":"act_baa93b5f_1","toolName":"search_recipes","arguments":{"query":"chicken","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"34416fb2b320437d8ab605ca55eff461"}
+{"type":"ActionStarted","runId":"103c945a21fbb315be5b93f7c23e636a","elapsedMillis":328,"actionId":"act_baa93b5f_1","toolName":"search_recipes","actionKey":"34416fb2b320437d8ab605ca55eff461"}
+{"type":"ActionCompleted","runId":"103c945a21fbb315be5b93f7c23e636a","elapsedMillis":329,"actionId":"act_baa93b5f_1","actionKey":"34416fb2b320437d8ab605ca55eff461","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"103c945a21fbb315be5b93f7c23e636a","elapsedMillis":329,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"103c945a21fbb315be5b93f7c23e636a","elapsedMillis":598,"text":"Did the search find any recipes for chicken tikka masala?","actions":[]}
+{"type":"RunFinished","runId":"103c945a21fbb315be5b93f7c23e636a","elapsedMillis":598,"terminal":"awaiting_input","question":"Did the search find any recipes for chicken tikka masala?"}
+{"type":"trace","runId":"103c945a21fbb315be5b93f7c23e636a","actionId":"act_baa93b5f_1","actionKey":"34416fb2b320437d8ab605ca55eff461","toolName":"search_recipes","arguments":{"query":"chicken","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"4987482cd9dbf203b8fcea654ca3dcef","elapsedMillis":0}
+{"type":"TurnStarted","runId":"4987482cd9dbf203b8fcea654ca3dcef","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4987482cd9dbf203b8fcea654ca3dcef","elapsedMillis":406,"text":"","actions":[{"id":"act_f49b0ac3_1","toolName":"search_recipes","arguments":{"query":"rehearsal","tags":["spicy"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"4987482cd9dbf203b8fcea654ca3dcef","elapsedMillis":407,"actionId":"act_f49b0ac3_1","toolName":"search_recipes","arguments":{"query":"rehearsal","tags":["spicy"],"maxPrepMinutes":30,"limit":3},"actionKey":"e933a2385ef1ca164643a2ac723dc604"}
+{"type":"ActionStarted","runId":"4987482cd9dbf203b8fcea654ca3dcef","elapsedMillis":407,"actionId":"act_f49b0ac3_1","toolName":"search_recipes","actionKey":"e933a2385ef1ca164643a2ac723dc604"}
+{"type":"ActionCompleted","runId":"4987482cd9dbf203b8fcea654ca3dcef","elapsedMillis":407,"actionId":"act_f49b0ac3_1","actionKey":"e933a2385ef1ca164643a2ac723dc604","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"4987482cd9dbf203b8fcea654ca3dcef","elapsedMillis":407,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"4987482cd9dbf203b8fcea654ca3dcef","elapsedMillis":761,"text":"Are there any recipes that match the criteria of three spicy dinners with a maximum preparation time of 30 minutes?","actions":[]}
+{"type":"RunFinished","runId":"4987482cd9dbf203b8fcea654ca3dcef","elapsedMillis":761,"terminal":"awaiting_input","question":"Are there any recipes that match the criteria of three spicy dinners with a maximum preparation time of 30 minutes?"}
+{"type":"trace","runId":"4987482cd9dbf203b8fcea654ca3dcef","actionId":"act_f49b0ac3_1","actionKey":"e933a2385ef1ca164643a2ac723dc604","toolName":"search_recipes","arguments":{"query":"rehearsal","tags":["spicy"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

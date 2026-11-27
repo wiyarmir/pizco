@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"69e0995c5b42fe8c90fedc4165adc409","elapsedMillis":0}
+{"type":"TurnStarted","runId":"69e0995c5b42fe8c90fedc4165adc409","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"69e0995c5b42fe8c90fedc4165adc409","elapsedMillis":330,"text":"","actions":[{"id":"act_dfbc1292_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["home-nights"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionRejected","runId":"69e0995c5b42fe8c90fedc4165adc409","elapsedMillis":330,"actionId":"act_dfbc1292_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"home-nights\")","actionKey":"1192a00da330584c2322bb704127b926"}
+{"type":"TurnStarted","runId":"69e0995c5b42fe8c90fedc4165adc409","elapsedMillis":330,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"69e0995c5b42fe8c90fedc4165adc409","elapsedMillis":640,"text":"Can you clarify what 'home-nights' refers to and whether you want recipes that are suitable for three people?","actions":[]}
+{"type":"RunFinished","runId":"69e0995c5b42fe8c90fedc4165adc409","elapsedMillis":640,"terminal":"awaiting_input","question":"Can you clarify what 'home-nights' refers to and whether you want recipes that are suitable for three people?"}
+{"type":"trace","runId":"69e0995c5b42fe8c90fedc4165adc409","actionId":"act_dfbc1292_1","actionKey":"1192a00da330584c2322bb704127b926","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

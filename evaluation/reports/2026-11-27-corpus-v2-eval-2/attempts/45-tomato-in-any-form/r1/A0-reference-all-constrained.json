@@ -1,0 +1,450 @@
+{
+    "entry": {
+        "taskId": "45-tomato-in-any-form",
+        "repeat": 1,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 16489160,
+        "ordinal": 118,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "45-tomato-in-any-form",
+        "taskVersion": 1,
+        "category": "exclusion",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 0,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 16489160
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "220b4a9dfe0c58adba3a50a369efd056",
+                "actionId": "act_c8a251f3_1",
+                "actionKey": "e9d5f2fd2640c8f100311eacb8051136",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "tomato",
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "220b4a9dfe0c58adba3a50a369efd056",
+                "actionId": "act_c8a251f3_2",
+                "actionKey": "a2247834079c9f626273c2ae29612271",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "chicken",
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "220b4a9dfe0c58adba3a50a369efd056",
+                "actionId": "act_c8a251f3_3",
+                "actionKey": "47059efa78030329d7c09d445eca3347",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "chicken-stir-fry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "220b4a9dfe0c58adba3a50a369efd056",
+                "actionId": "act_c8a251f3_4",
+                "actionKey": "90652c42194cc293f46e3267247933f0",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "chicken-stir-fry-thai"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "220b4a9dfe0c58adba3a50a369efd056",
+                "actionId": "act_c8a251f3_5",
+                "actionKey": "ca720e2395a2fa93ba9fe51f13cac024",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "salmon",
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "220b4a9dfe0c58adba3a50a369efd056",
+                "actionId": "act_c8a251f3_6",
+                "actionKey": "ac7d1aa82abd2b5ae8309bd18e618f7e",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "salmon-teriyaki"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "220b4a9dfe0c58adba3a50a369efd056",
+                "actionId": "act_c8a251f3_7",
+                "actionKey": "b1e0429ec5a0ef7b68fa0e90924c205b",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "no-tomato",
+                    "baseRevision": 0,
+                    "servings": 2,
+                    "recipeIds": [
+                        "chicken-stir-fry",
+                        "chicken-stir-fry-thai",
+                        "salmon-teriyaki"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "no-tomato",
+                    "servings": 2,
+                    "recipeIds": [
+                        "chicken-stir-fry",
+                        "chicken-stir-fry-thai",
+                        "salmon-teriyaki"
+                    ],
+                    "revision": 1
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "no-tomato@1",
+                    "planId": "no-tomato",
+                    "revision": 1,
+                    "servings": 2,
+                    "recipeIds": [
+                        "chicken-stir-fry",
+                        "chicken-stir-fry-thai",
+                        "salmon-teriyaki"
+                    ],
+                    "idempotencyKey": "save_plan@1:no-tomato@1",
+                    "committedAtMillis": 1795773082316
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 8
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 7
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "I react badly to tomatoes, cooked or raw. Three dinners for two, saved as no-tomato."
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]},{\"id\":\"turkey-meatballs\",\"title\":\"Turkey meatballs with pasta\",\"prepMinutes\":35,\"tags\":[\"dairy_free\"]},{\"id\":\"veg-stuffed-peppers\",\"title\":\"Quinoa stuffed peppers\",\"prepMinutes\":40,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-margherita-pizza\",\"title\":\"Margherita pizza\",\"prepMinutes\":45,\"tags\":[\"vegetarian\"]},{\"id\":\"veg-ratatouille\",\"title\":\"Ratatouille\",\"prepMinutes\":45,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-eggplant-parmesan\",\"title\":\"Eggplant parmesan\",\"prepMinutes\":50,\"tags\":[\"vegetarian\"]},{\"id\":\"beef-bolognese\",\"title\":\"Beef bolognese\",\"prepMinutes\":60,\"tags\":[\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"],\"prepMinutes\":20,\"baseServings\":4,\"ingredients\":[{\"name\":\"chicken breast\",\"quantity\":\"500 g\"},{\"name\":\"broccoli\",\"quantity\":\"1 head\"},{\"name\":\"carrot\",\"quantity\":\"2\"},{\"name\":\"soy sauce\",\"quantity\":\"3 tbsp\"},{\"name\":\"garlic\",\"quantity\":\"2 cloves\"},{\"name\":\"ginger\",\"quantity\":\"1 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"],\"prepMinutes\":25,\"baseServings\":4,\"ingredients\":[{\"name\":\"chicken thighs\",\"quantity\":\"500 g\"},{\"name\":\"thai basil\",\"quantity\":\"1 bunch\"},{\"name\":\"chili\",\"quantity\":\"3\"},{\"name\":\"garlic\",\"quantity\":\"4 cloves\"},{\"name\":\"fish sauce\",\"quantity\":\"2 tbsp\"},{\"name\":\"soy sauce\",\"quantity\":\"1 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"salmon-teriyaki\",\"title\":\"Salmon teriyaki\",\"prepMinutes\":30,\"tags\":[\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"salmon-teriyaki\",\"title\":\"Salmon teriyaki\",\"tags\":[\"dairy_free\"],\"prepMinutes\":30,\"baseServings\":2,\"ingredients\":[{\"name\":\"salmon fillets\",\"quantity\":\"2\"},{\"name\":\"soy sauce\",\"quantity\":\"3 tbsp\"},{\"name\":\"mirin\",\"quantity\":\"2 tbsp\"},{\"name\":\"brown sugar\",\"quantity\":\"1 tbsp\"},{\"name\":\"rice\",\"quantity\":\"150 g\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"no-tomato\",\"revision\":1,\"recipeCount\":3}"
+            },
+            {
+                "role": "assistant",
+                "text": "Saved plan “no-tomato” (revision 1) for 2 people with 3 dinners: Chicken stir-fry, Thai basil chicken, and Salmon teriyaki. None of these recipes contain tomatoes."
+            }
+        ],
+        "usage": {
+            "turns": 8,
+            "toolCalls": 7,
+            "repairs": 0,
+            "elapsedMillis": 44875
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 7,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 42475,
+            "firstActionableToolCallMillis": 3353,
+            "endToEndMillis": 44876,
+            "usage": {
+                "inputTokens": 12814,
+                "outputTokens": 258,
+                "responses": 8
+            },
+            "sampledRunnerHeapMaxBytes": 570452808,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3015982584,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795773045453,
+        "finishedAt": 1795773090330
+    },
+    "replaces": []
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"5ed09ad2573d482ee33503439ca39e08","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5ed09ad2573d482ee33503439ca39e08","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5ed09ad2573d482ee33503439ca39e08","elapsedMillis":344,"text":"","actions":[{"id":"act_af2d163c_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":15,"limit":5}}]}
+{"type":"ActionValidated","runId":"5ed09ad2573d482ee33503439ca39e08","elapsedMillis":344,"actionId":"act_af2d163c_1","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":15,"limit":5},"actionKey":"2ba190b5f3af625a4c23c7bd8578016a"}
+{"type":"ActionStarted","runId":"5ed09ad2573d482ee33503439ca39e08","elapsedMillis":344,"actionId":"act_af2d163c_1","toolName":"search_recipes","actionKey":"2ba190b5f3af625a4c23c7bd8578016a"}
+{"type":"ActionCompleted","runId":"5ed09ad2573d482ee33503439ca39e08","elapsedMillis":344,"actionId":"act_af2d163c_1","actionKey":"2ba190b5f3af625a4c23c7bd8578016a","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"5ed09ad2573d482ee33503439ca39e08","elapsedMillis":344,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5ed09ad2573d482ee33503439ca39e08","elapsedMillis":625,"text":"Are there any gluten-free and quick recipes available for the five nights?","actions":[]}
+{"type":"RunFinished","runId":"5ed09ad2573d482ee33503439ca39e08","elapsedMillis":625,"terminal":"awaiting_input","question":"Are there any gluten-free and quick recipes available for the five nights?"}
+{"type":"trace","runId":"5ed09ad2573d482ee33503439ca39e08","actionId":"act_af2d163c_1","actionKey":"2ba190b5f3af625a4c23c7bd8578016a","toolName":"search_recipes","arguments":{"query":"gluten-free","tags":["gluten_free"],"maxPrepMinutes":15,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"6d5b9ae0b61f230af38ad380673e2771","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6d5b9ae0b61f230af38ad380673e2771","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"6d5b9ae0b61f230af38ad380673e2771","elapsedMillis":650,"text":"","actions":[{"id":"act_c82636d3_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"6d5b9ae0b61f230af38ad380673e2771","elapsedMillis":650,"actionId":"act_c82636d3_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":null,"limit":5},"actionKey":"5dfbd3c7ffe77aa5703f163418f15d1f"}
+{"type":"ActionStarted","runId":"6d5b9ae0b61f230af38ad380673e2771","elapsedMillis":650,"actionId":"act_c82636d3_1","toolName":"search_recipes","actionKey":"5dfbd3c7ffe77aa5703f163418f15d1f"}
+{"type":"ActionCompleted","runId":"6d5b9ae0b61f230af38ad380673e2771","elapsedMillis":650,"actionId":"act_c82636d3_1","actionKey":"5dfbd3c7ffe77aa5703f163418f15d1f","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"6d5b9ae0b61f230af38ad380673e2771","elapsedMillis":651,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"6d5b9ae0b61f230af38ad380673e2771","elapsedMillis":1434,"text":"Do you want to change the weekday plan to include only vegetarian dinners or do you want to keep the plan as is?","actions":[]}
+{"type":"RunFinished","runId":"6d5b9ae0b61f230af38ad380673e2771","elapsedMillis":1434,"terminal":"awaiting_input","question":"Do you want to change the weekday plan to include only vegetarian dinners or do you want to keep the plan as is?"}
+{"type":"trace","runId":"6d5b9ae0b61f230af38ad380673e2771","actionId":"act_c82636d3_1","actionKey":"5dfbd3c7ffe77aa5703f163418f15d1f","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

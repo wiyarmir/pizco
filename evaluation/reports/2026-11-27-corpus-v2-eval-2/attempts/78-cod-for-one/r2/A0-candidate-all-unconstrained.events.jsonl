@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"70017ac000537e0066e61b7cd537f046","elapsedMillis":0}
+{"type":"TurnStarted","runId":"70017ac000537e0066e61b7cd537f046","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"70017ac000537e0066e61b7cd537f046","elapsedMillis":335,"text":"","actions":[{"id":"act_812cd760_1","toolName":"search_recipes","arguments":{"query":"cod","tags":["cod_for_one"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionRejected","runId":"70017ac000537e0066e61b7cd537f046","elapsedMillis":336,"actionId":"act_812cd760_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"cod_for_one\")","actionKey":"118ae237ce72ea9f4a566f22f7fc58a2"}
+{"type":"TurnStarted","runId":"70017ac000537e0066e61b7cd537f046","elapsedMillis":336,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"70017ac000537e0066e61b7cd537f046","elapsedMillis":678,"text":"Do you want to search for recipes with cod_for_one tag or would you like to adjust the tag?","actions":[]}
+{"type":"RunFinished","runId":"70017ac000537e0066e61b7cd537f046","elapsedMillis":678,"terminal":"awaiting_input","question":"Do you want to search for recipes with cod_for_one tag or would you like to adjust the tag?"}
+{"type":"trace","runId":"70017ac000537e0066e61b7cd537f046","actionId":"act_812cd760_1","actionKey":"118ae237ce72ea9f4a566f22f7fc58a2","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

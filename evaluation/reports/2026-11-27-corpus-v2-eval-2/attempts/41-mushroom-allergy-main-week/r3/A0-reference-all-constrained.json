@@ -1,0 +1,504 @@
+{
+    "entry": {
+        "taskId": "41-mushroom-allergy-main-week",
+        "repeat": 3,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 12242290,
+        "ordinal": 1732,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "41-mushroom-allergy-main-week",
+        "taskVersion": 1,
+        "category": "exclusion",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 2,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 12242290
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "53c40c36c26209f19f18a71392e51dd7",
+                "actionId": "act_cd2cf22f_1",
+                "actionKey": "086309594307654745f8c198b9565377",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "main-week"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "53c40c36c26209f19f18a71392e51dd7",
+                "actionId": "act_cd2cf22f_2",
+                "actionKey": "4c3974d0a7398c3d320ca1ae4736bedb",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-mushroom-risotto"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "53c40c36c26209f19f18a71392e51dd7",
+                "actionId": "act_cd2cf22f_3",
+                "actionKey": "5001ea8808ef9b5bc7be1bc026a52fb9",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "risotto",
+                    "tags": [
+                        "vegetarian",
+                        "gluten_free"
+                    ],
+                    "maxPrepMinutes": 45,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "53c40c36c26209f19f18a71392e51dd7",
+                "actionId": "act_cd2cf22f_4",
+                "actionKey": "6f27cfe44b7ebe1420ba23657076031a",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "rice",
+                    "tags": [
+                        "vegetarian",
+                        "gluten_free"
+                    ],
+                    "maxPrepMinutes": 45,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "53c40c36c26209f19f18a71392e51dd7",
+                "actionId": "act_cd2cf22f_5",
+                "actionKey": "b2f9bc7e98cd873bdd73e53a0f38964d",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "rice",
+                    "tags": [
+                        "vegetarian",
+                        "gluten_free"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "53c40c36c26209f19f18a71392e51dd7",
+                "actionId": "act_cd2cf22f_6",
+                "actionKey": "ca17a9feb66589c7f5af96331676aaa6",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "mushroom",
+                    "tags": [
+                        "vegetarian",
+                        "gluten_free"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "53c40c36c26209f19f18a71392e51dd7",
+                "actionId": "act_cd2cf22f_7",
+                "actionKey": "9b1f0b69fa7e5919aa68f5f91f0f1eb8",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "query": "pea",
+                    "tags": [
+                        "vegetarian",
+                        "gluten_free"
+                    ],
+                    "maxPrepMinutes": 60,
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "53c40c36c26209f19f18a71392e51dd7",
+                "actionId": "act_cd2cf22f_8",
+                "actionKey": "23ab04593aaacb5bd306fca367155178",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "main-week",
+                    "baseRevision": 1,
+                    "servings": 2,
+                    "recipeIds": [
+                        "veg-chickpea-curry",
+                        "chicken-stir-fry",
+                        "veg-hummus-wrap"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "main-week",
+                    "servings": 2,
+                    "recipeIds": [
+                        "veg-chickpea-curry",
+                        "chicken-stir-fry",
+                        "veg-hummus-wrap"
+                    ],
+                    "revision": 2
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "main-week@2",
+                    "planId": "main-week",
+                    "revision": 2,
+                    "servings": 2,
+                    "recipeIds": [
+                        "veg-chickpea-curry",
+                        "chicken-stir-fry",
+                        "veg-hummus-wrap"
+                    ],
+                    "idempotencyKey": "save_plan@1:main-week@2",
+                    "committedAtMillis": 1795790211068
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 8,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 9
+            },
+            "argumentCounts": {
+                "NA": 1,
+                "VALID": 8
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "Turns out I'm allergic to mushrooms. Swap out anything in main-week that has them and leave the other dinners be."
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"main-week\",\"servings\":2,\"recipeIds\":[\"veg-mushroom-risotto\",\"chicken-stir-fry\",\"veg-hummus-wrap\"],\"revision\":1}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"tags\":[\"vegetarian\",\"gluten_free\"],\"prepMinutes\":35,\"baseServings\":4,\"ingredients\":[{\"name\":\"arborio rice\",\"quantity\":\"300 g\"},{\"name\":\"mushrooms\",\"quantity\":\"250 g\"},{\"name\":\"vegetable stock\",\"quantity\":\"1 l\"},{\"name\":\"parmesan\",\"quantity\":\"50 g\"},{\"name\":\"white wine\",\"quantity\":\"100 ml\"},{\"name\":\"butter\",\"quantity\":\"30 g\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"prepMinutes\":35,\"tags\":[\"vegetarian\",\"gluten_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"prepMinutes\":35,\"tags\":[\"vegetarian\",\"gluten_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"prepMinutes\":35,\"tags\":[\"vegetarian\",\"gluten_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"prepMinutes\":35,\"tags\":[\"vegetarian\",\"gluten_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"main-week\",\"revision\":2,\"recipeCount\":3}"
+            },
+            {
+                "role": "assistant",
+                "text": "I swapped the Mushroom risotto for Chickpea coconut curry in main-week. The other two dinners (chicken-stir-fry and veg-hummus-wrap) are unchanged. The plan now has 3 recipes for 2 servings."
+            }
+        ],
+        "usage": {
+            "turns": 9,
+            "toolCalls": 8,
+            "repairs": 0,
+            "elapsedMillis": 49506
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 8,
+            "repairs": 0,
+            "clarifications": 0,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 46731,
+            "firstActionableToolCallMillis": 3301,
+            "endToEndMillis": 49506,
+            "usage": {
+                "inputTokens": 12281,
+                "outputTokens": 358,
+                "responses": 9
+            },
+            "sampledRunnerHeapMaxBytes": 76346456,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3191553576,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795790169336,
+        "finishedAt": 1795790218843
+    },
+    "replaces": []
+}

@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"e8a02d45795c71e722fd72b457ec283b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e8a02d45795c71e722fd72b457ec283b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e8a02d45795c71e722fd72b457ec283b","elapsedMillis":615,"text":"","actions":[{"id":"act_80af2f49_1","toolName":"search_recipes","arguments":{"query":"autumn","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"e8a02d45795c71e722fd72b457ec283b","elapsedMillis":615,"actionId":"act_80af2f49_1","toolName":"search_recipes","arguments":{"query":"autumn","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"9d52640502db59dbf838d341a8461af7"}
+{"type":"ActionStarted","runId":"e8a02d45795c71e722fd72b457ec283b","elapsedMillis":615,"actionId":"act_80af2f49_1","toolName":"search_recipes","actionKey":"9d52640502db59dbf838d341a8461af7"}
+{"type":"ActionCompleted","runId":"e8a02d45795c71e722fd72b457ec283b","elapsedMillis":615,"actionId":"act_80af2f49_1","actionKey":"9d52640502db59dbf838d341a8461af7","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e8a02d45795c71e722fd72b457ec283b","elapsedMillis":615,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e8a02d45795c71e722fd72b457ec283b","elapsedMillis":1373,"text":"Do you want me to adjust the search parameters to find two vegetarian autumn recipes with a maximum preparation time of 30 minutes?","actions":[]}
+{"type":"RunFinished","runId":"e8a02d45795c71e722fd72b457ec283b","elapsedMillis":1374,"terminal":"awaiting_input","question":"Do you want me to adjust the search parameters to find two vegetarian autumn recipes with a maximum preparation time of 30 minutes?"}
+{"type":"trace","runId":"e8a02d45795c71e722fd72b457ec283b","actionId":"act_80af2f49_1","actionKey":"9d52640502db59dbf838d341a8461af7","toolName":"search_recipes","arguments":{"query":"autumn","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

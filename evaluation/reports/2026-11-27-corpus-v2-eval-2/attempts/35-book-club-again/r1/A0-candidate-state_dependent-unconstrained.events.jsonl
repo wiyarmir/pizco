@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b4ca959653d9fb80ce651ce16de69650","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b4ca959653d9fb80ce651ce16de69650","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b4ca959653d9fb80ce651ce16de69650","elapsedMillis":347,"text":"","actions":[{"id":"act_7ff32436_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionValidated","runId":"b4ca959653d9fb80ce651ce16de69650","elapsedMillis":347,"actionId":"act_7ff32436_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":60,"limit":2},"actionKey":"dcc9f4a995bc6852818b1230afbc5cb2"}
+{"type":"ActionStarted","runId":"b4ca959653d9fb80ce651ce16de69650","elapsedMillis":347,"actionId":"act_7ff32436_1","toolName":"search_recipes","actionKey":"dcc9f4a995bc6852818b1230afbc5cb2"}
+{"type":"ActionCompleted","runId":"b4ca959653d9fb80ce651ce16de69650","elapsedMillis":347,"actionId":"act_7ff32436_1","actionKey":"dcc9f4a995bc6852818b1230afbc5cb2","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b4ca959653d9fb80ce651ce16de69650","elapsedMillis":347,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b4ca959653d9fb80ce651ce16de69650","elapsedMillis":653,"text":"Are there any vegan recipes that meet the criteria of 60 minutes preparation time and two dinners?","actions":[]}
+{"type":"RunFinished","runId":"b4ca959653d9fb80ce651ce16de69650","elapsedMillis":653,"terminal":"awaiting_input","question":"Are there any vegan recipes that meet the criteria of 60 minutes preparation time and two dinners?"}
+{"type":"trace","runId":"b4ca959653d9fb80ce651ce16de69650","actionId":"act_7ff32436_1","actionKey":"dcc9f4a995bc6852818b1230afbc5cb2","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":60,"limit":2},"dispatched":true,"deduplicated":false}

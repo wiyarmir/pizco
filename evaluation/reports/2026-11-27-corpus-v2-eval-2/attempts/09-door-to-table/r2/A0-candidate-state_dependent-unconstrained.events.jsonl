@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"43273e25c856535d3bfe159d525ed780","elapsedMillis":0}
+{"type":"TurnStarted","runId":"43273e25c856535d3bfe159d525ed780","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"43273e25c856535d3bfe159d525ed780","elapsedMillis":534,"text":"","actions":[{"id":"act_6cb3598c_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"43273e25c856535d3bfe159d525ed780","elapsedMillis":534,"actionId":"act_6cb3598c_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3},"actionKey":"b5de49ace2257918dec99f0349c1cd4c"}
+{"type":"ActionStarted","runId":"43273e25c856535d3bfe159d525ed780","elapsedMillis":534,"actionId":"act_6cb3598c_1","toolName":"search_recipes","actionKey":"b5de49ace2257918dec99f0349c1cd4c"}
+{"type":"ActionCompleted","runId":"43273e25c856535d3bfe159d525ed780","elapsedMillis":534,"actionId":"act_6cb3598c_1","actionKey":"b5de49ace2257918dec99f0349c1cd4c","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"43273e25c856535d3bfe159d525ed780","elapsedMillis":534,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"43273e25c856535d3bfe159d525ed780","elapsedMillis":935,"text":"Are there any recipes that fit the criteria of being dairy-free, preparing in 30 minutes, and suitable for two people?","actions":[]}
+{"type":"RunFinished","runId":"43273e25c856535d3bfe159d525ed780","elapsedMillis":935,"terminal":"awaiting_input","question":"Are there any recipes that fit the criteria of being dairy-free, preparing in 30 minutes, and suitable for two people?"}
+{"type":"trace","runId":"43273e25c856535d3bfe159d525ed780","actionId":"act_6cb3598c_1","actionKey":"b5de49ace2257918dec99f0349c1cd4c","toolName":"search_recipes","arguments":{"query":"dinner","tags":["dairy_free"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

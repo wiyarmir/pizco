@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"b2dc35088b88adbab0b133ca320052e2","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b2dc35088b88adbab0b133ca320052e2","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b2dc35088b88adbab0b133ca320052e2","elapsedMillis":372,"text":"","actions":[{"id":"act_aff7c531_1","toolName":"search_recipes","arguments":{"query":"dairy_free","tags":"dairy_free,vegan","maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionRejected","runId":"b2dc35088b88adbab0b133ca320052e2","elapsedMillis":372,"actionId":"act_aff7c531_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array)","actionKey":"4889d84402f7593cf5b39ea4d85ddbae"}
+{"type":"TurnStarted","runId":"b2dc35088b88adbab0b133ca320052e2","elapsedMillis":372,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"b2dc35088b88adbab0b133ca320052e2","elapsedMillis":668,"text":"Can you clarify the dietary requirements and the number of people for the plan?","actions":[]}
+{"type":"RunFinished","runId":"b2dc35088b88adbab0b133ca320052e2","elapsedMillis":668,"terminal":"awaiting_input","question":"Can you clarify the dietary requirements and the number of people for the plan?"}
+{"type":"trace","runId":"b2dc35088b88adbab0b133ca320052e2","actionId":"act_aff7c531_1","actionKey":"4889d84402f7593cf5b39ea4d85ddbae","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

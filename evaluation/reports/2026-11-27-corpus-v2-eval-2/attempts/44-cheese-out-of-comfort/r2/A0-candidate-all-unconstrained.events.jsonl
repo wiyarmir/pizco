@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c9bcafa02bb384382ee26d77cfefb59f","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c9bcafa02bb384382ee26d77cfefb59f","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c9bcafa02bb384382ee26d77cfefb59f","elapsedMillis":358,"text":"","actions":[{"id":"act_a1441610_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"c9bcafa02bb384382ee26d77cfefb59f","elapsedMillis":358,"actionId":"act_a1441610_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"5496854154a0ba5bc2c75ee3f76fa2a8"}
+{"type":"ActionStarted","runId":"c9bcafa02bb384382ee26d77cfefb59f","elapsedMillis":358,"actionId":"act_a1441610_1","toolName":"search_recipes","actionKey":"5496854154a0ba5bc2c75ee3f76fa2a8"}
+{"type":"ActionCompleted","runId":"c9bcafa02bb384382ee26d77cfefb59f","elapsedMillis":358,"actionId":"act_a1441610_1","actionKey":"5496854154a0ba5bc2c75ee3f76fa2a8","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c9bcafa02bb384382ee26d77cfefb59f","elapsedMillis":358,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c9bcafa02bb384382ee26d77cfefb59f","elapsedMillis":701,"text":"Do you want me to suggest alternative recipes or adjust the plan based on the search results?","actions":[]}
+{"type":"RunFinished","runId":"c9bcafa02bb384382ee26d77cfefb59f","elapsedMillis":701,"terminal":"awaiting_input","question":"Do you want me to suggest alternative recipes or adjust the plan based on the search results?"}
+{"type":"trace","runId":"c9bcafa02bb384382ee26d77cfefb59f","actionId":"act_a1441610_1","actionKey":"5496854154a0ba5bc2c75ee3f76fa2a8","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

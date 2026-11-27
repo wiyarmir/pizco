@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c70375edc49bf9a46c8a917a12fd1c70","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c70375edc49bf9a46c8a917a12fd1c70","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c70375edc49bf9a46c8a917a12fd1c70","elapsedMillis":645,"text":"","actions":[{"id":"act_db961f09_1","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":["dairy_free"],"maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionValidated","runId":"c70375edc49bf9a46c8a917a12fd1c70","elapsedMillis":645,"actionId":"act_db961f09_1","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":["dairy_free"],"maxPrepMinutes":60,"limit":4},"actionKey":"44d905ecb85959b100536caafbdd8156"}
+{"type":"ActionStarted","runId":"c70375edc49bf9a46c8a917a12fd1c70","elapsedMillis":645,"actionId":"act_db961f09_1","toolName":"search_recipes","actionKey":"44d905ecb85959b100536caafbdd8156"}
+{"type":"ActionCompleted","runId":"c70375edc49bf9a46c8a917a12fd1c70","elapsedMillis":645,"actionId":"act_db961f09_1","actionKey":"44d905ecb85959b100536caafbdd8156","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c70375edc49bf9a46c8a917a12fd1c70","elapsedMillis":645,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"c70375edc49bf9a46c8a917a12fd1c70","elapsedMillis":1230,"text":"Are there any recipes that fit the dietary requirements of both your brother and your mum?","actions":[]}
+{"type":"RunFinished","runId":"c70375edc49bf9a46c8a917a12fd1c70","elapsedMillis":1230,"terminal":"awaiting_input","question":"Are there any recipes that fit the dietary requirements of both your brother and your mum?"}
+{"type":"trace","runId":"c70375edc49bf9a46c8a917a12fd1c70","actionId":"act_db961f09_1","actionKey":"44d905ecb85959b100536caafbdd8156","toolName":"search_recipes","arguments":{"query":"dairy-free","tags":["dairy_free"],"maxPrepMinutes":60,"limit":4},"dispatched":true,"deduplicated":false}

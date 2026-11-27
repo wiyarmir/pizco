@@ -1,0 +1,12 @@
+{"type":"RunStarted","runId":"6a4d83ab4c1122dbba315f2df7dcba1b","elapsedMillis":0}
+{"type":"TurnStarted","runId":"6a4d83ab4c1122dbba315f2df7dcba1b","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"6a4d83ab4c1122dbba315f2df7dcba1b","elapsedMillis":241,"text":"How many people are in the family?","actions":[]}
+{"type":"RunFinished","runId":"6a4d83ab4c1122dbba315f2df7dcba1b","elapsedMillis":241,"terminal":"awaiting_input","question":"How many people are in the family?"}
+{"type":"RunStarted","runId":"e25ef665bf9f0ab6f262bde71e265ca2","elapsedMillis":241}
+{"type":"TurnStarted","runId":"e25ef665bf9f0ab6f262bde71e265ca2","elapsedMillis":241,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e25ef665bf9f0ab6f262bde71e265ca2","elapsedMillis":645,"text":"","actions":[{"id":"act_6d8ac4dd_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["family-menu"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionRejected","runId":"e25ef665bf9f0ab6f262bde71e265ca2","elapsedMillis":645,"actionId":"act_6d8ac4dd_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"family-menu\")","actionKey":"5cdb7332122b84156f5a01a03cce5820"}
+{"type":"TurnStarted","runId":"e25ef665bf9f0ab6f262bde71e265ca2","elapsedMillis":645,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e25ef665bf9f0ab6f262bde71e265ca2","elapsedMillis":960,"text":"Is 'family-menu' a valid tag for the search?","actions":[]}
+{"type":"RunFinished","runId":"e25ef665bf9f0ab6f262bde71e265ca2","elapsedMillis":960,"terminal":"awaiting_input","question":"Is 'family-menu' a valid tag for the search?"}
+{"type":"trace","runId":"e25ef665bf9f0ab6f262bde71e265ca2","actionId":"act_6d8ac4dd_1","actionKey":"5cdb7332122b84156f5a01a03cce5820","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

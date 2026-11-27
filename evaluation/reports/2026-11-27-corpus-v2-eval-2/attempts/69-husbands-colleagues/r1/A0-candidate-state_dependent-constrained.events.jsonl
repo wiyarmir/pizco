@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"b009c3639d80b08ace764acef950ff02","elapsedMillis":0}
+{"type":"TurnStarted","runId":"b009c3639d80b08ace764acef950ff02","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b009c3639d80b08ace764acef950ff02","elapsedMillis":1117,"text":"","actions":[{"id":"act_29999683_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"b009c3639d80b08ace764acef950ff02","elapsedMillis":1117,"actionId":"act_29999683_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"db3672188a95186a390b460a803f998d"}
+{"type":"ActionStarted","runId":"b009c3639d80b08ace764acef950ff02","elapsedMillis":1117,"actionId":"act_29999683_1","toolName":"search_recipes","actionKey":"db3672188a95186a390b460a803f998d"}
+{"type":"ActionCompleted","runId":"b009c3639d80b08ace764acef950ff02","elapsedMillis":1117,"actionId":"act_29999683_1","actionKey":"db3672188a95186a390b460a803f998d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"b009c3639d80b08ace764acef950ff02","elapsedMillis":1118,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"b009c3639d80b08ace764acef950ff02","elapsedMillis":2313,"text":"Are there any recipes that fit the criteria of vegetarian dinners with a maximum preparation time of 30 minutes for two dinners?","actions":[]}
+{"type":"RunFinished","runId":"b009c3639d80b08ace764acef950ff02","elapsedMillis":2313,"terminal":"awaiting_input","question":"Are there any recipes that fit the criteria of vegetarian dinners with a maximum preparation time of 30 minutes for two dinners?"}
+{"type":"trace","runId":"b009c3639d80b08ace764acef950ff02","actionId":"act_29999683_1","actionKey":"db3672188a95186a390b460a803f998d","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

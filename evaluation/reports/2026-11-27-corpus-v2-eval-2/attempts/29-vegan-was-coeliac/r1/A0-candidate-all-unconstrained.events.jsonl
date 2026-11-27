@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"e1ee886da96aabf1ae8688057813d3dd","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e1ee886da96aabf1ae8688057813d3dd","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e1ee886da96aabf1ae8688057813d3dd","elapsedMillis":350,"text":"","actions":[{"id":"act_7dd94e67_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionValidated","runId":"e1ee886da96aabf1ae8688057813d3dd","elapsedMillis":351,"actionId":"act_7dd94e67_1","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"actionKey":"e550cdd3a6295a658e2e2d521d919af6"}
+{"type":"ActionStarted","runId":"e1ee886da96aabf1ae8688057813d3dd","elapsedMillis":351,"actionId":"act_7dd94e67_1","toolName":"search_recipes","actionKey":"e550cdd3a6295a658e2e2d521d919af6"}
+{"type":"ActionCompleted","runId":"e1ee886da96aabf1ae8688057813d3dd","elapsedMillis":351,"actionId":"act_7dd94e67_1","actionKey":"e550cdd3a6295a658e2e2d521d919af6","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e1ee886da96aabf1ae8688057813d3dd","elapsedMillis":351,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e1ee886da96aabf1ae8688057813d3dd","elapsedMillis":685,"text":"Are there any vegan recipes that can be prepared in 30 minutes for four people?","actions":[]}
+{"type":"RunFinished","runId":"e1ee886da96aabf1ae8688057813d3dd","elapsedMillis":685,"terminal":"awaiting_input","question":"Are there any vegan recipes that can be prepared in 30 minutes for four people?"}
+{"type":"trace","runId":"e1ee886da96aabf1ae8688057813d3dd","actionId":"act_7dd94e67_1","actionKey":"e550cdd3a6295a658e2e2d521d919af6","toolName":"search_recipes","arguments":{"query":"vegan","tags":["vegan"],"maxPrepMinutes":30,"limit":4},"dispatched":true,"deduplicated":false}

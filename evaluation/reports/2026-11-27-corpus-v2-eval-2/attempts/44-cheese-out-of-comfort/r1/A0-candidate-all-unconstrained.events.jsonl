@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"c12f76ba364a1ef5361e073dddae1a4d","elapsedMillis":0}
+{"type":"TurnStarted","runId":"c12f76ba364a1ef5361e073dddae1a4d","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c12f76ba364a1ef5361e073dddae1a4d","elapsedMillis":325,"text":"","actions":[{"id":"act_dfbfc5b7_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"c12f76ba364a1ef5361e073dddae1a4d","elapsedMillis":325,"actionId":"act_dfbfc5b7_1","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"d8145fcd62295b1147b64184ce9b98a0"}
+{"type":"ActionStarted","runId":"c12f76ba364a1ef5361e073dddae1a4d","elapsedMillis":325,"actionId":"act_dfbfc5b7_1","toolName":"search_recipes","actionKey":"d8145fcd62295b1147b64184ce9b98a0"}
+{"type":"ActionCompleted","runId":"c12f76ba364a1ef5361e073dddae1a4d","elapsedMillis":325,"actionId":"act_dfbfc5b7_1","actionKey":"d8145fcd62295b1147b64184ce9b98a0","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"c12f76ba364a1ef5361e073dddae1a4d","elapsedMillis":325,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"c12f76ba364a1ef5361e073dddae1a4d","elapsedMillis":598,"text":"Do you want to adjust the number of dinners or the serving size?","actions":[]}
+{"type":"RunFinished","runId":"c12f76ba364a1ef5361e073dddae1a4d","elapsedMillis":598,"terminal":"awaiting_input","question":"Do you want to adjust the number of dinners or the serving size?"}
+{"type":"trace","runId":"c12f76ba364a1ef5361e073dddae1a4d","actionId":"act_dfbfc5b7_1","actionKey":"d8145fcd62295b1147b64184ce9b98a0","toolName":"search_recipes","arguments":{"query":"cheese","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

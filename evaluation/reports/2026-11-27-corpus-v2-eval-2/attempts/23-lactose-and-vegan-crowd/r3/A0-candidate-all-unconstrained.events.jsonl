@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"e387bd40f990a35e892bab1153614ad1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"e387bd40f990a35e892bab1153614ad1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e387bd40f990a35e892bab1153614ad1","elapsedMillis":378,"text":"","actions":[{"id":"act_2eb11d15_1","toolName":"search_recipes","arguments":{"query":"lactose","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"e387bd40f990a35e892bab1153614ad1","elapsedMillis":378,"actionId":"act_2eb11d15_1","toolName":"search_recipes","arguments":{"query":"lactose","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"actionKey":"087f3e94ef42162139422fe4445b248c"}
+{"type":"ActionStarted","runId":"e387bd40f990a35e892bab1153614ad1","elapsedMillis":378,"actionId":"act_2eb11d15_1","toolName":"search_recipes","actionKey":"087f3e94ef42162139422fe4445b248c"}
+{"type":"ActionCompleted","runId":"e387bd40f990a35e892bab1153614ad1","elapsedMillis":378,"actionId":"act_2eb11d15_1","actionKey":"087f3e94ef42162139422fe4445b248c","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"e387bd40f990a35e892bab1153614ad1","elapsedMillis":379,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e387bd40f990a35e892bab1153614ad1","elapsedMillis":710,"text":"Are there any recipes that meet the dietary requirements for lactose intolerance and veganism?","actions":[]}
+{"type":"RunFinished","runId":"e387bd40f990a35e892bab1153614ad1","elapsedMillis":710,"terminal":"awaiting_input","question":"Are there any recipes that meet the dietary requirements for lactose intolerance and veganism?"}
+{"type":"trace","runId":"e387bd40f990a35e892bab1153614ad1","actionId":"act_2eb11d15_1","actionKey":"087f3e94ef42162139422fe4445b248c","toolName":"search_recipes","arguments":{"query":"lactose","tags":["dairy_free"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

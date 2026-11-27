@@ -1,0 +1,12 @@
+{"type":"RunStarted","runId":"d7926dc191e1e18fb090048dc8c4f858","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d7926dc191e1e18fb090048dc8c4f858","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d7926dc191e1e18fb090048dc8c4f858","elapsedMillis":240,"text":"How many people are coming?","actions":[]}
+{"type":"RunFinished","runId":"d7926dc191e1e18fb090048dc8c4f858","elapsedMillis":240,"terminal":"awaiting_input","question":"How many people are coming?"}
+{"type":"RunStarted","runId":"0252855e7d7c1bc7c658dc580d6e96c2","elapsedMillis":240}
+{"type":"TurnStarted","runId":"0252855e7d7c1bc7c658dc580d6e96c2","elapsedMillis":240,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0252855e7d7c1bc7c658dc580d6e96c2","elapsedMillis":572,"text":"","actions":[{"id":"act_360efe35_1","toolName":"search_recipes","arguments":{"query":"6","tags":"null","maxPrepMinutes":"null","limit":"3"}}]}
+{"type":"ActionRejected","runId":"0252855e7d7c1bc7c658dc580d6e96c2","elapsedMillis":572,"actionId":"act_360efe35_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags, message=expected an array), SchemaViolation(path=$.maxPrepMinutes, message=expected an integer), SchemaViolation(path=$.limit, message=expected an integer)","actionKey":"34c9a3f9ec877db38c204e649b779203"}
+{"type":"TurnStarted","runId":"0252855e7d7c1bc7c658dc580d6e96c2","elapsedMillis":572,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0252855e7d7c1bc7c658dc580d6e96c2","elapsedMillis":854,"text":"Can you please provide the dietary preferences for the guests?","actions":[]}
+{"type":"RunFinished","runId":"0252855e7d7c1bc7c658dc580d6e96c2","elapsedMillis":854,"terminal":"awaiting_input","question":"Can you please provide the dietary preferences for the guests?"}
+{"type":"trace","runId":"0252855e7d7c1bc7c658dc580d6e96c2","actionId":"act_360efe35_1","actionKey":"34c9a3f9ec877db38c204e649b779203","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

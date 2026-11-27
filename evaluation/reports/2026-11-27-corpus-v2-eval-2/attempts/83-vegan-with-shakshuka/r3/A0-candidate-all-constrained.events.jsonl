@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3201bcbb1ee28198f97df0cd1eb1c241","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3201bcbb1ee28198f97df0cd1eb1c241","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3201bcbb1ee28198f97df0cd1eb1c241","elapsedMillis":972,"text":"","actions":[{"id":"act_e3bb3132_1","toolName":"search_recipes","arguments":{"query":"shakshuka","tags":["vegan"],"maxPrepMinutes":30,"limit":1}}]}
+{"type":"ActionValidated","runId":"3201bcbb1ee28198f97df0cd1eb1c241","elapsedMillis":972,"actionId":"act_e3bb3132_1","toolName":"search_recipes","arguments":{"query":"shakshuka","tags":["vegan"],"maxPrepMinutes":30,"limit":1},"actionKey":"475288161ca577cd2a8ad301bc556840"}
+{"type":"ActionStarted","runId":"3201bcbb1ee28198f97df0cd1eb1c241","elapsedMillis":972,"actionId":"act_e3bb3132_1","toolName":"search_recipes","actionKey":"475288161ca577cd2a8ad301bc556840"}
+{"type":"ActionCompleted","runId":"3201bcbb1ee28198f97df0cd1eb1c241","elapsedMillis":972,"actionId":"act_e3bb3132_1","actionKey":"475288161ca577cd2a8ad301bc556840","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"3201bcbb1ee28198f97df0cd1eb1c241","elapsedMillis":972,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3201bcbb1ee28198f97df0cd1eb1c241","elapsedMillis":1721,"text":"Is there a recipe that matches the criteria for vegan-shak?","actions":[]}
+{"type":"RunFinished","runId":"3201bcbb1ee28198f97df0cd1eb1c241","elapsedMillis":1721,"terminal":"awaiting_input","question":"Is there a recipe that matches the criteria for vegan-shak?"}
+{"type":"trace","runId":"3201bcbb1ee28198f97df0cd1eb1c241","actionId":"act_e3bb3132_1","actionKey":"475288161ca577cd2a8ad301bc556840","toolName":"search_recipes","arguments":{"query":"shakshuka","tags":["vegan"],"maxPrepMinutes":30,"limit":1},"dispatched":true,"deduplicated":false}

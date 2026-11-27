@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"3a625b5672358912b6d36bff26ac9eb2","elapsedMillis":0}
+{"type":"TurnStarted","runId":"3a625b5672358912b6d36bff26ac9eb2","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3a625b5672358912b6d36bff26ac9eb2","elapsedMillis":2601,"text":"","actions":[{"id":"act_d4b4ba70_1","toolName":"search_recipes","arguments":{"query":"no cheese","tags":["dairy_free"],"maxPrepMinutes":20,"limit":3}}]}
+{"type":"ActionValidated","runId":"3a625b5672358912b6d36bff26ac9eb2","elapsedMillis":2602,"actionId":"act_d4b4ba70_1","toolName":"search_recipes","arguments":{"query":"no cheese","tags":["dairy_free"],"maxPrepMinutes":20,"limit":3},"actionKey":"4e239062b9787dc51859e0301e3f638f"}
+{"type":"ActionStarted","runId":"3a625b5672358912b6d36bff26ac9eb2","elapsedMillis":2602,"actionId":"act_d4b4ba70_1","toolName":"search_recipes","actionKey":"4e239062b9787dc51859e0301e3f638f"}
+{"type":"ActionCompleted","runId":"3a625b5672358912b6d36bff26ac9eb2","elapsedMillis":2602,"actionId":"act_d4b4ba70_1","actionKey":"4e239062b9787dc51859e0301e3f638f","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"3a625b5672358912b6d36bff26ac9eb2","elapsedMillis":2602,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"3a625b5672358912b6d36bff26ac9eb2","elapsedMillis":6298,"text":"Are there any recipes that meet the criteria of being dairy-free, preparing under 20 minutes, and suitable for three dinners for four people?","actions":[]}
+{"type":"RunFinished","runId":"3a625b5672358912b6d36bff26ac9eb2","elapsedMillis":6298,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being dairy-free, preparing under 20 minutes, and suitable for three dinners for four people?"}
+{"type":"trace","runId":"3a625b5672358912b6d36bff26ac9eb2","actionId":"act_d4b4ba70_1","actionKey":"4e239062b9787dc51859e0301e3f638f","toolName":"search_recipes","arguments":{"query":"no cheese","tags":["dairy_free"],"maxPrepMinutes":20,"limit":3},"dispatched":true,"deduplicated":false}

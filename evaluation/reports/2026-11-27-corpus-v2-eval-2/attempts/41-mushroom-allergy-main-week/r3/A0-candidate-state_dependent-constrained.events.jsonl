@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"1aa03ef5195085b48d2d7b0758a83c07","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1aa03ef5195085b48d2d7b0758a83c07","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1aa03ef5195085b48d2d7b0758a83c07","elapsedMillis":516,"text":"","actions":[{"id":"act_16f0a37a_1","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"]}}]}
+{"type":"ActionValidated","runId":"1aa03ef5195085b48d2d7b0758a83c07","elapsedMillis":516,"actionId":"act_16f0a37a_1","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"]},"actionKey":"8ead5eded88db89491ca62fa45cd35d5"}
+{"type":"ActionStarted","runId":"1aa03ef5195085b48d2d7b0758a83c07","elapsedMillis":516,"actionId":"act_16f0a37a_1","toolName":"search_recipes","actionKey":"8ead5eded88db89491ca62fa45cd35d5"}
+{"type":"ActionCompleted","runId":"1aa03ef5195085b48d2d7b0758a83c07","elapsedMillis":516,"actionId":"act_16f0a37a_1","actionKey":"8ead5eded88db89491ca62fa45cd35d5","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"1aa03ef5195085b48d2d7b0758a83c07","elapsedMillis":516,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1aa03ef5195085b48d2d7b0758a83c07","elapsedMillis":1306,"text":"Are there any recipes that don't include mushrooms? If so, can you provide the recipe IDs so I can swap them out?","actions":[]}
+{"type":"RunFinished","runId":"1aa03ef5195085b48d2d7b0758a83c07","elapsedMillis":1306,"terminal":"awaiting_input","question":"Are there any recipes that don't include mushrooms? If so, can you provide the recipe IDs so I can swap them out?"}
+{"type":"trace","runId":"1aa03ef5195085b48d2d7b0758a83c07","actionId":"act_16f0a37a_1","actionKey":"8ead5eded88db89491ca62fa45cd35d5","toolName":"search_recipes","arguments":{"query":"mushrooms","tags":["dairy_free"]},"dispatched":true,"deduplicated":false}

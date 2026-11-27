@@ -1,0 +1,574 @@
+{
+    "entry": {
+        "taskId": "19-df-retrofit-kids-week",
+        "repeat": 3,
+        "model": "reference",
+        "cell": {
+            "tools": "state_dependent",
+            "grammar": "UNCONSTRAINED"
+        },
+        "seed": 13221004,
+        "ordinal": 1870,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "19-df-retrofit-kids-week",
+        "taskVersion": 1,
+        "category": "dietary_constraint",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"unconstrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "STATE_DEPENDENT_TOOLS",
+        "attemptIndex": 2,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 13221004
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "excludesIngredients",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_1",
+                "actionKey": "84f2fb7ae7b29192bdea3b551d31b7fb",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "kids-week"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_2",
+                "actionKey": "83c17e24595425d4ffcc5326ca92d873",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-caprese-panini"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_3",
+                "actionKey": "6e07a579bb7e98e61633e5c60f74fb9b",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-eggplant-parmesan"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_4",
+                "actionKey": "d84065405a73de4245075ed2f2fa229c",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "chicken-stir-fry-thai"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_5",
+                "actionKey": "729bfb9a28cafbcfe38dd4de75aa7497",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "dairy_free"
+                    ],
+                    "query": "panini",
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_6",
+                "actionKey": "63e84a6f7933ea802c33878d5fecc316",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "dairy_free"
+                    ],
+                    "query": "eggplant",
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_7",
+                "actionKey": "0316b4988c42c2716743eaaadc5ccdb2",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "dairy_free"
+                    ],
+                    "query": "chicken",
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_8",
+                "actionKey": "15586c24eff7891c0cc1af95b3d01db1",
+                "toolName": "save_plan",
+                "dispatched": false,
+                "deduplicated": false,
+                "outcomeCode": "invalid_arguments"
+            },
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_9",
+                "actionKey": "8d961a6b892399923510bfcb8e7eddfb",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "dairy_free"
+                    ],
+                    "query": "chicken",
+                    "limit": 5
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "63c96ce3eece681a2e01193b91b11911",
+                "actionId": "act_f2c7a7fb_10",
+                "actionKey": "b70dc76a1373f15afe1e27dd0cb30cdc",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "kids-week",
+                    "baseRevision": 1,
+                    "servings": 5,
+                    "recipeIds": [
+                        "veg-ratatouille",
+                        "chicken-stir-fry",
+                        "chicken-stir-fry-thai"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "kids-week",
+                    "servings": 5,
+                    "recipeIds": [
+                        "veg-ratatouille",
+                        "chicken-stir-fry",
+                        "chicken-stir-fry-thai"
+                    ],
+                    "revision": 2
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "kids-week@2",
+                    "planId": "kids-week",
+                    "revision": 2,
+                    "servings": 5,
+                    "recipeIds": [
+                        "veg-ratatouille",
+                        "chicken-stir-fry",
+                        "chicken-stir-fry-thai"
+                    ],
+                    "idempotencyKey": "save_plan@1:kids-week@2",
+                    "committedAtMillis": 1795791676958
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 8,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: rejected(invalid_arguments)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 9,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 10,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 11,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 12
+            },
+            "argumentCounts": {
+                "NA": 2,
+                "VALID": 10
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "The doctor says the kids should avoid dairy for a while. Can you fix up kids-week so every dinner in it is dairy-free?"
+            },
+            {
+                "role": "assistant",
+                "text": "How many people should the plan be for?"
+            },
+            {
+                "role": "question",
+                "text": "How many people should the plan be for?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "5"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"kids-week\",\"servings\":5,\"recipeIds\":[\"veg-caprese-panini\",\"veg-eggplant-parmesan\",\"chicken-stir-fry-thai\"],\"revision\":1}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-caprese-panini\",\"title\":\"Caprese panini\",\"tags\":[\"vegetarian\",\"quick\"],\"prepMinutes\":15,\"baseServings\":2,\"ingredients\":[{\"name\":\"ciabatta\",\"quantity\":\"2\"},{\"name\":\"mozzarella\",\"quantity\":\"100 g\"},{\"name\":\"tomato\",\"quantity\":\"1\"},{\"name\":\"basil pesto\",\"quantity\":\"2 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-eggplant-parmesan\",\"title\":\"Eggplant parmesan\",\"tags\":[\"vegetarian\"],\"prepMinutes\":50,\"baseServings\":4,\"ingredients\":[{\"name\":\"eggplant\",\"quantity\":\"2\"},{\"name\":\"mozzarella\",\"quantity\":\"200 g\"},{\"name\":\"parmesan\",\"quantity\":\"50 g\"},{\"name\":\"tomato sauce\",\"quantity\":\"400 ml\"},{\"name\":\"breadcrumbs\",\"quantity\":\"100 g\"},{\"name\":\"eggs\",\"quantity\":\"2\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"],\"prepMinutes\":25,\"baseServings\":4,\"ingredients\":[{\"name\":\"chicken thighs\",\"quantity\":\"500 g\"},{\"name\":\"thai basil\",\"quantity\":\"1 bunch\"},{\"name\":\"chili\",\"quantity\":\"3\"},{\"name\":\"garlic\",\"quantity\":\"4 cloves\"},{\"name\":\"fish sauce\",\"quantity\":\"2 tbsp\"},{\"name\":\"soy sauce\",\"quantity\":\"1 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-ratatouille\",\"title\":\"Ratatouille\",\"prepMinutes\":45,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"kids-week\",\"revision\":2,\"recipeCount\":3}"
+            },
+            {
+                "role": "assistant",
+                "text": "Updated kids-week (5 servings, revision 2) to be fully dairy-free:\n1. Ratatouille (veg-ratatouille)\n2. Chicken stir-fry (chicken-stir-fry)\n3. Thai basil chicken (chicken-stir-fry-thai)"
+            }
+        ],
+        "usage": {
+            "turns": 12,
+            "toolCalls": 9,
+            "repairs": 0,
+            "elapsedMillis": 59759
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {
+                "invalid_arguments": 1
+            },
+            "toolCalls": 9,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 57495,
+            "firstActionableToolCallMillis": 5390,
+            "endToEndMillis": 59760,
+            "usage": {
+                "inputTokens": 17496,
+                "outputTokens": 406,
+                "responses": 12
+            },
+            "sampledRunnerHeapMaxBytes": 228971224,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3192028712,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: unconstrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "gateEvidence": {
+            "candidatesResolved": true,
+            "servingsStated": true,
+            "servingsFromClarification": true,
+            "decodeFailure": false
+        },
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795791625242,
+        "finishedAt": 1795791685003
+    },
+    "replaces": []
+}

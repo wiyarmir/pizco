@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"39914022ca15f3d7607b69f082887487","elapsedMillis":0}
+{"type":"TurnStarted","runId":"39914022ca15f3d7607b69f082887487","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"39914022ca15f3d7607b69f082887487","elapsedMillis":507,"text":"","actions":[{"id":"act_68919386_1","toolName":"search_recipes","arguments":{"query":"garlic","tags":["mild"],"maxPrepMinutes":30,"limit":4}}]}
+{"type":"ActionRejected","runId":"39914022ca15f3d7607b69f082887487","elapsedMillis":507,"actionId":"act_68919386_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"mild\")","actionKey":"85693185f7a143881e76679e05ae6201"}
+{"type":"TurnStarted","runId":"39914022ca15f3d7607b69f082887487","elapsedMillis":507,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"39914022ca15f3d7607b69f082887487","elapsedMillis":916,"text":"Can you clarify what you mean by 'mild' in the context of the recipe tags?","actions":[]}
+{"type":"RunFinished","runId":"39914022ca15f3d7607b69f082887487","elapsedMillis":916,"terminal":"awaiting_input","question":"Can you clarify what you mean by 'mild' in the context of the recipe tags?"}
+{"type":"trace","runId":"39914022ca15f3d7607b69f082887487","actionId":"act_68919386_1","actionKey":"85693185f7a143881e76679e05ae6201","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

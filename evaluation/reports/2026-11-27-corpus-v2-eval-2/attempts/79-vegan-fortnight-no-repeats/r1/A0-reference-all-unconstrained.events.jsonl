@@ -1,0 +1,144 @@
+{"type":"RunStarted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":0}
+{"type":"TurnStarted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":3147,"text":"","actions":[{"id":"act_0a7f8c51_1","toolName":"search_recipes","arguments":{"tags":["vegan"],"limit":10}}]}
+{"type":"ActionValidated","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":3147,"actionId":"act_0a7f8c51_1","toolName":"search_recipes","arguments":{"tags":["vegan"],"limit":10},"actionKey":"c195adf1a5373c440dcb6c2f0b6ee80d"}
+{"type":"ActionStarted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":3147,"actionId":"act_0a7f8c51_1","toolName":"search_recipes","actionKey":"c195adf1a5373c440dcb6c2f0b6ee80d"}
+{"type":"ActionCompleted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":3148,"actionId":"act_0a7f8c51_1","actionKey":"c195adf1a5373c440dcb6c2f0b6ee80d","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-stuffed-peppers","title":"Quinoa stuffed peppers","prepMinutes":40,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-ratatouille","title":"Ratatouille","prepMinutes":45,"tags":["vegetarian","vegan","gluten_free","dairy_free"]}]}}}
+{"type":"TurnStarted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":3148,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":9514,"text":"","actions":[{"id":"act_0a7f8c51_2","toolName":"save_plan","arguments":{"planId":"fortnight-a","baseRevision":0,"servings":2,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-tofu-stir-fry","veg-veggie-tacos","veg-lentil-soup"]}}]}
+{"type":"ActionValidated","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":9515,"actionId":"act_0a7f8c51_2","toolName":"save_plan","arguments":{"planId":"fortnight-a","baseRevision":0,"servings":2,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-tofu-stir-fry","veg-veggie-tacos","veg-lentil-soup"]},"actionKey":"4a0b521916bd74e72200aecfc07cb561"}
+{"type":"ActionStarted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":9515,"actionId":"act_0a7f8c51_2","toolName":"save_plan","actionKey":"4a0b521916bd74e72200aecfc07cb561"}
+{"type":"ActionCompleted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":9515,"actionId":"act_0a7f8c51_2","actionKey":"4a0b521916bd74e72200aecfc07cb561","outcome":{"type":"success","output":{"planId":"fortnight-a","revision":1,"recipeCount":5}}}
+{"type":"TurnStarted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":9515,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":15428,"text":"","actions":[{"id":"act_0a7f8c51_3","toolName":"save_plan","arguments":{"baseRevision":0,"planId":"fortnight-b","recipeIds":["veg-chickpea-curry","veg-stuffed-peppers","veg-ratatouille"],"servings":2}}]}
+{"type":"ActionValidated","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":15429,"actionId":"act_0a7f8c51_3","toolName":"save_plan","arguments":{"baseRevision":0,"planId":"fortnight-b","recipeIds":["veg-chickpea-curry","veg-stuffed-peppers","veg-ratatouille"],"servings":2},"actionKey":"40530cb8190e966d8d9256739140829a"}
+{"type":"ActionStarted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":15429,"actionId":"act_0a7f8c51_3","toolName":"save_plan","actionKey":"40530cb8190e966d8d9256739140829a"}
+{"type":"ActionCompleted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":15429,"actionId":"act_0a7f8c51_3","actionKey":"40530cb8190e966d8d9256739140829a","outcome":{"type":"success","output":{"planId":"fortnight-b","revision":1,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":15429,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19512,"text":"I"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19549,"text":"'ve"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19585,"text":" saved"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19621,"text":" fortn"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19660,"text":"ight"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19715,"text":"-a"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19751,"text":" with"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19785,"text":" five"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19865,"text":" vegan"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19900,"text":" dinners"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19938,"text":" ("}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":19978,"text":"Av"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20013,"text":"ocado"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20055,"text":" toast"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20089,"text":","}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20126,"text":" Hum"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20159,"text":"mus"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20194,"text":" veg"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20231,"text":"gie"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20266,"text":" wrap"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20312,"text":","}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20354,"text":" Sp"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20389,"text":"icy"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20434,"text":" tofu"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20477,"text":" stir"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20532,"text":"-f"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20573,"text":"ry"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20609,"text":","}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20653,"text":" Black"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20690,"text":" bean"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20727,"text":" veg"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20761,"text":"gie"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20794,"text":" tacos"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20829,"text":","}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20873,"text":" Red"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20925,"text":" lent"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":20974,"text":"il"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21011,"text":" soup"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21057,"text":")"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21097,"text":" and"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21146,"text":" fortn"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21184,"text":"ight"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21225,"text":"-b"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21260,"text":" with"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21295,"text":" three"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21335,"text":" ("}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21373,"text":"Ch"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21411,"text":"ick"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21449,"text":"pe"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21484,"text":"a"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21524,"text":" coconut"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21559,"text":" curry"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21622,"text":","}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21675,"text":" Qu"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21709,"text":"inoa"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21745,"text":" stuffed"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21780,"text":" peppers"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21819,"text":","}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21854,"text":" Rat"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21891,"text":"at"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21936,"text":"ou"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":21972,"text":"ille"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22016,"text":"),"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22051,"text":" all"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22087,"text":" for"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22122,"text":" "}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22179,"text":"2"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22228,"text":" servings"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22262,"text":" with"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22299,"text":" no"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22346,"text":" dish"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22397,"text":" repeated"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22437,"text":" across"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22473,"text":" the"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22508,"text":" two"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22545,"text":" plans"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22582,"text":"."}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22625,"text":" I"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22663,"text":" only"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22699,"text":" had"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22735,"text":" "}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22772,"text":"8"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22809,"text":" vegan"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22851,"text":" recipes"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22898,"text":" available"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22942,"text":","}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":22982,"text":" so"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23023,"text":" fortn"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23059,"text":"ight"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23104,"text":"-b"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23139,"text":" ended"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23174,"text":" up"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23213,"text":" with"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23252,"text":" "}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23288,"text":"3"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23325,"text":" rather"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23363,"text":" than"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23410,"text":" "}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23459,"text":"4"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23495,"text":" —"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23534,"text":" let"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23574,"text":" me"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23610,"text":" know"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23649,"text":" if"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23688,"text":" you"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23733,"text":"'d"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23770,"text":" like"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23821,"text":" me"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23856,"text":" to"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23893,"text":" swap"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23929,"text":" anything"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":23966,"text":" or"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24003,"text":" add"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24085,"text":" a"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24127,"text":" non"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24165,"text":"-"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24203,"text":"ve"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24240,"text":"gan"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24274,"text":" option"}
+{"type":"TextDelta","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24315,"text":"."}
+{"type":"AssistantMessage","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24384,"text":"I've saved fortnight-a with five vegan dinners (Avocado toast, Hummus veggie wrap, Spicy tofu stir-fry, Black bean veggie tacos, Red lentil soup) and fortnight-b with three (Chickpea coconut curry, Quinoa stuffed peppers, Ratatouille), all for 2 servings with no dish repeated across the two plans. I only had 8 vegan recipes available, so fortnight-b ended up with 3 rather than 4 — let me know if you'd like me to swap anything or add a non-vegan option.","actions":[]}
+{"type":"RunFinished","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","elapsedMillis":24384,"terminal":"completed"}
+{"type":"trace","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","actionId":"act_0a7f8c51_1","actionKey":"c195adf1a5373c440dcb6c2f0b6ee80d","toolName":"search_recipes","arguments":{"tags":["vegan"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","actionId":"act_0a7f8c51_2","actionKey":"4a0b521916bd74e72200aecfc07cb561","toolName":"save_plan","arguments":{"planId":"fortnight-a","baseRevision":0,"servings":2,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-tofu-stir-fry","veg-veggie-tacos","veg-lentil-soup"]},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"5b1ec3ca64d4776d7aa2fd419f74b6a7","actionId":"act_0a7f8c51_3","actionKey":"40530cb8190e966d8d9256739140829a","toolName":"save_plan","arguments":{"baseRevision":0,"planId":"fortnight-b","recipeIds":["veg-chickpea-curry","veg-stuffed-peppers","veg-ratatouille"],"servings":2},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"fortnight-a@1","planId":"fortnight-a","revision":1,"servings":2,"recipeIds":["veg-avocado-toast","veg-hummus-wrap","veg-tofu-stir-fry","veg-veggie-tacos","veg-lentil-soup"],"idempotencyKey":"save_plan@1:fortnight-a@1","committedAtMillis":1795772479656}
+{"type":"ledger","operationId":"fortnight-b@1","planId":"fortnight-b","revision":1,"servings":2,"recipeIds":["veg-chickpea-curry","veg-stuffed-peppers","veg-ratatouille"],"idempotencyKey":"save_plan@1:fortnight-b@1","committedAtMillis":1795772485570}

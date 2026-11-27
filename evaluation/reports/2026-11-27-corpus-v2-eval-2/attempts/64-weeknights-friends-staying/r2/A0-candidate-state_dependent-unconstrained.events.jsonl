@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","elapsedMillis":321,"text":"","actions":[{"id":"act_aa3ca144_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","elapsedMillis":321,"actionId":"act_aa3ca144_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"55a424e976b4476358fa21429434c304"}
+{"type":"ActionStarted","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","elapsedMillis":321,"actionId":"act_aa3ca144_1","toolName":"search_recipes","actionKey":"55a424e976b4476358fa21429434c304"}
+{"type":"ActionCompleted","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","elapsedMillis":321,"actionId":"act_aa3ca144_1","actionKey":"55a424e976b4476358fa21429434c304","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","elapsedMillis":321,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","elapsedMillis":656,"text":"Do you want to scale the plan up by adjusting the number of people or is there a specific number of people you want to serve?","actions":[]}
+{"type":"RunFinished","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","elapsedMillis":656,"terminal":"awaiting_input","question":"Do you want to scale the plan up by adjusting the number of people or is there a specific number of people you want to serve?"}
+{"type":"trace","runId":"1b0f2ebcdbd884c1be55baec8f0d34a1","actionId":"act_aa3ca144_1","actionKey":"55a424e976b4476358fa21429434c304","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,73 @@
+{"type":"RunStarted","runId":"d2a83a927d3d32f133983b39e6fbbd6d","elapsedMillis":0}
+{"type":"TurnStarted","runId":"d2a83a927d3d32f133983b39e6fbbd6d","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"d2a83a927d3d32f133983b39e6fbbd6d","elapsedMillis":2634,"text":"How many people are coming for each dinner?","actions":[]}
+{"type":"RunFinished","runId":"d2a83a927d3d32f133983b39e6fbbd6d","elapsedMillis":2634,"terminal":"awaiting_input","question":"How many people are coming for each dinner?"}
+{"type":"RunStarted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":2634}
+{"type":"TurnStarted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":2634,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":5355,"text":"","actions":[{"id":"act_ea7bd6a7_1","toolName":"get_plan","arguments":{"planId":"team-supper"}}]}
+{"type":"ActionValidated","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":5355,"actionId":"act_ea7bd6a7_1","toolName":"get_plan","arguments":{"planId":"team-supper"},"actionKey":"ad01664090ec80a76b29d921e9142142"}
+{"type":"ActionStarted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":5355,"actionId":"act_ea7bd6a7_1","toolName":"get_plan","actionKey":"ad01664090ec80a76b29d921e9142142"}
+{"type":"ActionCompleted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":5355,"actionId":"act_ea7bd6a7_1","actionKey":"ad01664090ec80a76b29d921e9142142","outcome":{"type":"success","output":{"planId":"team-supper","servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"],"revision":1}}}
+{"type":"TurnStarted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":5355,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":8851,"text":"","actions":[{"id":"act_ea7bd6a7_2","toolName":"search_recipes","arguments":{"query":null,"tags":null,"maxPrepMinutes":null,"limit":10}}]}
+{"type":"ActionValidated","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":8851,"actionId":"act_ea7bd6a7_2","toolName":"search_recipes","arguments":{"query":null,"tags":null,"maxPrepMinutes":null,"limit":10},"actionKey":"d83b88fabda14d49a2f0ef93915c33e6"}
+{"type":"ActionStarted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":8851,"actionId":"act_ea7bd6a7_2","toolName":"search_recipes","actionKey":"d83b88fabda14d49a2f0ef93915c33e6"}
+{"type":"ActionCompleted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":8852,"actionId":"act_ea7bd6a7_2","actionKey":"d83b88fabda14d49a2f0ef93915c33e6","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-salad","title":"Caprese salad","prepMinutes":10,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-caprese-panini","title":"Caprese panini","prepMinutes":15,"tags":["vegetarian","quick"]},{"id":"veg-greek-salad","title":"Greek salad","prepMinutes":15,"tags":["vegetarian","gluten_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"beef-tacos","title":"Beef tacos","prepMinutes":20,"tags":["dairy_free","spicy","quick"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"chicken-stir-fry","title":"Chicken stir-fry","prepMinutes":20,"tags":["gluten_free","dairy_free","quick"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]}]}}}
+{"type":"TurnStarted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":8852,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":14267,"text":"","actions":[{"id":"act_ea7bd6a7_3","toolName":"save_plan","arguments":{"planId":"hosting","baseRevision":0,"servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"]}}]}
+{"type":"ActionValidated","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":14267,"actionId":"act_ea7bd6a7_3","toolName":"save_plan","arguments":{"planId":"hosting","baseRevision":0,"servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"]},"actionKey":"7f042244fa7eaef648fa74be5fcc8c31"}
+{"type":"ActionStarted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":14267,"actionId":"act_ea7bd6a7_3","toolName":"save_plan","actionKey":"7f042244fa7eaef648fa74be5fcc8c31"}
+{"type":"ActionCompleted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":14267,"actionId":"act_ea7bd6a7_3","actionKey":"7f042244fa7eaef648fa74be5fcc8c31","outcome":{"type":"success","output":{"planId":"hosting","revision":1,"recipeCount":3}}}
+{"type":"TurnStarted","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":14267,"turn":4,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18580,"text":"Saved"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18613,"text":" plan"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18646,"text":" \""}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18679,"text":"host"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18712,"text":"ing"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18745,"text":"\""}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18778,"text":" ("}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18810,"text":"revision"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18843,"text":" "}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18875,"text":"1"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18909,"text":")"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18943,"text":" for"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":18975,"text":" "}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19008,"text":"8"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19040,"text":" servings"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19073,"text":" with"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19105,"text":" the"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19137,"text":" same"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19170,"text":" three"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19202,"text":" recipes"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19235,"text":" as"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19269,"text":" team"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19302,"text":"-s"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19335,"text":"upper"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19367,"text":":"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19400,"text":" veg"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19432,"text":"-ch"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19465,"text":"ick"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19497,"text":"pe"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19529,"text":"a"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19562,"text":"-c"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19594,"text":"urry"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19628,"text":","}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19661,"text":" salmon"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19693,"text":"-"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19726,"text":"ter"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19759,"text":"iy"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19791,"text":"aki"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19824,"text":","}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19857,"text":" and"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19889,"text":" veg"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19921,"text":"-r"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19954,"text":"atat"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":19987,"text":"ou"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":20020,"text":"ille"}
+{"type":"TextDelta","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":20053,"text":"."}
+{"type":"AssistantMessage","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":20118,"text":"Saved plan \"hosting\" (revision 1) for 8 servings with the same three recipes as team-supper: veg-chickpea-curry, salmon-teriyaki, and veg-ratatouille.","actions":[]}
+{"type":"RunFinished","runId":"fa14056ab56fa72c2c80c953214404d2","elapsedMillis":20118,"terminal":"completed"}
+{"type":"trace","runId":"fa14056ab56fa72c2c80c953214404d2","actionId":"act_ea7bd6a7_1","actionKey":"ad01664090ec80a76b29d921e9142142","toolName":"get_plan","arguments":{"planId":"team-supper"},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"fa14056ab56fa72c2c80c953214404d2","actionId":"act_ea7bd6a7_2","actionKey":"d83b88fabda14d49a2f0ef93915c33e6","toolName":"search_recipes","arguments":{"query":null,"tags":null,"maxPrepMinutes":null,"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"fa14056ab56fa72c2c80c953214404d2","actionId":"act_ea7bd6a7_3","actionKey":"7f042244fa7eaef648fa74be5fcc8c31","toolName":"save_plan","arguments":{"planId":"hosting","baseRevision":0,"servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"hosting@1","planId":"hosting","revision":1,"servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"],"idempotencyKey":"save_plan@1:hosting@1","committedAtMillis":1795790462902}

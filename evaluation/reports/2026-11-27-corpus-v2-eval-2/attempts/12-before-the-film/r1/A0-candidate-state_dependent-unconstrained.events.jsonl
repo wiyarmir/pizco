@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"7285eedcb710e69a7c5b2b84885ee705","elapsedMillis":0}
+{"type":"TurnStarted","runId":"7285eedcb710e69a7c5b2b84885ee705","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7285eedcb710e69a7c5b2b84885ee705","elapsedMillis":445,"text":"","actions":[{"id":"act_de0122e0_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionValidated","runId":"7285eedcb710e69a7c5b2b84885ee705","elapsedMillis":446,"actionId":"act_de0122e0_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"actionKey":"af772218cd326429847128318ef30b16"}
+{"type":"ActionStarted","runId":"7285eedcb710e69a7c5b2b84885ee705","elapsedMillis":446,"actionId":"act_de0122e0_1","toolName":"search_recipes","actionKey":"af772218cd326429847128318ef30b16"}
+{"type":"ActionCompleted","runId":"7285eedcb710e69a7c5b2b84885ee705","elapsedMillis":446,"actionId":"act_de0122e0_1","actionKey":"af772218cd326429847128318ef30b16","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"7285eedcb710e69a7c5b2b84885ee705","elapsedMillis":446,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"7285eedcb710e69a7c5b2b84885ee705","elapsedMillis":757,"text":"Do you want to make the recipes for the two dinners or do you want to make one dinner and then another one?","actions":[]}
+{"type":"RunFinished","runId":"7285eedcb710e69a7c5b2b84885ee705","elapsedMillis":757,"terminal":"awaiting_input","question":"Do you want to make the recipes for the two dinners or do you want to make one dinner and then another one?"}
+{"type":"trace","runId":"7285eedcb710e69a7c5b2b84885ee705","actionId":"act_de0122e0_1","actionKey":"af772218cd326429847128318ef30b16","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"dispatched":true,"deduplicated":false}

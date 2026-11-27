@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"01e087cfb676defe63235394f1856bbf","elapsedMillis":0}
+{"type":"TurnStarted","runId":"01e087cfb676defe63235394f1856bbf","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"01e087cfb676defe63235394f1856bbf","elapsedMillis":858,"text":"","actions":[{"id":"act_be51ed2e_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":4,"limit":7}}]}
+{"type":"ActionValidated","runId":"01e087cfb676defe63235394f1856bbf","elapsedMillis":858,"actionId":"act_be51ed2e_1","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":4,"limit":7},"actionKey":"c08a1162ae38e1b8a131dec63f91e6c8"}
+{"type":"ActionStarted","runId":"01e087cfb676defe63235394f1856bbf","elapsedMillis":858,"actionId":"act_be51ed2e_1","toolName":"search_recipes","actionKey":"c08a1162ae38e1b8a131dec63f91e6c8"}
+{"type":"ActionCompleted","runId":"01e087cfb676defe63235394f1856bbf","elapsedMillis":858,"actionId":"act_be51ed2e_1","actionKey":"c08a1162ae38e1b8a131dec63f91e6c8","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"01e087cfb676defe63235394f1856bbf","elapsedMillis":858,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"01e087cfb676defe63235394f1856bbf","elapsedMillis":1739,"text":"Are there any recipes that match the criteria of being vegetarian, with four dinners and keeping everything spicy?","actions":[]}
+{"type":"RunFinished","runId":"01e087cfb676defe63235394f1856bbf","elapsedMillis":1739,"terminal":"awaiting_input","question":"Are there any recipes that match the criteria of being vegetarian, with four dinners and keeping everything spicy?"}
+{"type":"trace","runId":"01e087cfb676defe63235394f1856bbf","actionId":"act_be51ed2e_1","actionKey":"c08a1162ae38e1b8a131dec63f91e6c8","toolName":"search_recipes","arguments":{"query":"vegetarian","tags":["vegetarian"],"maxPrepMinutes":4,"limit":7},"dispatched":true,"deduplicated":false}

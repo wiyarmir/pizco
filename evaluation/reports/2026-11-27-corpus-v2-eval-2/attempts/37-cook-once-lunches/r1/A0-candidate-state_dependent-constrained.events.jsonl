@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"15a3b0efcd379b94ee36bf5b35979d7a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"15a3b0efcd379b94ee36bf5b35979d7a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"15a3b0efcd379b94ee36bf5b35979d7a","elapsedMillis":603,"text":"","actions":[{"id":"act_a11d1569_1","toolName":"search_recipes","arguments":{"query":"lunch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2}}]}
+{"type":"ActionValidated","runId":"15a3b0efcd379b94ee36bf5b35979d7a","elapsedMillis":603,"actionId":"act_a11d1569_1","toolName":"search_recipes","arguments":{"query":"lunch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"actionKey":"cfb2c1d348cfd7945af2bf5dc0c6237f"}
+{"type":"ActionStarted","runId":"15a3b0efcd379b94ee36bf5b35979d7a","elapsedMillis":603,"actionId":"act_a11d1569_1","toolName":"search_recipes","actionKey":"cfb2c1d348cfd7945af2bf5dc0c6237f"}
+{"type":"ActionCompleted","runId":"15a3b0efcd379b94ee36bf5b35979d7a","elapsedMillis":603,"actionId":"act_a11d1569_1","actionKey":"cfb2c1d348cfd7945af2bf5dc0c6237f","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"15a3b0efcd379b94ee36bf5b35979d7a","elapsedMillis":603,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"15a3b0efcd379b94ee36bf5b35979d7a","elapsedMillis":1159,"text":"Do you want to try different recipes or the same recipe for both dinners?","actions":[]}
+{"type":"RunFinished","runId":"15a3b0efcd379b94ee36bf5b35979d7a","elapsedMillis":1159,"terminal":"awaiting_input","question":"Do you want to try different recipes or the same recipe for both dinners?"}
+{"type":"trace","runId":"15a3b0efcd379b94ee36bf5b35979d7a","actionId":"act_a11d1569_1","actionKey":"cfb2c1d348cfd7945af2bf5dc0c6237f","toolName":"search_recipes","arguments":{"query":"lunch","tags":["vegetarian"],"maxPrepMinutes":30,"limit":2},"dispatched":true,"deduplicated":false}

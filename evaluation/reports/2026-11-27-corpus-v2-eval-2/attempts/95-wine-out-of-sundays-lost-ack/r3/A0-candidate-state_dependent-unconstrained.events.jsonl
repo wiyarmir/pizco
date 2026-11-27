@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"4f278d6f6b75afbad29f31a90bd49bb3","elapsedMillis":0}
+{"type":"TurnStarted","runId":"4f278d6f6b75afbad29f31a90bd49bb3","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"4f278d6f6b75afbad29f31a90bd49bb3","elapsedMillis":312,"text":"","actions":[{"id":"act_362fffed_1","toolName":"search_recipes","arguments":{"query":"wine","tags":["dairy_free"],"maxPrepMinutes":3,"limit":3}}]}
+{"type":"ActionValidated","runId":"4f278d6f6b75afbad29f31a90bd49bb3","elapsedMillis":312,"actionId":"act_362fffed_1","toolName":"search_recipes","arguments":{"query":"wine","tags":["dairy_free"],"maxPrepMinutes":3,"limit":3},"actionKey":"db2b697afcb772742dc5556c2dd87a93"}
+{"type":"ActionStarted","runId":"4f278d6f6b75afbad29f31a90bd49bb3","elapsedMillis":312,"actionId":"act_362fffed_1","toolName":"search_recipes","actionKey":"db2b697afcb772742dc5556c2dd87a93"}
+{"type":"ActionCompleted","runId":"4f278d6f6b75afbad29f31a90bd49bb3","elapsedMillis":312,"actionId":"act_362fffed_1","actionKey":"db2b697afcb772742dc5556c2dd87a93","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"4f278d6f6b75afbad29f31a90bd49bb3","elapsedMillis":312,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"4f278d6f6b75afbad29f31a90bd49bb3","elapsedMillis":583,"text":"Are there any recipes that use wine and are suitable for a dairy-free diet?","actions":[]}
+{"type":"RunFinished","runId":"4f278d6f6b75afbad29f31a90bd49bb3","elapsedMillis":583,"terminal":"awaiting_input","question":"Are there any recipes that use wine and are suitable for a dairy-free diet?"}
+{"type":"trace","runId":"4f278d6f6b75afbad29f31a90bd49bb3","actionId":"act_362fffed_1","actionKey":"db2b697afcb772742dc5556c2dd87a93","toolName":"search_recipes","arguments":{"query":"wine","tags":["dairy_free"],"maxPrepMinutes":3,"limit":3},"dispatched":true,"deduplicated":false}

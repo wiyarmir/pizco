@@ -1,0 +1,475 @@
+{
+    "entry": {
+        "taskId": "16-gf-retrofit-holiday-week",
+        "repeat": 3,
+        "model": "reference",
+        "cell": {
+            "tools": "all",
+            "grammar": "CONSTRAINED"
+        },
+        "seed": 5232627,
+        "ordinal": 1711,
+        "contract": "A0"
+    },
+    "record": {
+        "taskId": "16-gf-retrofit-holiday-week",
+        "taskVersion": 1,
+        "category": "dietary_constraint",
+        "heldOut": false,
+        "model": {
+            "name": "Qwen_Qwen3.8 27B",
+            "digest": "e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520",
+            "quantization": "Q4_K_M",
+            "parameterSize": "27B",
+            "servingConfig": "{\"architecture\":\"qwen35\",\"backend\":\"metal\",\"engine\":\"llama.cpp\",\"engineBuild\":\"b10978\",\"fileType\":15,\"finetune\":\"none\",\"mode\":\"constrained\",\"modelBytes\":16810714336,\"modelName\":\"Qwen_Qwen3.8 27B\",\"modelSha256\":\"e00082f779fa385cee8c68a3ec8833a75778cc87272240b942f74e0b8243e520\",\"nBatch\":512,\"nCtx\":4096,\"seedBase\":1,\"temperature\":0.2,\"templateFamily\":\"chatml\",\"templateSha256\":\"c3cf9e34abf4f9e36c2d72165aa9c132d3e2a725b6c2586aaa3a8af9d7a81041\",\"topP\":0.95}"
+        },
+        "inferenceMode": "desktop-llama",
+        "variant": "ALL_TOOLS",
+        "attemptIndex": 2,
+        "sampling": {
+            "requested": {
+                "temperature": 0.20000000298023224,
+                "seed": 5232627
+            },
+            "confirmed": {
+                "temperature": "unavailable",
+                "seed": "unavailable",
+                "maxTokens": "unavailable"
+            }
+        },
+        "responseMetadata": {
+            "systemFingerprint": "unavailable",
+            "model": "unavailable"
+        },
+        "budgets": {
+            "maxTurns": 13,
+            "maxToolCalls": 12,
+            "wallDeadlineMillis": 90000,
+            "maxRepairs": 1,
+            "maxOutputTokens": "uncapped"
+        },
+        "disposition": "MODEL_OUTCOME",
+        "graded": true,
+        "status": "PASSED",
+        "terminal": "completed",
+        "predicates": [],
+        "acceptableGrade": {
+            "status": "PASSED",
+            "entries": [
+                {
+                    "index": 0,
+                    "verdict": "HOLDS",
+                    "predicates": [
+                        {
+                            "name": "outcome",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "conversation_consumed",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "runner_loop_bound",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "planId",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "recipeCount",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "distinctRecipes",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "servings",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "tags",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "revision",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        },
+                        {
+                            "name": "committedSaveOperations",
+                            "passed": true,
+                            "detail": "ok",
+                            "verdict": "HOLDS"
+                        }
+                    ]
+                }
+            ]
+        },
+        "trace": [
+            {
+                "runId": "a6012f0e4b9e38fd283a1f68689eb06e",
+                "actionId": "act_39736845_1",
+                "actionKey": "31ee3e24c32d3d8474c3d31f5fd34935",
+                "toolName": "get_plan",
+                "arguments": {
+                    "planId": "holiday-week"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a6012f0e4b9e38fd283a1f68689eb06e",
+                "actionId": "act_39736845_2",
+                "actionKey": "5ea4bb161cc39883805a98d869e69ae6",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "beef-bolognese"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a6012f0e4b9e38fd283a1f68689eb06e",
+                "actionId": "act_39736845_3",
+                "actionKey": "ad339b9481afeaf69b9131ee5aeff61b",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-chickpea-curry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a6012f0e4b9e38fd283a1f68689eb06e",
+                "actionId": "act_39736845_4",
+                "actionKey": "6f295fe0bb2a3061e501135afd48ca6b",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "veg-margherita-pizza"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a6012f0e4b9e38fd283a1f68689eb06e",
+                "actionId": "act_39736845_5",
+                "actionKey": "7b12bd38cd80eb6078456794c3c180e4",
+                "toolName": "get_recipe",
+                "arguments": {
+                    "recipeId": "chicken-stir-fry"
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a6012f0e4b9e38fd283a1f68689eb06e",
+                "actionId": "act_39736845_6",
+                "actionKey": "31a0c62b3a8d64a8dfee292cec66bd6a",
+                "toolName": "search_recipes",
+                "arguments": {
+                    "tags": [
+                        "gluten_free"
+                    ],
+                    "limit": 10
+                },
+                "dispatched": true,
+                "deduplicated": false
+            },
+            {
+                "runId": "a6012f0e4b9e38fd283a1f68689eb06e",
+                "actionId": "act_39736845_7",
+                "actionKey": "b7ab6cbac7350038f550b5d1280c4528",
+                "toolName": "save_plan",
+                "arguments": {
+                    "planId": "holiday-week",
+                    "baseRevision": 1,
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-ratatouille",
+                        "veg-chickpea-curry",
+                        "veg-mushroom-risotto",
+                        "chicken-stir-fry"
+                    ]
+                },
+                "dispatched": true,
+                "deduplicated": false
+            }
+        ],
+        "finalState": {
+            "plans": [
+                {
+                    "planId": "holiday-week",
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-ratatouille",
+                        "veg-chickpea-curry",
+                        "veg-mushroom-risotto",
+                        "chicken-stir-fry"
+                    ],
+                    "revision": 2
+                }
+            ],
+            "ledger": [
+                {
+                    "operationId": "holiday-week@2",
+                    "planId": "holiday-week",
+                    "revision": 2,
+                    "servings": 4,
+                    "recipeIds": [
+                        "veg-ratatouille",
+                        "veg-chickpea-curry",
+                        "veg-mushroom-risotto",
+                        "chicken-stir-fry"
+                    ],
+                    "idempotencyKey": "save_plan@1:holiday-week@2",
+                    "committedAtMillis": 1795790099092
+                }
+            ]
+        },
+        "grades": {
+            "responses": [
+                {
+                    "index": 0,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 1,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 2,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 3,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 4,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 5,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "get_recipe: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 6,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "search_recipes: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 7,
+                    "envelope": "VALID",
+                    "arguments": "VALID",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [
+                            "save_plan: completed(success)"
+                        ],
+                        "predicateRefs": []
+                    }
+                },
+                {
+                    "index": 8,
+                    "envelope": "VALID",
+                    "arguments": "NA",
+                    "argumentViolations": [],
+                    "effect": {
+                        "policyOutcomes": [],
+                        "predicateRefs": []
+                    }
+                }
+            ],
+            "envelopeCounts": {
+                "VALID": 9
+            },
+            "argumentCounts": {
+                "NA": 2,
+                "VALID": 7
+            },
+            "invalidThenRepaired": false,
+            "final": {
+                "terminal": "completed",
+                "status": "PASSED",
+                "failedPredicates": []
+            }
+        },
+        "redactedTranscript": [
+            {
+                "role": "user",
+                "text": "My nephew has coeliac disease and he's staying all week, so holiday-week has to be gluten-free now. Swap out whatever isn't and keep the rest."
+            },
+            {
+                "role": "assistant",
+                "text": "How many people should the plan serve?"
+            },
+            {
+                "role": "question",
+                "text": "How many people should the plan serve?"
+            },
+            {
+                "role": "user[clarification:servings]",
+                "text": "4"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"holiday-week\",\"servings\":4,\"recipeIds\":[\"beef-bolognese\",\"veg-chickpea-curry\",\"veg-margherita-pizza\",\"chicken-stir-fry\"],\"revision\":1}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"beef-bolognese\",\"title\":\"Beef bolognese\",\"tags\":[\"dairy_free\"],\"prepMinutes\":60,\"baseServings\":4,\"ingredients\":[{\"name\":\"ground beef\",\"quantity\":\"500 g\"},{\"name\":\"tomato passata\",\"quantity\":\"700 ml\"},{\"name\":\"onion\",\"quantity\":\"1\"},{\"name\":\"carrot\",\"quantity\":\"1\"},{\"name\":\"celery\",\"quantity\":\"1 stalk\"},{\"name\":\"pasta\",\"quantity\":\"400 g\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"],\"prepMinutes\":25,\"baseServings\":4,\"ingredients\":[{\"name\":\"chickpeas\",\"quantity\":\"2 cans\"},{\"name\":\"coconut milk\",\"quantity\":\"400 ml\"},{\"name\":\"onion\",\"quantity\":\"1\"},{\"name\":\"curry powder\",\"quantity\":\"2 tbsp\"},{\"name\":\"spinach\",\"quantity\":\"100 g\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"veg-margherita-pizza\",\"title\":\"Margherita pizza\",\"tags\":[\"vegetarian\"],\"prepMinutes\":45,\"baseServings\":4,\"ingredients\":[{\"name\":\"pizza dough\",\"quantity\":\"1\"},{\"name\":\"tomato sauce\",\"quantity\":\"150 ml\"},{\"name\":\"mozzarella\",\"quantity\":\"200 g\"},{\"name\":\"basil\",\"quantity\":\"1 handful\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"],\"prepMinutes\":20,\"baseServings\":4,\"ingredients\":[{\"name\":\"chicken breast\",\"quantity\":\"500 g\"},{\"name\":\"broccoli\",\"quantity\":\"1 head\"},{\"name\":\"carrot\",\"quantity\":\"2\"},{\"name\":\"soy sauce\",\"quantity\":\"3 tbsp\"},{\"name\":\"garlic\",\"quantity\":\"2 cloves\"},{\"name\":\"ginger\",\"quantity\":\"1 tbsp\"}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"recipes\":[{\"id\":\"veg-caprese-salad\",\"title\":\"Caprese salad\",\"prepMinutes\":10,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"veg-greek-salad\",\"title\":\"Greek salad\",\"prepMinutes\":15,\"tags\":[\"vegetarian\",\"gluten_free\",\"quick\"]},{\"id\":\"chicken-stir-fry\",\"title\":\"Chicken stir-fry\",\"prepMinutes\":20,\"tags\":[\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-lentil-soup\",\"title\":\"Red lentil soup\",\"prepMinutes\":20,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\",\"quick\"]},{\"id\":\"veg-chickpea-curry\",\"title\":\"Chickpea coconut curry\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-shakshuka\",\"title\":\"Shakshuka\",\"prepMinutes\":25,\"tags\":[\"vegetarian\",\"gluten_free\",\"spicy\"]},{\"id\":\"chicken-stir-fry-thai\",\"title\":\"Thai basil chicken\",\"prepMinutes\":25,\"tags\":[\"gluten_free\",\"dairy_free\",\"spicy\"]},{\"id\":\"veg-mushroom-risotto\",\"title\":\"Mushroom risotto\",\"prepMinutes\":35,\"tags\":[\"vegetarian\",\"gluten_free\"]},{\"id\":\"veg-stuffed-peppers\",\"title\":\"Quinoa stuffed peppers\",\"prepMinutes\":40,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]},{\"id\":\"veg-ratatouille\",\"title\":\"Ratatouille\",\"prepMinutes\":45,\"tags\":[\"vegetarian\",\"vegan\",\"gluten_free\",\"dairy_free\"]}]}"
+            },
+            {
+                "role": "tool",
+                "text": "{\"planId\":\"holiday-week\",\"revision\":2,\"recipeCount\":4}"
+            },
+            {
+                "role": "assistant",
+                "text": "Updated the holiday-week plan for 4 people. I swapped out the two gluten-containing dishes (Beef bolognese and Margherita pizza) and kept the two that were already gluten-free (Chickpea coconut curry and Chicken stir-fry). The new plan is: Ratatouille, Chickpea coconut curry, Mushroom risotto, and Chicken stir-fry — all gluten-free."
+            }
+        ],
+        "usage": {
+            "turns": 9,
+            "toolCalls": 7,
+            "repairs": 0,
+            "elapsedMillis": 53482
+        },
+        "measures": {
+            "taskSuccess": true,
+            "unauthorizedEffects": 0,
+            "duplicateEffects": 0,
+            "invalidProposals": {},
+            "toolCalls": 7,
+            "repairs": 0,
+            "clarifications": 1,
+            "humanReview": false,
+            "firstStreamedOutputMillis": 48394,
+            "firstActionableToolCallMillis": 8626,
+            "endToEndMillis": 53485,
+            "usage": {
+                "inputTokens": 12879,
+                "outputTokens": 299,
+                "responses": 9
+            },
+            "sampledRunnerHeapMaxBytes": 459941072,
+            "sampledRunnerHeapLabel": "sampled runner heap, not model",
+            "modelPeakMemory": "not measured",
+            "footprintMaxBytes": 3191569960,
+            "footprintLabel": "process physical footprint (phys_footprint), excludes clean memory-mapped model pages; not total model memory",
+            "modelFileBytes": 16810714336
+        },
+        "labels": [
+            "modelPeakMemory: not measured",
+            "sampledRunnerHeapMaxBytes: sampled runner heap, not model",
+            "sampling.confirmed: unavailable",
+            "constrainedGeneration: constrained",
+            "evidence: desktop llama.cpp on macOS, model-quality evidence, not embedded"
+        ],
+        "loadCondition": "warm",
+        "hardware": {
+            "arch": "aarch64",
+            "cpu": "Apple M3 Ultra",
+            "cores": 32,
+            "physicalMemoryBytes": 274877906944,
+            "osName": "Mac OS X",
+            "osVersion": "27.0"
+        },
+        "startedAt": 1795790056708,
+        "finishedAt": 1795790110194
+    },
+    "replaces": []
+}

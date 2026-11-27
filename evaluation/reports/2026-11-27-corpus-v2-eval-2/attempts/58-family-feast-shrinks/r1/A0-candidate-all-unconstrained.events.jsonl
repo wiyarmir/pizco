@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"fdab9dc7b944ebb3f6c0f2d7db097987","elapsedMillis":0}
+{"type":"TurnStarted","runId":"fdab9dc7b944ebb3f6c0f2d7db097987","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"fdab9dc7b944ebb3f6c0f2d7db097987","elapsedMillis":337,"text":"","actions":[{"id":"act_d09bde1a_1","toolName":"search_recipes","arguments":{"query":"family-feast","tags":["family-feast"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionRejected","runId":"fdab9dc7b944ebb3f6c0f2d7db097987","elapsedMillis":337,"actionId":"act_d09bde1a_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"family-feast\")","actionKey":"b1fecaa57b3f34572ea3803833e0ffb8"}
+{"type":"TurnStarted","runId":"fdab9dc7b944ebb3f6c0f2d7db097987","elapsedMillis":337,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"fdab9dc7b944ebb3f6c0f2d7db097987","elapsedMillis":653,"text":"Can you please specify the dietary preferences or any other details about the recipes you'd like to include?","actions":[]}
+{"type":"RunFinished","runId":"fdab9dc7b944ebb3f6c0f2d7db097987","elapsedMillis":653,"terminal":"awaiting_input","question":"Can you please specify the dietary preferences or any other details about the recipes you'd like to include?"}
+{"type":"trace","runId":"fdab9dc7b944ebb3f6c0f2d7db097987","actionId":"act_d09bde1a_1","actionKey":"b1fecaa57b3f34572ea3803833e0ffb8","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

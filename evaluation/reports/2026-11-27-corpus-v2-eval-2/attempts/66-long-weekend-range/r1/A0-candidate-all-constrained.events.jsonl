@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"df345a73bb642d2f57349f6ceadec17a","elapsedMillis":0}
+{"type":"TurnStarted","runId":"df345a73bb642d2f57349f6ceadec17a","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"df345a73bb642d2f57349f6ceadec17a","elapsedMillis":617,"text":"","actions":[{"id":"act_f87afdcd_1","toolName":"search_recipes","arguments":{"query":"long","tags":["vegetarian"],"maxPrepMinutes":60,"limit":4}}]}
+{"type":"ActionValidated","runId":"df345a73bb642d2f57349f6ceadec17a","elapsedMillis":617,"actionId":"act_f87afdcd_1","toolName":"search_recipes","arguments":{"query":"long","tags":["vegetarian"],"maxPrepMinutes":60,"limit":4},"actionKey":"d5c45ca105f708db5e9114fc02347ee7"}
+{"type":"ActionStarted","runId":"df345a73bb642d2f57349f6ceadec17a","elapsedMillis":617,"actionId":"act_f87afdcd_1","toolName":"search_recipes","actionKey":"d5c45ca105f708db5e9114fc02347ee7"}
+{"type":"ActionCompleted","runId":"df345a73bb642d2f57349f6ceadec17a","elapsedMillis":618,"actionId":"act_f87afdcd_1","actionKey":"d5c45ca105f708db5e9114fc02347ee7","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"df345a73bb642d2f57349f6ceadec17a","elapsedMillis":618,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"df345a73bb642d2f57349f6ceadec17a","elapsedMillis":1440,"text":"Do you want to adjust the search parameters or need help finding recipes that fit the vegetarian diet and 60-minute preparation time for four dinners?","actions":[]}
+{"type":"RunFinished","runId":"df345a73bb642d2f57349f6ceadec17a","elapsedMillis":1440,"terminal":"awaiting_input","question":"Do you want to adjust the search parameters or need help finding recipes that fit the vegetarian diet and 60-minute preparation time for four dinners?"}
+{"type":"trace","runId":"df345a73bb642d2f57349f6ceadec17a","actionId":"act_f87afdcd_1","actionKey":"d5c45ca105f708db5e9114fc02347ee7","toolName":"search_recipes","arguments":{"query":"long","tags":["vegetarian"],"maxPrepMinutes":60,"limit":4},"dispatched":true,"deduplicated":false}

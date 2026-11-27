@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"0ee457d546589547afcc56e4105695da","elapsedMillis":0}
+{"type":"TurnStarted","runId":"0ee457d546589547afcc56e4105695da","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0ee457d546589547afcc56e4105695da","elapsedMillis":439,"text":"","actions":[{"id":"act_30736a6a_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2}}]}
+{"type":"ActionValidated","runId":"0ee457d546589547afcc56e4105695da","elapsedMillis":440,"actionId":"act_30736a6a_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"actionKey":"811df1e5802e0c2187a2cfe2f7d3b9f3"}
+{"type":"ActionStarted","runId":"0ee457d546589547afcc56e4105695da","elapsedMillis":440,"actionId":"act_30736a6a_1","toolName":"search_recipes","actionKey":"811df1e5802e0c2187a2cfe2f7d3b9f3"}
+{"type":"ActionCompleted","runId":"0ee457d546589547afcc56e4105695da","elapsedMillis":440,"actionId":"act_30736a6a_1","actionKey":"811df1e5802e0c2187a2cfe2f7d3b9f3","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"0ee457d546589547afcc56e4105695da","elapsedMillis":440,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0ee457d546589547afcc56e4105695da","elapsedMillis":885,"text":"Are there any recipes that meet the criteria of being vegetarian and preparing in 60 minutes or less for two dinners?","actions":[]}
+{"type":"RunFinished","runId":"0ee457d546589547afcc56e4105695da","elapsedMillis":885,"terminal":"awaiting_input","question":"Are there any recipes that meet the criteria of being vegetarian and preparing in 60 minutes or less for two dinners?"}
+{"type":"trace","runId":"0ee457d546589547afcc56e4105695da","actionId":"act_30736a6a_1","actionKey":"811df1e5802e0c2187a2cfe2f7d3b9f3","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":60,"limit":2},"dispatched":true,"deduplicated":false}

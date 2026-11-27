@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"50024f09cb3e0736a6c7508a22999483","elapsedMillis":0}
+{"type":"TurnStarted","runId":"50024f09cb3e0736a6c7508a22999483","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"50024f09cb3e0736a6c7508a22999483","elapsedMillis":344,"text":"","actions":[{"id":"act_58ff1fb2_1","toolName":"search_recipes","arguments":{"query":"no meat","tags":["dairy_free"],"maxPrepMinutes":15,"limit":3}}]}
+{"type":"ActionValidated","runId":"50024f09cb3e0736a6c7508a22999483","elapsedMillis":344,"actionId":"act_58ff1fb2_1","toolName":"search_recipes","arguments":{"query":"no meat","tags":["dairy_free"],"maxPrepMinutes":15,"limit":3},"actionKey":"c437accfe478ebbccdc523009b21c07a"}
+{"type":"ActionStarted","runId":"50024f09cb3e0736a6c7508a22999483","elapsedMillis":344,"actionId":"act_58ff1fb2_1","toolName":"search_recipes","actionKey":"c437accfe478ebbccdc523009b21c07a"}
+{"type":"ActionCompleted","runId":"50024f09cb3e0736a6c7508a22999483","elapsedMillis":344,"actionId":"act_58ff1fb2_1","actionKey":"c437accfe478ebbccdc523009b21c07a","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"50024f09cb3e0736a6c7508a22999483","elapsedMillis":344,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"50024f09cb3e0736a6c7508a22999483","elapsedMillis":727,"text":"Are there any recipes that fit the criteria of no meat, no cheese, and less than 15 minutes to prepare?","actions":[]}
+{"type":"RunFinished","runId":"50024f09cb3e0736a6c7508a22999483","elapsedMillis":727,"terminal":"awaiting_input","question":"Are there any recipes that fit the criteria of no meat, no cheese, and less than 15 minutes to prepare?"}
+{"type":"trace","runId":"50024f09cb3e0736a6c7508a22999483","actionId":"act_58ff1fb2_1","actionKey":"c437accfe478ebbccdc523009b21c07a","toolName":"search_recipes","arguments":{"query":"no meat","tags":["dairy_free"],"maxPrepMinutes":15,"limit":3},"dispatched":true,"deduplicated":false}

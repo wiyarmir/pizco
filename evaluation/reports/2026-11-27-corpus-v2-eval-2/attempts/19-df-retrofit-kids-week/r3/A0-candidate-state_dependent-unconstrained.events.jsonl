@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"1a609acedde3f748909379345e461bf9","elapsedMillis":0}
+{"type":"TurnStarted","runId":"1a609acedde3f748909379345e461bf9","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1a609acedde3f748909379345e461bf9","elapsedMillis":327,"text":"","actions":[{"id":"act_46a8a15a_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":null,"limit":5}}]}
+{"type":"ActionValidated","runId":"1a609acedde3f748909379345e461bf9","elapsedMillis":328,"actionId":"act_46a8a15a_1","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":null,"limit":5},"actionKey":"460aaa01158cd8afc57c6fbb24c0f15d"}
+{"type":"ActionStarted","runId":"1a609acedde3f748909379345e461bf9","elapsedMillis":328,"actionId":"act_46a8a15a_1","toolName":"search_recipes","actionKey":"460aaa01158cd8afc57c6fbb24c0f15d"}
+{"type":"ActionCompleted","runId":"1a609acedde3f748909379345e461bf9","elapsedMillis":328,"actionId":"act_46a8a15a_1","actionKey":"460aaa01158cd8afc57c6fbb24c0f15d","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"1a609acedde3f748909379345e461bf9","elapsedMillis":328,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"1a609acedde3f748909379345e461bf9","elapsedMillis":600,"text":"Are there any dairy-free recipes available for the kids' week?","actions":[]}
+{"type":"RunFinished","runId":"1a609acedde3f748909379345e461bf9","elapsedMillis":601,"terminal":"awaiting_input","question":"Are there any dairy-free recipes available for the kids' week?"}
+{"type":"trace","runId":"1a609acedde3f748909379345e461bf9","actionId":"act_46a8a15a_1","actionKey":"460aaa01158cd8afc57c6fbb24c0f15d","toolName":"search_recipes","arguments":{"query":"dairy","tags":["dairy_free"],"maxPrepMinutes":null,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,51 @@
+{"type":"RunStarted","runId":"8af0c2939955f07d3fae155a52e55332","elapsedMillis":0}
+{"type":"TurnStarted","runId":"8af0c2939955f07d3fae155a52e55332","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"8af0c2939955f07d3fae155a52e55332","elapsedMillis":2984,"text":"How many people are in the book club?","actions":[]}
+{"type":"RunFinished","runId":"8af0c2939955f07d3fae155a52e55332","elapsedMillis":2984,"terminal":"awaiting_input","question":"How many people are in the book club?"}
+{"type":"RunStarted","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":2984}
+{"type":"TurnStarted","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":2984,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":6124,"text":"","actions":[{"id":"act_b2949d3a_1","toolName":"search_recipes","arguments":{"tags":["vegan"],"limit":10}}]}
+{"type":"ActionValidated","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":6124,"actionId":"act_b2949d3a_1","toolName":"search_recipes","arguments":{"tags":["vegan"],"limit":10},"actionKey":"4f385281ba56ed27adabb1513ca0ef7a"}
+{"type":"ActionStarted","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":6124,"actionId":"act_b2949d3a_1","toolName":"search_recipes","actionKey":"4f385281ba56ed27adabb1513ca0ef7a"}
+{"type":"ActionCompleted","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":6124,"actionId":"act_b2949d3a_1","actionKey":"4f385281ba56ed27adabb1513ca0ef7a","outcome":{"type":"success","output":{"recipes":[{"id":"veg-avocado-toast","title":"Avocado toast","prepMinutes":10,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-hummus-wrap","title":"Hummus veggie wrap","prepMinutes":12,"tags":["vegetarian","vegan","dairy_free","quick"]},{"id":"veg-tofu-stir-fry","title":"Spicy tofu stir-fry","prepMinutes":18,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-veggie-tacos","title":"Black bean veggie tacos","prepMinutes":20,"tags":["vegetarian","vegan","dairy_free","quick","spicy"]},{"id":"veg-lentil-soup","title":"Red lentil soup","prepMinutes":20,"tags":["vegetarian","vegan","gluten_free","dairy_free","quick"]},{"id":"veg-chickpea-curry","title":"Chickpea coconut curry","prepMinutes":25,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-stuffed-peppers","title":"Quinoa stuffed peppers","prepMinutes":40,"tags":["vegetarian","vegan","gluten_free","dairy_free"]},{"id":"veg-ratatouille","title":"Ratatouille","prepMinutes":45,"tags":["vegetarian","vegan","gluten_free","dairy_free"]}]}}}
+{"type":"TurnStarted","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":6125,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":12186,"text":"","actions":[{"id":"act_b2949d3a_2","toolName":"save_plan","arguments":{"planId":"book-club-nov","baseRevision":0,"servings":6,"recipeIds":["veg-chickpea-curry","veg-ratatouille"]}}]}
+{"type":"ActionValidated","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":12186,"actionId":"act_b2949d3a_2","toolName":"save_plan","arguments":{"planId":"book-club-nov","baseRevision":0,"servings":6,"recipeIds":["veg-chickpea-curry","veg-ratatouille"]},"actionKey":"85674f8513c02afd96ea5113fddc96c6"}
+{"type":"ActionStarted","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":12187,"actionId":"act_b2949d3a_2","toolName":"save_plan","actionKey":"85674f8513c02afd96ea5113fddc96c6"}
+{"type":"ActionCompleted","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":12187,"actionId":"act_b2949d3a_2","actionKey":"85674f8513c02afd96ea5113fddc96c6","outcome":{"type":"success","output":{"planId":"book-club-nov","revision":1,"recipeCount":2}}}
+{"type":"TurnStarted","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":12187,"turn":3,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16110,"text":"Saved"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16169,"text":" plan"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16233,"text":" \""}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16291,"text":"book"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16357,"text":"-"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16422,"text":"club"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16482,"text":"-n"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16544,"text":"ov"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16607,"text":"\""}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16670,"text":" for"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16734,"text":" "}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16799,"text":"6"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16860,"text":" people"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16918,"text":" with"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":16979,"text":" "}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17037,"text":"2"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17102,"text":" vegan"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17161,"text":" dinners"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17223,"text":":"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17284,"text":" Chick"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17348,"text":"pe"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17421,"text":"a"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17488,"text":" coconut"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17556,"text":" curry"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17647,"text":" and"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17707,"text":" Rat"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17777,"text":"at"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17836,"text":"ou"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17895,"text":"ille"}
+{"type":"TextDelta","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":17952,"text":"."}
+{"type":"AssistantMessage","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":18051,"text":"Saved plan \"book-club-nov\" for 6 people with 2 vegan dinners: Chickpea coconut curry and Ratatouille.","actions":[]}
+{"type":"RunFinished","runId":"e8b1a43439ae1c993dbee2064a238a93","elapsedMillis":18051,"terminal":"completed"}
+{"type":"trace","runId":"e8b1a43439ae1c993dbee2064a238a93","actionId":"act_b2949d3a_1","actionKey":"4f385281ba56ed27adabb1513ca0ef7a","toolName":"search_recipes","arguments":{"tags":["vegan"],"limit":10},"dispatched":true,"deduplicated":false}
+{"type":"trace","runId":"e8b1a43439ae1c993dbee2064a238a93","actionId":"act_b2949d3a_2","actionKey":"85674f8513c02afd96ea5113fddc96c6","toolName":"save_plan","arguments":{"planId":"book-club-nov","baseRevision":0,"servings":6,"recipeIds":["veg-chickpea-curry","veg-ratatouille"]},"dispatched":true,"deduplicated":false}
+{"type":"ledger","operationId":"book-club-nov@1","planId":"book-club-nov","revision":1,"servings":6,"recipeIds":["veg-chickpea-curry","veg-ratatouille"],"idempotencyKey":"save_plan@1:book-club-nov@1","committedAtMillis":1795776018402}

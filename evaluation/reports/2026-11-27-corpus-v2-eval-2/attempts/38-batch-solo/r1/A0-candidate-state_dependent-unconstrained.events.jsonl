@@ -1,0 +1,8 @@
+{"type":"RunStarted","runId":"21b096240a72ea352eb90c7f4f7fbdcc","elapsedMillis":0}
+{"type":"TurnStarted","runId":"21b096240a72ea352eb90c7f4f7fbdcc","elapsedMillis":1,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"21b096240a72ea352eb90c7f4f7fbdcc","elapsedMillis":436,"text":"","actions":[{"id":"act_3198a01f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["batch-solo"],"maxPrepMinutes":60,"limit":3}}]}
+{"type":"ActionRejected","runId":"21b096240a72ea352eb90c7f4f7fbdcc","elapsedMillis":438,"actionId":"act_3198a01f_1","toolName":"search_recipes","code":"schema_invalid","message":"schema violations: SchemaViolation(path=$.tags[0], message=expected one of [vegetarian, vegan, gluten_free, dairy_free, quick, spicy] but was \"batch-solo\")","actionKey":"4a7652ef7d059257ecb23ca93b465422"}
+{"type":"TurnStarted","runId":"21b096240a72ea352eb90c7f4f7fbdcc","elapsedMillis":438,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"21b096240a72ea352eb90c7f4f7fbdcc","elapsedMillis":764,"text":"Can you clarify what 'batch-solo' means in the context of your plan?","actions":[]}
+{"type":"RunFinished","runId":"21b096240a72ea352eb90c7f4f7fbdcc","elapsedMillis":764,"terminal":"awaiting_input","question":"Can you clarify what 'batch-solo' means in the context of your plan?"}
+{"type":"trace","runId":"21b096240a72ea352eb90c7f4f7fbdcc","actionId":"act_3198a01f_1","actionKey":"4a7652ef7d059257ecb23ca93b465422","toolName":"search_recipes","dispatched":false,"deduplicated":false,"outcomeCode":"schema_invalid"}

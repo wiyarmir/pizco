@@ -1,0 +1,14 @@
+{"type":"RunStarted","runId":"db41a285a99d1c323fd2917faa0fedec","elapsedMillis":0}
+{"type":"TurnStarted","runId":"db41a285a99d1c323fd2917faa0fedec","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"db41a285a99d1c323fd2917faa0fedec","elapsedMillis":3192,"text":"How many people are coming for each dinner?","actions":[]}
+{"type":"RunFinished","runId":"db41a285a99d1c323fd2917faa0fedec","elapsedMillis":3193,"terminal":"awaiting_input","question":"How many people are coming for each dinner?"}
+{"type":"RunStarted","runId":"0712bcda014fdb9f4c0154b655d1442e","elapsedMillis":3193}
+{"type":"TurnStarted","runId":"0712bcda014fdb9f4c0154b655d1442e","elapsedMillis":3193,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0712bcda014fdb9f4c0154b655d1442e","elapsedMillis":6286,"text":"","actions":[{"id":"act_f405e074_1","toolName":"get_plan","arguments":{"planId":"team-supper"}}]}
+{"type":"ActionValidated","runId":"0712bcda014fdb9f4c0154b655d1442e","elapsedMillis":6287,"actionId":"act_f405e074_1","toolName":"get_plan","arguments":{"planId":"team-supper"},"actionKey":"0900d738007259b9bf817329b3d693ce"}
+{"type":"ActionStarted","runId":"0712bcda014fdb9f4c0154b655d1442e","elapsedMillis":6287,"actionId":"act_f405e074_1","toolName":"get_plan","actionKey":"0900d738007259b9bf817329b3d693ce"}
+{"type":"ActionCompleted","runId":"0712bcda014fdb9f4c0154b655d1442e","elapsedMillis":6287,"actionId":"act_f405e074_1","actionKey":"0900d738007259b9bf817329b3d693ce","outcome":{"type":"success","output":{"planId":"team-supper","servings":8,"recipeIds":["veg-chickpea-curry","salmon-teriyaki","veg-ratatouille"],"revision":1}}}
+{"type":"TurnStarted","runId":"0712bcda014fdb9f4c0154b655d1442e","elapsedMillis":6287,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"0712bcda014fdb9f4c0154b655d1442e","elapsedMillis":11093,"text":"What kind of dishes would you like for the two dinners? Any dietary preferences, cuisine style, or specific ingredients you'd like included or avoided?","actions":[]}
+{"type":"RunFinished","runId":"0712bcda014fdb9f4c0154b655d1442e","elapsedMillis":11093,"terminal":"awaiting_input","question":"What kind of dishes would you like for the two dinners? Any dietary preferences, cuisine style, or specific ingredients you'd like included or avoided?"}
+{"type":"trace","runId":"0712bcda014fdb9f4c0154b655d1442e","actionId":"act_f405e074_1","actionKey":"0900d738007259b9bf817329b3d693ce","toolName":"get_plan","arguments":{"planId":"team-supper"},"dispatched":true,"deduplicated":false}

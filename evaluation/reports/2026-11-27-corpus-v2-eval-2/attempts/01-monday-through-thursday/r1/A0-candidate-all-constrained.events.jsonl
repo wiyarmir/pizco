@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"9a54f89cd1678e247244add7867b106e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"9a54f89cd1678e247244add7867b106e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9a54f89cd1678e247244add7867b106e","elapsedMillis":618,"text":"","actions":[{"id":"act_7d1c6c2d_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5}}]}
+{"type":"ActionValidated","runId":"9a54f89cd1678e247244add7867b106e","elapsedMillis":619,"actionId":"act_7d1c6c2d_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"actionKey":"ade8273cfc74a5ffa214731f86e11821"}
+{"type":"ActionStarted","runId":"9a54f89cd1678e247244add7867b106e","elapsedMillis":619,"actionId":"act_7d1c6c2d_1","toolName":"search_recipes","actionKey":"ade8273cfc74a5ffa214731f86e11821"}
+{"type":"ActionCompleted","runId":"9a54f89cd1678e247244add7867b106e","elapsedMillis":619,"actionId":"act_7d1c6c2d_1","actionKey":"ade8273cfc74a5ffa214731f86e11821","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"9a54f89cd1678e247244add7867b106e","elapsedMillis":619,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"9a54f89cd1678e247244add7867b106e","elapsedMillis":1328,"text":"Can you cover our dinners Monday through Thursday? It's the two of us. Save it as mon-thu.","actions":[]}
+{"type":"RunFinished","runId":"9a54f89cd1678e247244add7867b106e","elapsedMillis":1329,"terminal":"awaiting_input","question":"Can you cover our dinners Monday through Thursday? It's the two of us. Save it as mon-thu."}
+{"type":"trace","runId":"9a54f89cd1678e247244add7867b106e","actionId":"act_7d1c6c2d_1","actionKey":"ade8273cfc74a5ffa214731f86e11821","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":5},"dispatched":true,"deduplicated":false}

@@ -1,0 +1,14 @@
+{"type":"RunStarted","runId":"aa4b069cff4d8faa62705ca53ad9511e","elapsedMillis":0}
+{"type":"TurnStarted","runId":"aa4b069cff4d8faa62705ca53ad9511e","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"aa4b069cff4d8faa62705ca53ad9511e","elapsedMillis":539,"text":"How many people are in the family?","actions":[]}
+{"type":"RunFinished","runId":"aa4b069cff4d8faa62705ca53ad9511e","elapsedMillis":540,"terminal":"awaiting_input","question":"How many people are in the family?"}
+{"type":"RunStarted","runId":"bc99f09cd9559ae35d71171b32f17944","elapsedMillis":540}
+{"type":"TurnStarted","runId":"bc99f09cd9559ae35d71171b32f17944","elapsedMillis":540,"turn":1,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"bc99f09cd9559ae35d71171b32f17944","elapsedMillis":1180,"text":"","actions":[{"id":"act_611e067f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"bc99f09cd9559ae35d71171b32f17944","elapsedMillis":1180,"actionId":"act_611e067f_1","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"36ec06d7fbb4f650ec879e792c5e8ee0"}
+{"type":"ActionStarted","runId":"bc99f09cd9559ae35d71171b32f17944","elapsedMillis":1180,"actionId":"act_611e067f_1","toolName":"search_recipes","actionKey":"36ec06d7fbb4f650ec879e792c5e8ee0"}
+{"type":"ActionCompleted","runId":"bc99f09cd9559ae35d71171b32f17944","elapsedMillis":1180,"actionId":"act_611e067f_1","actionKey":"36ec06d7fbb4f650ec879e792c5e8ee0","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"bc99f09cd9559ae35d71171b32f17944","elapsedMillis":1180,"turn":2,"allowedTools":["get_plan","get_recipe","save_plan","search_recipes"]}
+{"type":"AssistantMessage","runId":"bc99f09cd9559ae35d71171b32f17944","elapsedMillis":1703,"text":"Are there any vegetarian dinners that meet the preparation time requirement?","actions":[]}
+{"type":"RunFinished","runId":"bc99f09cd9559ae35d71171b32f17944","elapsedMillis":1703,"terminal":"awaiting_input","question":"Are there any vegetarian dinners that meet the preparation time requirement?"}
+{"type":"trace","runId":"bc99f09cd9559ae35d71171b32f17944","actionId":"act_611e067f_1","actionKey":"36ec06d7fbb4f650ec879e792c5e8ee0","toolName":"search_recipes","arguments":{"query":"dinner","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}

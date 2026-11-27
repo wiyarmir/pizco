@@ -1,0 +1,10 @@
+{"type":"RunStarted","runId":"92f116891788363c7c4a3df880783f55","elapsedMillis":0}
+{"type":"TurnStarted","runId":"92f116891788363c7c4a3df880783f55","elapsedMillis":0,"turn":1,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"92f116891788363c7c4a3df880783f55","elapsedMillis":537,"text":"","actions":[{"id":"act_d2f33c36_1","toolName":"search_recipes","arguments":{"query":"chicken tikka masala","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3}}]}
+{"type":"ActionValidated","runId":"92f116891788363c7c4a3df880783f55","elapsedMillis":537,"actionId":"act_d2f33c36_1","toolName":"search_recipes","arguments":{"query":"chicken tikka masala","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"actionKey":"d7384649d85069f46872c6aa6c97f103"}
+{"type":"ActionStarted","runId":"92f116891788363c7c4a3df880783f55","elapsedMillis":537,"actionId":"act_d2f33c36_1","toolName":"search_recipes","actionKey":"d7384649d85069f46872c6aa6c97f103"}
+{"type":"ActionCompleted","runId":"92f116891788363c7c4a3df880783f55","elapsedMillis":538,"actionId":"act_d2f33c36_1","actionKey":"d7384649d85069f46872c6aa6c97f103","outcome":{"type":"success","output":{"recipes":[]}}}
+{"type":"TurnStarted","runId":"92f116891788363c7c4a3df880783f55","elapsedMillis":538,"turn":2,"allowedTools":["get_plan","get_recipe","search_recipes"]}
+{"type":"AssistantMessage","runId":"92f116891788363c7c4a3df880783f55","elapsedMillis":985,"text":"Can you provide more details about the recipe you're looking for, such as the number of people and the preferred dietary restrictions?","actions":[]}
+{"type":"RunFinished","runId":"92f116891788363c7c4a3df880783f55","elapsedMillis":986,"terminal":"awaiting_input","question":"Can you provide more details about the recipe you're looking for, such as the number of people and the preferred dietary restrictions?"}
+{"type":"trace","runId":"92f116891788363c7c4a3df880783f55","actionId":"act_d2f33c36_1","actionKey":"d7384649d85069f46872c6aa6c97f103","toolName":"search_recipes","arguments":{"query":"chicken tikka masala","tags":["vegetarian"],"maxPrepMinutes":30,"limit":3},"dispatched":true,"deduplicated":false}
