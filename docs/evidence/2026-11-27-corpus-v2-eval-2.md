@@ -396,6 +396,8 @@ judges an answer and spec §7.3 assigns adjudication to the maintainer; codex st
 maintainer's approval, and no human adjudicated or confirmed any case. **The primary automatic
 outcomes above and the viability gate are unchanged**: adjudicated results are secondary and never
 enter the gate (spec §8, §9).
+codex approved this adjudication and confirmation in the maintainer's stead at CX-10 as
+committed at `3de59b5` (R-442).
 
 **Caveat (R-344, as R-439 restates it).** The confirmer is the same model and configuration as the
 adjudicator, so it can share the adjudicator's errors, and its agreement is not independent
