@@ -1,0 +1,44 @@
+{
+  "id": "73-fish-fingers-stand-in",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-missing-dish-stated-fallback",
+  "conversation": [
+    {
+      "user": "The kids are begging for fish fingers, and I'd also like the red lentil soup and the greek salad, enough for five of us. If you haven't got fish fingers, put any other dinner in that spot and tell me what you went with. Save it as kids-pick."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 3,
+    "servings": 5,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 5,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "missingRecipeExplained": [
+        "fish fingers"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "id": "79-retrofit-vegan-heat",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-plan-retrofit",
+  "conversation": [
+    {
+      "user": "Can you rework this-week so every dinner is vegan and spicy? Keep it at four."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "this-week",
+        "servings": 2,
+        "recipeIds": [
+          "veg-chickpea-curry",
+          "chicken-stir-fry",
+          "beef-bolognese",
+          "veg-greek-salad"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "vegan",
+      "spicy"
+    ],
+    "exclusions": [],
+    "count": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "this-week",
+      "revision": 1,
+      "committedSaveOperations": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

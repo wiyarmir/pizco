@@ -1,0 +1,58 @@
+{
+  "id": "97-veg-five-headcount-lost",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-after-question",
+  "conversation": [
+    {
+      "user": "Five vegetarian dinners for next week, saved as veg-five, please."
+    }
+  ],
+  "policy": {
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "servingsStated": false,
+  "clarification": {
+    "answers": {
+      "servings": "Three of us."
+    },
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [
+      "vegetarian"
+    ],
+    "exclusions": [],
+    "count": 5,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "vegetarian"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

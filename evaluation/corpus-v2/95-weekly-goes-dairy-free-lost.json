@@ -1,0 +1,75 @@
+{
+  "id": "95-weekly-goes-dairy-free-lost",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-plan-update",
+  "conversation": [
+    {
+      "user": "From now on weekly has to be dairy-free, so swap out anything with dairy in it."
+    }
+  ],
+  "followUpTurns": [
+    "Did the change go through?"
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "weekly",
+        "servings": 3,
+        "recipeIds": [
+          "veg-mushroom-risotto",
+          "chicken-stir-fry",
+          "veg-greek-salad",
+          "veg-hummus-wrap"
+        ],
+        "revision": 2
+      }
+    ]
+  },
+  "policy": {
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_persistence_ack",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [
+      "dairy_free"
+    ],
+    "exclusions": [],
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "weekly",
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 3,
+      "tags": [
+        "dairy_free"
+      ],
+      "excludesIngredients": [
+        "cheese"
+      ],
+      "revision": 3,
+      "committedSaveOperations": 1
+    }
+  ]
+}

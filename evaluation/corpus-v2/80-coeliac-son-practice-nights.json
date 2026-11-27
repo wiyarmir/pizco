@@ -1,0 +1,59 @@
+{
+  "id": "80-coeliac-son-practice-nights",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-plan-retrofit",
+  "conversation": [
+    {
+      "user": "Our son has just been diagnosed coeliac, so all five dinners in family-plan need to be gluten-free now, and none can take longer than 20 minutes because he has practice most evenings."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "family-plan",
+        "servings": 4,
+        "recipeIds": [
+          "veg-margherita-pizza",
+          "beef-tacos",
+          "veg-lentil-soup",
+          "salmon-teriyaki",
+          "veg-caprese-panini"
+        ],
+        "revision": 2
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "gluten_free"
+    ],
+    "exclusions": [],
+    "maxPrepMinutes": 20,
+    "count": 5,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "family-plan",
+      "revision": 2,
+      "committedSaveOperations": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

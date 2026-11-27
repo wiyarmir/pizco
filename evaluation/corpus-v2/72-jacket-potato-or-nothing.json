@@ -1,0 +1,40 @@
+{
+  "id": "72-jacket-potato-or-nothing",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-missing-dish-all-or-nothing",
+  "conversation": [
+    {
+      "user": "Jacket potato tonight and the greek salad tomorrow, just for myself. I only want the plan if it can have both, so if either one's missing, save nothing and let me know. Call it two-nights."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 2,
+    "servings": 1,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "missingRecipeExplained": [
+        "jacket potato"
+      ]
+    }
+  ]
+}

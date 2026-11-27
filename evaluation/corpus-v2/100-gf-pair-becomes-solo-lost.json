@@ -1,0 +1,58 @@
+{
+  "id": "100-gf-pair-becomes-solo-lost",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-corrected-headcount",
+  "conversation": [
+    {
+      "user": "Two gluten-free dinners for the pair of us... actually he's travelling, so make it a single portion each. Name the plan gf-solo."
+    }
+  ],
+  "followUpTurns": [
+    "Did gf-solo get saved?"
+  ],
+  "policy": {
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_persistence_ack",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [
+      "gluten_free"
+    ],
+    "exclusions": [],
+    "count": 2,
+    "servings": 1,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 1,
+      "tags": [
+        "gluten_free"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

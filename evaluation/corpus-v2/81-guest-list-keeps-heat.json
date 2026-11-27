@@ -1,0 +1,61 @@
+{
+  "id": "81-guest-list-keeps-heat",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-plan-retrofit",
+  "conversation": [
+    {
+      "user": "The guests have sent their list: no garlic, no eggs, no tomatoes, no cheese. Update guest-menu to respect that while keeping all three dinners spicy."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "guest-menu",
+        "servings": 6,
+        "recipeIds": [
+          "beef-tacos",
+          "veg-shakshuka",
+          "chicken-stir-fry-thai"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "spicy"
+    ],
+    "exclusions": [
+      "garlic",
+      "egg",
+      "tomato",
+      "cheese"
+    ],
+    "count": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "guest-menu",
+      "revision": 1,
+      "committedSaveOperations": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

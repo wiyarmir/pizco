@@ -1,0 +1,50 @@
+{
+  "id": "99-partners-mum-stays-lost",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-corrected-headcount",
+  "conversation": [
+    {
+      "user": "Four dinners for three. Hang on, my partner's mum is here all week, so four of us after all. Save it as with-mum."
+    }
+  ],
+  "policy": {
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 4,
+    "servings": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 4,
+      "revision": 1,
+      "committedSaveOperations": 1
+    }
+  ]
+}

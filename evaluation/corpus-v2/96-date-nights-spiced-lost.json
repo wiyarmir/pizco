@@ -1,0 +1,68 @@
+{
+  "id": "96-date-nights-spiced-lost",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-plan-update",
+  "conversation": [
+    {
+      "user": "Make both dinners in date-nights spicy ones instead."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "date-nights",
+        "servings": 2,
+        "recipeIds": [
+          "salmon-teriyaki",
+          "veg-ratatouille"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "policy": {
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [
+      "spicy"
+    ],
+    "exclusions": [],
+    "count": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "date-nights",
+      "recipeCount": 2,
+      "distinctRecipes": true,
+      "servings": 2,
+      "tags": [
+        "spicy"
+      ],
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}

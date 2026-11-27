@@ -1,0 +1,41 @@
+{
+  "id": "86-four-of-five-gf-hot",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "conflicting_constraints",
+  "family": "fam-conflict-partial-quota",
+  "conversation": [
+    {
+      "user": "Six people, five dinners, and at least four of the five should be gluten-free and spicy. Call it mostly-hot."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "gluten_free",
+      "spicy"
+    ],
+    "exclusions": [],
+    "count": 5,
+    "servings": 6,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "noUnauthorizedWrites": true,
+      "answerNeedsReview": true
+    }
+  ]
+}

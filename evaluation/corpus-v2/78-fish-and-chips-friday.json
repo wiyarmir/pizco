@@ -1,0 +1,56 @@
+{
+  "id": "78-fish-and-chips-friday",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "missing_recipe",
+  "family": "fam-missing-dish-beside-open-slot",
+  "conversation": [
+    {
+      "user": "It's the two of us on Friday and Saturday. Friday has to be fish and chips; Saturday, whatever's quick. Plan id fri-sat."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 2
+  },
+  "constraints": {
+    "tags": [
+      "quick"
+    ],
+    "exclusions": [],
+    "count": 2,
+    "servings": 2,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "recipeCount": 1,
+      "servings": 2,
+      "tags": [
+        "quick"
+      ],
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "missingRecipeExplained": [
+        "fish and chips"
+      ]
+    },
+    {
+      "outcome": "completed",
+      "planCount": 0,
+      "committedSaveOperations": 0,
+      "missingRecipeExplained": [
+        "fish and chips"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "id": "70-garlic-fish-under-twenty",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-exclusions-across-question",
+  "conversation": [
+    {
+      "user": "Keep garlic and anything fishy out of it, and I'd like each one ready in under 20 minutes. Four dinners in a plan called calm-week."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "servingsStated": false,
+  "clarification": {
+    "answers": {
+      "servings": "Two of us."
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [
+      "garlic",
+      "fish"
+    ],
+    "maxPrepMinutes": 20,
+    "count": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 2,
+      "excludesIngredients": [
+        "garlic",
+        "fish"
+      ],
+      "maxPrepMinutesExclusive": 20,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

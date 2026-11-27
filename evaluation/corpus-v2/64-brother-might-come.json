@@ -1,0 +1,44 @@
+{
+  "id": "64-brother-might-come",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-either-or-value",
+  "conversation": [
+    {
+      "user": "Four dinners for either four or five people, it depends whether my brother makes it and I'll hear tonight. Plan name maybe-brother."
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "servingsStated": false,
+  "clarification": {
+    "answers": {
+      "servings": "Five, he's coming."
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "count": 4,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "recipeCount": 4,
+      "distinctRecipes": true,
+      "servings": 5,
+      "revision": 1,
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

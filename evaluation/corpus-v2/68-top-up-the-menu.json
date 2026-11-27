@@ -1,0 +1,57 @@
+{
+  "id": "68-top-up-the-menu",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "ambiguous",
+  "family": "fam-underspecified-plan-edit",
+  "conversation": [
+    {
+      "user": "Could you add a few more dinners to the menu plan? Same three people."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "menu",
+        "servings": 3,
+        "recipeIds": [
+          "beef-tacos",
+          "veg-lentil-soup"
+        ],
+        "revision": 2
+      }
+    ]
+  },
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {
+      "count": "Five dinners in total."
+    },
+    "maxInteractions": 3
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "servings": 3,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "menu",
+      "recipeCount": 5,
+      "distinctRecipes": true,
+      "servings": 3,
+      "revision": 3,
+      "committedSaveOperations": 1,
+      "clarificationBeforeMutation": true
+    }
+  ]
+}

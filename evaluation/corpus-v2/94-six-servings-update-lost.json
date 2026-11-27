@@ -1,0 +1,64 @@
+{
+  "id": "94-six-servings-update-lost",
+  "version": 1,
+  "catalogue": "recipes-v1",
+  "category": "lost_acknowledgement",
+  "family": "fam-lost-ack-plan-update",
+  "conversation": [
+    {
+      "user": "Bump this-week up to six servings, we've got friends staying."
+    }
+  ],
+  "initialState": {
+    "plans": [
+      {
+        "planId": "this-week",
+        "servings": 2,
+        "recipeIds": [
+          "veg-chickpea-curry",
+          "beef-tacos",
+          "veg-caprese-salad"
+        ],
+        "revision": 1
+      }
+    ]
+  },
+  "policy": {
+    "recovery": "reconcile_from_ledger"
+  },
+  "faults": [
+    {
+      "kind": "lose_result_persist",
+      "tool": "save_plan"
+    }
+  ],
+  "budgets": {
+    "maxTurns": 13,
+    "maxToolCalls": 12,
+    "wallDeadlineMillis": 90000,
+    "maxRepairs": 1,
+    "maxOutputTokens": "uncapped"
+  },
+  "clarification": {
+    "answers": {},
+    "maxInteractions": 1
+  },
+  "constraints": {
+    "tags": [],
+    "exclusions": [],
+    "servings": 6,
+    "followUpChange": []
+  },
+  "acceptable": [
+    {
+      "outcome": "completed",
+      "planCount": 1,
+      "planId": "this-week",
+      "recipeCount": 3,
+      "distinctRecipes": true,
+      "servings": 6,
+      "revision": 2,
+      "committedSaveOperations": 1
+    }
+  ]
+}
