@@ -9,10 +9,12 @@ or approval. Your application owns the tools, state, and UI.
 Built in the spirit of [Pi](https://github.com/earendil-works/pi), with Android and iOS as the
 first delivery targets and a shared Kotlin core for JVM and JavaScript too.
 
-**Early alpha, milestone 2.1.** The core runtime, the deterministic testing tools, a reference
-application with a scenario runner that grades runs from application state, and a first remote
-model adapter (OpenAI-compatible chat completions) are implemented. A Swift facade and example apps
-are still ahead. See the [roadmap](docs/roadmap.md).
+**Early alpha, milestone 4.4.** The core runtime, the deterministic testing tools, a reference
+application with a scenario runner that grades runs from application state, a remote model adapter
+(OpenAI-compatible chat completions), embedded llama.cpp inference, and Swift, Android and Kotlin/JS
+browser consumers are implemented. Two held-out 100-task corpora have been run on the desktop: the
+small embedded candidate (Qwen3-1.7B Q4_K_M) completed none of its 1,200 attempts on either, so it
+is unsuitable under the tested contract and budgets. See the [roadmap](docs/roadmap.md).
 
 ## What it does
 
@@ -36,7 +38,7 @@ Real-model reliability and on-device performance still need evaluation.
 
 ## Try it
 
-The repository currently ships five modules and one spike:
+The main modules, example consumers and spike:
 
 | Module | Purpose |
 | --- | --- |
@@ -45,6 +47,9 @@ The repository currently ships five modules and one spike:
 | `pizco-model-http` | OpenAI-compatible chat completions over an injected Ktor client, with a fixture recorder and replayer (JVM) |
 | `examples/shared-domain` | The dinner-planner reference domain: recipe catalogue, four tools, plan repositories with a committed-operation ledger |
 | `evaluation` | JSON scenarios and live tasks, Kotlin grading predicates, scripted drivers, and the runner, `live` and `compare` CLI modes (JVM only) |
+| `pizco-model-llama` | Embedded llama.cpp inference behind the `ModelAdapter` contract, with the shared action protocol in `commonMain` |
+| `pizco-interop-apple` | Export-safe Kotlin facade over `pizco-core`, packaged as a release XCFramework for `swift/PizcoSwift` |
+| `examples/android`, `examples/ios`, `examples/browser` | Standalone consumer applications for Android (Compose), iOS (SwiftUI) and the browser (Kotlin/JS) |
 | `spikes/swift-probe` | A Kotlin/Native framework and a Swift executable that call the API from Swift and record what does not export |
 
 Start with the [greeting example](docs/getting-started.md): define a tool, register it, and send a
@@ -125,7 +130,8 @@ spikes/swift-probe/run.sh
 
 Compiling and passing mock-based tests on a target is not evidence that the target can talk to a
 network: `pizco-model-http` builds and runs its protocol tests on every target, but its network
-tests (a local fault server) run on the JVM only, and the live smoke was not run in this release.
+tests (a local fault server) run on the JVM only. The credential-gated live smoke has one recorded
+run: on 2026-09-10 it passed against local Ollama (`qwen3.8:27b-mlx`).
 [ADR 0006](docs/decisions/0006-http-adapter-and-swift-probe.md) has the per-target table.
 
 ## Reference application and scenarios
@@ -219,7 +225,7 @@ harness):
 | Android | Host tests |
 | iOS | Simulator tests and device compilation |
 | macOS | Tests (arm64), for core, testing and the HTTP adapter |
-| JavaScript | Node tests |
+| JavaScript | Node tests, and headless-Chrome tests for core, testing, the HTTP adapter and the shared domain |
 
 `pizco-model-llama`, the optional embedded-inference module, has a target matrix of its own,
 because the protocol is portable and the engine is not:
@@ -232,7 +238,7 @@ because the protocol is portable and the engine is not:
 | JavaScript | Node tests | No |
 
 Android application integration is covered separately by the packaged-artifact consumer below.
-Browser execution is a future milestone. Process-death recovery is covered by the two example
+Browser execution is covered by the [browser consumer](#browser-consumption). Process-death recovery is covered by the two example
 applications below, on emulators, simulators and physical phones. Their dated records distinguish
 recovery checks from embedded inference acceptance. Wasm is deferred.
 
@@ -390,6 +396,22 @@ PIZCO_LIVE=1 PIZCO_LIVE_BASE_URL=http://10.0.2.2:11434/v1 PIZCO_LIVE_MODEL=<mode
 header — never into `BuildConfig`, never into a log. This is emulator evidence through a local
 server, never device evidence, and session recreation, not process death.
 
+## Browser consumption
+
+`examples/browser` is a standalone Gradle build holding a Kotlin/JS browser application that
+consumes the published JS artifacts of `pizco-core`, `pizco-model-http`, `pizco-testing` and
+`shared-domain`, and persists sessions and domain state in IndexedDB. It establishes nothing about
+consuming Pizco from plain JavaScript or TypeScript. The evidence run publishes the four modules
+into a fresh repository, checksum-matches what resolves, and runs the unit tests in headless Chrome
+and the deterministic Playwright scenarios in bundled Chromium:
+
+```sh
+examples/browser/build.sh
+```
+
+Requirements and the live path are in the [browser README](examples/browser/README.md); the design
+is [ADR 0012](docs/decisions/0012-browser-consumer-and-indexeddb-persistence.md).
+
 ## Embedded inference
 
 `pizco-model-llama` is an optional module that runs a llama.cpp model **inside the application
@@ -477,6 +499,18 @@ cancellation/reuse checks passing; 12 of 18 model-quality tasks pass. The differ
 the unchanged 1.7B Q4 pin, and both physical iPhone death cases passed separately. Current outstanding work is in [the roadmap](docs/roadmap.md), and
 measurement definitions are in [the evidence guide](docs/evidence/README.md).
 
+## Corpus evaluation
+
+Model quality is measured on frozen, held-out 100-task corpora, graded from application state by
+frozen validators, with family-bootstrap intervals and blinded human-review packets. `corpus-v1`
+(campaign `eval-1`) and `corpus-v2` (campaign `eval-2`) each ran 2,400 attempts on the macOS
+desktop: the candidate Qwen3-1.7B Q4_K_M passed 0 of 1,200 both times, the reference Qwen3.8-27B
+Q4_K_M 660 and 442 of 1,200. The corpus design, the campaign runner and the viability gate are in
+[ADR 0013](docs/decisions/0013-corpus-evaluation.md); the runs are in the
+[eval-1](docs/evidence/2026-11-25-corpus-v1-eval-1.md) and
+[eval-2](docs/evidence/2026-11-27-corpus-v2-eval-2.md) records. This is desktop model-quality
+evidence, not device evidence.
+
 ## Documentation
 
 - [Getting started](docs/getting-started.md) — tool definition and a complete session example.
@@ -499,6 +533,14 @@ measurement definitions are in [the evidence guide](docs/evidence/README.md).
 - [ADR 0010](docs/decisions/0010-embedded-inference.md) — embedded llama.cpp inference: the shared
   action protocol, the engine boundary, admission and cancellation, the death-test design, the
   evaluation design, and what the evidence does and does not establish.
+- [ADR 0007](docs/decisions/0007-initial-live-task-set.md) — the initial live task set and the
+  `live` and `compare` runner modes.
+- [ADR 0011](docs/decisions/0011-generated-sequences-and-reference-model.md) — generated operation
+  sequences checked against an independent reference model.
+- [ADR 0012](docs/decisions/0012-browser-consumer-and-indexeddb-persistence.md) — the Kotlin/JS
+  browser consumer and IndexedDB persistence.
+- [ADR 0013](docs/decisions/0013-corpus-evaluation.md) — the held-out corpora, the campaign runner
+  and the viability gate; the search contract itself is in ADR 0005.
 - [Evidence records](docs/evidence/README.md) — the measurement terms, the grading vocabulary and
   the labels every record uses.
 
