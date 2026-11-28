@@ -130,7 +130,8 @@ spikes/swift-probe/run.sh
 
 Compiling and passing mock-based tests on a target is not evidence that the target can talk to a
 network: `pizco-model-http` builds and runs its protocol tests on every target, but its network
-tests (a local fault server) run on the JVM only, and the live smoke was not run in this release.
+tests (a local fault server) run on the JVM only. The credential-gated live smoke has one recorded
+run: on 2026-09-10 it passed against local Ollama (`qwen3.8:27b-mlx`).
 [ADR 0006](docs/decisions/0006-http-adapter-and-swift-probe.md) has the per-target table.
 
 ## Reference application and scenarios
@@ -224,7 +225,7 @@ harness):
 | Android | Host tests |
 | iOS | Simulator tests and device compilation |
 | macOS | Tests (arm64), for core, testing and the HTTP adapter |
-| JavaScript | Node tests |
+| JavaScript | Node tests, and headless-Chrome tests for core, testing, the HTTP adapter and the shared domain |
 
 `pizco-model-llama`, the optional embedded-inference module, has a target matrix of its own,
 because the protocol is portable and the engine is not:
