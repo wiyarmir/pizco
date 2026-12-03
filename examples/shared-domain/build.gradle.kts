@@ -14,6 +14,9 @@ group = providers.gradleProperty("pizcoGroup").get()
 
 version = providers.gradleProperty("pizcoVersion").get()
 
+extra["pizcoPomDescription"] =
+  "Example only: the dinner-planner reference feature used by Pizco's consumers and evaluation. No independent API stability promise."
+
 publishing {
   repositories {
     maven {

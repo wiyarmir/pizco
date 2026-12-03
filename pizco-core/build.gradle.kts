@@ -15,6 +15,9 @@ group = providers.gradleProperty("pizcoGroup").get()
 
 version = providers.gradleProperty("pizcoVersion").get()
 
+extra["pizcoPomDescription"] =
+  "Pizco runtime core: sessions, tools, policies and the model-adapter contract."
+
 publishing {
   repositories {
     maven {

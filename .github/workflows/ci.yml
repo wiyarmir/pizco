@@ -4,6 +4,11 @@ on:
   push:
   pull_request:
 
+# No job in a push or pull-request run writes packages; only the tag-gated `release` job widens its
+# own permissions.
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: self-hosted
@@ -48,6 +53,21 @@ jobs:
 
       - name: Evaluation suite
         run: ./gradlew :evaluation:test
+
+      # The stage check and the release manifest against fake staging repositories (no Gradle).
+      - name: Release tools self-test
+        run: tools/release/tests/release-tools-test.sh
+
+      # Publishes the four published modules (never the root aggregate, which also carries
+      # `pizco-model-llama`) into a fresh local repository and checks it against the expected
+      # publication inventory: every target, POM metadata, module metadata that references only
+      # published files, the release version, and no unpublished module.
+      - name: Publication check
+        shell: bash
+        run: |
+          version="$(sed -n 's/^pizcoVersion=//p' gradle.properties)"
+          repo=$(mktemp -d) && ./gradlew :pizco-core:publishAllPublicationsToEvidenceRepository :pizco-model-http:publishAllPublicationsToEvidenceRepository :pizco-testing:publishAllPublicationsToEvidenceRepository :examples:shared-domain:publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo"
+          python3 tools/release/stage-check.py "$repo" "$version" tools/release/inventory.json
 
       - name: Android host tests
         run: ./gradlew testAndroidHostTest

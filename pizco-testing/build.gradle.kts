@@ -14,6 +14,9 @@ group = providers.gradleProperty("pizcoGroup").get()
 
 version = providers.gradleProperty("pizcoVersion").get()
 
+extra["pizcoPomDescription"] =
+  "Pizco test support: scripted model responses and runtime test fixtures."
+
 publishing {
   repositories {
     maven {

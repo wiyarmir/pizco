@@ -14,6 +14,9 @@ group = providers.gradleProperty("pizcoGroup").get()
 
 version = providers.gradleProperty("pizcoVersion").get()
 
+extra["pizcoPomDescription"] =
+  "Pizco model adapter for OpenAI-compatible chat completions over an injected Ktor client."
+
 publishing {
   repositories {
     maven {
