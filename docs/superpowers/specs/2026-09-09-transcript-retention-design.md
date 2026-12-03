@@ -116,7 +116,7 @@ is unchanged. Its KDoc and the README state that selectors see retained history 
 - README: `maxTranscriptMessages` in the configuration table with the soft-bound wording. The
   README has no configuration table, so the entry lives in the "Stateful sessions" feature bullet
   instead, with the same soft-bound wording.
-- Roadmap: 1.2, 1.3 and 2 rows read "done (PR #1, 540a87e)" / "done (PR #2, 0618e3a)"; add a
+- Roadmap: 1.2, 1.3 and 2 rows read "done (PR #1, fe10568)" / "done (PR #2, 6487a5e)"; add a
   follow-up row for `completedActions` retention with the committed-history vs barrier distinction.
 
 ## Deferred
