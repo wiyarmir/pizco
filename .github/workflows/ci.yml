@@ -6,6 +6,13 @@ on:
 
 jobs:
   build:
+    # This runner is the maintainer's own machine. A pull request from a fork never runs here. The
+    # guard is a second layer: a fork's pull request runs the workflow from its own copy of this
+    # file, so the primary control is the repository setting that holds every outside
+    # contributor's workflow run for the maintainer's approval.
+    if: >-
+      github.event_name != 'pull_request' ||
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
