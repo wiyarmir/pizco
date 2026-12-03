@@ -65,13 +65,15 @@ targets) and one target publication per target — `jvm`, `android`, `iosArm64`,
 
 Only the **root metadata and the `android` publication are consumed and tested**. The app's Android
 classpaths select the Android variants; the JVM unit tests run against the classpath Gradle selects
-for Android unit tests, which is the same Android variant, not the published `jvm` one. `jvm` and
-Apple are **produced, not evidenced** (JS is evidenced since ADR 0012) — the Apple consumer of 3.1 is an XCFramework, not a
-Maven artifact. A JVM artifact consumer is a roadmap follow-up.
+for Android unit tests, which is the same Android variant, not the published `jvm` one. Apple
+is **produced, not evidenced** (JS is evidenced since ADR 0012) — the Apple consumer of 3.1 is an XCFramework, not a
+Maven artifact. Since milestone 5 the `jvm` variants are consumed by `examples/jvm` ([ADR 0014](0014-publication-and-image-input.md)).
 
 `shared-domain` and `pizco-testing` are published since milestone 4.2 (ADR 0012); their JS variants,
 and those of `pizco-core` and `pizco-model-http`, are consumed and checksum-verified by the browser
-consumer. `jvm` and Apple Maven artifacts remain produced, not evidenced.
+consumer. Apple Maven artifacts remain produced, not evidenced.
+
+Since milestone 5 the four modules are published to GitHub Packages by a tag-only release job and read from there by `examples/jvm` and `examples/android/remote`: see [ADR 0014](0014-publication-and-image-input.md).
 
 One version number governs all of it (R-127). The root `allprojects` block, the published
 modules and the consumer's `versionName` all read `pizcoVersion` from the library build's
