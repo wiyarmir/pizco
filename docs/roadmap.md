@@ -486,6 +486,16 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   remaining harness minors). Older platform and core follow-ups, JVM publication consumption, live
   browser evidence and release-configuration device performance stay deferred, not waived.
 
+## Milestone 5 follow-ups (recorded 2026-12-03, from the M5 build)
+
+- **`FreezeCheckTest.aMissingFreezeFileIsRefused` is flaky**: on `main` at `31d7aa9` it failed once
+  in CI with `java.io.IOException at ForEachOps.java:184` (CI run 47168447215, attempt 1) and passed
+  on the rerun of the same commit. The test builds its own repository under `@TempDir`, so the
+  failure is a race in that directory walk, not a committed-file change; find the walk and make it
+  tolerate a file removed mid-walk, or serialise the process that removes it.
+- **The Swift probe build prints a Gradle deprecation warning** (M5 Task 2 review): pre-existing,
+  making that build incompatible with Gradle 10; fix it before the Gradle 10 upgrade.
+
 ## Decisions taken for this roadmap
 
 - **Scenario format is JSON, not YAML** (R-38): kotlinx.serialization is already a core dependency; adding a YAML parser buys nothing. The strategy's YAML example is illustrative and maps one-to-one.
