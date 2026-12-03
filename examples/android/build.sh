@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Evidence run for the Android consumer (spec §5).
 #
-# Publishes pizco-core, pizco-model-http and pizco-model-llama into a fresh, build-local Maven
+# Publishes pizco-core, pizco-model-http and pizco-model-llama (and pizco-testing and
+# shared-domain, which the remote consumer :remote uses) into a fresh, build-local Maven
 # repository, then builds and tests examples/android against that repository alone — no
 # mavenLocal(), no included build — and prints the evidence record. Run it from anywhere; it
 # locates the repository itself.
@@ -218,12 +219,16 @@ trap 'rm -rf "$repo" "$log"' EXIT
   :app:verifyPizcoResolution \
   :app:testDebugUnitTest --rerun \
   :app:api34DebugAndroidTest --rerun \
-  :deathtest:api34DebugAndroidTest --rerun) | tee "$log"
+  :deathtest:api34DebugAndroidTest --rerun \
+  :remote:testDebugUnitTest --rerun \
+  :remote:api34DebugAndroidTest --rerun) | tee "$log"
 
 # The death test runs on the *same* api34 managed device as the consumer subset (one AVD for the
 # whole build, declared in build.gradle.kts), so Gradle runs the two suites in turn rather than
 # starting a second emulator on the same AVD, which GMD cannot do (R-148).
-for task in :app:testDebugUnitTest :app:api34DebugAndroidTest :deathtest:api34DebugAndroidTest; do
+# The remote consumer (:remote) shares that device too.
+for task in :app:testDebugUnitTest :app:api34DebugAndroidTest :deathtest:api34DebugAndroidTest \
+  :remote:testDebugUnitTest :remote:api34DebugAndroidTest; do
   if grep -qE "^> Task $task (UP-TO-DATE|FROM-CACHE|SKIPPED|NO-SOURCE)" "$log"; then
     echo "$task did not execute (Gradle reported it up to date, cached or skipped); the record" \
       "would describe an earlier run" >&2
@@ -239,6 +244,16 @@ done
 # emulator on every build.
 require_diagnostic_executed "$live_results_dir"
 
+# The remote consumer's two scripted cases must both have executed and passed on the device.
+remote_results="$here/remote/build/outputs/androidTest-results/managedDevice"
+read -r remote_total remote_skipped remote_failed <<<"$(class_counts RemoteDinnerTest "$remote_results")"
+if (( remote_total != 2 || remote_skipped > 0 || remote_failed > 0 )); then
+  echo "RemoteDinnerTest: $remote_total cases (2 expected), $remote_skipped skipped," \
+    "$remote_failed failed" >&2
+  exit 1
+fi
+echo "== remote consumer: $remote_total RemoteDinnerTest cases executed, none skipped"
+
 # A requested live run must actually have run: the report is the only evidence of that.
 if [[ -n "${PIZCO_LIVE:-}" ]]; then
   require_live_executed "$live_results_dir"
@@ -251,6 +266,7 @@ resolution="$here/app/build/pizco-resolution.txt"
 results="$here/app/build/outputs/androidTest-results/managedDevice"
 unit_results="$here/app/build/test-results/testDebugUnitTest"
 death_results="$here/deathtest/build/outputs/androidTest-results/managedDevice"
+remote_unit_results="$here/remote/build/test-results/testDebugUnitTest"
 
 echo
 echo "=============================== evidence record ==============================="
@@ -286,7 +302,7 @@ fi
 echo
 
 echo "test counts per suite:"
-python3 - "$unit_results" "$results" "$death_results" <<'PY'
+python3 - "$unit_results" "$results" "$death_results" "$remote_unit_results" "$remote_results" <<'PY'
 import sys, glob, os, xml.etree.ElementTree as ET
 
 # Counted per <testcase>, not from the <testsuite> attributes, because AGP's managed-device report
@@ -331,6 +347,8 @@ def report(label, pattern):
 report("unit", os.path.join(sys.argv[1], "*.xml"))
 report("instrumented", os.path.join(sys.argv[2], "**", "TEST-*.xml"))
 report("death test", os.path.join(sys.argv[3], "**", "TEST-*.xml"))
+report("remote unit", os.path.join(sys.argv[4], "*.xml"))
+report("remote instrumented", os.path.join(sys.argv[5], "**", "TEST-*.xml"))
 PY
 # Both death-test cases must have executed, with nothing skipped and nothing failed. The gate and
 # its counter live in death-gate.sh so tests/death-gate-test.sh can drive them over the reports a

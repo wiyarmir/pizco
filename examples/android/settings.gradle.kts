@@ -8,16 +8,37 @@ pluginManagement {
   }
 }
 
-// One version number for the whole project: read it from the library build's gradle.properties.
-val pizcoVersion =
-  Properties()
-    .apply { file("../../gradle.properties").inputStream().use { load(it) } }
-    .getProperty("pizcoVersion") ?: error("pizcoVersion is missing from ../../gradle.properties")
-
-// Evidence mode resolves published artifacts from the repository at -PpizcoRepo; without it the
-// consumer iterates against the library build itself via an included build. mavenLocal() is never
-// added: evidence must come from the fresh repository alone.
+// Three modes, chosen here:
+// - evidence (-PpizcoRepo=<path>, build.sh): published artifacts from that repository alone;
+// - remote (-PpizcoRemote=true -PpizcoVersion=<v>, remote.sh): published artifacts from GitHub
+//   Packages alone, with credentials from PIZCO_PACKAGES_USER/PIZCO_PACKAGES_TOKEN, falling back to
+//   GITHUB_ACTOR/GITHUB_TOKEN. Run it with --no-configuration-cache, as remote.sh does: these
+//   settings read the credentials, which a configuration cache entry would store on disk (R-476);
+// - composite (neither): the consumer iterates against the library build itself via an included
+//   build.
+// mavenLocal() is never added: evidence must come from the chosen repository alone.
 val pizcoRepo: String? = providers.gradleProperty("pizcoRepo").orNull
+
+val pizcoRemote: Boolean = providers.gradleProperty("pizcoRemote").orNull == "true"
+
+if (pizcoRemote && pizcoRepo != null) {
+  error("-PpizcoRemote=true and -PpizcoRepo are two different sources for Pizco; pass one")
+}
+
+fun env(name: String): String? =
+  providers.environmentVariable(name).orNull?.takeIf { it.isNotEmpty() }
+
+// One version number for the whole project. In remote mode it is the release under test, stated by
+// the caller; otherwise it is read from the library build's gradle.properties.
+val pizcoVersion: String =
+  if (pizcoRemote) {
+    providers.gradleProperty("pizcoVersion").orNull
+      ?: error("-PpizcoRemote=true needs -PpizcoVersion=<release version>")
+  } else {
+    Properties()
+      .apply { file("../../gradle.properties").inputStream().use { load(it) } }
+      .getProperty("pizcoVersion") ?: error("pizcoVersion is missing from ../../gradle.properties")
+  }
 
 gradle.beforeProject {
   extra["pizcoVersion"] = pizcoVersion
@@ -27,16 +48,35 @@ gradle.beforeProject {
 
 dependencyResolutionManagement {
   versionCatalogs { create("libs") { from(files("../../gradle/libs.versions.toml")) } }
-  if (pizcoRepo != null) {
+  if (pizcoRepo != null || pizcoRemote) {
     repositories {
       // exclusiveContent, not content { includeGroup(...) }: includeGroup only says this repository
       // may serve the group, leaving google() and mavenCentral() free to serve it too. Exclusive
-      // content is what makes the evidence repository the only possible source for Pizco.
+      // content is what makes the chosen repository the only possible source for Pizco, and Pizco
+      // the only thing asked of it.
       exclusiveContent {
         forRepository {
-          maven {
-            name = "evidence"
-            url = uri(pizcoRepo)
+          if (pizcoRepo != null) {
+            maven {
+              name = "evidence"
+              url = uri(pizcoRepo)
+            }
+          } else {
+            maven {
+              name = "GitHubPackages"
+              url = uri("https://maven.pkg.github.com/wiyarmir/pizco")
+              credentials {
+                val pizcoUser = env("PIZCO_PACKAGES_USER")
+                val pizcoToken = env("PIZCO_PACKAGES_TOKEN")
+                if (pizcoUser != null && pizcoToken != null) {
+                  username = pizcoUser
+                  password = pizcoToken
+                } else {
+                  username = env("GITHUB_ACTOR")
+                  password = env("GITHUB_TOKEN")
+                }
+              }
+            }
           }
         }
         filter { includeGroup("es.wiyarmir.pizco") }
@@ -52,7 +92,7 @@ dependencyResolutionManagement {
   }
 }
 
-if (pizcoRepo == null) {
+if (pizcoRepo == null && !pizcoRemote) {
   includeBuild("../..")
 }
 
@@ -63,3 +103,7 @@ include(":app")
 // The black-box process-death test (design §5). Its own application id, so `am kill` on the
 // example app cannot kill the test that is killing it.
 include(":deathtest")
+
+// The remote consumer (P-5): the published core, HTTP adapter and dinner domain, without the
+// embedded engine.
+include(":remote")
