@@ -9,7 +9,8 @@
 # names. The manifest case checks the listed paths, the exclusions, the order and every SHA-256
 # against `shasum -a 256`. The provenance cases build a fake consumer Gradle cache from a complete
 # repository and its manifest, break one thing each, and assert the exit code and the violation.
-# The registry cases serve a complete repository over loopback HTTP and break one served file each.
+# The registry cases serve a complete repository over loopback HTTP, directly, through redirects
+# and with delayed visibility, and break one served file each.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -370,33 +371,70 @@ home="$(fresh_home absent)"
 expect_provenance_violation "required module absent" "$home" \
   "shared-domain-jvm: required module absent" pizco-core pizco-core-jvm shared-domain-jvm
 
-# verify-registry.sh: a complete staging repository served over loopback by `python3 -m
-# http.server` stands in for the registry (no credentials are set, so none are sent), checked
-# against that repository's manifest. Each case breaks one served file, runs the check and restores
-# the file.
+# verify-registry.sh: a complete staging repository served over loopback by a small
+# `http.server` registry stands in for GitHub Packages (no credentials are set, so none are sent),
+# checked against that repository's manifest. Besides plain files, the server answers
+# `/redirect/<path>` with a 302 to `/<path>` (as GitHub Packages redirects to its blob storage) and
+# `/late<N>/<path>` with 404 for the first N requests of each path, then the file. Each case breaks
+# one served file, runs the check and restores the file.
 reg_repo="$(fresh registry)"
 reg_manifest="$work/registry-manifest.json"
 python3 "$tools/manifest.py" "$reg_repo" "$version" "v$version" 0123abcd >"$reg_manifest"
-reg_port="$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
-python3 -m http.server --bind 127.0.0.1 --directory "$reg_repo" "$reg_port" >"$work/http.log" 2>&1 &
+python3 -I - "$reg_repo" "$work/registry-port" 2>"$work/http.log" <<'PY4' &
+import collections, functools, http.server, re, sys
+
+repo, port_file = sys.argv[1], sys.argv[2]
+seen = collections.Counter()
+
+class Handler(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        m = re.match(r"^/late(\d+)(/.*)$", self.path)
+        if self.path.startswith("/redirect/"):
+            self.send_response(302)
+            self.send_header("Location", self.path[len("/redirect"):])
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+        elif m:
+            seen[m.group(2)] += 1
+            if seen[m.group(2)] <= int(m.group(1)):
+                self.send_error(404)
+            else:
+                self.path = m.group(2)
+                super().do_GET()
+        else:
+            super().do_GET()
+
+server = http.server.ThreadingHTTPServer(
+    ("127.0.0.1", 0), functools.partial(Handler, directory=repo))
+with open(port_file, "w") as f:
+    f.write(str(server.server_address[1]))
+sys.stderr.flush()
+server.serve_forever()
+PY4
 reg_pid=$!
 trap 'kill "$reg_pid" 2>/dev/null || true; rm -rf "$work"' EXIT
-reg_url="http://127.0.0.1:$reg_port"
 for _ in $(seq 1 50); do
-  curl -fsS -o /dev/null "$reg_url/" 2>/dev/null && break
+  [[ -s "$work/registry-port" ]] && curl -sf -o /dev/null "http://127.0.0.1:$(cat "$work/registry-port")/" && break
   sleep 0.1
 done
+if ! [[ -s "$work/registry-port" ]] ||
+  ! curl -sf -o /dev/null "http://127.0.0.1:$(cat "$work/registry-port")/"; then
+  echo "staging server did not start" >&2
+  exit 1
+fi
+reg_url="http://127.0.0.1:$(cat "$work/registry-port")"
 
+# Runs verify-registry.sh against $reg_url$1 with no credentials and no retry delay.
 registry() {
   env -u PIZCO_PACKAGES_USER -u PIZCO_PACKAGES_TOKEN -u GITHUB_ACTOR -u GITHUB_TOKEN \
-    "$tools/verify-registry.sh" "$reg_manifest" "$reg_url"
+    PIZCO_REGISTRY_RETRY_DELAY=0 "$tools/verify-registry.sh" "$reg_manifest" "$reg_url${1:-}"
 }
 
-# Runs the registry check and requires exit 1 and an output line containing $2.
+# Runs the registry check under prefix $3 and requires exit 1 and an output line containing $2.
 expect_registry_violation() {
   local name="$1" needle="$2" out status
   set +e
-  out="$(registry 2>&1)"
+  out="$(registry "${3:-}" 2>&1)"
   status=$?
   set -e
   if ((status != 1)); then
@@ -408,19 +446,34 @@ expect_registry_violation() {
   fi
 }
 
+# Requests in the server log whose path starts with $1.
+requests() {
+  grep -cF "\"GET $1" "$work/http.log" || true
+}
+
+# Runs the registry check under prefix $2 and requires exit 0 and `registry: ok (<n> files)`.
+expect_registry_ok() {
+  local name="$1" out status
+  set +e
+  out="$(registry "${2:-}" 2>&1)"
+  status=$?
+  set -e
+  if ((status != 0)); then
+    fail "$name: exit $status; output: $out"
+    return 1
+  elif ! grep -qF "registry: ok ($reg_files files)" <<<"$out"; then
+    fail "$name: no 'registry: ok ($reg_files files)'; output: $out"
+    return 1
+  fi
+}
+
 reg_files="$(python3 -I -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["files"]))' "$reg_manifest")"
-set +e
-out="$(registry 2>&1)"
-status=$?
-set -e
-if ((status != 0)); then
-  fail "registry matches manifest: exit $status; output: $out"
-elif ! grep -qF "registry: ok ($reg_files files)" <<<"$out"; then
-  fail "registry matches manifest: no 'registry: ok ($reg_files files)'; output: $out"
-elif (($(grep -c '"GET /es/' "$work/http.log") != reg_files)); then
-  fail "registry matches manifest: expected $reg_files downloads, server log has $(grep -c '"GET /es/' "$work/http.log")"
-else
-  echo "ok: registry matches manifest"
+if expect_registry_ok "registry matches manifest"; then
+  if (($(requests /es/) != reg_files)); then
+    fail "registry matches manifest: expected $reg_files downloads, server log has $(requests /es/)"
+  else
+    echo "ok: registry matches manifest"
+  fi
 fi
 
 jar_path="$group_path/pizco-core-jvm/$version/pizco-core-jvm-$version.jar"
@@ -431,7 +484,13 @@ cp "$work/saved" "$reg_repo/$jar_path"
 
 aar_path="$group_path/pizco-core-android/$version/pizco-core-android-$version.aar"
 mv "$reg_repo/$aar_path" "$work/saved"
-expect_registry_violation "registry file missing (404)" "$aar_path: HTTP 404"
+before="$(requests "/$aar_path")"
+expect_registry_violation "registry file missing (404) after every retry" "$aar_path: HTTP 404"
+if (($(requests "/$aar_path") - before != 6)); then
+  fail "registry file missing: expected 6 attempts, server log has $(($(requests "/$aar_path") - before))"
+else
+  echo "ok: registry file missing is tried 6 times"
+fi
 mv "$work/saved" "$reg_repo/$aar_path"
 
 # Same size, different bytes: only the SHA-256 can reject it.
@@ -445,6 +504,41 @@ open(p, "w").write(s.replace("Fake description", "Faux description"))
 PY3
 expect_registry_violation "registry POM checked like any other file" "$pom_path: sha256"
 cp "$work/saved" "$reg_repo/$pom_path"
+
+# Every file answered with a 302 to its real path: the check follows it and compares the final
+# bytes, both when they match and when they differ (a saved redirect body would match neither).
+before="$(requests /es/)"
+if expect_registry_ok "registry redirects" /redirect; then
+  if (($(requests /redirect/) != reg_files || $(requests /es/) - before != reg_files)); then
+    fail "registry redirects: expected $reg_files redirects and $reg_files followed downloads"
+  else
+    echo "ok: registry redirects are followed"
+  fi
+fi
+cp "$reg_repo/$jar_path" "$work/saved"
+echo "tampered" >>"$reg_repo/$jar_path"
+expect_registry_violation "registry redirect target differs" \
+  "$jar_path: size $(wc -c <"$reg_repo/$jar_path" | tr -d ' ') != manifest" /redirect
+cp "$work/saved" "$reg_repo/$jar_path"
+
+# Every file 404s twice, then appears (post-publish visibility): retried, then passes.
+if expect_registry_ok "registry files appear after 404s" /late2; then
+  if (($(requests /late2/) != 3 * reg_files)); then
+    fail "registry files appear after 404s: expected $((3 * reg_files)) requests, got $(requests /late2/)"
+  else
+    echo "ok: registry files appear after 404s"
+  fi
+fi
+
+# A file that differs is not retried.
+cp "$reg_repo/$jar_path" "$work/saved"
+echo "tampered" >>"$reg_repo/$jar_path"
+before="$(requests "/$jar_path")"
+expect_registry_violation "registry mismatch is not retried" "$jar_path: size"
+if (($(requests "/$jar_path") - before != 1)); then
+  fail "registry mismatch is not retried: $(($(requests "/$jar_path") - before)) requests"
+fi
+cp "$work/saved" "$reg_repo/$jar_path"
 
 if ((failures > 0)); then
   echo "$failures release-tools case(s) failed" >&2

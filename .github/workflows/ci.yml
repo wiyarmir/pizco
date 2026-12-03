@@ -244,8 +244,11 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
           ORG_GRADLE_PROJECT_GitHubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+        # --no-configuration-cache: the credentials arrive as Gradle properties for this run only,
+        # and no cache entry is written from it (R-477).
         run: >-
-          ./gradlew :pizco-core:publishAllPublicationsToGitHubPackagesRepository
+          ./gradlew --no-configuration-cache
+          :pizco-core:publishAllPublicationsToGitHubPackagesRepository
           :pizco-model-http:publishAllPublicationsToGitHubPackagesRepository
           :pizco-testing:publishAllPublicationsToGitHubPackagesRepository
           :examples:shared-domain:publishAllPublicationsToGitHubPackagesRepository
@@ -288,6 +291,10 @@ jobs:
         env:
           MANIFEST: ${{ inputs.manifest }}
         run: |
+          if [[ "$MANIFEST" == /* || "/$MANIFEST/" == */../* ]]; then
+            echo "manifest must be a path inside the checkout, got $MANIFEST" >&2
+            exit 1
+          fi
           if [[ ! -f "$MANIFEST" ]]; then
             echo "no manifest at $MANIFEST in the checkout of $GITHUB_REF_NAME" >&2
             exit 1

@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 # Checks a registry against the release manifest (P-2): usage verify-registry.sh <manifest> <registry-url>
 #
-# Downloads every path the manifest lists from <registry-url>/<path> and compares its size and
-# SHA-256 with the manifest's. Prints one line per mismatch or failed download (404 included) and
-# exits 1 on any; prints `registry: ok (<n> files)` and exits 0 when every file matches.
+# Downloads every path the manifest lists from <registry-url>/<path>, following redirects (GitHub
+# Packages answers with a 302 to its blob storage; curl drops the credentials on a cross-host
+# redirect), and compares its size and SHA-256 with the manifest's. A 404 is retried, up to 6
+# attempts per file, PIZCO_REGISTRY_RETRY_DELAY seconds apart (default 10), because a file can
+# become visible shortly after the publish; any other failure and any mismatch fail at once.
+# Prints one line per mismatch or failed download and exits 1 on any; prints
+# `registry: ok (<n> files)` and exits 0 when every file matches.
 # Credentials, sent only when set: PIZCO_PACKAGES_USER/PIZCO_PACKAGES_TOKEN when both are set, else
 # GITHUB_ACTOR/GITHUB_TOKEN when both are set.
 set -euo pipefail
@@ -37,18 +41,26 @@ for f in json.load(open(sys.argv[1]))["files"]:
     print(f["path"], f["sha256"], f["size"])
 PY
 
+attempts=6
+delay="${PIZCO_REGISTRY_RETRY_DELAY:-10}"
 failures=0
 count=0
 while read -r path sha size; do
   count=$((count + 1))
   file="$tmp/download"
-  rm -f "$file"
-  set +e
-  code="$(curl -fsS ${auth[@]+"${auth[@]}"} -o "$file" -w '%{http_code}' "$registry/$path" 2>"$tmp/curl.err")"
-  status=$?
-  set -e
+  for ((attempt = 1; ; attempt++)); do
+    rm -f "$file"
+    set +e
+    code="$(curl -fsSL ${auth[@]+"${auth[@]}"} -o "$file" -w '%{http_code}' "$registry/$path" 2>"$tmp/curl.err")"
+    status=$?
+    set -e
+    if ((status == 0 || attempt >= attempts)) || [[ "$code" != 404 ]]; then
+      break
+    fi
+    sleep "$delay"
+  done
   if ((status != 0)); then
-    echo "$path: HTTP $code (curl exit $status: $(tr '\n' ' ' <"$tmp/curl.err"))"
+    echo "$path: HTTP $code after $attempt attempt(s) (curl exit $status: $(tr '\n' ' ' <"$tmp/curl.err"))"
     failures=$((failures + 1))
     continue
   fi
