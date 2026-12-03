@@ -33,6 +33,8 @@ fi
 # conflict Gradle Managed Devices cannot survive (R-148). Nothing is started or killed here.
 # shellcheck source=emulator-guard.sh
 source "$here/emulator-guard.sh"
+# shellcheck source=class-counts.sh
+source "$here/class-counts.sh"
 adb="$(command -v adb || echo "${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}/platform-tools/adb")"
 if [[ -x "$adb" ]]; then
   check_emulator_conflict "$adb"
@@ -44,9 +46,14 @@ tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 tmp="${tmp%/}"
 home="$(mktemp -d "$tmp/pizco-gradle-home.XXXXXX")"
 log="$(mktemp "$tmp/pizco-consumer-log.XXXXXX")"
-# Stops the daemon this run started in the throwaway home, then removes the home and the log.
+# Stops the daemon this run started in the throwaway home, waits (up to 30 s) for it to exit, since
+# a stopping daemon still writes into the home, then removes the home and the log.
 cleanup() {
   "$here/gradlew" -p "$here" --gradle-user-home "$home" --stop -q >/dev/null 2>&1 || true
+  for _ in $(seq 1 60); do
+    pgrep -f "$home" >/dev/null || break
+    sleep 0.5
+  done
   rm -rf "$home" "$log"
 }
 trap cleanup EXIT
@@ -69,6 +76,9 @@ for task in :remote:testDebugUnitTest :remote:api34DebugAndroidTest; do
     exit 1
   fi
 done
+
+# Both scripted cases must have executed and passed on the device, as build.sh requires.
+require_remote_dinner_executed "$here/remote/build/outputs/androidTest-results/managedDevice"
 
 echo "== provenance against $manifest"
 python3 "$root/tools/release/verify-provenance.py" --manifest "$manifest" \

@@ -23,6 +23,7 @@ import es.wiyarmir.pizco.session.InMemorySessionStore
 import es.wiyarmir.pizco.tool.Tool
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,42 +62,75 @@ object RemoteDinner {
 /**
  * Sends the dinner request once to the OpenAI-compatible server named by the `pizcoBaseUrl` and
  * `pizcoModel` string extras, through the HTTP adapter on Ktor's OkHttp engine, and shows what the
- * session saved. Without both extras it shows how to launch it. The platform's default network
- * security applies: the server must be reachable over HTTPS.
+ * session saved, or the exception that ended the run. Without both extras it shows how to launch
+ * it. The platform's default network security applies: the server must be reachable over HTTPS.
+ *
+ * The request is sent once per launch: an activity recreated after a configuration change restores
+ * its status from the saved state and never sends again. A run still in flight when the activity is
+ * destroyed is cancelled and reported as interrupted.
  */
 class RemoteActivity : Activity() {
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private val client = HttpClient(OkHttp)
+  private lateinit var status: TextView
+  private var finished = false
 
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
-    val status = TextView(this).apply { setPadding(32, 32, 32, 32) }
+    status = TextView(this).apply { setPadding(32, 32, 32, 32) }
     setContentView(status)
+
+    if (savedInstanceState != null) {
+      val saved = savedInstanceState.getString(STATE_STATUS).orEmpty()
+      finished = true
+      status.text =
+        if (savedInstanceState.getBoolean(STATE_FINISHED)) saved
+        else "$saved\nInterrupted by a configuration change; not sent again."
+      return
+    }
 
     val baseUrl = intent.getStringExtra(EXTRA_BASE_URL)
     val model = intent.getStringExtra(EXTRA_MODEL)
     if (baseUrl.isNullOrBlank() || model.isNullOrBlank()) {
+      finished = true
       status.text = "Launch with --es $EXTRA_BASE_URL <url> --es $EXTRA_MODEL <model>."
       return
     }
     status.text = "Planning dinner with $model…"
     scope.launch {
       val repository = InMemoryPlanRepository()
-      val result =
+      val text = runCatching {
         RemoteDinner.session(
             OpenAiChatAdapter(client, OpenAiChatConfig(baseUrl = baseUrl, model = model)),
             DinnerService(RecipeCatalogues.V1, repository),
           )
           .send(RemoteDinner.USER_MESSAGE)
-      val text =
-        when (result) {
-          is RunResult.Completed ->
-            "saved ${repository.list().joinToString { it.planId }}, " +
-              "ledger ${repository.ledger().size}"
-          else -> "run ended without completing: $result"
-        }
-      runOnUiThread { status.text = text }
+      }
+        .fold(
+          onSuccess = { result ->
+            when (result) {
+              is RunResult.Completed ->
+                "saved ${repository.list().joinToString { it.planId }}, " +
+                  "ledger ${repository.ledger().size}"
+              else -> "run ended without completing: $result"
+            }
+          },
+          onFailure = { error ->
+            if (error is CancellationException) throw error
+            "run failed: $error"
+          },
+        )
+      runOnUiThread {
+        finished = true
+        status.text = text
+      }
     }
+  }
+
+  override fun onSaveInstanceState(outState: Bundle) {
+    super.onSaveInstanceState(outState)
+    outState.putString(STATE_STATUS, status.text.toString())
+    outState.putBoolean(STATE_FINISHED, finished)
   }
 
   override fun onDestroy() {
@@ -108,5 +142,7 @@ class RemoteActivity : Activity() {
   private companion object {
     const val EXTRA_BASE_URL = "pizcoBaseUrl"
     const val EXTRA_MODEL = "pizcoModel"
+    const val STATE_STATUS = "status"
+    const val STATE_FINISHED = "finished"
   }
 }

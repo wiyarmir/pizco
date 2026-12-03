@@ -12,14 +12,22 @@ pluginManagement {
 // - evidence (-PpizcoRepo=<path>, build.sh): published artifacts from that repository alone;
 // - remote (-PpizcoRemote=true -PpizcoVersion=<v>, remote.sh): published artifacts from GitHub
 //   Packages alone, with credentials from PIZCO_PACKAGES_USER/PIZCO_PACKAGES_TOKEN, falling back to
-//   GITHUB_ACTOR/GITHUB_TOKEN. Run it with --no-configuration-cache, as remote.sh does: these
-//   settings read the credentials, which a configuration cache entry would store on disk (R-476);
+//   GITHUB_ACTOR/GITHUB_TOKEN. It refuses to run with the configuration cache on (see below);
 // - composite (neither): the consumer iterates against the library build itself via an included
 //   build.
 // mavenLocal() is never added: evidence must come from the chosen repository alone.
 val pizcoRepo: String? = providers.gradleProperty("pizcoRepo").orNull
 
 val pizcoRemote: Boolean = providers.gradleProperty("pizcoRemote").orNull == "true"
+
+// Remote mode reads the package credentials below; a configuration cache entry would store them on
+// disk, so the cache must be off for it (R-476).
+if (pizcoRemote && gradle.startParameter.isConfigurationCacheRequested) {
+  error(
+    "-PpizcoRemote=true reads the GitHub Packages credentials, which the configuration cache " +
+      "would store on disk; pass --no-configuration-cache (remote.sh does)"
+  )
+}
 
 if (pizcoRemote && pizcoRepo != null) {
   error("-PpizcoRemote=true and -PpizcoRepo are two different sources for Pizco; pass one")
