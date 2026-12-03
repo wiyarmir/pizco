@@ -61,19 +61,19 @@ What was observed while building it:
 `maven-publish` on `pizco-core` and `pizco-model-http` (and, since milestone 4.2, `shared-domain` and `pizco-testing`; ADR 0012), at `es.wiyarmir.pizco:<module>` and
 version `pizcoVersion`. Each module publishes a root publication (Gradle module metadata over the
 targets) and one target publication per target — `jvm`, `android`, `iosArm64`, `iosSimulatorArm64`,
-`macosArm64`, `js` — so the root metadata is complete.
+`macosArm64`, `js` (`shared-domain` has no `macosArm64`) — so the root metadata is complete.
 
 Only the **root metadata and the `android` publication are consumed and tested**. The app's Android
 classpaths select the Android variants; the JVM unit tests run against the classpath Gradle selects
 for Android unit tests, which is the same Android variant, not the published `jvm` one. Apple
 is **produced, not evidenced** (JS is evidenced since ADR 0012) — the Apple consumer of 3.1 is an XCFramework, not a
-Maven artifact. Since milestone 5 the `jvm` variants are consumed by `examples/jvm` ([ADR 0014](0014-publication-and-image-input.md)).
+Maven artifact. Since milestone 5 the `jvm` variants are consumed by `examples/jvm` from a local staging repository on every push, and from GitHub Packages from the first release run at the `v0.1.x` checkpoint ([ADR 0014](0014-publication-and-image-input.md)).
 
 `shared-domain` and `pizco-testing` are published since milestone 4.2 (ADR 0012); their JS variants,
 and those of `pizco-core` and `pizco-model-http`, are consumed and checksum-verified by the browser
 consumer. Apple Maven artifacts remain produced, not evidenced.
 
-Since milestone 5 the four modules are published to GitHub Packages by a tag-only release job and read from there by `examples/jvm` and `examples/android/remote`: see [ADR 0014](0014-publication-and-image-input.md).
+Since milestone 5 a tag-only release job publishes the four modules to GitHub Packages, and `examples/jvm` and `examples/android/remote` read them from there; its first run is at the `v0.1.x` checkpoint: see [ADR 0014](0014-publication-and-image-input.md).
 
 One version number governs all of it (R-127). The root `allprojects` block, the published
 modules and the consumer's `versionName` all read `pizcoVersion` from the library build's
