@@ -14,7 +14,7 @@
 
 ## Global Constraints
 
-- Branch `m4-4-search-contract` (cut from `main` at `1ed0c69`, PR #16 merged; its first commit `cd31ef1` holds the spec, R-345 and roadmap row 4.4). One PR for the milestone; the eval-2 adjudication alone may land in a follow-up PR (spec Status). Conventional-commit subjects, no AI-attribution trailers of any kind, never reply to PR comments or reviews.
+- Branch `m4-4-search-contract` (cut from `main` at `c18091c`, PR #16 merged; its first commit `cd31ef1` holds the spec, R-345 and roadmap row 4.4). One PR for the milestone; the eval-2 adjudication alone may land in a follow-up PR (spec Status). Conventional-commit subjects, no AI-attribution trailers of any kind, never reply to PR comments or reviews.
 - Every task passes `./gradlew ktfmtCheck jvmTest :evaluation:test` (and `:pizco-model-llama:jvmTest` when it touches that module). Tasks that touch `examples/shared-domain` or `pizco-model-llama` main sources also pass `./gradlew testAndroidHostTest iosSimulatorArm64Test jsNodeTest :examples:shared-domain:jsBrowserTest`, and shared-domain changes pass `examples/browser/build.sh`.
 - **ktfmt:** run `./gradlew ktfmtFormat` as its own invocation first, then the verification command that starts with `ktfmtCheck`. Never put `ktfmtFormat` and `ktfmtCheck` in one Gradle invocation.
 - Tests assert domain effects (attempt files, `progress.json`, `runner.jsonl`, repository state, ledger, invocation counts, rendered prompts), not only text.
@@ -671,10 +671,10 @@ Every adjudication role is one `claude -p` process launched by `/private/tmp/din
   examples/browser/build.sh
   ```
   `ktfmtFormat` must leave `git status` clean (anything it reformats is committed before the check runs again).
-  Expected: BUILD SUCCESSFUL; `build.sh` exit 0. Also `git diff --exit-code 1ed0c69 -- evaluation/tasks evaluation/corpus-v1 evaluation/reports/2026-11-25-corpus-v1-eval-1 evaluation/reports/2026-11-25-development-benchmark-eval-1 evaluation/reports/2026-11-25-development-benchmark-eval-1-scoping` → exit 0, and every M4.4 `campaign.json` carries the same `instructionsHash`.
-- [ ] **Step 2: Whole-branch review** by a fresh reviewer subagent over `git diff 1ed0c69..HEAD`; fix waves re-verified.
+  Expected: BUILD SUCCESSFUL; `build.sh` exit 0. Also `git diff --exit-code c18091c -- evaluation/tasks evaluation/corpus-v1 evaluation/reports/2026-11-25-corpus-v1-eval-1 evaluation/reports/2026-11-25-development-benchmark-eval-1 evaluation/reports/2026-11-25-development-benchmark-eval-1-scoping` → exit 0, and every M4.4 `campaign.json` carries the same `instructionsHash`.
+- [ ] **Step 2: Whole-branch review** by a fresh reviewer subagent over `git diff c18091c..HEAD`; fix waves re-verified.
 - [ ] **Step 3: CX-11** on the whole branch (including the last fix wave) against the spec's acceptance criteria; every fix wave after an approval gets its own pass.
-- [ ] **Step 4: PR.** The draft PR opened in Task 14 is marked ready (`gh pr ready <n>`); re-fetch reviews and inline comments (`gh pr view <n> --comments`, `gh api repos/wiyarmir/pizco/pulls/<n>/comments`) immediately before declaring any review response complete; fix, push, stop — never reply. With `VERDICT: APPROVED` and the required `build` check green, squash-merge with subject `Milestone 4.4: search-contract alignment and small-model viability`. Milestone squash subject per repository precedent (dc8466b, ec23ae2, f3cdf20); every commit on the branch is conventional. Only the two closing outcomes of Task 24 merge.
+- [ ] **Step 4: PR.** The draft PR opened in Task 14 is marked ready (`gh pr ready <n>`); re-fetch reviews and inline comments (`gh pr view <n> --comments`, `gh api repos/wiyarmir/pizco/pulls/<n>/comments`) immediately before declaring any review response complete; fix, push, stop — never reply. With `VERDICT: APPROVED` and the required `build` check green, squash-merge with subject `Milestone 4.4: search-contract alignment and small-model viability`. Milestone squash subject per repository precedent (7317584, 9f560ff, 091894c); every commit on the branch is conventional. Only the two closing outcomes of Task 24 merge.
 
 ## Findings log
 
