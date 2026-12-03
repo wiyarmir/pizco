@@ -90,8 +90,10 @@ that system image); the release job runs it, this guide does not.
 
 ### Registry and credentials
 
-The registry is `https://maven.pkg.github.com/wiyarmir/pizco`. It is **private**, because the
-repository is: you need read access to the repository to read its packages.
+The registry is `https://maven.pkg.github.com/wiyarmir/pizco`. GitHub Packages requires
+authentication for every Maven download, public packages included, so you need a GitHub token
+even when the packages are public; while they are private you also need read access to the
+repository.
 
 Gradle reads the credentials from two environment variables:
 

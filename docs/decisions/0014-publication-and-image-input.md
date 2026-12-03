@@ -73,10 +73,12 @@ the repository URL, the `Apache-2.0` licence and the SCM URL (R-474 c).
 
 #### Registry and immutability
 
-The registry is GitHub Packages at `https://maven.pkg.github.com/wiyarmir/pizco`. It is
-**private** because the repository is; changing that is the maintainer's call (R-447 B1). Reading
-it needs read access to the repository and, outside CI, a classic personal access token with
-`read:packages`. CI reads it with `GITHUB_TOKEN`.
+The registry is GitHub Packages at `https://maven.pkg.github.com/wiyarmir/pizco`. GitHub Packages
+requires authentication for every Maven download, public packages included, so reading it needs a
+GitHub token with `read:packages` (outside CI, a classic personal access token) whatever the
+repository's visibility; while the packages are private it also needs read access to the
+repository (R-447 B1, R-483). CI reads it with `GITHUB_TOKEN`. A registry anyone can read without a
+token, Maven Central, stays deferred.
 
 Publishing authenticates through `credentials(PasswordCredentials::class)` on the `GitHubPackages`
 repository, that is the Gradle properties `GitHubPackagesUsername`/`GitHubPackagesPassword`,
