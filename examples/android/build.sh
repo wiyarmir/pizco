@@ -71,7 +71,6 @@ print(total, skipped, failed)
 PY
 }
 
-
 # The device-subset diagnostic self-test (R-204): the whole attempt machinery over a scripted
 # adapter that answers one scenario wrongly on purpose. It must run, on this emulator, on every
 # build: it is what proves a wrong model answer still produces a complete, honestly graded record

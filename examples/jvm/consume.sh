@@ -21,7 +21,7 @@ consume() {
   consume_log="$(mktemp "$tmp/pizco-consumer-log.XXXXXX")"
   echo "== consumer: fresh Gradle user home $consume_home"
 
-  "$consume_here/gradlew" -p "$consume_here" --gradle-user-home "$consume_home" \
+  "$consume_here/gradlew" -p "$consume_here" --gradle-user-home "$consume_home" --no-daemon \
     ktfmtCheck test run -PpizcoVersion="$version" "$@" --rerun-tasks | tee "$consume_log"
 
   if ! grep -qx "saved plan-1, ledger 1" "$consume_log"; then
@@ -47,12 +47,9 @@ PY
     pizco-testing pizco-testing-jvm shared-domain shared-domain-jvm
 }
 
-# Stops the daemon this run started in the throwaway home, then removes the home and the log.
+# Removes the home and the log. consume runs Gradle with --no-daemon, so no daemon outlives the run
+# and writes into the home after it is removed.
 consume_cleanup() {
-  if [[ -n "$consume_home" ]]; then
-    "$consume_here/gradlew" -p "$consume_here" --gradle-user-home "$consume_home" --stop -q \
-      >/dev/null 2>&1 || true
-    rm -rf "$consume_home"
-  fi
+  [[ -z "$consume_home" ]] || rm -rf "$consume_home"
   [[ -z "$consume_log" ]] || rm -f "$consume_log"
 }

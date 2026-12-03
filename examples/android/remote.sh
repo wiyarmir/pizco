@@ -46,14 +46,9 @@ tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 tmp="${tmp%/}"
 home="$(mktemp -d "$tmp/pizco-gradle-home.XXXXXX")"
 log="$(mktemp "$tmp/pizco-consumer-log.XXXXXX")"
-# Stops the daemon this run started in the throwaway home, waits (up to 30 s) for it to exit, since
-# a stopping daemon still writes into the home, then removes the home and the log.
+# Removes the home and the log. Gradle runs below with --no-daemon, so no daemon outlives the run
+# and writes into the home after it is removed.
 cleanup() {
-  "$here/gradlew" -p "$here" --gradle-user-home "$home" --stop -q >/dev/null 2>&1 || true
-  for _ in $(seq 1 60); do
-    pgrep -f "$home" >/dev/null || break
-    sleep 0.5
-  done
   rm -rf "$home" "$log"
 }
 trap cleanup EXIT
@@ -61,7 +56,7 @@ echo "== consumer: fresh Gradle user home $home"
 
 # --no-configuration-cache: the settings read the package credentials in this mode, and a cache
 # entry would store them in this directory on the persistent runner (R-476).
-"$here/gradlew" -p "$here" --gradle-user-home "$home" --no-configuration-cache \
+"$here/gradlew" -p "$here" --gradle-user-home "$home" --no-daemon --no-configuration-cache \
   -PpizcoRemote=true -PpizcoVersion="$version" \
   :remote:testDebugUnitTest --rerun \
   :remote:api34DebugAndroidTest --rerun | tee "$log"
