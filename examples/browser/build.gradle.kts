@@ -17,6 +17,16 @@ val pizcoVersion = project.extra["pizcoVersion"] as String
 val pizcoEvidenceMode = project.extra["pizcoEvidenceMode"] as Boolean
 val pizcoRepoPath = project.extra["pizcoRepoPath"] as String
 
+// The consumer test compares the resolved artifact with `pizcoVersion`; the expectation is
+// generated from the property so no literal is kept here.
+val generateExpectedVersion =
+  tasks.register<Sync>("generateExpectedVersion") {
+    inputs.property("version", pizcoVersion)
+    from("src/versionTemplate")
+    into(layout.buildDirectory.dir("generated/expectedVersion"))
+    expand("version" to pizcoVersion)
+  }
+
 kotlin {
   js(IR) {
     browser {
@@ -36,6 +46,7 @@ kotlin {
       implementation(libs.kotlinx.serialization.json)
       implementation(kotlin("dom-api-compat"))
     }
+    jsTest { kotlin.srcDir(generateExpectedVersion) }
     jsTest.dependencies {
       implementation(kotlin("test"))
       implementation(libs.kotlinx.coroutines.test)

@@ -11,7 +11,7 @@ import kotlinx.browser.window
 class PizcoArtifactTest {
   @Test
   fun theFourModulesAreOnTheClasspathInABrowser() {
-    assertEquals("0.1.0", Pizco.VERSION)
+    assertEquals(EXPECTED_PIZCO_VERSION, Pizco.VERSION)
     assertTrue(RecipeCatalogues.V1.recipes.isNotEmpty())
     assertEquals("scripted", ScriptedModelAdapter(emptyList()).identity.id)
     assertTrue(js("typeof window.indexedDB") as String == "object")

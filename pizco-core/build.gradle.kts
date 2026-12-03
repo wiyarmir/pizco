@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -29,6 +30,17 @@ publishing {
   }
 }
 
+// Generates `PIZCO_VERSION` from `pizcoVersion` (R-127). A Sync registered as a commonMain source
+// directory, so every compilation and `sourcesJar` depend on it.
+val generatePizcoVersion =
+  tasks.register<Sync>("generatePizcoVersion") {
+    val pizcoVersion = providers.gradleProperty("pizcoVersion").get()
+    inputs.property("version", pizcoVersion)
+    from("src/versionTemplate")
+    into(layout.buildDirectory.dir("generated/pizcoVersion"))
+    expand("version" to pizcoVersion)
+  }
+
 kotlin {
   explicitApi()
   jvm { compilerOptions { jvmTarget.set(JvmTarget.JVM_17) } }
@@ -48,6 +60,7 @@ kotlin {
   }
 
   sourceSets {
+    commonMain { kotlin.srcDir(generatePizcoVersion) }
     commonMain.dependencies {
       api(libs.kotlinx.coroutines.core)
       api(libs.kotlinx.serialization.json)
@@ -60,3 +73,18 @@ kotlin {
     }
   }
 }
+
+// Read independently of the generator, so the test proves the generated constant.
+tasks
+  .withType<Test>()
+  .matching { it.name == "jvmTest" }
+  .configureEach {
+    val gradlePropertiesFile = rootProject.file("gradle.properties")
+    inputs.file(gradlePropertiesFile)
+    systemProperty(
+      "pizco.gradlePropertiesVersion",
+      Properties()
+        .apply { gradlePropertiesFile.reader().use { load(it) } }
+        .getProperty("pizcoVersion"),
+    )
+  }

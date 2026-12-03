@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.interop.apple
 
+import es.wiyarmir.pizco.Pizco as CorePizco
 import es.wiyarmir.pizco.RandomIdGenerator
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.policy.AllowAllPolicy
@@ -29,7 +30,7 @@ public class CreateOutcome(public val handle: SessionHandle?, public val error: 
 
 /** Entry point of the Apple facade. */
 public object Pizco {
-  public val version: String = "0.1.0"
+  public val version: String = CorePizco.VERSION
 
   /**
    * Creates a session over the given adapter, tools and - when the host brings its own - policy and

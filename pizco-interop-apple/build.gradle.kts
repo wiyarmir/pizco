@@ -22,7 +22,7 @@ kotlin {
       isStatic = true
       xcf.add(this)
       binaryOption("bundleId", "es.wiyarmir.pizco")
-      binaryOption("bundleShortVersionString", "0.1.0")
+      binaryOption("bundleShortVersionString", providers.gradleProperty("pizcoVersion").get())
       // Deployment targets iOS 17.0 / macOS 14.0 (spec §1). Kotlin/Native has no DSL for these;
       // the linker reads them from the Konan properties, which this override replaces.
       freeCompilerArgs +=

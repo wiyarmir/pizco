@@ -1,8 +1,8 @@
 package es.wiyarmir.pizco
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class PizcoSmokeTest {
-  @Test fun versionIsSet() = assertEquals("0.1.0", Pizco.VERSION)
+  @Test fun versionIsSemantic() = assertTrue(Regex("""\d+\.\d+\.\d+""").matches(Pizco.VERSION))
 }

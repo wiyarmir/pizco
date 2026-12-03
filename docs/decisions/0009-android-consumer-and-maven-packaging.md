@@ -75,10 +75,9 @@ consumer. `jvm` and Apple Maven artifacts remain produced, not evidenced.
 
 One version number governs all of it (R-127). The root `allprojects` block, the published
 modules and the consumer's `versionName` all read `pizcoVersion` from the library build's
-`gradle.properties`. `Pizco.VERSION` is not derived from it — it is a `const` literal — and two
-tests are what keep the two in step: core's own `PizcoSmokeTest`, and the consumer's
-`PizcoArtifactTest`, which asserts `BuildConfig.VERSION_NAME == Pizco.VERSION` against the resolved
-artifact. Generating the constant from the property is a follow-up.
+`gradle.properties`. `Pizco.VERSION` is generated from it
+(`:pizco-core:generatePizcoVersion`, M5), and the consumer's `PizcoArtifactTest` asserts
+`BuildConfig.VERSION_NAME == Pizco.VERSION` against the resolved artifact.
 
 ### The isolation assertion
 

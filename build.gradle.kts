@@ -7,7 +7,7 @@ plugins {
 }
 
 allprojects {
-  group = "es.wiyarmir.pizco"
+  group = providers.gradleProperty("pizcoGroup").get()
   version = providers.gradleProperty("pizcoVersion").get()
 }
 
