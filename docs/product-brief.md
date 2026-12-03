@@ -108,7 +108,7 @@ For the reference feature, target at least 90% correct completion on the held-ou
 3. **Mobile alpha:** package the local adapter, Swift facade, cancellation, and recovery examples. Run real-device evaluations.
 4. **Portable beta:** publish artifacts, browser/JVM examples, durable storage contracts, compatibility tests, and measured limits.
 
-A phase advances on its acceptance evidence, not on a calendar estimate. If a small model cannot select actions reliably, narrow the reference task or improve its tool/context design before expanding the framework.
+A phase advances on its acceptance evidence, not on a calendar estimate. If a small model cannot select actions reliably, narrow the reference task or improve its tool/context design before expanding the framework. *Superseded 2026-12-03 by R-444: framework progression no longer depends on a small model's reliability.*
 
 ## Open decisions
 

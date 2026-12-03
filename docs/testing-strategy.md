@@ -191,10 +191,10 @@ Run browser scenarios in an actual browser with browser-compatible transport and
 |---|---|
 | Every PR | Deterministic runtime/domain scenarios and offline protocol replay; shared target suites as supported. |
 | Adapter or facade changes | Relevant consumer compilation/integration checks and explicit live smoke checks when configured. |
-| Scheduled evaluation | Repeated real-model tasks with fixed versions, per-run resource/cost limits, and retained reports. |
+| Scheduled evaluation (optional, host-run) | Repeated real-model tasks with fixed versions, per-run resource/cost limits, and retained reports. |
 | Release candidate | All contract checks, fresh external consumers, browser coverage, and selected physical-device tasks. |
 
-Invariant violations fail deterministic CI immediately. Live task quality is reported against a versioned baseline and explicit release thresholds. The product brief's completion target is provisional until measured; no model-quality target can be claimed from scripted tests.
+Invariant violations fail deterministic CI immediately. Live task quality is reported against a versioned baseline. Pizco sets no model-quality release threshold (R-444): a host choosing a model sets its own, and the completed eval-1 and eval-2 records stay as measurements. No model-quality claim can be made from scripted tests.
 
 Each report records scenario and dataset revision, Pizco commit, adapter revision, model identity and quantization, prompt/template/schema versions, generation settings, host/OS, budgets, attempts, terminal outcome, domain assertions, and timing. Store the redacted request/response/tool trace needed to diagnose failures. Separate cold model-load time from warm execution measurements.
 

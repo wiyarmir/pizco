@@ -442,7 +442,7 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   require that an available dish named in the request appears in the saved plan (corpus-v2 71, 75,
   76; corpus-v1 77) or that a stored plan's other dinners are kept (corpus-v2 05–08, 16–19, 31–33,
   41–44, 64–65, 94–96), so a run that drops a named dish or rebuilds a stored plan can pass; add
-  such predicates in the next corpus version, never to a frozen one.
+  such predicates in any later corpus version (none is planned, R-444), never to a frozen one.
 - **Compare corpus-v1 and corpus-v2 absolute scores only when stratified by tag constraint**
   (R-416, R-430): fewer corpus-v2 tasks involve a tag (44 against 65 in the frozen corpus's bias
   check, overlap-bias-3, R-430; the earliest round, overlap-bias-1, counted 46 of 117 against 67 of
@@ -477,8 +477,8 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
     that line (every case still fails closed downstream); harden `launch` with `… || return 1` on
     those commands before the drivers are reused. The committed drivers stay as they ran.
   - `Overlap.TAG_SYNONYMS` lacks `coeliac`, which R-347 maps to a tag, so requests containing it
-    (corpus-v1 22; corpus-v2 16, 29 and 54) count toward neither word share (R-346); add it in the
-    next corpus version's measure, never to the frozen corpus-v2 shares.
+    (corpus-v1 22; corpus-v2 16, 29 and 54) count toward neither word share (R-346); add it in any
+    later corpus version's measure (none is planned, R-444), never to the frozen corpus-v2 shares.
 - **Still open from M4.3**: the M4.3 follow-ups that spec §1.11 left out of scope stay listed
   above (the `identity` conversion keys, the writer error, `FreezeCheck` pathspecs and publish
   durability, the execution ordinal, the `campaign.json` mode, the competing-creator test and the
