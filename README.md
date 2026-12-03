@@ -34,7 +34,8 @@ Pizco provides:
 - **Deterministic testing tools** to script model responses and exercise failures and cancellation.
 
 The aim is to make small, focused AI features practical, including those powered by local models.
-Real-model reliability and on-device performance still need evaluation.
+Real-model reliability is for each host to evaluate with its chosen model (R-444); the runtime's
+on-device performance still needs measuring.
 
 ## Try it
 

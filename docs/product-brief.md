@@ -99,7 +99,7 @@ These are proposed release gates, not measured results.
 
 Compare an unrestricted tool list with state-dependent tools using the same model, quantization, task set, decoding settings, and budgets. Also compare with the simplest deterministic workflow that can solve the task. Repeat model runs and report variability; a valid JSON response is not a completed task.
 
-For the reference feature, target at least 90% correct completion on the held-out, explicitly supported task set and zero forbidden or duplicate writes in evaluation. Treat these as provisional targets to validate in the first device spike. Do not generalize results to other domains or models. Set numerical latency and size gates after that spike, before expanding scope.
+For the reference feature, target at least 90% correct completion on the held-out, explicitly supported task set and zero forbidden or duplicate writes in evaluation. Treat these as provisional targets to validate in the first device spike. *Update 2026-12-03 (R-444): the completion target is withdrawn as a Pizco release gate; model choice and its quality are the host application's responsibility, and the model-quality gate above is met by reporting.* Do not generalize results to other domains or models. Set numerical latency and size gates after that spike, before expanding scope.
 
 ## Delivery and decision gates
 
@@ -108,7 +108,7 @@ For the reference feature, target at least 90% correct completion on the held-ou
 3. **Mobile alpha:** package the local adapter, Swift facade, cancellation, and recovery examples. Run real-device evaluations.
 4. **Portable beta:** publish artifacts, browser/JVM examples, durable storage contracts, compatibility tests, and measured limits.
 
-A phase advances on its acceptance evidence, not on a calendar estimate. If a small model cannot select actions reliably, narrow the reference task or improve its tool/context design before expanding the framework.
+A phase advances on its acceptance evidence, not on a calendar estimate. If a small model cannot select actions reliably, narrow the reference task or improve its tool/context design before expanding the framework. *Superseded 2026-12-03 by R-444: framework progression no longer depends on a small model's reliability.*
 
 ## Open decisions
 
