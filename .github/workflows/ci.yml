@@ -3,14 +3,27 @@ name: CI
 on:
   push:
   pull_request:
+  # Runs only the `guide` job (P-6): the published-artifacts guide's commands, verbatim, against a
+  # released version and the manifest committed in its release record.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Released Pizco version, e.g. 0.1.0
+        required: true
+        type: string
+      manifest:
+        description: Repository path of that release's committed release-manifest.json
+        required: true
+        type: string
 
 # No job in a push or pull-request run writes packages; only the tag-gated `release` job widens its
-# own permissions.
+# own permissions to write packages; the dispatch-only `guide` job only reads them.
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.event_name != 'workflow_dispatch'
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v4
@@ -156,3 +169,137 @@ jobs:
 
       - name: iOS device script ordering
         run: examples/ios/tests/device-ordering-test.sh
+
+  # Tag pushes only (P-1): a tag push also runs `build` on the tagged commit, so `needs: build` is
+  # the tagged-commit gate. Stages the four published modules, checks the staging repository
+  # against the inventory, writes the manifest from it (P-2), publishes the same outputs to GitHub
+  # Packages, downloads every manifest path back from the registry, then runs both consumers against
+  # the registry alone with the provenance check. Nothing here deletes or re-publishes: a failed run
+  # consumes its version and the retry is the next patch under a new tag (P-3).
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: self-hosted
+    permissions:
+      contents: read
+      packages: write
+    # Read by the consumers and verify-registry.sh. Publishing authenticates through the Gradle
+    # properties set on the Publish step alone (R-474 d).
+    env:
+      PIZCO_PACKAGES_USER: ${{ github.actor }}
+      PIZCO_PACKAGES_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      # The same SDK packages as `build`: the Android remote consumer runs on the api34 managed
+      # device.
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: >-
+            platforms;android-36 build-tools;36.0.0 platform-tools emulator
+            system-images;android-34;default;arm64-v8a
+            ndk;28.2.13676358 cmake;3.31.6
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Version assertions
+        shell: bash
+        run: |
+          version="$(sed -n 's/^pizcoVersion=//p' gradle.properties)"
+          if [[ "${GITHUB_REF_NAME#v}" != "$version" ]]; then
+            echo "tag $GITHUB_REF_NAME != pizcoVersion $version" >&2
+            exit 1
+          fi
+          ./gradlew :pizco-core:jvmTest --tests 'es.wiyarmir.pizco.PizcoVersionGenerationTest' --rerun
+          {
+            echo "VERSION=$version"
+            echo "STAGING=$RUNNER_TEMP/staging"
+            echo "MANIFEST=$RUNNER_TEMP/release-manifest.json"
+          } >>"$GITHUB_ENV"
+
+      - name: Stage
+        shell: bash
+        run: |
+          mkdir "$STAGING"
+          ./gradlew :pizco-core:publishAllPublicationsToEvidenceRepository :pizco-model-http:publishAllPublicationsToEvidenceRepository :pizco-testing:publishAllPublicationsToEvidenceRepository :examples:shared-domain:publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$STAGING"
+          python3 tools/release/stage-check.py "$STAGING" "$VERSION" tools/release/inventory.json
+
+      - name: Manifest
+        shell: bash
+        run: |
+          python3 tools/release/manifest.py "$STAGING" "$VERSION" "$GITHUB_REF_NAME" "$GITHUB_SHA" >"$MANIFEST"
+          echo "manifest: $(python3 -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["files"]))' "$MANIFEST") files"
+
+      - name: Publish
+        env:
+          ORG_GRADLE_PROJECT_GitHubPackagesUsername: ${{ github.actor }}
+          ORG_GRADLE_PROJECT_GitHubPackagesPassword: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          ./gradlew :pizco-core:publishAllPublicationsToGitHubPackagesRepository
+          :pizco-model-http:publishAllPublicationsToGitHubPackagesRepository
+          :pizco-testing:publishAllPublicationsToGitHubPackagesRepository
+          :examples:shared-domain:publishAllPublicationsToGitHubPackagesRepository
+
+      - name: Verify registry
+        run: tools/release/verify-registry.sh "$MANIFEST" https://maven.pkg.github.com/wiyarmir/pizco
+
+      - name: JVM consumer (remote)
+        run: examples/jvm/remote.sh "$VERSION" "$MANIFEST"
+
+      - name: Android consumer (remote)
+        run: examples/android/remote.sh "$VERSION" "$MANIFEST"
+
+      - name: Upload manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-manifest-${{ github.ref_name }}
+          path: ${{ runner.temp }}/release-manifest.json
+
+  # Dispatch only (P-6): runs the published-artifacts guide's commands verbatim, in order, on the
+  # dispatched ref, reading GitHub Packages with GITHUB_TOKEN. It never writes packages.
+  guide:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: self-hosted
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Manifest in the checkout
+        shell: bash
+        env:
+          MANIFEST: ${{ inputs.manifest }}
+        run: |
+          if [[ ! -f "$MANIFEST" ]]; then
+            echo "no manifest at $MANIFEST in the checkout of $GITHUB_REF_NAME" >&2
+            exit 1
+          fi
+
+      - name: Guide commands
+        shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ inputs.version }}
+          MANIFEST: ${{ inputs.manifest }}
+        run: |
+          export PIZCO_PACKAGES_USER="$GITHUB_ACTOR"
+          export PIZCO_PACKAGES_TOKEN="$GITHUB_TOKEN"
+          examples/jvm/remote.sh "$VERSION" "$MANIFEST"

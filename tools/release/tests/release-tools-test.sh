@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Self-test for tools/release/stage-check.py, tools/release/manifest.py and
-# tools/release/verify-provenance.py, run without Gradle.
+# Self-test for tools/release/stage-check.py, tools/release/manifest.py,
+# tools/release/verify-provenance.py and tools/release/verify-registry.sh, run without Gradle.
 #
 # Every case starts from a complete fake staging repository generated from inventory.json (root
 # publication, every target publication, module metadata whose variants point at the targets,
@@ -9,6 +9,7 @@
 # names. The manifest case checks the listed paths, the exclusions, the order and every SHA-256
 # against `shasum -a 256`. The provenance cases build a fake consumer Gradle cache from a complete
 # repository and its manifest, break one thing each, and assert the exit code and the violation.
+# The registry cases serve a complete repository over loopback HTTP and break one served file each.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -368,6 +369,82 @@ prov_manifest="$good_manifest"
 home="$(fresh_home absent)"
 expect_provenance_violation "required module absent" "$home" \
   "shared-domain-jvm: required module absent" pizco-core pizco-core-jvm shared-domain-jvm
+
+# verify-registry.sh: a complete staging repository served over loopback by `python3 -m
+# http.server` stands in for the registry (no credentials are set, so none are sent), checked
+# against that repository's manifest. Each case breaks one served file, runs the check and restores
+# the file.
+reg_repo="$(fresh registry)"
+reg_manifest="$work/registry-manifest.json"
+python3 "$tools/manifest.py" "$reg_repo" "$version" "v$version" 0123abcd >"$reg_manifest"
+reg_port="$(python3 -I -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')"
+python3 -m http.server --bind 127.0.0.1 --directory "$reg_repo" "$reg_port" >"$work/http.log" 2>&1 &
+reg_pid=$!
+trap 'kill "$reg_pid" 2>/dev/null || true; rm -rf "$work"' EXIT
+reg_url="http://127.0.0.1:$reg_port"
+for _ in $(seq 1 50); do
+  curl -fsS -o /dev/null "$reg_url/" 2>/dev/null && break
+  sleep 0.1
+done
+
+registry() {
+  env -u PIZCO_PACKAGES_USER -u PIZCO_PACKAGES_TOKEN -u GITHUB_ACTOR -u GITHUB_TOKEN \
+    "$tools/verify-registry.sh" "$reg_manifest" "$reg_url"
+}
+
+# Runs the registry check and requires exit 1 and an output line containing $2.
+expect_registry_violation() {
+  local name="$1" needle="$2" out status
+  set +e
+  out="$(registry 2>&1)"
+  status=$?
+  set -e
+  if ((status != 1)); then
+    fail "$name: expected exit 1, got $status; output: $out"
+  elif ! grep -qF -- "$needle" <<<"$out"; then
+    fail "$name: no violation naming '$needle'; output: $out"
+  else
+    echo "ok: $name"
+  fi
+}
+
+reg_files="$(python3 -I -c 'import json, sys; print(len(json.load(open(sys.argv[1]))["files"]))' "$reg_manifest")"
+set +e
+out="$(registry 2>&1)"
+status=$?
+set -e
+if ((status != 0)); then
+  fail "registry matches manifest: exit $status; output: $out"
+elif ! grep -qF "registry: ok ($reg_files files)" <<<"$out"; then
+  fail "registry matches manifest: no 'registry: ok ($reg_files files)'; output: $out"
+elif (($(grep -c '"GET /es/' "$work/http.log") != reg_files)); then
+  fail "registry matches manifest: expected $reg_files downloads, server log has $(grep -c '"GET /es/' "$work/http.log")"
+else
+  echo "ok: registry matches manifest"
+fi
+
+jar_path="$group_path/pizco-core-jvm/$version/pizco-core-jvm-$version.jar"
+cp "$reg_repo/$jar_path" "$work/saved"
+echo "tampered" >>"$reg_repo/$jar_path"
+expect_registry_violation "registry file differs" "$jar_path: "
+cp "$work/saved" "$reg_repo/$jar_path"
+
+aar_path="$group_path/pizco-core-android/$version/pizco-core-android-$version.aar"
+mv "$reg_repo/$aar_path" "$work/saved"
+expect_registry_violation "registry file missing (404)" "$aar_path: HTTP 404"
+mv "$work/saved" "$reg_repo/$aar_path"
+
+# Same size, different bytes: only the SHA-256 can reject it.
+pom_path="$group_path/shared-domain-js/$version/shared-domain-js-$version.pom"
+cp "$reg_repo/$pom_path" "$work/saved"
+python3 -I - "$reg_repo/$pom_path" <<'PY3'
+import sys
+p = sys.argv[1]
+s = open(p).read()
+open(p, "w").write(s.replace("Fake description", "Faux description"))
+PY3
+expect_registry_violation "registry POM checked like any other file" "$pom_path: sha256"
+cp "$work/saved" "$reg_repo/$pom_path"
 
 if ((failures > 0)); then
   echo "$failures release-tools case(s) failed" >&2
