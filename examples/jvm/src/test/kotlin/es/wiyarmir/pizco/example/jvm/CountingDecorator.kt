@@ -24,7 +24,7 @@ class CountingDecorator : ToolDecorator {
     get() = executions.mapValues { it.value.get() }.filterValues { it > 0 }
 
   override fun <I, O> decorate(tool: Tool<I, O>): Tool<I, O> {
-    val counter = executions.getOrPut(tool.name) { AtomicInteger() }
+    val counter = executions.computeIfAbsent(tool.name) { AtomicInteger() }
     return object : Tool<I, O> {
       override val name: String = tool.name
       override val version: Int = tool.version

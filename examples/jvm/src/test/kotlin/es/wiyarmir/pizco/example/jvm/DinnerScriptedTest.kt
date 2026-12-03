@@ -88,15 +88,14 @@ class DinnerScriptedTest {
   fun aReplayedSaveWritesOnce() = runTest {
     val repository = InMemoryPlanRepository()
     val counting = CountingDecorator()
-    val adapter =
-      ScriptedModelAdapter(
-        listOf(
-          ScriptedModelAdapter.call(DinnerToolNames.SEARCH, DinnerScript.searchArguments, "a1"),
-          ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, DinnerScript.saveArguments, "a2"),
-          ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, DinnerScript.saveArguments, "a3"),
-          ScriptedModelAdapter.text(DinnerScript.REPLY),
-        )
+    val steps =
+      listOf(
+        ScriptedModelAdapter.call(DinnerToolNames.SEARCH, DinnerScript.searchArguments, "a1"),
+        ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, DinnerScript.saveArguments, "a2"),
+        ScriptedModelAdapter.call(DinnerToolNames.SAVE_PLAN, DinnerScript.saveArguments, "a3"),
+        ScriptedModelAdapter.text(DinnerScript.REPLY),
       )
+    val adapter = ScriptedModelAdapter(steps)
 
     val result =
       DinnerDemo.session(
@@ -110,6 +109,8 @@ class DinnerScriptedTest {
     assertIs<RunResult.Completed>(result)
     assertEquals(1, repository.ledger().size)
     assertEquals(2, counting.counts[DinnerToolNames.SAVE_PLAN])
+    // One model request per scripted step: every step was consumed, none beyond.
+    assertEquals(steps.size, adapter.requests.size)
     val saves =
       adapter.requests
         .last()

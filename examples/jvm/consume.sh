@@ -15,8 +15,10 @@ consume_log=""
 consume() {
   local version="$1" manifest="$2"
   shift 2
-  consume_home="$(mktemp -d)"
-  consume_log="$(mktemp)"
+  local tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+  tmp="${tmp%/}"
+  consume_home="$(mktemp -d "$tmp/pizco-gradle-home.XXXXXX")"
+  consume_log="$(mktemp "$tmp/pizco-consumer-log.XXXXXX")"
   echo "== consumer: fresh Gradle user home $consume_home"
 
   "$consume_here/gradlew" -p "$consume_here" --gradle-user-home "$consume_home" \

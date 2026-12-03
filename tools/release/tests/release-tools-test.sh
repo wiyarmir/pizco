@@ -350,6 +350,21 @@ echo "<project/>" >"$old/pizco-core-0.0.9.pom"
 expect_provenance_violation "version directory differs" "$home" \
   "pizco-core: version directory 0.0.9" pizco-core pizco-core-jvm
 
+# A manifest for another release: every cached file still matches by path and SHA-256, so only the
+# manifest's own version can reject it.
+home="$(fresh_home manifest-version)"
+good_manifest="$prov_manifest"
+prov_manifest="$work/provenance-manifest-0.0.9.json"
+python3 -I - "$good_manifest" "$prov_manifest" <<'PY2'
+import json, sys
+m = json.load(open(sys.argv[1]))
+m["version"] = "0.0.9"
+json.dump(m, open(sys.argv[2], "w"), indent=2)
+PY2
+expect_provenance_violation "manifest version differs" "$home" \
+  "manifest version 0.0.9 != $version" pizco-core pizco-core-jvm
+prov_manifest="$good_manifest"
+
 home="$(fresh_home absent)"
 expect_provenance_violation "required module absent" "$home" \
   "shared-domain-jvm: required module absent" pizco-core pizco-core-jvm shared-domain-jvm

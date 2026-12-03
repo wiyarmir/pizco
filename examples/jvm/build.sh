@@ -14,8 +14,10 @@ root="$(cd "$here/../.." && pwd)"
 source "$here/consume.sh"
 
 version="$(sed -n 's/^pizcoVersion=//p' "$root/gradle.properties")"
-repo="$(mktemp -d)"
-manifest="$(mktemp)"
+tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+tmp="${tmp%/}"
+repo="$(mktemp -d "$tmp/pizco-stage.XXXXXX")"
+manifest="$(mktemp "$tmp/pizco-manifest.XXXXXX")"
 server_pid=""
 cleanup() {
   [[ -z "$server_pid" ]] || kill "$server_pid" 2>/dev/null || true

@@ -81,8 +81,14 @@ fun main(): Unit = runBlocking {
         )
         .send(DinnerDemo.USER_MESSAGE)
     }
-  if (result !is RunResult.Completed || engine.violations.isNotEmpty()) {
-    System.err.println("replay failed: $result")
+  if (
+    result !is RunResult.Completed ||
+      engine.violations.isNotEmpty() ||
+      engine.consumed != fixture.interactions.size
+  ) {
+    System.err.println(
+      "replay failed: $result, ${engine.consumed} of ${fixture.interactions.size} interactions served"
+    )
     engine.violations.forEach { System.err.println(it) }
     exitProcess(1)
   }

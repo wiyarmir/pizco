@@ -54,7 +54,7 @@ kotlin {
   sourceSets {
     commonMain.dependencies {
       api(project(":pizco-core"))
-      implementation(libs.ktor.client.core)
+      api(libs.ktor.client.core)
       implementation(libs.kotlinx.serialization.json)
     }
     commonTest.dependencies {
