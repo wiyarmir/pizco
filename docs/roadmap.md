@@ -450,9 +450,8 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   `evaluation/corpus-v2/CORPUS.md`; an unstratified comparison mixes what the corpus measures with
   model behaviour. The eval-2 record applies it.
 - **The candidate after M4.4's outcome** (R-435): Qwen3-1.7B Q4_K_M is unsuitable under the
-  tested contract and budgets. Next: a replacement candidate in a later milestone, or a narrower
-  supported scope as a hypothesis that a later pre-registered test must establish. No eval-2
-  subgroup establishes a scope (Q6).
+  tested contract and budgets. **Closed by R-444:** model selection is the host's job, and no
+  replacement-candidate or narrower-scope milestone is planned.
 - **Check the resident Ollama runner before any later model run on this host** (R-434): it served
   requests during eval-2, worsened both models' timing and caused reference deadline stops; a
   campaign that needs the reference control without contention reruns it under a new evaluation
@@ -495,5 +494,6 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
 - **Process-death recovery is labelled separately** from session recreation; only milestone 3 can claim it. Milestone 2's JVM file repository is labelled "application restart on JVM" and claims no power-loss durability (R-48).
 - **Transcript growth bounding (R-20/R-50) shipped as its own PR** between milestone 2 and milestone 2.1 (PR #5, R-57): a context-window policy deserved its own review rather than a footnote inside a two-module milestone.
 - **Milestone 4 is cut into 4.1, 4.2 and 4.3** (R-258): generated operation sequences, the browser runner and consumer, and the held-out 100-task corpus share no code, so each gets its own branch and PR.
+- **Model quality is not a Pizco gate** (R-444): Pizco is the runtime; choosing and validating a model is the host application's job. The brief's reporting gate is met by M4.3/M4.4, the provisional 90% completion target is withdrawn, and the next work is the runtime beta (release-configuration performance, published artifacts, the integration gate).
 
 - **M2.2 live findings (2026-09-10/11):** separate volatile Ollama `size`/`size_vram` observations from stable comparison configuration; retain the original incompatible reports. **Done in this PR:** the two fields are recorded in `RunSet.servingObservation` and `compare` projects each set's stored `servingConfig` through the current stable-field set, so the committed run sets compare unchanged. The original `COMPARE.md` files are retained exactly as generated; both `compare --dimension variant` commands were run at `4427c9f` and exited 0; controlled outputs are committed in the September 11 report directories. These reports predate the unsupported-clause fix in `fbcfefd`; conservative false positives remain an interpretation limit. Do not relabel existing attempts. Any future classifier revision needs separate evidence and must preserve the held-out tuning boundary. See [experiment notes](../evaluation/reports/README.md).
