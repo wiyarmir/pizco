@@ -4,8 +4,9 @@
 # Publishes pizco-core, pizco-model-http and pizco-model-llama (and pizco-testing and
 # shared-domain, which the remote consumer :remote uses) into a fresh, build-local Maven
 # repository, then builds and tests examples/android against that repository alone — no
-# mavenLocal(), no included build — and prints the evidence record. Run it from anywhere; it
-# locates the repository itself.
+# mavenLocal(), no included build — and prints the evidence record. Then checks the provenance of
+# the remote consumer's downloaded Pizco files against that repository's manifest, as remote.sh does
+# against a release (R-479). Run it from anywhere; it locates the repository itself.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -334,3 +335,62 @@ else
     "$live_failed failed (set PIZCO_LIVE=1 with PIZCO_LIVE_MODEL to run them)"
 fi
 echo "==============================================================================="
+
+# ---------------------------------------------------------------------------------------------
+# Provenance of the remote consumer (R-479).
+#
+# remote.sh checks every Pizco file the :remote consumer downloads from GitHub Packages against the
+# release manifest with tools/release/verify-provenance.py. The same check runs here, before any
+# tag, against this run's staging repository: its manifest from tools/release/manifest.py, the
+# repository served on loopback HTTP (a file: repository is used in place and never reaches the
+# Gradle cache the check walks; R-473, pre-flight F-5), and :remote's unit tests plus its
+# instrumented test APK built with a fresh, empty Gradle user home, so the cache holds exactly the
+# Android files Gradle downloads, under the names Gradle gives them.
+# ---------------------------------------------------------------------------------------------
+version="$(sed -n 's/^pizcoVersion=//p' "$root/gradle.properties")"
+tmp="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
+tmp="${tmp%/}"
+prov_home="$(mktemp -d "$tmp/pizco-gradle-home.XXXXXX")"
+prov_manifest="$(mktemp "$tmp/pizco-manifest.XXXXXX")"
+prov_log="$(mktemp "$tmp/pizco-consumer-log.XXXXXX")"
+server_pid=""
+# The provenance run uses --no-daemon, so no daemon outlives it and writes into the home after it
+# is removed.
+cleanup() {
+  [[ -z "$server_pid" ]] || kill "$server_pid" 2>/dev/null || true
+  rm -rf "$repo" "$log" "$prov_home" "$prov_manifest" "$prov_log"
+}
+trap cleanup EXIT
+
+echo
+echo "== provenance: manifest of the staging repository for $version"
+python3 "$root/tools/release/manifest.py" "$repo" "$version" "v$version" \
+  "$(git -C "$root" rev-parse HEAD)" >"$prov_manifest"
+
+port="$(python3 -c 'import socket; s = socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1]); s.close()')"
+python3 -m http.server --bind 127.0.0.1 --directory "$repo" "$port" >/dev/null 2>&1 &
+server_pid=$!
+for _ in $(seq 1 50); do
+  curl -sf -o /dev/null "http://127.0.0.1:$port/" && break
+  sleep 0.1
+done
+curl -sf -o /dev/null "http://127.0.0.1:$port/" || { echo "staging server did not start" >&2; exit 1; }
+echo "== provenance: staging repository served at http://127.0.0.1:$port"
+echo "== provenance: fresh Gradle user home $prov_home"
+
+"$here/gradlew" -p "$here" --gradle-user-home "$prov_home" --no-daemon \
+  -PpizcoRepo="http://127.0.0.1:$port" \
+  :remote:testDebugUnitTest --rerun \
+  :remote:assembleDebugAndroidTest | tee "$prov_log"
+
+if grep -qE "^> Task :remote:testDebugUnitTest (UP-TO-DATE|FROM-CACHE|SKIPPED|NO-SOURCE)" "$prov_log" ||
+  ! grep -qE "^> Task :remote:testDebugUnitTest\$" "$prov_log"; then
+  echo ":remote:testDebugUnitTest did not execute in the provenance run" >&2
+  exit 1
+fi
+
+echo "== provenance against the staging manifest"
+python3 "$root/tools/release/verify-provenance.py" --manifest "$prov_manifest" \
+  --gradle-home "$prov_home" --version "$version" --require \
+  pizco-core pizco-core-android pizco-model-http pizco-model-http-android \
+  shared-domain shared-domain-android pizco-testing pizco-testing-android

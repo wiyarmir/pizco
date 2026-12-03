@@ -8,7 +8,9 @@
 # writes them), breaks exactly one thing and asserts the check's exit code and the violation it
 # names. The manifest case checks the listed paths, the exclusions, the order and every SHA-256
 # against `shasum -a 256`. The provenance cases build a fake consumer Gradle cache from a complete
-# repository and its manifest, break one thing each, and assert the exit code and the violation.
+# repository and its manifest, break one thing each, and assert the exit code and the violation;
+# the fake Android publications name their AAR for the cache apart from its repository path, as
+# Gradle does, so an Android consumer's cache holds `pizco-core.aar` (R-479).
 # The registry cases serve a complete repository over loopback HTTP, directly, through redirects
 # and with delayed visibility, and break one served file each.
 set -euo pipefail
@@ -94,11 +96,17 @@ for module in inv["modules"]:
         tdir = os.path.join(gpath, ta, version)
         files = [f"{ta}-{version}.{t['artifact']}", f"{ta}-{version}-sources.jar"]
         files += [expand(p, ta) for p in t.get("extra", [])]
+        # Gradle names a file for its consumers' cache (`files[].name`) apart from its repository
+        # path (`files[].url`); for the Android AAR they differ, as in a real publication:
+        # `pizco-core.aar` -> `pizco-core-android-0.1.0.aar`.
+        def cache_name(n):
+            return f"{a}.aar" if t["suffix"] == "android" and n.endswith(".aar") else n
         tmodule = {
             "formatVersion": "1.1",
             "component": {"url": f"../../{a}/{version}/{a}-{version}.module",
                           "group": group, "module": a, "version": version},
-            "variants": [{"name": f"v{i}", "files": [{"name": n, "url": n}]} for i, n in enumerate(files)],
+            "variants": [{"name": f"v{i}", "files": [{"name": cache_name(n), "url": n}]}
+                         for i, n in enumerate(files)],
         }
         write(os.path.join(tdir, f"{ta}-{version}.module"), json.dumps(tmodule, indent=2))
         write(os.path.join(tdir, f"{ta}-{version}.pom"), POM.format(g=group, a=ta, v=version))
@@ -272,13 +280,15 @@ prov_repo="$(fresh provenance)"
 prov_manifest="$work/provenance-manifest.json"
 python3 "$tools/manifest.py" "$prov_repo" "$version" "v$version" 0123abcd >"$prov_manifest"
 
-# Copies <module>/<version>/<file> from the staging repository into the cache of Gradle home $1.
+# Copies <module>/<version>/<file> from the staging repository into the cache of Gradle home $1,
+# under the name $4 when given (Gradle caches a file under its module metadata's `files[].name`,
+# which for an Android AAR is not the repository file name).
 cache_file() {
-  local home="$1" module="$2" file="$3" src dest
+  local home="$1" module="$2" file="$3" name="${4:-$3}" src dest
   src="$prov_repo/$group_path/$module/$version/$file"
   dest="$home/caches/modules-2/files-2.1/es.wiyarmir.pizco/$module/$version/$(shasum -a 1 "$src" | cut -d' ' -f1)"
   mkdir -p "$dest"
-  cp "$src" "$dest/$file"
+  cp "$src" "$dest/$name"
 }
 
 # A fresh Gradle home under $work/<case> holding pizco-core and pizco-core-jvm as a JVM consumer
@@ -370,6 +380,69 @@ prov_manifest="$good_manifest"
 home="$(fresh_home absent)"
 expect_provenance_violation "required module absent" "$home" \
   "shared-domain-jvm: required module absent" pizco-core pizco-core-jvm shared-domain-jvm
+
+# An Android consumer's cache, laid out as Gradle really lays it out: the AAR is cached as
+# `pizco-core.aar` (its module metadata's `files[].name`) while the repository and the manifest hold
+# it as `pizco-core-android-0.1.0.aar` (`files[].url`). Only the manifest-verified
+# pizco-core-android .module can map one to the other.
+fresh_android_home() {
+  local home="$work/home-android-$1"
+  cache_file "$home" pizco-core "pizco-core-$version.module"
+  cache_file "$home" pizco-core "pizco-core-$version.pom"
+  cache_file "$home" pizco-core-android "pizco-core-android-$version.module"
+  cache_file "$home" pizco-core-android "pizco-core-android-$version.pom"
+  cache_file "$home" pizco-core-android "pizco-core-android-$version.aar" pizco-core.aar
+  echo "$home"
+}
+
+home="$(fresh_android_home pass)"
+set +e
+out="$(provenance "$home" pizco-core pizco-core-android 2>&1)"
+status=$?
+set -e
+if ((status != 0)); then
+  fail "provenance maps a cached name to its publication path: exit $status; output: $out"
+elif ! grep -qF "provenance: ok, 5 files" <<<"$out" ||
+  ! grep -qF "pizco-core.aar (pizco-core-android-$version.aar)" <<<"$out"; then
+  fail "provenance maps a cached name to its publication path: no 'provenance: ok, 5 files'" \
+    "naming pizco-core.aar as pizco-core-android-$version.aar; output: $out"
+else
+  echo "ok: provenance maps a cached name to its publication path"
+fi
+
+home="$(fresh_android_home sha)"
+aar="$(find "$home" -name pizco-core.aar)"
+echo "tampered" >>"$aar"
+expect_provenance_violation "mapped name with other bytes" "$home" \
+  "pizco-core-android/$version/pizco-core.aar (pizco-core-android-$version.aar): sha256" \
+  pizco-core pizco-core-android
+
+# A cached name no verified .module lists: nothing maps it, and the name itself is not published.
+home="$(fresh_android_home unlisted)"
+stray="$home/caches/modules-2/files-2.1/es.wiyarmir.pizco/pizco-core-android/$version/0000/pizco-core-extra.aar"
+mkdir -p "$(dirname "$stray")"
+cp "$aar" "$stray"
+expect_provenance_violation "cached name no verified module lists" "$home" \
+  "pizco-core-android/$version/pizco-core-extra.aar: not in the manifest" \
+  pizco-core pizco-core-android
+
+# A .module that does not match the manifest is not trusted to map names: the genuine AAR it lists
+# is then rejected too, not only the .module itself.
+home="$(fresh_android_home module)"
+module="$(find "$home" -name "pizco-core-android-$version.module")"
+python3 -I - "$module" <<'PY5'
+import json, sys
+p = sys.argv[1]
+d = json.load(open(p))
+d["variants"].append({"name": "extra", "files": [{"name": "x.jar", "url": "x.jar"}]})
+json.dump(d, open(p, "w"), indent=2)
+PY5
+expect_provenance_violation "untrusted module maps nothing (module)" "$home" \
+  "pizco-core-android/$version/pizco-core-android-$version.module: sha256" \
+  pizco-core pizco-core-android
+expect_provenance_violation "untrusted module maps nothing (aar)" "$home" \
+  "pizco-core-android/$version/pizco-core.aar: not in the manifest" \
+  pizco-core pizco-core-android
 
 # verify-registry.sh: a complete staging repository served over loopback by a small
 # `http.server` registry stands in for GitHub Packages (no credentials are set, so none are sent),

@@ -9,7 +9,11 @@ pluginManagement {
 }
 
 // Three modes, chosen here:
-// - evidence (-PpizcoRepo=<path>, build.sh): published artifacts from that repository alone;
+// - evidence (-PpizcoRepo=<path or url>, build.sh): published artifacts from that repository
+//   alone. build.sh names the staging directory for the main run and, for the :remote provenance
+//   run, serves it on loopback HTTP, because Gradle uses file-repository artifacts in place and only
+//   a downloaded file lands in the cache the provenance check walks (R-473, pre-flight F-5; R-479).
+//   Plain HTTP is allowed for that loopback URL and no other;
 // - remote (-PpizcoRemote=true -PpizcoVersion=<v>, remote.sh): published artifacts from GitHub
 //   Packages alone, with credentials from PIZCO_PACKAGES_USER/PIZCO_PACKAGES_TOKEN, falling back to
 //   GITHUB_ACTOR/GITHUB_TOKEN. It refuses to run with the configuration cache on (see below);
@@ -68,6 +72,7 @@ dependencyResolutionManagement {
             maven {
               name = "evidence"
               url = uri(pizcoRepo)
+              isAllowInsecureProtocol = pizcoRepo.startsWith("http://127.0.0.1:")
             }
           } else {
             maven {

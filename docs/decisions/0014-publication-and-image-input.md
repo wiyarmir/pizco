@@ -140,7 +140,11 @@ every Pizco file it uses is downloaded during the run and nothing writes into th
 removed. Each then runs `tools/release/verify-provenance.py` over that home: every downloaded Pizco
 file — the original `.module`, `.pom`, `.jar`, `.aar` or `.klib`, before any Android transform —
 must match the manifest at its exact path and SHA-256, every version must equal the release
-version, and every required module must be present (P-4).
+version, and every required module must be present (P-4). Gradle caches a file under its module
+metadata's `files[].name`, which need not be the repository file name `files[].url` (an Android AAR
+is cached as `pizco-core.aar` and published as `pizco-core-android-<version>.aar`), so a cached file
+that the same coordinates' `.module` lists by name is checked at that entry's `url`, and only a
+cached `.module` whose own bytes match the manifest is read for that mapping (R-479).
 
 - **`examples/jvm`** is a standalone Gradle build: a plain JVM application and tests that run the
   dinner feature from `shared-domain` through `ScriptedModelAdapter` and through replay of a
@@ -162,7 +166,8 @@ On every push, `build` already runs the publication path without the registry: t
 self-test, the "Publication check" (staging plus `stage-check.py`), `examples/jvm/build.sh` against
 a staging repository served on loopback HTTP (a `file:` repository is used in place and never
 reaches the cache the provenance check walks; R-473), and `examples/android/build.sh`, which also
-runs `:remote`'s suites. CI verifies the registry with `GITHUB_TOKEN` only; authentication with a
+runs `:remote`'s suites and then the same provenance check as `remote.sh` over a `:remote` run with
+a fresh Gradle user home against its staging repository served the same way (R-479). CI verifies the registry with `GITHUB_TOKEN` only; authentication with a
 personal access token is verified only if a maintainer supplies one, and the release record says
 so when it was not (R-447 B1).
 
