@@ -66,7 +66,7 @@ jobs:
         shell: bash
         run: |
           version="$(sed -n 's/^pizcoVersion=//p' gradle.properties)"
-          repo=$(mktemp -d) && ./gradlew :pizco-core:publishAllPublicationsToEvidenceRepository :pizco-model-http:publishAllPublicationsToEvidenceRepository :pizco-testing:publishAllPublicationsToEvidenceRepository :examples:shared-domain:publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo"
+          repo=$(mktemp -d "$RUNNER_TEMP/stage.XXXX") && ./gradlew :pizco-core:publishAllPublicationsToEvidenceRepository :pizco-model-http:publishAllPublicationsToEvidenceRepository :pizco-testing:publishAllPublicationsToEvidenceRepository :examples:shared-domain:publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo"
           python3 tools/release/stage-check.py "$repo" "$version" tools/release/inventory.json
 
       - name: Android host tests

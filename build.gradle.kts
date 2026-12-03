@@ -50,19 +50,10 @@ subprojects {
           maven {
             name = "GitHubPackages"
             url = uri("https://maven.pkg.github.com/wiyarmir/pizco")
-            // Absent credentials configure to null: only a publish to this repository needs them.
-            credentials {
-              username =
-                providers
-                  .environmentVariable("PIZCO_PACKAGES_USER")
-                  .orElse(providers.environmentVariable("GITHUB_ACTOR"))
-                  .orNull
-              password =
-                providers
-                  .environmentVariable("PIZCO_PACKAGES_TOKEN")
-                  .orElse(providers.environmentVariable("GITHUB_TOKEN"))
-                  .orNull
-            }
+            // Lazy: Gradle resolves `GitHubPackagesUsername`/`GitHubPackagesPassword` only when a
+            // publish to this repository runs, so configuring without them succeeds and nothing is
+            // stored in the configuration cache.
+            credentials(PasswordCredentials::class)
           }
         }
       }

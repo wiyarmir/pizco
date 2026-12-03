@@ -172,19 +172,19 @@ expect_violation "whole target removed" "$repo" "pizco-core: missing target iosa
 
 repo="$(fresh target-artifact)"
 rm "$repo/$group_path/pizco-core-jvm/$version/pizco-core-jvm-$version.jar"
-expect_violation "target artifact missing" "$repo" "pizco-core-jvm-$version.jar"
+expect_violation "target artifact missing" "$repo" "pizco-core: missing file $group_path/pizco-core-jvm/$version/pizco-core-jvm-$version.jar"
 
 repo="$(fresh target-pom)"
 rm "$repo/$group_path/pizco-model-http-android/$version/pizco-model-http-android-$version.pom"
-expect_violation "target POM missing" "$repo" "pizco-model-http-android-$version.pom"
+expect_violation "target POM missing" "$repo" "pizco-model-http: missing file $group_path/pizco-model-http-android/$version/pizco-model-http-android-$version.pom"
 
 repo="$(fresh target-sources)"
 rm "$repo/$group_path/pizco-testing-js/$version/pizco-testing-js-$version-sources.jar"
-expect_violation "target sources jar missing" "$repo" "pizco-testing-js-$version-sources.jar"
+expect_violation "target sources jar missing" "$repo" "pizco-testing: missing file $group_path/pizco-testing-js/$version/pizco-testing-js-$version-sources.jar"
 
 repo="$(fresh root-sources)"
 rm "$repo/$group_path/shared-domain/$version/shared-domain-$version-sources.jar"
-expect_violation "root sources jar missing" "$repo" "shared-domain-$version-sources.jar"
+expect_violation "root sources jar missing" "$repo" "shared-domain: missing file $group_path/shared-domain/$version/shared-domain-$version-sources.jar"
 
 repo="$(fresh extra-target)"
 edit_module "$repo" pizco-core "d['variants'].append({'name': 'linuxX64ApiElements-published', \
