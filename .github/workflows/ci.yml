@@ -69,6 +69,12 @@ jobs:
           repo=$(mktemp -d "$RUNNER_TEMP/stage.XXXX") && ./gradlew :pizco-core:publishAllPublicationsToEvidenceRepository :pizco-model-http:publishAllPublicationsToEvidenceRepository :pizco-testing:publishAllPublicationsToEvidenceRepository :examples:shared-domain:publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo"
           python3 tools/release/stage-check.py "$repo" "$version" tools/release/inventory.json
 
+      # Stages the four published modules, serves them on loopback HTTP and builds the standalone
+      # `examples/jvm` consumer against them alone with a fresh Gradle user home, then checks every
+      # Pizco file in that home's cache against the staging manifest (P-4).
+      - name: JVM consumer
+        run: examples/jvm/build.sh
+
       - name: Android host tests
         run: ./gradlew testAndroidHostTest
 

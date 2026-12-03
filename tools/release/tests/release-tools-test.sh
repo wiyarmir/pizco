@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# Self-test for tools/release/stage-check.py and tools/release/manifest.py, run without Gradle.
+# Self-test for tools/release/stage-check.py, tools/release/manifest.py and
+# tools/release/verify-provenance.py, run without Gradle.
 #
 # Every case starts from a complete fake staging repository generated from inventory.json (root
 # publication, every target publication, module metadata whose variants point at the targets,
 # POMs with full metadata, maven-metadata.xml and checksum sidecars, as a real Gradle publication
 # writes them), breaks exactly one thing and asserts the check's exit code and the violation it
 # names. The manifest case checks the listed paths, the exclusions, the order and every SHA-256
-# against `shasum -a 256`.
+# against `shasum -a 256`. The provenance cases build a fake consumer Gradle cache from a complete
+# repository and its manifest, break one thing each, and assert the exit code and the violation.
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -259,6 +261,98 @@ PY
     echo "ok: manifest ($(wc -l <"$listed" | tr -d ' ') files)"
   fi
 fi
+
+# verify-provenance.py: a fake consumer Gradle home whose cache holds files copied from a complete
+# staging repository, laid out as Gradle lays them out
+# (caches/modules-2/files-2.1/<group>/<module>/<version>/<sha1>/<file>), checked against that
+# repository's manifest.
+prov_repo="$(fresh provenance)"
+prov_manifest="$work/provenance-manifest.json"
+python3 "$tools/manifest.py" "$prov_repo" "$version" "v$version" 0123abcd >"$prov_manifest"
+
+# Copies <module>/<version>/<file> from the staging repository into the cache of Gradle home $1.
+cache_file() {
+  local home="$1" module="$2" file="$3" src dest
+  src="$prov_repo/$group_path/$module/$version/$file"
+  dest="$home/caches/modules-2/files-2.1/es.wiyarmir.pizco/$module/$version/$(shasum -a 1 "$src" | cut -d' ' -f1)"
+  mkdir -p "$dest"
+  cp "$src" "$dest/$file"
+}
+
+# A fresh Gradle home under $work/<case> holding pizco-core and pizco-core-jvm as a JVM consumer
+# downloads them; prints its path.
+fresh_home() {
+  local home="$work/home-$1"
+  cache_file "$home" pizco-core "pizco-core-$version.module"
+  cache_file "$home" pizco-core "pizco-core-$version.pom"
+  cache_file "$home" pizco-core-jvm "pizco-core-jvm-$version.module"
+  cache_file "$home" pizco-core-jvm "pizco-core-jvm-$version.pom"
+  cache_file "$home" pizco-core-jvm "pizco-core-jvm-$version.jar"
+  echo "$home"
+}
+
+provenance() {
+  local home="$1"
+  shift
+  python3 "$tools/verify-provenance.py" --manifest "$prov_manifest" --gradle-home "$home" \
+    --version "$version" --require "$@"
+}
+
+# Runs the provenance check on home $2 with the required modules in $4.. and requires exit 1 and
+# an output line containing $3.
+expect_provenance_violation() {
+  local name="$1" home="$2" needle="$3" out status
+  shift 3
+  set +e
+  out="$(provenance "$home" "$@" 2>&1)"
+  status=$?
+  set -e
+  if ((status != 1)); then
+    fail "$name: expected exit 1, got $status; output: $out"
+  elif ! grep -qF -- "$needle" <<<"$out"; then
+    fail "$name: no violation naming '$needle'; output: $out"
+  else
+    echo "ok: $name"
+  fi
+}
+
+home="$(fresh_home pass)"
+set +e
+out="$(provenance "$home" pizco-core pizco-core-jvm 2>&1)"
+status=$?
+set -e
+if ((status != 0)); then
+  fail "provenance passes on matching cache: exit $status; output: $out"
+elif ! grep -qF "provenance: ok" <<<"$out" || ! grep -qF "pizco-core-jvm" <<<"$out"; then
+  fail "provenance passes on matching cache: no 'provenance: ok' naming pizco-core-jvm; output: $out"
+else
+  echo "ok: provenance passes on matching cache"
+fi
+
+home="$(fresh_home unlisted)"
+stray="$home/caches/modules-2/files-2.1/es.wiyarmir.pizco/pizco-core-jvm/$version/0000/pizco-core-jvm-$version-extra.jar"
+mkdir -p "$(dirname "$stray")"
+echo "not published" >"$stray"
+expect_provenance_violation "cached file not in manifest" "$home" \
+  "pizco-core-jvm/$version/pizco-core-jvm-$version-extra.jar: not in the manifest" \
+  pizco-core pizco-core-jvm
+
+home="$(fresh_home sha)"
+jar="$(find "$home" -name "pizco-core-jvm-$version.jar")"
+echo "tampered" >>"$jar"
+expect_provenance_violation "sha differs" "$home" \
+  "pizco-core-jvm/$version/pizco-core-jvm-$version.jar: sha256" pizco-core pizco-core-jvm
+
+home="$(fresh_home version)"
+old="$home/caches/modules-2/files-2.1/es.wiyarmir.pizco/pizco-core/0.0.9/1111"
+mkdir -p "$old"
+echo "<project/>" >"$old/pizco-core-0.0.9.pom"
+expect_provenance_violation "version directory differs" "$home" \
+  "pizco-core: version directory 0.0.9" pizco-core pizco-core-jvm
+
+home="$(fresh_home absent)"
+expect_provenance_violation "required module absent" "$home" \
+  "shared-domain-jvm: required module absent" pizco-core pizco-core-jvm shared-domain-jvm
 
 if ((failures > 0)); then
   echo "$failures release-tools case(s) failed" >&2
