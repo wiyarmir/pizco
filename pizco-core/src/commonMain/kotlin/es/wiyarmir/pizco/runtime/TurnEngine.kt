@@ -13,6 +13,7 @@ import es.wiyarmir.pizco.RetryHint
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.budget.BudgetLimit
 import es.wiyarmir.pizco.budget.BudgetTracker
 import es.wiyarmir.pizco.budget.BudgetUsage
@@ -149,8 +150,15 @@ internal class TurnEngine(
 
   // ---- entry points -------------------------------------------------------------------
 
-  suspend fun send(text: String, events: EventSink?): RunResult {
+  suspend fun send(parts: List<UserPart>, events: EventSink?): RunResult {
+    require(parts.isNotEmpty()) { "a user message needs at least one part" }
     this.events = events
+
+    // P-8: images are validated and read before any store access, so a rejection loads, creates,
+    // normalises and writes nothing. The bytes read here are discarded.
+    rejectImages(parts)?.let {
+      return it
+    }
 
     // Deliberately outside the Arrow `catch` below: a throwing host `IdGenerator` (or a store
     // fault surfaced by loadTracked()) must propagate as-is here, exactly as at base, rather
@@ -187,7 +195,7 @@ internal class TurnEngine(
       )
 
     return try {
-      catch({ loop { startRun(text, newRun) } }) { e -> hostFailure(e) }
+      catch({ loop { startRun(parts, newRun) } }) { e -> hostFailure(e) }
     } catch (e: CancellationException) {
       if (!cancellationHandledInExecution) {
         stopOnCancellation()
@@ -310,6 +318,26 @@ internal class TurnEngine(
     }
   }
 
+  /**
+   * The send-time image check (P-8): [validateMessage], then [readImage] for every image part in
+   * order. Null when [parts] hold no image or every image passes.
+   */
+  private suspend fun rejectImages(parts: List<UserPart>): RunResult? {
+    if (parts.none { it is UserPart.Image }) return null
+    val limits = config.imageLimits.effective(config.adapter.capabilities.imageInput)
+    val failure =
+      validateMessage(parts, limits)
+        ?: limits?.let { effective ->
+          parts.firstNotNullOfOrNull { part ->
+            (part as? UserPart.Image)?.let {
+              readImage(config.imageSource, it.ref, effective).leftOrNull()
+            }
+          }
+        }
+        ?: return null
+    return RunResult.Failed(RunId(config.idGenerator.next()), failure, BudgetUsage())
+  }
+
   // ---- the turn loop (steps 2-9) -------------------------------------------------------
 
   private suspend fun loop(firstTurn: suspend () -> Step): RunResult {
@@ -325,7 +353,7 @@ internal class TurnEngine(
     }
   }
 
-  private suspend fun startRun(text: String, newRun: RunState): Step {
+  private suspend fun startRun(parts: List<UserPart>, newRun: RunState): Step {
     // Fold a dangling run left behind by a prior crash/store failure (never a paused run - those
     // were rejected in send()) through the same normaliseInterrupted + archive pair every other
     // exit path uses, so its in-flight action is never silently lost or replayed, and it gets a
@@ -361,12 +389,12 @@ internal class TurnEngine(
           ),
         )
       val step = persist { _ ->
-        archived.copy(transcript = archived.transcript + Message.User(text), activeRun = newRun)
+        archived.copy(transcript = archived.transcript + Message.User(parts), activeRun = newRun)
       }
       if (step is Step.Stop) return step
     } else {
       val step = persist { s ->
-        s.copy(transcript = s.transcript + Message.User(text), activeRun = newRun)
+        s.copy(transcript = s.transcript + Message.User(parts), activeRun = newRun)
       }
       if (step is Step.Stop) return step
     }

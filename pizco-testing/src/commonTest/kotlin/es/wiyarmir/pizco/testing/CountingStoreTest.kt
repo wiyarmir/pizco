@@ -47,6 +47,20 @@ class CountingStoreTest {
   }
 
   @Test
+  fun countsLoadsAndAttemptedPersistsButNotDurableReads() = runTest {
+    val store = CountingStore(InMemorySessionStore())
+    either { store.load(id) }
+    either { store.compareAndSet(id, null, state(1)) }
+    store.refuseNext("slot-1")
+    either { store.compareAndSet(id, 1L, state(2)) }
+    either { store.compareAndSet(id, 7L, state(3)) }
+    store.durable(id)
+    assertEquals(1, store.loadCount)
+    assertEquals(3, store.casCalls)
+    assertEquals(1, store.persistCount)
+  }
+
+  @Test
   fun durableThrowsOnGenuineLoadFailure() = runTest {
     val failing =
       object : SessionStore {

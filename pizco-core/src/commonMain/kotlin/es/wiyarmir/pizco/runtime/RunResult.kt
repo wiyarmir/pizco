@@ -26,6 +26,21 @@ public object FailureCodes {
    * exception.
    */
   public const val HOST_ERROR: String = "host_error"
+
+  /** The adapter takes no images, or an image's media type is outside the effective set. */
+  public const val UNSUPPORTED_INPUT: String = "unsupported_input"
+
+  /**
+   * No image source is configured, the source no longer has the image, it failed, or it broke the
+   * reader contract.
+   */
+  public const val IMAGE_UNAVAILABLE: String = "image_unavailable"
+
+  /** An image's length or SHA-256 differs from its reference, within the size ceiling. */
+  public const val IMAGE_DIGEST_MISMATCH: String = "image_digest_mismatch"
+
+  /** A declared or observed image size, or an image count, is beyond an effective limit. */
+  public const val IMAGE_LIMIT_EXCEEDED: String = "image_limit_exceeded"
 }
 
 public sealed interface RunResult {

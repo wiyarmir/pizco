@@ -9,7 +9,24 @@ import kotlinx.serialization.Serializable
 
 public data class ModelIdentity(val id: String)
 
-public data class ModelCapabilities(val structuredActions: Boolean, val streaming: Boolean)
+/**
+ * What an adapter accepts as image input. Core intersects it with its own
+ * [es.wiyarmir.pizco.ImageLimits]: media types intersected, every other limit the smaller of the
+ * two.
+ */
+public data class ImageInput(
+  val mediaTypes: Set<String>,
+  val maxImagesPerRequest: Int,
+  val maxBytesPerImage: Long,
+  val maxBytesPerRequest: Long,
+)
+
+public data class ModelCapabilities(
+  val structuredActions: Boolean,
+  val streaming: Boolean,
+  /** Null when the adapter takes no images: a message with an image is rejected at send. */
+  val imageInput: ImageInput? = null,
+)
 
 public data class GenerationLimits(
   val maxOutputTokens: Int? = null,

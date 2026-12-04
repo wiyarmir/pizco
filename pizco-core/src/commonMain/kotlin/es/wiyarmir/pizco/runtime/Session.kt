@@ -7,11 +7,14 @@ import arrow.core.raise.recover as recoverError
 import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ErrorCodes
 import es.wiyarmir.pizco.IdGenerator
+import es.wiyarmir.pizco.ImageLimits
+import es.wiyarmir.pizco.ImageSource
 import es.wiyarmir.pizco.RandomIdGenerator
 import es.wiyarmir.pizco.RetryHint
 import es.wiyarmir.pizco.RunId
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.budget.EpochClock
 import es.wiyarmir.pizco.model.ModelAdapter
@@ -61,6 +64,10 @@ public data class SessionConfig(
    * tool call are never dropped, so the transcript may exceed this bound by protected content.
    */
   val maxTranscriptMessages: Int = 200,
+  /** Where image bytes are read from; null rejects every image with `IMAGE_UNAVAILABLE`. */
+  val imageSource: ImageSource? = null,
+  /** Core's image limits, intersected with the adapter's `ModelCapabilities.imageInput`. */
+  val imageLimits: ImageLimits = ImageLimits(),
 ) {
   init {
     require(maxTranscriptMessages >= 4) { "maxTranscriptMessages must be at least 4" }
@@ -138,8 +145,22 @@ public class Session(public val id: SessionId, private val config: SessionConfig
    * caught here and propagate unchanged; they are not expected to be handled by hosts.
    */
   public suspend fun send(text: String, events: EventSink? = null): RunResult =
+    send(listOf(UserPart.Text(text)), events)
+
+  /**
+   * Appends a user message of ordered [parts] and runs the loop, as [send] with text does.
+   *
+   * Before any store access, every image part is checked against the effective limits (core's
+   * [SessionConfig.imageLimits] intersected with the adapter's image input) and read once from
+   * [SessionConfig.imageSource] to verify its length and SHA-256. A rejection returns
+   * [RunResult.Failed] with [FailureCodes.UNSUPPORTED_INPUT], [FailureCodes.IMAGE_LIMIT_EXCEEDED],
+   * [FailureCodes.IMAGE_DIGEST_MISMATCH] or [FailureCodes.IMAGE_UNAVAILABLE] under a fresh run id
+   * that is never persisted: no store load or write, no event, no model call. [parts] must not be
+   * empty.
+   */
+  public suspend fun send(parts: List<UserPart>, events: EventSink? = null): RunResult =
     withRunLock { onAssigned ->
-      TurnEngine(id, config, _snapshots, onAssigned).send(text, events)
+      TurnEngine(id, config, _snapshots, onAssigned).send(parts, events)
     }
 
   public suspend fun resume(decision: ConfirmationDecision, events: EventSink? = null): RunResult =

@@ -10,14 +10,22 @@ import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.Versioned
 
 /**
- * Counts acknowledged persists, refuses the next persist on demand with a recognisable
- * `StoreFailure.Io("fixture:<slot>")`, and exposes the delegate's durable state directly so a test
- * can tell what was written from what the engine was told. Composable under [BarrierStore]. Assumes
- * the single-threaded `runTest` dispatcher.
+ * Counts loads, attempted and acknowledged persists, refuses the next persist on demand with a
+ * recognisable `StoreFailure.Io("fixture:<slot>")`, and exposes the delegate's durable state
+ * directly so a test can tell what was written from what the engine was told. Composable under
+ * [BarrierStore]. Assumes the single-threaded `runTest` dispatcher.
  */
 public class CountingStore(private val delegate: SessionStore) : SessionStore {
   private var pendingRefusal: String? = null
   private val _refusals = mutableListOf<String>()
+
+  /** Calls to [load]; [durable] is not counted. */
+  public var loadCount: Int = 0
+    private set
+
+  /** Calls to [compareAndSet], whether refused, failed or acknowledged. */
+  public var casCalls: Int = 0
+    private set
 
   public var persistCount: Int = 0
     private set
@@ -43,7 +51,10 @@ public class CountingStore(private val delegate: SessionStore) : SessionStore {
     .getOrElse { error("durable read failed: $it") }
 
   context(_: Raise<StoreFailure>)
-  override suspend fun load(id: SessionId): Versioned<SessionState>? = delegate.load(id)
+  override suspend fun load(id: SessionId): Versioned<SessionState>? {
+    loadCount += 1
+    return delegate.load(id)
+  }
 
   context(raise: Raise<StoreFailure>)
   override suspend fun compareAndSet(
@@ -51,6 +62,7 @@ public class CountingStore(private val delegate: SessionStore) : SessionStore {
     expectedRevision: Long?,
     state: SessionState,
   ): Long {
+    casCalls += 1
     pendingRefusal?.let { slot ->
       pendingRefusal = null
       _refusals += slot
