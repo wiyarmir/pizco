@@ -190,6 +190,44 @@ targets:
       - target: PizcoExampleDevice
         embed: false
 
+  # The paired size probes (P-15), measured by `examples/size.sh` in the `Perf` configuration. The
+  # two targets are identical but for their name, bundle identifier, the one `Reach.swift` each
+  # compiles and the Pizco target's two package products; `size.sh` fails if their recorded build
+  # settings differ in anything else. Device only, like the device app: `PizcoLlama` has no iOS
+  # Simulator slice.
+  SizeProbeBare:
+    type: application
+    platform: iOS
+    supportedDestinations: [iOS]
+    sources:
+      - path: ../SizeProbe/Shared
+      - path: ../SizeProbe/Bare
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.sizeprobe.bare
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1"
+
+  SizeProbePizco:
+    type: application
+    platform: iOS
+    supportedDestinations: [iOS]
+    sources:
+      - path: ../SizeProbe/Shared
+      - path: ../SizeProbe/Pizco
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: es.wiyarmir.pizco.sizeprobe.pizco
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - package: PizcoSwift
+        product: PizcoSwift
+      - package: PizcoSwift
+        product: PizcoLlama
+
 schemes:
   # What CI and `build.sh` run: unit tests and both death cases, on the simulator.
   PizcoExample:
@@ -222,6 +260,25 @@ schemes:
     build:
       targets:
         PizcoExampleDevice: all
+    run:
+      config: Perf
+    profile:
+      config: Perf
+
+  # What `size.sh` and `build.sh` build: each size probe alone, in the `Perf` configuration.
+  SizeProbeBare:
+    build:
+      targets:
+        SizeProbeBare: all
+    run:
+      config: Perf
+    profile:
+      config: Perf
+
+  SizeProbePizco:
+    build:
+      targets:
+        SizeProbePizco: all
     run:
       config: Perf
     profile:

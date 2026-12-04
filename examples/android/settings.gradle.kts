@@ -124,3 +124,7 @@ include(":remote")
 
 // The performance instrumentation (P-14): a com.android.test module over :app's benchmark build.
 include(":perf")
+
+// The paired size probes (P-15): flavors `bare` and `pizco` of one application, measured by
+// examples/size.sh.
+include(":sizeprobe")

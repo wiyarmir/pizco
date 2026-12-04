@@ -25,7 +25,9 @@
 #   6. builds the `PizcoExamplePerf` scheme (the device app in the `Perf` configuration, which
 #      perf.sh installs) for `generic/platform=iOS`, unsigned, and proves the performance launches
 #      are in that binary and in no simulator Debug binary. perf.sh itself needs a phone; its order
-#      is checked first, by tests/perf-ordering-test.sh, against a fake devicectl.
+#      is checked first, by tests/perf-ordering-test.sh, against a fake devicectl;
+#   7. builds the size probes `SizeProbeBare` and `SizeProbePizco` the same way (P-15), which
+#      `examples/size.sh` measures.
 #
 # The embedded device subset is **not** in this scheme. It lives in `PizcoExampleDeviceTests`,
 # hosted by the app target that links `PizcoLlama`, which has no iOS Simulator slice. That is what
@@ -233,6 +235,34 @@ if [ "$perf_gates" -ne 0 ]; then
 fi
 echo "the Perf binary carries the performance launches ($perf_symbols PerfRunner symbols) and no" \
   "debug gate"
+
+# The paired size probes examples/size.sh measures (P-15): both build for any iOS device, unsigned,
+# in the `Perf` configuration, on every run, and only the Pizco one carries the runtime.
+for probe in SizeProbeBare SizeProbePizco; do
+  echo
+  echo "== size probe: $probe for generic/platform=iOS"
+  probe_log="$project/.build/build-$probe.log"
+  (cd "$project" && xcodebuild build \
+    -scheme "$probe" \
+    -configuration Perf \
+    -destination 'generic/platform=iOS' \
+    -derivedDataPath "$derived-size" \
+    CODE_SIGNING_ALLOWED=NO \
+    SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+    GCC_TREAT_WARNINGS_AS_ERRORS=YES) >"$probe_log" 2>&1 || {
+    tail -30 "$probe_log"
+    exit 1
+  }
+done
+probes="$derived-size/Build/Products/Perf-iphoneos"
+bare_pizco="$(nm "$probes/SizeProbeBare.app/SizeProbeBare" 2>/dev/null | grep -c Pizco || true)"
+pizco_pizco="$(nm "$probes/SizeProbePizco.app/SizeProbePizco" 2>/dev/null | grep -c Pizco || true)"
+if [ "$bare_pizco" -ne 0 ] || [ "$pizco_pizco" -eq 0 ]; then
+  echo "Pizco symbols: $bare_pizco in the bare size probe (must be 0), $pizco_pizco in the Pizco" \
+    "one (must not be 0)" >&2
+  exit 1
+fi
+echo "the size probes build: no Pizco symbol in the bare one, $pizco_pizco in the Pizco one"
 
 echo
 echo "=========================== simulator evidence record ========================="

@@ -206,7 +206,8 @@ trap 'rm -rf "$repo" "$log"' EXIT
   :deathtest:api34DebugAndroidTest --rerun \
   :remote:testDebugUnitTest --rerun \
   :remote:api34DebugAndroidTest --rerun \
-  :app:assembleBenchmark :perf:assembleBenchmark) | tee "$log"
+  :app:assembleBenchmark :perf:assembleBenchmark \
+  :sizeprobe:assembleBareBenchmark :sizeprobe:assemblePizcoBenchmark) | tee "$log"
 
 # The death test runs on the *same* api34 managed device as the consumer subset (one AVD for the
 # whole build, declared in build.gradle.kts), so Gradle runs the two suites in turn rather than
@@ -253,6 +254,18 @@ done
 python3 "$here/perf/boundary.py" check "$here/perf/build/outputs/apk/benchmark/perf-benchmark.apk" \
   "$benchmark_apk"
 echo "== benchmark build: not debuggable, named keep rules, R8 seeds and configuration written"
+
+# The size probes examples/size.sh measures (P-15): both flavors build, and their shared keep file
+# holds no rule at all.
+for flavor in bare pizco; do
+  [[ -f "$here/sizeprobe/build/outputs/apk/$flavor/benchmark/sizeprobe-$flavor-benchmark-unsigned.apk" ]] ||
+    { echo "no $flavor size-probe APK after the :sizeprobe assemble tasks" >&2; exit 1; }
+done
+if grep -qvE '^[[:space:]]*(#|$)' "$here/sizeprobe/proguard-sizeprobe.pro"; then
+  echo "sizeprobe/proguard-sizeprobe.pro holds a rule; the size probes keep nothing of their own" >&2
+  exit 1
+fi
+echo "== size probes: bare and pizco built, no keep rule of their own"
 
 # The record-honesty regression is not optional and is not gated on anything: it runs on this
 # emulator on every build.
