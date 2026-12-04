@@ -1,7 +1,12 @@
 package es.wiyarmir.pizco.model.http
 
+import es.wiyarmir.pizco.ImageReader
+import es.wiyarmir.pizco.ImageRef
+import es.wiyarmir.pizco.ImageSource
 import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.GenerationLimits
 import es.wiyarmir.pizco.model.ModelEvent
@@ -9,7 +14,13 @@ import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.http.replay.Fixture
 import es.wiyarmir.pizco.model.http.replay.FixtureJson
 import es.wiyarmir.pizco.model.http.replay.FixtureRecorder
+import es.wiyarmir.pizco.model.http.replay.FixtureScripts
+import es.wiyarmir.pizco.model.http.replay.maskImageData
+import es.wiyarmir.pizco.runtime.RunResult
+import es.wiyarmir.pizco.runtime.Session
+import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.schema.Schema
+import es.wiyarmir.pizco.tool.ToolRegistry
 import es.wiyarmir.pizco.tool.ToolSpec
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
@@ -26,8 +37,11 @@ import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assume.assumeTrue
 
@@ -131,6 +145,100 @@ class LiveSmokeTest {
       // A write failure must not replace the assertion failure that brought us here.
       runCatching { writeRecording(recording, config) }
         .onFailure { System.err.println("could not write the live recording: $it") }
+    }
+  }
+
+  /**
+   * The image smoke: the one turn of [FixtureScripts.ollamaImageRoundTrip], sent through a
+   * [Session] whose [ImageSource] serves [FixtureScripts.SMOKE_PNG] from memory, so core's
+   * image-source path (send-time validation, the read before the request) is what puts the bytes on
+   * the wire. Gated on `PIZCO_HTTP_IMAGE_INPUT=1` as well: a server without vision must not turn a
+   * plain live run red.
+   *
+   * Transport only (R-444): the run ends without failing, one interaction went out and came back
+   * 200 with one `image_url` part, and that request, masked, is the encoder's masked body for the
+   * script's request, which is what lets the recording replay. Nothing is asserted about the
+   * answer.
+   */
+  @Test
+  fun imageRoundTripAgainstALiveServer() {
+    val baseUrl = System.getenv("PIZCO_HTTP_BASE_URL")
+    val model = System.getenv("PIZCO_HTTP_MODEL")
+    assumeTrue(
+      "PIZCO_HTTP_BASE_URL/PIZCO_HTTP_MODEL/PIZCO_HTTP_IMAGE_INPUT=1 not set — image smoke skipped",
+      !baseUrl.isNullOrBlank() &&
+        !model.isNullOrBlank() &&
+        System.getenv("PIZCO_HTTP_IMAGE_INPUT") == "1",
+    )
+
+    val script = FixtureScripts.ollamaImageRoundTrip()
+    val request = script.requests.single()
+    val config =
+      script.config.copy(
+        baseUrl = baseUrl,
+        model = model,
+        apiKey = System.getenv("PIZCO_HTTP_API_KEY")?.takeIf { it.isNotBlank() },
+        requestTimeout = 300.seconds,
+      )
+    val recordDir = System.getenv("PIZCO_HTTP_RECORD_DIR")?.takeIf { it.isNotBlank() }
+    val recorder = FixtureRecorder(CIO.create(), config)
+    val client = HttpClient(recorder)
+
+    try {
+      runBlocking(Dispatchers.IO) {
+        val session =
+          Session(
+            SessionId("live-image-smoke"),
+            SessionConfig(
+              adapter = OpenAiChatAdapter(client, config),
+              tools = ToolRegistry.build {},
+              instructions = request.instructions,
+              budgets = Budgets(wallDeadline = 300.seconds),
+              imageSource = MemoryImageSource(request.images),
+            ),
+          )
+        val user = assertIs<Message.User>(request.messages.single())
+
+        val result = session.send(user.content)
+
+        assertTrue(
+          result is RunResult.Completed || result is RunResult.AwaitingInput,
+          "the image turn must not fail: $result",
+        )
+        val interaction = recorder.interactions.single()
+        assertEquals(200, interaction.response.status)
+        val parts =
+          interaction.request.body.getValue("messages").jsonArray.flatMap {
+            (it.jsonObject["content"] as? JsonArray).orEmpty()
+          }
+        assertEquals(1, parts.count { it.jsonObject["type"] == JsonPrimitive("image_url") })
+        assertEquals(maskImageData(RequestEncoder.body(request, config)), interaction.request.body)
+      }
+    } finally {
+      // As in the text smoke: close the client before awaiting the captures, and never let a write
+      // failure replace the assertion failure.
+      client.close()
+      runCatching { writeRecording(recordDir?.let { it to recorder }, config) }
+        .onFailure { System.err.println("could not write the live recording: $it") }
+    }
+  }
+
+  /** Serves each image's bytes from memory, in reads of at most the size core asks for. */
+  private class MemoryImageSource(private val images: Map<ImageRef, ByteArray>) : ImageSource {
+    override suspend fun open(id: String): ImageReader? {
+      val bytes = images.entries.firstOrNull { it.key.id == id }?.value ?: return null
+      var position = 0
+      return object : ImageReader {
+        override suspend fun read(buffer: ByteArray, offset: Int, maxBytes: Int): Int {
+          if (position == bytes.size) return -1
+          val count = minOf(maxBytes, bytes.size - position)
+          bytes.copyInto(buffer, offset, position, position + count)
+          position += count
+          return count
+        }
+
+        override suspend fun close() = Unit
+      }
     }
   }
 

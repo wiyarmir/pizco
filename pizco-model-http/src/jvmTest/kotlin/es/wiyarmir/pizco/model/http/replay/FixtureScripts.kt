@@ -7,6 +7,7 @@ import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.model.GenerationLimits
+import es.wiyarmir.pizco.model.ImageInput
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.http.OpenAiChatConfig
 import es.wiyarmir.pizco.schema.Schema
@@ -57,6 +58,17 @@ internal object FixtureScripts {
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
       )
 
+  /**
+   * A 64x64 solid red PNG, generated once with `javax.imageio` (`TYPE_INT_RGB`, every pixel
+   * `0xFF0000`) and committed as a literal: a JDK's PNG encoder may write different bytes, and the
+   * recorded `ollama-image-round-trip` fixture holds this exact file's SHA-256. Never a photo.
+   */
+  val SMOKE_PNG: ByteArray =
+    Base64.getDecoder()
+      .decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAgUlEQVR4XtXHMQ0AAAwEofdvut3PAQkLu43Wc3pOz+k5Pafn9Jye03N6Ts/pOT2n5/ScntNzek7P6Tk9p+f0nJ7Tc3pOz+k5Pafn9Jye03N6Ts/pOT2n5/ScntNzek7P6Tk9p+f0nJ7Tc3pOz+k5Pafn9Jye03N6Ts/pOT2n5/ScB6nc8OLi+FNtAAAAAElFTkSuQmCC"
+      )
+
   val all: List<Script> =
     listOf(
       textOnly(),
@@ -68,7 +80,45 @@ internal object FixtureScripts {
     )
 
   // Live captures are replay-only: the authoring helper must never overwrite their wire bytes.
-  val byName: Map<String, Script> = (all + ollamaAddRoundTrip()).associateBy { it.name }
+  val byName: Map<String, Script> =
+    (all + ollamaAddRoundTrip() + ollamaImageRoundTrip()).associateBy { it.name }
+
+  /**
+   * The live image smoke's one turn, as `LiveSmokeTest.imageRoundTripAgainstALiveServer` sends it
+   * through a `Session`: the session's instructions, an empty registry and no output-token limit,
+   * so the session's request encodes to exactly this script's body (F-26).
+   */
+  fun ollamaImageRoundTrip(): Script {
+    val ref = ImageRef("smoke-png", "image/png", SMOKE_PNG.size.toLong(), sha256Hex(SMOKE_PNG))
+    val user =
+      Message.User(
+        listOf(
+          UserPart.Text("What colour is this image? Answer in one word."),
+          UserPart.Image(ref),
+        )
+      )
+    return Script(
+      name = "ollama-image-round-trip",
+      config =
+        OpenAiChatConfig(
+          baseUrl = "http://127.0.0.1:11434/v1",
+          model = "qwen3.8:27b-mlx",
+          imageInput = ImageInput(setOf("image/png"), 1, 5_242_880, 5_242_880),
+        ),
+      requests =
+        listOf(
+          ModelRequest(
+            instructions = LIVE_INSTRUCTIONS,
+            messages = listOf(user),
+            tools = emptyList(),
+            limits = GenerationLimits(),
+            images = mapOf(ref to SMOKE_PNG),
+          )
+        ),
+      responses = emptyList(),
+      expected = listOf(ExpectedTerminal(finishReason = "STOP")),
+    )
+  }
 
   private fun ollamaAddRoundTrip(): Script {
     val add =
@@ -302,6 +352,7 @@ internal object FixtureScripts {
     """{"choices":[{"index":0,"delta":{"tool_calls":[{"index":0,"function":{"arguments":"$arguments"}}]}}]}"""
 
   private const val INSTRUCTIONS = "You help plan dinner. Be brief."
+  const val LIVE_INSTRUCTIONS = "You are a terse assistant. Answer in as few words as possible."
   private const val DONE = "[DONE]"
   private const val RATE_LIMIT_BODY =
     """{"error":{"message":"Rate limit reached. Try again in 20s.","type":"rate_limit_error"}}"""
