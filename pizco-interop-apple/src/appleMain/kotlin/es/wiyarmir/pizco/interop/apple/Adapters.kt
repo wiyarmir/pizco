@@ -77,7 +77,8 @@ public object Adapters {
    * into Swift (which, from a function that is not `@Throws`, terminates the process).
    *
    * [imageInput] is what the host knows the configured model accepts; the endpoint cannot be asked.
-   * Null means a message with an image is refused at send.
+   * Null means a message with an image is refused at send; a negative limit is an error, checked
+   * with the others before anything is built.
    */
   public fun http(
     baseUrl: String,
@@ -89,6 +90,9 @@ public object Adapters {
   ): AdapterOutcome {
     if (baseUrl.isBlank()) return AdapterOutcome(null, "baseUrl must not be blank")
     if (model.isBlank()) return AdapterOutcome(null, "model must not be blank")
+    imageInput?.invalidReason()?.let {
+      return AdapterOutcome(null, it)
+    }
     val config =
       OpenAiChatConfig(
         baseUrl = baseUrl,
@@ -117,7 +121,9 @@ public object Adapters {
    *
    * [structuredActions] and [streaming] are core's capability flags. [reservedToolNames] are the
    * names the handler uses for itself, if any. [imageInput] is the image input the handler accepts;
-   * null refuses a message with an image at send. The handle owns nothing, so `close()` is a no-op.
+   * null refuses a message with an image at send. There is no error channel here, so a negative
+   * limit is read as 0 and every image sent fails `image_limit_exceeded` (R-492). The handle owns
+   * nothing, so `close()` is a no-op.
    */
   public fun host(
     handler: ModelAdapterHandler,

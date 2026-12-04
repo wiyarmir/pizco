@@ -216,7 +216,9 @@ public protocol ImageSource: Sendable {
 ///
 /// `read` returns at most `maxBytes` bytes (at least one), or nil at the end of the image; more
 /// than `maxBytes` breaks the contract and fails the run with `image_unavailable`. Honour
-/// `Task.isCancelled`: a cancelled run cancels the read's task, and `close()` still follows.
+/// `Task.isCancelled`: a cancelled run cancels the read's task, and `close()` follows only once
+/// that read has returned or thrown, so a read that ignores cancellation delays `close()` for as
+/// long as it keeps running.
 public protocol ImageReader: Sendable {
   func read(maxBytes: Int) async throws -> Data?
   func close() async

@@ -495,6 +495,9 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   tolerate a file removed mid-walk, or serialise the process that removes it.
 - **The Swift probe build prints a Gradle deprecation warning** (M5 Task 2 review): pre-existing,
   making that build incompatible with Gradle 10; fix it before the Gradle 10 upgrade.
+- **A Swift `ImageReader.read` that ignores cancellation delays its reader's `close()`** (M5 Task 16
+  review M3): `ImageReaderBridge.close()` awaits the last read's task, unbounded; bound that wait
+  or close after a grace period so a misbehaving reader cannot hold its file open indefinitely.
 - **Kotlin/Native 2.4.10 miscompiles a nested `filterIsInstance`** (M5 Task 12): on macosArm64
   and iosSimulatorArm64, `filterIsInstance` nested in a `flatMap` lambda, after an early return out
   of `firstNotNullOfOrNull { … }?.let { return … }`, lets elements of the wrong type through (in

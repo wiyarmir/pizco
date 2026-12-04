@@ -46,7 +46,9 @@ public class HostUserPart private constructor(internal val spec: Spec) {
 /**
  * What a model adapter accepts as image input. Core intersects it with its own limits (media types
  * intersected, every other limit the smaller of the two), so these can only narrow. A negative
- * limit is read as 0: an image always has a positive size, so both refuse every image (R-492).
+ * limit is invalid: `Adapters.http` refuses it as an [AdapterOutcome] error; `Adapters.host`, which
+ * has no error channel, reads it as 0, so every image sent through it fails `image_limit_exceeded`
+ * (R-492).
  */
 public class HostImageInput(
   public val mediaTypes: List<String>,
@@ -55,6 +57,19 @@ public class HostImageInput(
   public val maxBytesPerRequest: Long,
 )
 
+/** Why core would refuse these limits, or null when it would accept them. */
+internal fun HostImageInput.invalidReason(): String? =
+  when {
+    maxImagesPerRequest < 0 ->
+      "imageInput.maxImagesPerRequest must not be negative, was $maxImagesPerRequest"
+    maxBytesPerImage < 0 ->
+      "imageInput.maxBytesPerImage must not be negative, was $maxBytesPerImage"
+    maxBytesPerRequest < 0 ->
+      "imageInput.maxBytesPerRequest must not be negative, was $maxBytesPerRequest"
+    else -> null
+  }
+
+/** Core's [ImageInput]; a negative limit becomes 0 (only `Adapters.host` can reach that, R-492). */
 internal fun HostImageInput.toCore(): ImageInput =
   ImageInput(
     mediaTypes = mediaTypes.toSet(),
@@ -113,7 +128,11 @@ public interface ImageReaderHandler {
    */
   public fun startRead(maxBytes: Long, completion: ImageChunkCompletion): HostCancelToken?
 
-  /** Releases the reader. Called exactly once per opened reader, never during a read. */
+  /**
+   * Releases the reader. Called exactly once per opened reader, and never while a read is
+   * outstanding, except after that read's token was cancelled: then `close()` may arrive before the
+   * host has finished unwinding the read.
+   */
   public fun close()
 }
 

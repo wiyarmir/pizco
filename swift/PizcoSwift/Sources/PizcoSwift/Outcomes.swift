@@ -254,7 +254,8 @@ public enum CreateFailure: Error, Sendable, Equatable {
   case registration([RegistrationIssue])
   /// The session itself was refused.
   case create(CreateError)
-  /// The model adapter could not be built (`Adapters.http` with a blank base URL or model).
+  /// The model adapter could not be built (`Adapters.http` with a blank base URL or model, or a
+  /// negative image limit).
   case adapter(String)
 }
 

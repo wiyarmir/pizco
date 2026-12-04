@@ -93,10 +93,24 @@ final class ImageInputTests: XCTestCase {
     XCTAssertTrue(observed, "the read's task was not cancelled")
     let closed = await eventually { await source.closes == 1 }
     XCTAssertTrue(closed)
-    let closes = await source.closes
-    XCTAssertEqual(closes, 1)
+    // The read saw its cancellation first, and only then was the reader closed, once.
+    let events = await source.events
+    XCTAssertEqual(events, ["cancelled", "close"])
     let writes = await fixture.store.writes
     XCTAssertEqual(writes, 0)
+  }
+
+  func testTheHttpAdapterRefusesANegativeImageLimit() {
+    let negative = ImageInput(
+      mediaTypes: ["image/png"], maxImagesPerRequest: 1, maxBytesPerImage: -1,
+      maxBytesPerRequest: 10)
+    XCTAssertThrowsError(
+      try ModelAdapter.http(baseUrl: "http://127.0.0.1:1", model: "m", imageInput: negative)
+    ) { error in
+      XCTAssertEqual(
+        error as? CreateFailure,
+        .adapter("imageInput.maxBytesPerImage must not be negative, was -1"))
+    }
   }
 
   func testHostRequestRejectsMissingAndOldFormat() throws {
@@ -150,6 +164,8 @@ private actor RecordingImageSource: ImageSource {
   private(set) var readsStarted = 0
   private(set) var requested: [Int] = []
   private(set) var observedCancellation = false
+  /// `"cancelled"` when a read saw its task cancelled, `"close"` for every close, in order.
+  private(set) var events: [String] = []
 
   init(_ bytes: Data, oversize: Bool = false, hang: Bool = false) {
     self.bytes = bytes
@@ -170,6 +186,7 @@ private actor RecordingImageSource: ImageSource {
         try await Task.sleep(for: .seconds(3600))
       } catch {
         observedCancellation = Task.isCancelled
+        if observedCancellation { events.append("cancelled") }
         throw error
       }
     }
@@ -178,7 +195,10 @@ private actor RecordingImageSource: ImageSource {
     return bytes.subdata(in: position..<min(bytes.count, position + maxBytes))
   }
 
-  fileprivate func recordClose() { closes += 1 }
+  fileprivate func recordClose() {
+    closes += 1
+    events.append("close")
+  }
 
   private actor Reader: ImageReader {
     private let source: RecordingImageSource
