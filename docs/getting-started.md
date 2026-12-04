@@ -153,18 +153,18 @@ retention: restoring a transcript does not restore its images. See
 ## From published artifacts
 
 Pizco's runtime modules are published to GitHub Packages for JVM and Android hosts. This path uses
-release `0.1.0` and runs the dinner feature from the published artifacts with no Pizco source
+release `0.2.0` and runs the dinner feature from the published artifacts with no Pizco source
 build. Its one command, under "Run it", is what the repository's `guide` CI job ran against that
-release ([run](https://github.com/wiyarmir/pizco/actions/runs/47157422442)); the build it runs is `examples/jvm`, quoted below.
+release ([run](https://github.com/wiyarmir/pizco/actions/runs/47421676787)); the build it runs is `examples/jvm`, quoted below.
 
 ### What is published
 
 | Coordinates | What it is |
 |---|---|
-| `es.wiyarmir.pizco:pizco-core:0.1.0` | the runtime |
-| `es.wiyarmir.pizco:pizco-model-http:0.1.0` | the OpenAI-compatible HTTP adapter |
-| `es.wiyarmir.pizco:pizco-testing:0.1.0` | `ScriptedModelAdapter` and test support |
-| `es.wiyarmir.pizco:shared-domain:0.1.0` | **an example**: the dinner-planner reference feature, with no API stability promise |
+| `es.wiyarmir.pizco:pizco-core:0.2.0` | the runtime |
+| `es.wiyarmir.pizco:pizco-model-http:0.2.0` | the OpenAI-compatible HTTP adapter |
+| `es.wiyarmir.pizco:pizco-testing:0.2.0` | `ScriptedModelAdapter` and test support |
+| `es.wiyarmir.pizco:shared-domain:0.2.0` | **an example**: the dinner-planner reference feature, with no API stability promise |
 
 Each module also publishes iOS, macOS and JS variants; only the JVM and Android variants are
 verified from the registry. This is not the whole of Pizco's distribution plan: Maven Central,
@@ -198,8 +198,8 @@ run by CI.
 The build below is `examples/jvm`, quoted verbatim from its files; it is the build "Run it" builds
 and CI executes. A host copies these lines and substitutes:
 
-- `pizcoVersion`: here a required Gradle property (`-PpizcoVersion=0.1.0`, which `remote.sh` passes);
-  a host writes the release it pins, `0.1.0`;
+- `pizcoVersion`: here a required Gradle property (`-PpizcoVersion=0.2.0`, which `remote.sh` passes);
+  a host writes the release it pins, `0.2.0`;
 - the catalog aliases (`libs.plugins.kotlin.jvm`, `libs.plugins.ktfmt`,
   `libs.kotlinx.coroutines.test`, `libs.ktor.client.mock`, and the `versionCatalogs` line that
   reads this repository's catalog): a host pins their versions from
@@ -307,7 +307,7 @@ run the dinner feature through `ScriptedModelAdapter` and the same replay.
 ### The release manifest
 
 Every release lists each published file with its SHA-256 in a manifest committed in its release
-record: `docs/evidence/2026-12-03-release-v0.1.0/release-manifest.json`. A checkout of this repository
+record: `docs/evidence/2026-12-04-release-v0.2.0/release-manifest.json`. A checkout of this repository
 at or after that record has it.
 
 ### Run it
@@ -317,7 +317,7 @@ builds `examples/jvm`, whose files are quoted above. You need a checkout of this
 17 or later (the `guide` run used Temurin 21.0.12), `bash` and `python3`, with the two credential variables set. From the repository root:
 
 ```bash
-examples/jvm/remote.sh 0.1.0 docs/evidence/2026-12-03-release-v0.1.0/release-manifest.json
+examples/jvm/remote.sh 0.2.0 docs/evidence/2026-12-04-release-v0.2.0/release-manifest.json
 ```
 
 It builds `examples/jvm` with a fresh, empty Gradle user home, so every Pizco file is downloaded
@@ -326,5 +326,5 @@ from GitHub Packages during the run, and fails unless:
 - `ktfmtCheck`, the tests and `DinnerDemo` run, with at least one test passed and none failed;
 - `DinnerDemo` prints `saved plan-1, ledger 1`: one plan saved, one ledger entry;
 - every downloaded Pizco file matches the manifest at its exact path and SHA-256, its version is
-  `0.1.0`, and `pizco-core`, `pizco-model-http`, `pizco-testing` and `shared-domain` (root and
+  `0.2.0`, and `pizco-core`, `pizco-model-http`, `pizco-testing` and `shared-domain` (root and
   `jvm` publications) were all resolved. The script prints `provenance: ok`.
