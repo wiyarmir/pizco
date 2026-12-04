@@ -76,8 +76,10 @@ internal fun handleOf(
   config: SessionConfig = sessionConfig(),
   id: String = "s1",
   dispatcher: CoroutineDispatcher = Dispatchers.Default,
+  imageSource: ImageSourceHandler? = null,
 ): SessionHandle {
-  val outcome = Pizco.createSessionOn(dispatcher, id, config, adapter, tools, policy, store)
+  val outcome =
+    Pizco.createSessionOn(dispatcher, id, config, adapter, tools, policy, store, imageSource)
   assertTrue(outcome.error == null, "createSession refused: ${outcome.error?.message}")
   return assertNotNull(outcome.handle)
 }

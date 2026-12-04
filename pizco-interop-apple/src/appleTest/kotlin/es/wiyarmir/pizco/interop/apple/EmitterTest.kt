@@ -323,7 +323,7 @@ class EmitterTest {
     assertEquals("done", result.text)
     assertEquals(listOf("{\"text\":\"hi\"}"), calls)
     assertEquals(2, handler.requests.size)
-    assertTrue(handler.requests.first().contains("\"format\":1"))
+    assertTrue(handler.requests.first().contains("\"format\":2"))
     handle.close()
   }
 }

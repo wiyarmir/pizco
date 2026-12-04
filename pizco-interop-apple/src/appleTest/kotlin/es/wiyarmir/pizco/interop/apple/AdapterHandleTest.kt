@@ -71,7 +71,7 @@ class AdapterHandleTest {
     val decoded = PizcoJson.decodeFromString(HostModelRequest.serializer(), json)
 
     assertEquals(HOST_MODEL_FORMAT, decoded.format)
-    assertContains(json, "\"format\":1", message = "the versioned contract must be on the wire")
+    assertContains(json, "\"format\":2", message = "the versioned contract must be on the wire")
     assertEquals(REQUEST.instructions, decoded.instructions)
     assertEquals(REQUEST.messages, decoded.messages)
     assertEquals(REQUEST.repairHint, decoded.repairHint)

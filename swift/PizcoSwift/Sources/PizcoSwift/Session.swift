@@ -25,13 +25,15 @@ public final class ModelAdapter: Sendable {
   }
 
   /// Inference implemented in Swift. `reservedToolNames` are names the adapter uses for itself;
-  /// a registry declaring one of them is refused by `Session.init`.
+  /// a registry declaring one of them is refused by `Session.init`. `imageInput` is the image
+  /// input the adapter accepts; nil refuses a message with an image at send.
   public static func host(
     _ adapter: any PizcoModelAdapter,
     identity: String,
     structuredActions: Bool = true,
     streaming: Bool = true,
-    reservedToolNames: [String] = []
+    reservedToolNames: [String] = [],
+    imageInput: ImageInput? = nil
   ) -> ModelAdapter {
     let bridge = ModelAdapterBridge(adapter)
     let handle = KAdapters.shared.host(
@@ -39,25 +41,29 @@ public final class ModelAdapter: Sendable {
       identity: identity,
       structuredActions: structuredActions,
       streaming: streaming,
-      reservedToolNames: reservedToolNames
+      reservedToolNames: reservedToolNames,
+      imageInput: imageInput?.kotlin
     )
     return ModelAdapter(handle, bridge: bridge)
   }
 
   /// An OpenAI-compatible chat endpoint over Ktor's Darwin engine. Reserves `ask_user`.
+  /// `imageInput` is what the host knows the model accepts; nil refuses images at send.
   public static func http(
     baseUrl: String,
     model: String,
     apiKey: String? = nil,
     temperature: Double? = nil,
-    seed: Int32? = nil
+    seed: Int32? = nil,
+    imageInput: ImageInput? = nil
   ) throws(CreateFailure) -> ModelAdapter {
     let outcome = KAdapters.shared.http(
       baseUrl: baseUrl,
       model: model,
       apiKey: apiKey,
       temperature: temperature.map { KDouble(double: $0) },
-      seed: seed.map { KInt(int: $0) }
+      seed: seed.map { KInt(int: $0) },
+      imageInput: imageInput?.kotlin
     )
     guard let handle = outcome.handle else {
       throw CreateFailure.adapter(outcome.error ?? "the adapter could not be built")
@@ -99,14 +105,16 @@ public actor Session {
   /// exception crosses the boundary.
   ///
   /// A nil `id` generates one. A nil `policy` allows everything; a nil `store` keeps the session
-  /// in memory only, which a recreation cannot read.
+  /// in memory only, which a recreation cannot read. A nil `imageSource` fails any image part with
+  /// `image_unavailable`.
   public init(
     id: String? = nil,
     config: SessionConfig,
     adapter: ModelAdapter,
     tools: [any PizcoTool] = [],
     policy: (any PizcoPolicy)? = nil,
-    store: (any PizcoSessionStore)? = nil
+    store: (any PizcoSessionStore)? = nil,
+    imageSource: (any ImageSource)? = nil
   ) throws(CreateFailure) {
     var retained: [AnyObject] = []
     var bindings: [KToolBinding] = []
@@ -134,8 +142,10 @@ public actor Session {
 
     let policyBridge = policy.map(PolicyBridge.init)
     let storeBridge = store.map(SessionStoreBridge.init)
+    let imageBridge = imageSource.map(ImageSourceBridge.init)
     policyBridge.map { retained.append($0) }
     storeBridge.map { retained.append($0) }
+    imageBridge.map { retained.append($0) }
 
     let outcome = KPizco.shared.createSession(
       id: id,
@@ -143,7 +153,8 @@ public actor Session {
       adapter: adapter.handle.value,
       tools: registry,
       policy: policyBridge,
-      store: storeBridge
+      store: storeBridge,
+      imageSource: imageBridge
     )
     guard let handle = outcome.handle else {
       throw CreateFailure.create(
@@ -207,6 +218,22 @@ public actor Session {
   /// the return value.
   public func run(_ text: String, sink: @escaping @Sendable (Event) -> Void) async -> RunOutcome {
     await awaitRunOutcome(KotlinRef(handle.startRun(text: text, sink: EventSinkBridge(sink))))
+  }
+
+  /// Starts a run whose user message is ordered `parts`, text and images, and returns its event
+  /// stream. Every image is checked against the adapter's image input and read once from the
+  /// session's `ImageSource` before anything is stored; a refusal ends the run `.failed` with
+  /// `unsupported_input`, `image_limit_exceeded`, `image_unavailable` or `image_digest_mismatch`.
+  /// Empty `parts`, or a malformed `ImageRef`, is `.failed` with `invalid_argument`.
+  public func run(parts: [UserPart]) -> RunStream {
+    RunStream(handle.startRun(parts: parts.map(\.kotlin), sink: nil))
+  }
+
+  /// `run(parts:)` with its events pushed into `sink`, as `run(_:sink:)` does.
+  public func run(parts: [UserPart], sink: @escaping @Sendable (Event) -> Void) async -> RunOutcome
+  {
+    await awaitRunOutcome(
+      KotlinRef(handle.startRun(parts: parts.map(\.kotlin), sink: EventSinkBridge(sink))))
   }
 
   /// Answers a pending confirmation and continues the run.
@@ -295,5 +322,26 @@ public actor Session {
       slot.put(handle.observeSnapshots(observer: observer))
       continuation.onTermination = { _ in slot.take()?.cancel() }
     }
+  }
+}
+
+extension UserPart {
+  var kotlin: KHostUserPart {
+    switch self {
+    case .text(let text): return KHostUserPart.companion.text(text: text)
+    case .image(let ref):
+      return KHostUserPart.companion.image(
+        id: ref.id, mediaType: ref.mediaType, byteCount: ref.byteCount, sha256: ref.sha256)
+    }
+  }
+}
+
+extension ImageInput {
+  var kotlin: KHostImageInput {
+    KHostImageInput(
+      mediaTypes: mediaTypes,
+      maxImagesPerRequest: Int32(clamping: maxImagesPerRequest),
+      maxBytesPerImage: maxBytesPerImage,
+      maxBytesPerRequest: maxBytesPerRequest)
   }
 }

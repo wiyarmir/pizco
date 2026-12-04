@@ -118,7 +118,7 @@ func hostRequest(
   if let deadlineMillis { limits["deadlineMillis"] = .integer(deadlineMillis) }
   return try HostModelRequest(
     json: JSONValue.object([
-      "format": .integer(1),
+      "format": .integer(2),
       "instructions": .string(instructions),
       "messages": .array([
         .object([

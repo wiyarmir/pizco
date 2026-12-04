@@ -487,6 +487,19 @@ internal constructor(
   public fun startRun(text: String, sink: EventSink?): RunHandle =
     startRun(sink) { events -> session.send(text, events) }
 
+  /**
+   * A run whose user message is ordered [parts]: text and images. Empty [parts], or an image part
+   * core would refuse, is `FAILED(invalid_argument)` without reaching core. An image the adapter
+   * does not take, one over a limit, or one the image source cannot serve exactly as declared fails
+   * the run before any store access, with `unsupported_input`, `image_limit_exceeded`,
+   * `image_unavailable` or `image_digest_mismatch`.
+   */
+  public fun startRun(parts: List<HostUserPart>, sink: EventSink?): RunHandle =
+    when (val core = parts.toCore()) {
+      is Either.Left -> startRun(sink, core.value) { error("refused before core") }
+      is Either.Right -> startRun(sink) { events -> session.send(core.value, events) }
+    }
+
   public fun startResume(decision: ConfirmationDecision, sink: EventSink?): RunHandle =
     startRun(sink) { events -> session.resume(decision.toCore(), events) }
 

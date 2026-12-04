@@ -1,8 +1,10 @@
 package es.wiyarmir.pizco.interop.apple
 
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.ImageRef
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.model.GenerationLimits
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.llama.ChatMessage
@@ -14,7 +16,9 @@ import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.schema.toJsonSchema
 import es.wiyarmir.pizco.tool.ToolSpec
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.milliseconds
@@ -156,7 +160,9 @@ class LlamaBridgeTest {
   fun anUnreadableHostRequestIsAnInvalidAnswerAndNotAThrow() {
     listOf(
         "not json at all",
-        """{"format":2,"instructions":"x","messages":[],"tools":[],""" + """"limits":{}}""",
+        """{"format":1,"instructions":"x","messages":[],"tools":[],""" + """"limits":{}}""",
+        """{"format":3,"instructions":"x","messages":[],"tools":[],""" + """"limits":{}}""",
+        """{"instructions":"x","messages":[],"tools":[],""" + """"limits":{}}""",
       )
       .forEach { bad ->
         assertTrue(
@@ -167,6 +173,34 @@ class LlamaBridgeTest {
           bad,
         )
         assertTrue(answer(LlamaBridge.decode("{}", bad, false)).containsKey("invalid"), bad)
+      }
+  }
+
+  @Test
+  fun aRequestCarryingImagesIsRefused() {
+    val bytes = ByteArray(16) { it.toByte() }
+    val ref = ImageRef("img-1", "image/png", bytes.size.toLong(), "b".repeat(64))
+    val withImagePart =
+      request.copy(
+        messages = listOf(Message.User(listOf(UserPart.Text("what is this?"), UserPart.Image(ref))))
+      )
+    val withImages = request.copy(images = mapOf(ref to bytes))
+    val imagePartOnly = encodeHostRequest(withImagePart)
+    assertTrue("\"images\"" !in imagePartOnly, "an image part with an empty images array")
+
+    listOf(
+        "images present" to encodeHostRequest(withImages),
+        "image part, no images" to imagePartOnly,
+        "image part, explicit empty images" to
+          imagePartOnly.replace("\"format\":2,", "\"format\":2,\"images\":[],"),
+        "both" to encodeHostRequest(withImagePart.copy(images = mapOf(ref to bytes))),
+      )
+      .forEach { (case, json) ->
+        val prepared = answer(LlamaBridge.prepare(json, true))["invalid"]?.jsonPrimitive?.content
+        assertNotNull(prepared, case)
+        assertContains(prepared, "image input", message = case)
+        val decoded = answer(LlamaBridge.decode("""{"action":"respond","text":"x"}""", json, false))
+        assertContains(decoded["invalid"]!!.jsonPrimitive.content, "image input", message = case)
       }
   }
 

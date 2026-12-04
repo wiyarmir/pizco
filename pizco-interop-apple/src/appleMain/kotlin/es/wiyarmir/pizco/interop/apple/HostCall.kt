@@ -4,7 +4,6 @@ import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.AtomicReference
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
-import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -87,10 +86,15 @@ internal sealed interface HostResult<out T> {
  * flag; every later completion is counted on [counter] and dropped. Cancellation cancels the token,
  * including when the token is only handed back after the cancellation happened. `T` is fine here
  * because this function is `internal`: nothing generic reaches the generated header.
+ *
+ * [onUndelivered] receives a value the caller will never see: one that arrived late, or one whose
+ * resumption a cancellation overtook before the coroutine ran again. A value that owns something
+ * (an opened image reader) releases it there; the default drops it.
  */
 @OptIn(ExperimentalAtomicApi::class)
 internal suspend fun <T> hostCall(
   counter: LateCompletionCounter,
+  onUndelivered: (T) -> Unit = {},
   start: (resume: (HostResult<T>) -> Unit) -> HostCancelToken?,
 ): T = suspendCancellableCoroutine { continuation ->
   val decided = AtomicBoolean(false)
@@ -105,9 +109,11 @@ internal suspend fun <T> hostCall(
   val resume: (HostResult<T>) -> Unit = { result ->
     if (!decided.compareAndSet(false, true)) {
       counter.increment()
+      if (result is HostResult.Value) onUndelivered(result.value)
     } else {
       when (result) {
-        is HostResult.Value -> continuation.resume(result.value)
+        is HostResult.Value ->
+          continuation.resume(result.value) { _, value, _ -> onUndelivered(value) }
         is HostResult.Cancelled ->
           continuation.resumeWithException(CancellationException("host call cancelled"))
         is HostResult.Failure -> continuation.resumeWithException(result.error)

@@ -206,6 +206,74 @@ final class SessionStoreBridge: NSObject, KSessionStoreHandler {
   }
 }
 
+// MARK: - Images
+
+final class ImageSourceBridge: NSObject, KImageSourceHandler {
+  private let source: any ImageSource
+
+  init(_ source: any ImageSource) { self.source = source }
+
+  func startOpen(id: String, completion: any KImageOpenCompletion) -> (any KHostCancelToken)? {
+    let once = OnceBox(completion)
+    let source = self.source
+    let task = Task {
+      do {
+        if let reader = try await source.open(id: id) {
+          // Handed over even when this task was cancelled meanwhile: the facade then closes it.
+          once.take()?.opened(reader: ImageReaderBridge(reader))
+        } else {
+          once.take()?.missing()
+        }
+      } catch is CancellationError {
+        once.take()?.cancelled()
+      } catch {
+        once.take()?.io(message: String(describing: error))
+      }
+    }
+    return SwiftCancelToken(task)
+  }
+}
+
+/// One open Swift reader. Each `startRead` runs the read in a task the facade's token cancels;
+/// `close` waits for the last read's task to end before it closes the reader, so a cancelled read
+/// is never overlapped by its own reader's `close()`.
+final class ImageReaderBridge: NSObject, KImageReaderHandler {
+  private let reader: any ImageReader
+  private let lastRead = SendableSlot<Task<Void, Never>>()
+
+  init(_ reader: any ImageReader) { self.reader = reader }
+
+  func startRead(maxBytes: Int64, completion: any KImageChunkCompletion) -> (any KHostCancelToken)?
+  {
+    let once = OnceBox(completion)
+    let reader = self.reader
+    let task = Task {
+      do {
+        if let data = try await reader.read(maxBytes: Int(maxBytes)) {
+          once.take()?.chunk(data: data)
+        } else {
+          once.take()?.end()
+        }
+      } catch is CancellationError {
+        once.take()?.cancelled()
+      } catch {
+        once.take()?.io(message: String(describing: error))
+      }
+    }
+    lastRead.put(task)
+    return SwiftCancelToken(task)
+  }
+
+  func close() {
+    let reader = self.reader
+    let read = lastRead.take()
+    Task {
+      await read?.value
+      await reader.close()
+    }
+  }
+}
+
 // MARK: - Policy
 
 final class PolicyBridge: NSObject, KPolicyHandler {

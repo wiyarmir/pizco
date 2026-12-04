@@ -86,7 +86,7 @@ final class BridgeParityTests: XCTestCase {
   /// schema below is what `Schema.Obj(emptyMap()).toJsonSchema()` renders.
   private func decodeRequest(named tools: [JSONValue]) -> String {
     JSONValue.object([
-      "format": .integer(1),
+      "format": .integer(2),
       "instructions": .string("decode fixture"),
       "messages": .array([]),
       "tools": .array(
@@ -101,6 +101,44 @@ final class BridgeParityTests: XCTestCase {
         }),
       "limits": .object([:]),
     ]).jsonString
+  }
+
+  // MARK: images
+
+  /// The llama protocol takes no image input (P-12): a format-2 request with an image part, or
+  /// with resolved `images`, is an `invalid` answer from Swift too, never a throw.
+  func testARequestCarryingAnImageIsRefused() throws {
+    let ref: JSONValue = .object([
+      "id": .string("img-1"),
+      "mediaType": .string("image/png"),
+      "byteCount": .integer(4),
+      "sha256": .string(String(repeating: "c", count: 64)),
+    ])
+    let imagePart: JSONValue = .object([
+      "type": .string("user"),
+      "content": .array([.object(["type": .string("image"), "ref": ref])]),
+    ])
+    let image: JSONValue = .object([
+      "id": .string("img-1"), "mediaType": .string("image/png"), "byteCount": .integer(4),
+      "sha256": .string(String(repeating: "c", count: 64)), "data": .string("AAECAw=="),
+    ])
+    for (label, messages, images) in [
+      ("image part", [imagePart], [JSONValue]()),
+      ("images", [JSONValue](), [image]),
+    ] {
+      let request = JSONValue.object([
+        "format": .integer(2),
+        "instructions": .string("x"),
+        "messages": .array(messages),
+        "tools": .array([]),
+        "limits": .object([:]),
+        "images": .array(images),
+      ]).jsonString
+      let answer = try JSONValue(
+        jsonString: KLlamaBridge.shared.prepare(hostRequestJson: request, constrained: true))
+      XCTAssertTrue(
+        answer["invalid"]?.stringValue?.contains("image input") == true, "\(label): \(answer)")
+    }
   }
 
   // MARK: extract
@@ -160,7 +198,7 @@ final class BridgeParityTests: XCTestCase {
   /// same shapes on both sides.
   private func hostRequest(_ request: JSONValue) throws -> String {
     var members: [String: JSONValue] = [
-      "format": .integer(1),
+      "format": .integer(2),
       "instructions": request["instructions"] ?? .string(""),
       "messages": request["messages"] ?? .array([]),
       "tools": .array(

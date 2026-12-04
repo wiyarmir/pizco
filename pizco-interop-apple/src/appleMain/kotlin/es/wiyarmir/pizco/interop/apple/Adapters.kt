@@ -75,6 +75,9 @@ public object Adapters {
    * [baseUrl] and [model] must not be blank. They are validated **before** anything is built, so a
    * blank one is an [AdapterOutcome] with an error and no client, never a Kotlin exception crossing
    * into Swift (which, from a function that is not `@Throws`, terminates the process).
+   *
+   * [imageInput] is what the host knows the configured model accepts; the endpoint cannot be asked.
+   * Null means a message with an image is refused at send.
    */
   public fun http(
     baseUrl: String,
@@ -82,6 +85,7 @@ public object Adapters {
     apiKey: String?,
     temperature: Double?,
     seed: Int?,
+    imageInput: HostImageInput? = null,
   ): AdapterOutcome {
     if (baseUrl.isBlank()) return AdapterOutcome(null, "baseUrl must not be blank")
     if (model.isBlank()) return AdapterOutcome(null, "model must not be blank")
@@ -92,6 +96,7 @@ public object Adapters {
         apiKey = apiKey,
         temperature = temperature,
         seed = seed,
+        imageInput = imageInput?.toCore(),
       )
     val client = HttpClient(Darwin)
     return AdapterOutcome(
@@ -111,7 +116,8 @@ public object Adapters {
    * framework.
    *
    * [structuredActions] and [streaming] are core's capability flags. [reservedToolNames] are the
-   * names the handler uses for itself, if any. The handle owns nothing, so `close()` is a no-op.
+   * names the handler uses for itself, if any. [imageInput] is the image input the handler accepts;
+   * null refuses a message with an image at send. The handle owns nothing, so `close()` is a no-op.
    */
   public fun host(
     handler: ModelAdapterHandler,
@@ -119,6 +125,7 @@ public object Adapters {
     structuredActions: Boolean,
     streaming: Boolean,
     reservedToolNames: List<String>,
+    imageInput: HostImageInput? = null,
   ): ModelAdapterHandle {
     val counter = LateCompletionCounter()
     return ModelAdapterHandle(
@@ -126,7 +133,7 @@ public object Adapters {
         HostModelAdapter(
           handler = handler,
           identity = identity,
-          capabilities = CoreModelCapabilities(structuredActions, streaming),
+          capabilities = CoreModelCapabilities(structuredActions, streaming, imageInput?.toCore()),
           lateEmissions = counter,
         ),
       reservedToolNames = reservedToolNames,
@@ -190,8 +197,9 @@ public interface ModelEmitter {
  * token, never a `suspend` method Swift cannot cancel; the returned token is cancelled when the run
  * cancels the generation.
  *
- * [requestJson] is a versioned `HostModelRequest`: instructions, the message history, the tool
- * specs with their JSON schemas, the generation limits and the repair hint.
+ * [requestJson] is a versioned `HostModelRequest` (`format` 2): instructions, the message history,
+ * the tool specs with their JSON schemas, the generation limits, the repair hint and the resolved
+ * bytes of every image the messages reference, base64 in `images`.
  */
 public interface ModelAdapterHandler {
   public fun startGenerate(requestJson: String, emitter: ModelEmitter): HostCancelToken?

@@ -45,6 +45,9 @@ public object Pizco {
    * [adapter], [tools], [policy] and [store] stay the caller's: the session never closes them. A
    * registry or adapter handed to a session reports its late completions on that session's runs
    * (R-86), so pairing one with two live sessions makes the counts follow the later session.
+   *
+   * [imageSource] is where core reads the bytes of an image part; null fails any image part with
+   * `image_unavailable`. It stays the caller's too.
    */
   public fun createSession(
     id: String?,
@@ -53,7 +56,9 @@ public object Pizco {
     tools: ToolRegistryHandle,
     policy: PolicyHandler?,
     store: SessionStoreHandler?,
-  ): CreateOutcome = createSessionOn(Dispatchers.Default, id, config, adapter, tools, policy, store)
+    imageSource: ImageSourceHandler? = null,
+  ): CreateOutcome =
+    createSessionOn(Dispatchers.Default, id, config, adapter, tools, policy, store, imageSource)
 
   /**
    * [createSession] with the session scope's dispatcher chosen by the caller. Kotlin-only: the
@@ -67,6 +72,7 @@ public object Pizco {
     tools: ToolRegistryHandle,
     policy: PolicyHandler?,
     store: SessionStoreHandler?,
+    imageSource: ImageSourceHandler? = null,
   ): CreateOutcome {
     val reserved = adapter.reservedToolNames.firstOrNull { it in tools.names }
     if (reserved != null) {
@@ -101,6 +107,7 @@ public object Pizco {
           budgets = config.budgets.toCore(),
           deduplicateWrites = config.deduplicateWrites,
           maxTranscriptMessages = config.maxTranscriptMessages,
+          imageSource = imageSource?.let { HostImageSource(it, counters) },
         ),
       )
     return CreateOutcome(

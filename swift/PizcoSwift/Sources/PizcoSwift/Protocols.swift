@@ -158,6 +158,70 @@ public protocol PizcoPolicy: Sendable {
   func decide(_ action: ActionToDecide, context: PolicyContext) async -> PolicyDecision
 }
 
+// MARK: - Images
+
+/// A reference to an image the host holds. Only the reference is persisted; the bytes are read
+/// from the session's `ImageSource` whenever a request is built. `byteCount` is the size of the
+/// compressed file and `sha256` its lowercase hex SHA-256 digest; core checks both.
+public struct ImageRef: Sendable, Equatable {
+  public let id: String
+  public let mediaType: String
+  public let byteCount: Int64
+  public let sha256: String
+
+  public init(id: String, mediaType: String, byteCount: Int64, sha256: String) {
+    self.id = id
+    self.mediaType = mediaType
+    self.byteCount = byteCount
+    self.sha256 = sha256
+  }
+}
+
+/// One ordered part of a user message.
+public enum UserPart: Sendable, Equatable {
+  case text(String)
+  case image(ImageRef)
+}
+
+/// What a model adapter accepts as image input. Core intersects it with its own limits, so these
+/// can only narrow them.
+public struct ImageInput: Sendable, Equatable {
+  public let mediaTypes: [String]
+  public let maxImagesPerRequest: Int
+  public let maxBytesPerImage: Int64
+  public let maxBytesPerRequest: Int64
+
+  public init(
+    mediaTypes: [String],
+    maxImagesPerRequest: Int,
+    maxBytesPerImage: Int64,
+    maxBytesPerRequest: Int64
+  ) {
+    self.mediaTypes = mediaTypes
+    self.maxImagesPerRequest = maxImagesPerRequest
+    self.maxBytesPerImage = maxBytesPerImage
+    self.maxBytesPerRequest = maxBytesPerRequest
+  }
+}
+
+/// Where the runtime reads image bytes; the host keeps the images (P-13).
+///
+/// `open` returns nil when the host no longer has the image. Throwing anything but
+/// `CancellationError` fails the run with `image_unavailable`.
+public protocol ImageSource: Sendable {
+  func open(id: String) async throws -> (any ImageReader)?
+}
+
+/// One open image. The runtime decides every read size and closes the reader exactly once.
+///
+/// `read` returns at most `maxBytes` bytes (at least one), or nil at the end of the image; more
+/// than `maxBytes` breaks the contract and fails the run with `image_unavailable`. Honour
+/// `Task.isCancelled`: a cancelled run cancels the read's task, and `close()` still follows.
+public protocol ImageReader: Sendable {
+  func read(maxBytes: Int) async throws -> Data?
+  func close() async
+}
+
 // MARK: - Model adapter
 
 public struct HostToolSpec: Sendable, Equatable {
@@ -168,25 +232,55 @@ public struct HostToolSpec: Sendable, Equatable {
   public let inputSchemaJson: String
 }
 
+/// One resolved image of a `HostModelRequest`: its reference and the compressed file bytes.
+public struct HostImage: Sendable, Equatable {
+  public let id: String
+  public let mediaType: String
+  public let byteCount: Int64
+  public let sha256: String
+  public let data: Data
+}
+
+/// Why `HostModelRequest(json:)` refused its input.
+public struct HostRequestError: Error, Sendable, Equatable {
+  public let message: String
+  public init(_ message: String) { self.message = message }
+}
+
 /// One generation request, decoded from the JSON the facade hands a host adapter.
 public struct HostModelRequest: Sendable, Equatable {
-  /// The versioned contract with the facade. Today's only value is 1.
+  /// The only `format` the facade writes, and the only one this decodes (P-12).
+  public static let format = 2
+
+  /// The versioned contract with the facade. Always `HostModelRequest.format`.
   public let format: Int
   public let instructions: String
   /// Core's transcript, as JSON: each message is `{"type":"user"|"assistant"|"tool_result", …}`.
+  /// A user message holds ordered `content` parts, `{"type":"text","text":…}` or
+  /// `{"type":"image","ref":{"id","mediaType","byteCount","sha256"}}`.
   public let messages: [JSONValue]
   public let tools: [HostToolSpec]
   public let maxOutputTokens: Int?
   public let deadlineMillis: Int64?
   /// Set on a repair turn: what the previous response got wrong.
   public let repairHint: String?
+  /// The bytes of every image the messages reference, in first-occurrence order.
+  public let images: [HostImage]
   /// The whole request, undecoded.
   public let raw: JSONValue
 
+  /// Throws `HostRequestError` when `format` is missing or is not `HostModelRequest.format`, or
+  /// when an image's `data` is not base64.
   public init(json: String) throws {
     let value = try JSONValue(jsonString: json)
+    guard let format = value["format"]?.integerValue else {
+      throw HostRequestError("the host request has no format")
+    }
+    guard format == Int64(HostModelRequest.format) else {
+      throw HostRequestError("the host request is format \(format), not \(HostModelRequest.format)")
+    }
     raw = value
-    format = Int(value["format"]?.integerValue ?? 0)
+    self.format = Int(format)
     instructions = value["instructions"]?.stringValue ?? ""
     messages = value["messages"]?.arrayValue ?? []
     tools = (value["tools"]?.arrayValue ?? []).map { spec in
@@ -201,6 +295,19 @@ public struct HostModelRequest: Sendable, Equatable {
     maxOutputTokens = limits?["maxOutputTokens"]?.integerValue.map { Int($0) }
     deadlineMillis = limits?["deadlineMillis"]?.integerValue
     repairHint = value["repairHint"]?.stringValue
+    images = try (value["images"]?.arrayValue ?? []).map { image in
+      let id = image["id"]?.stringValue ?? ""
+      guard let data = Data(base64Encoded: image["data"]?.stringValue ?? "") else {
+        throw HostRequestError("image \(id) data is not base64")
+      }
+      return HostImage(
+        id: id,
+        mediaType: image["mediaType"]?.stringValue ?? "",
+        byteCount: image["byteCount"]?.integerValue ?? 0,
+        sha256: image["sha256"]?.stringValue ?? "",
+        data: data
+      )
+    }
   }
 }
 

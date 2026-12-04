@@ -54,6 +54,14 @@ public typealias KRetryHint = RetryHint
 public typealias KRegistrationOutcome = RegistrationOutcome
 public typealias KRegistrationError = RegistrationError
 
+// Images (P-13).
+public typealias KHostUserPart = HostUserPart
+public typealias KHostImageInput = HostImageInput
+public typealias KImageSourceHandler = ImageSourceHandler
+public typealias KImageOpenCompletion = ImageOpenCompletion
+public typealias KImageReaderHandler = ImageReaderHandler
+public typealias KImageChunkCompletion = ImageChunkCompletion
+
 // Store.
 public typealias KSessionStoreHandler = SessionStoreHandler
 public typealias KLoadCompletion = LoadCompletion

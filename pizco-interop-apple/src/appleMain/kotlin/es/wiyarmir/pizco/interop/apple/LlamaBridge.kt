@@ -2,11 +2,12 @@ package es.wiyarmir.pizco.interop.apple
 
 import arrow.core.Either
 import arrow.core.getOrElse
-import arrow.core.raise.catch
 import arrow.core.raise.either
 import arrow.core.raise.ensure
 import es.wiyarmir.pizco.ActionId
+import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.PizcoJson
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.model.GenerationLimits
 import es.wiyarmir.pizco.model.ModelRequest as CoreModelRequest
 import es.wiyarmir.pizco.model.llama.ChatMessage
@@ -115,18 +116,20 @@ public object LlamaBridge {
    * The tool schemas arrive as the JSON Schema text `Schema.toJsonSchema()` renders, which is what
    * every other host adapter is shown; [SchemaSubset] is the same closed reader the tool registry
    * uses, so a schema the registry accepts is a schema the grammar builder can constrain.
+   *
+   * A request carrying images — resolved bytes, or an image part in any user message — is refused
+   * here, before `LlamaProtocol.prepare` sees it: the llama adapter takes no image input (P-12),
+   * and `prepare` reports one by throwing, which must never cross into Swift.
    */
   private fun requestOf(hostRequestJson: String): Either<String, CoreModelRequest> = either {
-    val host =
-      catch({ PizcoJson.decodeFromString(HostModelRequest.serializer(), hostRequestJson) }) {
-        failure ->
-        raise(
-          "the host request is not readable: " +
-            (failure.message ?: failure::class.simpleName.orEmpty())
-        )
-      }
-    ensure(host.format == HOST_MODEL_FORMAT) {
-      "the host request is not readable: format ${host.format} is not $HOST_MODEL_FORMAT"
+    val host = decodeHostRequest(hostRequestJson).bind()
+    ensure(host.images.isEmpty()) {
+      "$NO_IMAGE_INPUT: the request carries ${host.images.size} images"
+    }
+    ensure(
+      host.messages.none { it is Message.User && it.content.any { p -> p is UserPart.Image } }
+    ) {
+      "$NO_IMAGE_INPUT: a user message holds an image part"
     }
     CoreModelRequest(
       instructions = host.instructions,
@@ -150,6 +153,8 @@ public object LlamaBridge {
       repairHint = host.repairHint,
     )
   }
+
+  private const val NO_IMAGE_INPUT: String = "the llama adapter does not accept image input"
 
   private fun invalid(reason: String): String =
     PizcoJson.encodeToString(BridgeResult.serializer(), BridgeResult(invalid = reason))
