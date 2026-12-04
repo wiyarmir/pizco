@@ -5,6 +5,10 @@
 #
 # Everything is addressed to one device by serial with `adb -s`, as in device.sh. It starts no
 # emulator and kills none, and it refuses an emulator: these figures are device figures or nothing.
+# The one exception is a rehearsal of the pipeline itself: with PIZCO_PERF_ALLOW_EMULATOR=1 an
+# emulator is accepted, the output directory is named <…>-perf-<label>-rehearsal-not-evidence,
+# carries NOT-EVIDENCE.txt and `"rehearsal": true` in run.json, and is refused anywhere under
+# docs/evidence (so PIZCO_PERF_EVIDENCE_ROOT must name another place).
 #
 # What it does, in order:
 #   1. checks the serial is an authorised physical device and records what it is;
@@ -14,17 +18,22 @@
 #      DEBUGGABLE;
 #   4. has the app create its external files directory, /sdcard/Android/data/<app>/files/models/
 #      (`EmbeddedPerf#prepareModelDirectory`; a directory the shell creates there is the shell's and
-#      the app cannot read through it, R-497), pushes the pinned GGUF into it, and verifies its
-#      SHA-256 there with
-#      `adb shell sha256sum` (pre-flight F-12). The build is not debuggable, so `run-as`, which
-#      device.sh uses for the app's private directory, is refused by the platform and never used
-#      here; the app reads its own external files directory without a permission;
+#      the app cannot read through it, R-497), pushes the pinned GGUF into it, makes it readable to
+#      the app (`chmod 0644`: the shell owns the file and `adb push` keeps the host file's mode),
+#      verifies its SHA-256 there with `adb shell sha256sum` (pre-flight F-12), and then has the app
+#      itself open it and check its size and SHA-256 against pinned.properties
+#      (`EmbeddedPerf#verifyModel`), so a model the app cannot read stops the run at setup. The
+#      build is not debuggable, so `run-as`, which device.sh uses for the app's private directory,
+#      is refused by the platform and never used here. The two setup invocations measure nothing
+#      and write no record; each is preceded by a fresh thermal probe through the same gate with no
+#      cooldown, saved as gate-setup-<step>.json;
 #   5. per case, one warm-up invocation and ten measured ones, each its own
 #      `am instrument -w -e class … -e pizcoPerfRepeat <n> -e pizcoPerfWarmUp <0|1>` and so its own
 #      fresh process, each preceded by the shared cooldown and thermal gate
 #      (examples/perf/perf_gate.sh) with a fresh `dumpsys thermalservice` probe that must read
 #      `Thermal Status: 0` or `1` (none or light). The gate's line is saved as
-#      gate-<case>-<n>.json and the instrumentation's output as instrument-<case>-<n>.txt;
+#      gate-<case>-<n>.json (valid JSON, `"timeout": true` when the gate timed out) and the
+#      instrumentation's output as instrument-<case>-<n>.txt;
 #   6. after every invocation, checks the record it must have written is on the device: an
 #      invocation that leaves no record, or reports anything but `OK (1 test)`, stops the run with
 #      exit 1 — a case is never summarised from nine records;
@@ -40,8 +49,10 @@
 #   PIZCO_PERF_COOLDOWN_SECONDS   fixed cooldown before every invocation (default 60)
 #   PIZCO_PERF_POLL_SECONDS       thermal probe interval (default 30)
 #   PIZCO_PERF_TIMEOUT_SECONDS    thermal gate timeout (default 1200)
-# For tests/perf-ordering-test.sh only, which replaces Gradle and the evidence location:
-#   PIZCO_PERF_GRADLEW, PIZCO_PERF_OUTPUTS, PIZCO_PERF_EVIDENCE_ROOT
+#   PIZCO_PERF_ALLOW_EMULATOR     1 to rehearse on an emulator (never evidence; see above)
+#   PIZCO_PERF_EVIDENCE_ROOT      where the run's directory goes (default docs/evidence)
+# For tests/perf-ordering-test.sh only, which replaces Gradle and its outputs:
+#   PIZCO_PERF_GRADLEW, PIZCO_PERF_OUTPUTS
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
@@ -93,10 +104,25 @@ if [[ "$state" != "device" ]]; then
   exit 1
 fi
 qemu="$(on_device shell getprop ro.kernel.qemu | tr -d '\r')$(on_device shell getprop ro.boot.qemu | tr -d '\r')"
+rehearsal=false
 if [[ -n "$qemu" && "$qemu" != 0 && "$qemu" != 00 ]]; then
-  echo "$serial is an emulator (ro.kernel.qemu/ro.boot.qemu: $qemu); performance figures are" \
-    "recorded on a physical device only" >&2
-  exit 1
+  if [[ "${PIZCO_PERF_ALLOW_EMULATOR:-}" != 1 ]]; then
+    echo "$serial is an emulator (ro.kernel.qemu/ro.boot.qemu: $qemu); performance figures are" \
+      "recorded on a physical device only (PIZCO_PERF_ALLOW_EMULATOR=1 rehearses the pipeline," \
+      "never as evidence)" >&2
+    exit 1
+  fi
+  real() { python3 -c 'import os, sys; print(os.path.realpath(sys.argv[1]))' "$1"; }
+  docs_evidence="$(real "$root/docs/evidence")"
+  target="$(real "$evidence_root")"
+  if [[ "$target" == "$docs_evidence" || "$target" == "$docs_evidence"/* ]]; then
+    echo "a rehearsal on an emulator is not evidence and is never under docs/evidence: set" \
+      "PIZCO_PERF_EVIDENCE_ROOT to a directory outside it" >&2
+    exit 1
+  fi
+  rehearsal=true
+  label="$label-rehearsal-not-evidence"
+  echo "== $serial is an emulator: REHEARSAL, not evidence"
 fi
 device_model="$(on_device shell getprop ro.product.model | tr -d '\r')"
 device_release="$(on_device shell getprop ro.build.version.release | tr -d '\r')"
@@ -116,6 +142,10 @@ if [[ -d "$evidence" ]] && [[ -n "$(find "$evidence" -mindepth 1 -print -quit)" 
   exit 1
 fi
 mkdir -p "$evidence"
+if [[ "$rehearsal" == true ]]; then
+  echo "This is a rehearsal of perf.sh on an emulator: not evidence. Its figures describe nothing." \
+    >"$evidence/NOT-EVIDENCE.txt"
+fi
 echo "== this run's record goes to ${evidence#"$root"/}"
 
 # ---------------------------------------------------------------------------------------------
@@ -158,15 +188,34 @@ if [[ ! -f "$local_model" ]]; then
   exit 1
 fi
 model_path="$device_models/$model_file"
-prepared="$(on_device shell am instrument -w -e class \
-  "$perf_app.EmbeddedPerf#prepareModelDirectory" "$runner" | tr -d '\r')"
-if [[ "$prepared" != *"OK (1 test)"* ]]; then
-  echo "the app did not create $device_models:" >&2
-  echo "$prepared" >&2
+model_bytes="$(wc -c <"$local_model" | tr -d ' ')"
+
+probe="$(printf '%q ' "$adb" -s "$serial" shell dumpsys thermalservice)"
+# A setup invocation: measures nothing and writes no record, but like every am instrument it runs
+# only after a fresh thermal probe passes, here with no cooldown (there is no previous run to cool
+# from). Prints the instrumentation's output and fails unless it reports OK (1 test).
+setup_step() {
+  local step="$1"
+  shift
+  local gate_file="$evidence/gate-setup-$step.json"
+  if ! PIZCO_PERF_COOLDOWN_SECONDS=0 perf_gate "$probe" "$thermal_ok" 'Thermal Status:' \
+    >"$gate_file"; then
+    echo "thermal gate timeout before the $step setup step" >&2
+    return 1
+  fi
+  local output="$evidence/instrument-setup-$step.txt"
+  on_device shell am instrument -w -e class "$perf_app.EmbeddedPerf#$step" ${@+"$@"} "$runner" |
+    tr -d '\r' >"$output"
+  grep -q '^OK (1 test)' "$output"
+}
+
+if ! setup_step prepareModelDirectory; then
+  echo "the app did not create $device_models; see instrument-setup-prepareModelDirectory.txt" >&2
   exit 1
 fi
 echo "== pushing $model_file to $model_path"
 on_device push "$local_model" "$model_path"
+on_device shell chmod 0644 "$model_path"
 device_sha="$(on_device shell sha256sum "$model_path" | tr -d '\r' | awk '{print $1}')"
 if [[ "$device_sha" != "$model_sha" ]]; then
   echo "the model at $model_path on $serial reads back sha256 '${device_sha:-nothing}';" \
@@ -174,6 +223,13 @@ if [[ "$device_sha" != "$model_sha" ]]; then
   exit 1
 fi
 echo "   $device_sha matches pinned.properties"
+if ! setup_step verifyModel -e pizcoPerfModel "$model_path" -e pizcoPerfModelSha256 "$model_sha" \
+  -e pizcoPerfModelBytes "$model_bytes"; then
+  echo "the app could not verify $model_path ($model_bytes bytes, sha256 $model_sha) from its own" \
+    "process; see instrument-setup-verifyModel.txt. Nothing was measured." >&2
+  exit 1
+fi
+echo "   the app reads the same $model_bytes bytes and SHA-256"
 
 # ---------------------------------------------------------------------------------------------
 # 5-6. The cases, one fresh process per record, each behind the gate
@@ -185,7 +241,6 @@ pull_records() {
   on_device pull "$device_records/." "$evidence/records" >/dev/null || true
 }
 
-probe="$(printf '%q ' "$adb" -s "$serial" shell dumpsys thermalservice)"
 thermal_now() {
   on_device shell dumpsys thermalservice | tr -d '\r' | grep -m 1 'Thermal Status:' || true
 }
@@ -199,7 +254,6 @@ for case in "${cases[@]}"; do
     ((repeat == 0)) && warm=1
     gate_file="$evidence/gate-$case_name-$repeat.json"
     if ! perf_gate "$probe" "$thermal_ok" 'Thermal Status:' >"$gate_file"; then
-      echo "$(head -c 200 "$gate_file")" >&2
       echo "thermal gate timeout before $case_name repeat $repeat: the run stops here, with the" \
         "records so far pulled into ${evidence#"$root"/}/records; the case is incomplete" >&2
       pull_records
@@ -247,8 +301,9 @@ json.dump({
     "device": {"serial": "$serial", "model": "$device_model", "release": "$device_release",
                "sdk": "$device_sdk", "abi": "$device_abi"},
     "build": "benchmark",
+    "rehearsal": $([[ "$rehearsal" == true ]] && echo True || echo False),
     "model": {"file": "$model_file", "sha256": "$device_sha", "path": "$model_path",
-              "verifiedOnDevice": True},
+              "bytes": $model_bytes, "verifiedOnDevice": True, "verifiedByApp": True},
     "gate": {"cooldownSeconds": ${PIZCO_PERF_COOLDOWN_SECONDS:-60},
              "pollSeconds": ${PIZCO_PERF_POLL_SECONDS:-30},
              "timeoutSeconds": ${PIZCO_PERF_TIMEOUT_SECONDS:-1200},

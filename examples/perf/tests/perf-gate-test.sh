@@ -61,6 +61,7 @@ if (( status != 0 )); then
 else
   [[ "$(wc -l <<<"$out" | tr -d ' ')" == 1 ]] || fail "hot, hot, cool: expected one line, got: $out"
   [[ "$(json_field "$out" cooldownSeconds)" == 0 ]] || fail "cooldownSeconds: $out"
+  [[ "$(json_field "$out" timeout)" == false ]] || fail "timeout on a passing gate: $out"
   [[ "$(json_field "$out" gateWaitSeconds)" =~ ^[0-9]+$ ]] || fail "gateWaitSeconds: $out"
   probes="$(json_field "$out" probes)"
   count="$(python3 -c 'import json, sys; print(len(json.loads(sys.argv[1])))' "$probes")"
@@ -74,13 +75,22 @@ fi
 [[ "$(cat "$work/cools.count")" == 3 ]] ||
   fail "the probe must run once per poll: ran $(cat "$work/cools.count") times, expected 3"
 
-# 2. always hot: a timeout, 1, and the words "thermal gate timeout".
-export PIZCO_PERF_TIMEOUT_SECONDS=1
+# 2. always hot: a timeout, 1, the words "thermal gate timeout" on stderr, and on stdout one line of
+#    valid JSON with "timeout": true, so a gate file is JSON whatever happened. Two seconds, not
+#    one: SECONDS counts whole seconds, so a one-second timeout can expire during the first probe.
+export PIZCO_PERF_TIMEOUT_SECONDS=2
 probe="$(scripted_probe hot 'Thermal Status: 4')"
 status=0
-out="$(perf_gate "$probe" "$ok" 'Thermal Status:' 2>&1)" || status=$?
+out="$(perf_gate "$probe" "$ok" 'Thermal Status:' 2>"$work/hot.err")" || status=$?
 (( status == 1 )) || fail "always hot: expected 1, got $status"
-grep -q 'thermal gate timeout' <<<"$out" || fail "always hot: no 'thermal gate timeout' in: $out"
+grep -q 'thermal gate timeout' "$work/hot.err" ||
+  fail "always hot: no 'thermal gate timeout' on stderr: $(cat "$work/hot.err")"
+if python3 -c 'import json, sys; json.loads(sys.argv[1])' "$out" 2>/dev/null; then
+  [[ "$(json_field "$out" timeout)" == true ]] || fail "always hot: timeout is not true: $out"
+  [[ "$(json_field "$out" thermalAtGate)" == null ]] || fail "always hot: thermalAtGate: $out"
+else
+  fail "always hot: stdout is not one JSON value: $out"
+fi
 (( $(cat "$work/hot.count") >= 2 )) ||
   fail "always hot: the probe must be re-run until the timeout; ran $(cat "$work/hot.count")"
 export PIZCO_PERF_TIMEOUT_SECONDS=30

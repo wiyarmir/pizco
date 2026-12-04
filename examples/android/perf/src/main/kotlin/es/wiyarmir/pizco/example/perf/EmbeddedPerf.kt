@@ -15,6 +15,7 @@ import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.llama.LlamaConfig
 import es.wiyarmir.pizco.model.llama.LlamaEngine
 import java.io.File
+import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -30,9 +31,9 @@ import org.junit.Test
  *
  * The model path is the instrumentation argument `pizcoPerfModel`. perf.sh has the app create its
  * external files directory ([prepareModelDirectory]), pushes the model to
- * `/sdcard/Android/data/<app>/files/models/` and checks its SHA-256 there first: the benchmark
- * build is not debuggable, so the app's private directory, which device.sh reaches through
- * `run-as`, is out of reach (pre-flight F-12).
+ * `/sdcard/Android/data/<app>/files/models/`, checks its SHA-256 there from the shell and then from
+ * the app ([verifyModel]) first: the benchmark build is not debuggable, so the app's private
+ * directory, which device.sh reaches through `run-as`, is out of reach (pre-flight F-12).
  *
  * The request is the one the app would send for that case's prompt — the app's instructions and its
  * two tools' specs, built from the app's own classes — handed straight to the engine's adapter in
@@ -57,6 +58,42 @@ class EmbeddedPerf {
         "the app under test has no external files directory"
       }
     println("model directory: ${directory.absolutePath}")
+  }
+
+  /**
+   * Not a measurement and writes no record: opens the pushed model from the app's own process and
+   * checks its size and SHA-256 against `pizcoPerfModelBytes` and `pizcoPerfModelSha256` (perf.sh
+   * passes pinned.properties'). perf.sh runs it right after the shell's checksum, so a model the
+   * app's uid cannot read stops the run at setup rather than at the first embedded invocation.
+   */
+  @Test
+  fun verifyModel() {
+    val arguments = InstrumentationRegistry.getArguments()
+    fun required(name: String): String =
+      checkNotNull(arguments.getString(name)?.takeIf { it.isNotBlank() }) {
+        "$name is required: perf.sh passes it"
+      }
+    val file = File(required(ARG_MODEL))
+    val bytes = required(ARG_MODEL_BYTES).toLong()
+    val sha256 = required(ARG_MODEL_SHA256).lowercase()
+    check(file.isFile && file.canRead()) { "the app cannot read ${file.absolutePath}" }
+    check(file.length() == bytes) {
+      "${file.absolutePath} is ${file.length()} bytes to the app; perf.sh pushed $bytes"
+    }
+    val digest = MessageDigest.getInstance("SHA-256")
+    file.inputStream().use { input ->
+      val buffer = ByteArray(1 shl 20)
+      while (true) {
+        val read = input.read(buffer)
+        if (read < 0) break
+        digest.update(buffer, 0, read)
+      }
+    }
+    val actual = digest.digest().joinToString("") { "%02x".format(it) }
+    check(actual == sha256) {
+      "${file.absolutePath} reads back sha256 $actual in the app; pinned.properties pins $sha256"
+    }
+    println("model verified by the app: ${file.absolutePath}, $bytes bytes, sha256 $actual")
   }
 
   @Test
@@ -152,6 +189,11 @@ class EmbeddedPerf {
       workspace.deleteRecursively()
       run.write(metrics, labels)
       checkNotNull(terminal) { "the generation ended without a terminal event" }
+      // The record above stays on the device for diagnosis, but the invocation fails, so perf.sh
+      // stops: a failed generation's timings never enter the summary beside successful ones.
+      check(terminalEvent.startsWith("complete")) {
+        "the generation did not complete: $terminalEvent"
+      }
     }
 
   /** The first scenario, by file name, of the copy packaged into this APK's assets. */
@@ -168,6 +210,8 @@ class EmbeddedPerf {
 
   private companion object {
     const val ARG_MODEL = "pizcoPerfModel"
+    const val ARG_MODEL_BYTES = "pizcoPerfModelBytes"
+    const val ARG_MODEL_SHA256 = "pizcoPerfModelSha256"
     const val SCENARIOS = "device-scenarios"
     const val MODELS = "models"
     const val PSS_INTERVAL_MILLIS = 500L

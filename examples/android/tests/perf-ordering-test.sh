@@ -57,7 +57,7 @@ case "$1" in
           ro.build.version.release) echo 17 ;;
           ro.build.version.sdk) echo 37 ;;
           ro.product.cpu.abi) echo arm64-v8a ;;
-          ro.kernel.qemu | ro.boot.qemu) echo "" ;;
+          ro.kernel.qemu | ro.boot.qemu) echo "${FAKE_QEMU:-}" ;;
           *) echo "" ;;
         esac
         ;;
@@ -72,6 +72,7 @@ case "$1" in
       rm) rm -rf "$(on_device "${@: -1}")" ;;
       ls) ls "$(on_device "$2")" 2>/dev/null || true ;;
       sha256sum) echo "$FAKE_MODEL_SHA  $2" ;;
+      chmod) chmod "$2" "$(on_device "$3")" ;;
       am)
         n=$(($(cat "$FAKE_WORK/instruments" 2>/dev/null || echo 0) + 1))
         echo "$n" >"$FAKE_WORK/instruments"
@@ -96,6 +97,10 @@ case "$1" in
           cat >"$dir/$case_name-$repeat.json" <<JSON
 {"case":"$case_name","platform":"android","device":"Pixel 11 Pro","os":"Android 17 (API 37)","build":"benchmark","repeat":$repeat,"warmUp":$warm_json,"pid":$((4000 + n)),"thermalAtStart":"0","thermalAtEnd":"0","metrics":{"endToEndMs":$n},"labels":{}}
 JSON
+        fi
+        if [[ "$case_name" == EmbeddedPerf.verifyModel && -n "${FAKE_VERIFY_FAILS:-}" ]]; then
+          printf 'There was 1 failure:\n1) verifyModel\njava.lang.IllegalStateException: unreadable\n\nFAILURES!!!\n'
+          exit 0
         fi
         printf 'es.wiyarmir.pizco.example.perf.%s:\n\nTime: 0.1\n\nOK (1 test)\n' "$case_name"
         ;;
@@ -182,7 +187,19 @@ require_before 'am instrument .*EmbeddedPerf#prepareModelDirectory' "push .* $mo
 if grep -qE "shell mkdir .*/files/models" "$log"; then
   fail "perf.sh created the model directory from the shell: $(grep -m1 -E 'shell mkdir .*/files/models' "$log")"
 fi
-require_before "push .* $model_path" "sha256sum $model_path"
+# The shell owns the pushed file, so the shell makes it readable to the app (adb push keeps the host
+# file's mode), then the checksum is read, then the app itself opens the model and checks its size
+# and SHA-256 against pinned.properties (verifyModel), all before the first measuring invocation:
+# a model the app cannot read fails at setup, not half an hour in.
+require_before "push .* $model_path" "shell chmod 0644 $model_path"
+require_before "shell chmod 0644 $model_path" "sha256sum $model_path"
+require_before "sha256sum $model_path" 'am instrument .*EmbeddedPerf#verifyModel'
+require_before 'am instrument .*EmbeddedPerf#verifyModel' 'am instrument .*pizcoPerfRepeat'
+if ! grep -E 'am instrument .*EmbeddedPerf#verifyModel' "$log" |
+  grep -F -- "-e pizcoPerfModel $model_path" | grep -F -- "-e pizcoPerfModelSha256 $model_sha" |
+  grep -qE -- '-e pizcoPerfModelBytes [0-9]+'; then
+  fail "verifyModel was not given the model path, the pinned SHA-256 and the size: $(grep -m1 'verifyModel' "$log")"
+fi
 require_before "sha256sum $model_path" 'am instrument .*EmbeddedPerf#subset'
 if [[ -n "$evidence" ]] && ! grep -rqF "$model_path" "$evidence"/*.json "$evidence"/*.txt 2>/dev/null; then
   fail "the record does not name the model path $model_path"
@@ -193,8 +210,8 @@ if grep -q 'run-as' "$log"; then
   fail "perf.sh used run-as, which a non-debuggable build refuses: $(grep -m1 'run-as' "$log")"
 fi
 
-# A fresh thermal probe precedes every measuring am instrument: between any two (and before the
-# first) there is at least one dumpsys thermalservice. The model-directory step measures nothing.
+# A fresh thermal probe precedes every am instrument, the two setup steps included: between any two
+# (and before the first) there is at least one dumpsys thermalservice.
 last_probe=0
 while IFS=: read -r line text; do
   if [[ "$text" == *"dumpsys thermalservice"* ]]; then
@@ -203,7 +220,7 @@ while IFS=: read -r line text; do
     (( last_probe > 0 )) || fail "am instrument at line $line has no thermal probe before it"
     last_probe=0
   fi
-done < <(grep -n -E 'dumpsys thermalservice|am instrument .*pizcoPerfRepeat' "$log")
+done < <(grep -n -E 'dumpsys thermalservice|am instrument' "$log")
 
 # Each case: exactly one warm-up and ten measured invocations, each its own am instrument.
 for case in 'RuntimeOverheadPerf#turn' 'RuntimeOverheadPerf#toolCall' \
@@ -223,8 +240,18 @@ for case in 'RuntimeOverheadPerf#turn' 'RuntimeOverheadPerf#toolCall' \
 done
 total="$(grep 'am instrument' "$log" | grep -c -- '-e pizcoPerfRepeat' || true)"
 [[ "$total" == 44 ]] || fail "expected 44 measuring am instrument invocations, got $total"
-prepare="$(grep -c 'am instrument .*EmbeddedPerf#prepareModelDirectory' "$log" || true)"
-[[ "$prepare" == 1 ]] || fail "expected 1 model-directory invocation, got $prepare"
+for setup in prepareModelDirectory verifyModel; do
+  n="$(grep -c "am instrument .*EmbeddedPerf#$setup" "$log" || true)"
+  [[ "$n" == 1 ]] || fail "expected 1 $setup invocation, got $n"
+  if [[ -n "$evidence" ]]; then
+    gate="$evidence/gate-setup-$setup.json"
+    python3 -c 'import json, sys; json.load(open(sys.argv[1]))' "$gate" 2>/dev/null ||
+      fail "no valid JSON gate record $gate for the $setup step"
+  fi
+done
+if [[ -n "$evidence" ]] && [[ -e "$evidence/NOT-EVIDENCE.txt" || "$evidence" == *rehearsal* ]]; then
+  fail "a physical-device run was marked as a rehearsal: $evidence"
+fi
 
 # Every device call names this serial.
 while IFS= read -r line; do
@@ -248,6 +275,49 @@ grep -q 'no record' "$work/norecord.out" || fail "the failure does not say a rec
 $(tail -3 "$work/norecord.out")"
 after="$(grep -c 'am instrument' "$log" || true)"
 (( after == 5 )) || fail "perf.sh went on to $after invocations after the missing record"
+
+# ---------------------------------------------------------------------------------------------
+# 2b. A model the app cannot open stops the run at setup, before any measuring invocation.
+# ---------------------------------------------------------------------------------------------
+status="$(run_perf unreadable FAKE_VERIFY_FAILS=1)"
+[[ "$status" != 0 ]] || fail "perf.sh exited 0 although the app could not verify the model"
+grep -q 'the app could not verify' "$work/unreadable.out" ||
+  fail "the failure does not say the app could not verify the model: $(tail -3 "$work/unreadable.out")"
+if grep -q 'am instrument .*pizcoPerfRepeat' "$log"; then
+  fail "a measuring invocation ran after the app failed to verify the model"
+fi
+
+# ---------------------------------------------------------------------------------------------
+# 2c. An emulator: refused without the opt-in; with PIZCO_PERF_ALLOW_EMULATOR=1 refused under
+#     docs/evidence, otherwise a rehearsal labelled as not evidence.
+# ---------------------------------------------------------------------------------------------
+status="$(run_perf emu FAKE_QEMU=1)"
+[[ "$status" != 0 ]] || fail "perf.sh accepted an emulator without PIZCO_PERF_ALLOW_EMULATOR=1"
+grep -q 'is an emulator' "$work/emu.out" || fail "the emulator refusal does not say why"
+grep -q 'install ' "$log" && fail "the emulator refusal came after the install"
+
+status="$(run_perf emudocs FAKE_QEMU=1 PIZCO_PERF_ALLOW_EMULATOR=1 \
+  PIZCO_PERF_EVIDENCE_ROOT="$root/docs/evidence")"
+[[ "$status" != 0 ]] || fail "a rehearsal was allowed to write under docs/evidence"
+grep -q 'never under docs/evidence' "$work/emudocs.out" ||
+  fail "the docs/evidence refusal does not say why: $(tail -2 "$work/emudocs.out")"
+if find "$root/docs/evidence" -maxdepth 1 -name '*-perf-emudocs*' | grep -q .; then
+  fail "the refused rehearsal left a directory under docs/evidence"
+  find "$root/docs/evidence" -maxdepth 1 -name '*-perf-emudocs*' -exec rm -rf {} +
+fi
+
+status="$(run_perf rehearse FAKE_QEMU=1 PIZCO_PERF_ALLOW_EMULATOR=1)"
+[[ "$status" == 0 ]] || fail "the opted-in rehearsal failed: $(tail -3 "$work/rehearse.out")"
+rehearsal="$(find "$work/evidence" -maxdepth 1 -type d -name '*-perf-rehearse-rehearsal-not-evidence' | head -1)"
+if [[ -z "$rehearsal" ]]; then
+  fail "no <date>-<device>-perf-rehearse-rehearsal-not-evidence directory"
+else
+  grep -q 'not evidence' "$rehearsal/NOT-EVIDENCE.txt" 2>/dev/null ||
+    fail "the rehearsal directory has no NOT-EVIDENCE.txt marker"
+  python3 -c 'import json, sys; assert json.load(open(sys.argv[1]))["rehearsal"] is True' \
+    "$rehearsal/run.json" 2>/dev/null || fail "run.json does not say rehearsal: true"
+  [[ -f "$rehearsal/summary.json" ]] || fail "the rehearsal wrote no summary.json"
+fi
 
 # ---------------------------------------------------------------------------------------------
 # 3. An occupied evidence directory is refused before anything is installed.

@@ -16,12 +16,13 @@
 #    Carriage returns are removed before matching, because `adb shell` output carries them and an
 #    anchored regex would otherwise never match.
 # 3. On success prints one JSON line and returns 0:
-#        {"cooldownSeconds":…,"gateWaitSeconds":…,"probes":[…],"thermalAtGate":…}
+#        {"timeout":false,"cooldownSeconds":…,"gateWaitSeconds":…,"probes":[…],"thermalAtGate":…}
 #    `gateWaitSeconds` runs from the first probe to the passing one. Each entry of `probes` is
 #    {"atSeconds":…,"ok":…,"status":…}, where `status` is the first output line matching
 #    <status-regex> (default: the first non-empty line), and `thermalAtGate` is the passing probe's
 #    status.
-#    On timeout prints `thermal gate timeout after <n> s; …` with the same JSON fields and returns 1.
+#    On timeout prints the same JSON line with "timeout":true and "thermalAtGate":null on stdout,
+#    `thermal gate timeout after <n> s` on stderr, and returns 1; stdout is valid JSON either way.
 #    The caller stops the whole run there: the records so far are kept, and the case is incomplete.
 
 # A JSON string literal for $1: backslash, quote and control characters escaped.
@@ -55,13 +56,15 @@ perf_gate() {
     [[ -z "$probes" ]] || probes+=","
     probes+="{\"atSeconds\":$elapsed,\"ok\":$passed,\"status\":$(perf_gate_json_string "$status")}"
     if [[ "$passed" == true ]]; then
-      printf '{"cooldownSeconds":%s,"gateWaitSeconds":%s,"probes":[%s],"thermalAtGate":%s}\n' \
+      printf '{"timeout":false,"cooldownSeconds":%s,"gateWaitSeconds":%s,"probes":[%s],"thermalAtGate":%s}\n' \
         "$cooldown" "$elapsed" "$probes" "$(perf_gate_json_string "$status")"
       return 0
     fi
     if ((SECONDS - started >= timeout)); then
-      printf 'thermal gate timeout after %s s; {"cooldownSeconds":%s,"gateWaitSeconds":%s,"probes":[%s],"thermalAtGate":null}\n' \
-        "$((SECONDS - started))" "$cooldown" "$((SECONDS - started))" "$probes"
+      elapsed=$((SECONDS - started))
+      echo "thermal gate timeout after $elapsed s" >&2
+      printf '{"timeout":true,"cooldownSeconds":%s,"gateWaitSeconds":%s,"probes":[%s],"thermalAtGate":null}\n' \
+        "$cooldown" "$elapsed" "$probes"
       return 1
     fi
     sleep "$poll"

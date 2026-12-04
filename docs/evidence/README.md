@@ -115,13 +115,16 @@ measured, waits at the gate first (`examples/perf/perf_gate.sh`, shared by the p
 - **Timeout.** If the threshold is not reached within `PIZCO_PERF_TIMEOUT_SECONDS` (1200 s) of
   the first probe, the gate fails and the whole run stops. Records already taken are kept, the case
   is incomplete, and the run produces no summary.
-- **Recorded fields.** One line per invocation: `cooldownSeconds`, `gateWaitSeconds` (first probe to
-  the passing one), `probes` (each probe's `atSeconds`, `ok` and `status` line) and
-  `thermalAtGate`. Each record also states the platform's own thermal status at its start and end
+- **Recorded fields.** One JSON line per invocation: `timeout` (false, or true when the gate timed
+  out), `cooldownSeconds`, `gateWaitSeconds` (first probe to the passing one), `probes` (each
+  probe's `atSeconds`, `ok` and `status` line) and `thermalAtGate` (null after a timeout). Android's
+  two setup invocations, which measure nothing (the app creating its model directory and checking
+  the model from its own process), are probed the same way with no cooldown. Each record also states the platform's own thermal status at its start and end
   (`thermalAtStart`, `thermalAtEnd`).
 
 A case is summarised only from one warm-up and ten measured records from eleven distinct pids. The
-warm-up is reported apart, and a cancelled generation is excluded from the decode aggregates.
+warm-up is reported apart, and a cancelled generation is excluded from the decode aggregates. An
+embedded generation that does not complete fails its invocation, which stops the run.
 
 ### Attribution and windows
 

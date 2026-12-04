@@ -9,9 +9,13 @@
 # the instrumentation's objects. There is no package-wide rule.
 #
 # The kept classes and members are neither shrunk nor obfuscated, and R8 does not optimise them
-# away. Everything else is shrunk, optimised and obfuscated as R8 would for release, so a figure
-# from this build is a release-configuration figure with these classes kept, never unrestricted R8
-# output.
+# away. The effect reaches beyond them: a kept member is also not inlined where the app's own code
+# calls it, and several kept members are Kotlin intrinsics every suspend function and call site in
+# the app uses (`ResultKt.throwOnFailure`, `getCOROUTINE_SUSPENDED`, `Boxing`, `Intrinsics.areEqual`),
+# so the app's core code is compiled differently too, not only the kept classes. A kept class also
+# keeps the classes between it and the member it declares (Kotlin multi-file facade parts, R-498).
+# A figure from this build is therefore a release-configuration figure with this boundary kept,
+# never unrestricted R8 output.
 #
 # The member list below is generated, not written by hand:
 #     python3 examples/android/perf/boundary.py rules \
@@ -251,6 +255,7 @@
 -keep class kotlin.collections.ArraysKt
 -keep class kotlin.collections.ArraysKt___ArraysKt {
     java.lang.Object firstOrNull(java.lang.Object[]);
+    java.lang.String joinToString$default(byte[],java.lang.CharSequence,java.lang.CharSequence,java.lang.CharSequence,int,java.lang.CharSequence,kotlin.jvm.functions.Function1,int,java.lang.Object);
     java.util.List toList(java.lang.Object[]);
 }
 -keep class kotlin.collections.CollectionsKt
