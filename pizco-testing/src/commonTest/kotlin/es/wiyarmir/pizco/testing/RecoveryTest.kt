@@ -557,7 +557,7 @@ class RecoveryTest {
   fun openReturnsIncompatibleFormatAndSendFailsWithStoreIncompatibleFormat() = runTest {
     val store = InMemorySessionStore()
     val sessionId = SessionId("bad-format")
-    val incompatible = SessionState(formatVersion = 2, sessionId = sessionId, modelId = "scripted")
+    val incompatible = SessionState(formatVersion = 3, sessionId = sessionId, modelId = "scripted")
     val casResult = either { store.compareAndSet(sessionId, null, incompatible) }
     assertTrue(casResult.isRight())
 
@@ -569,7 +569,7 @@ class RecoveryTest {
         sessionId = sessionId,
       )
 
-    assertEquals(StoreFailure.IncompatibleFormat(2, 1).left(), session.open())
+    assertEquals(StoreFailure.IncompatibleFormat(3, 2).left(), session.open())
 
     val sendResult = assertIs<RunResult.Failed>(session.send("hi"))
     assertEquals(FailureCodes.STORE_INCOMPATIBLE_FORMAT, sendResult.failure.code)

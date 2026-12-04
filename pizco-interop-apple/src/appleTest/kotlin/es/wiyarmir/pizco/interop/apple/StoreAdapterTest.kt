@@ -233,7 +233,10 @@ class StoreAdapterTest {
     assertEquals(Versioned(7L, state), valueOf(found))
 
     val incompatible =
-      HostStore(ScriptedStoreHandler(onLoad = { it.incompatibleFormat(99, 1) }), counter)
+      HostStore(
+          ScriptedStoreHandler(onLoad = { it.incompatibleFormat(99, SESSION_FORMAT_VERSION) }),
+          counter,
+        )
         .loadEither()
     assertEquals(
       StoreFailure.IncompatibleFormat(99, SESSION_FORMAT_VERSION),

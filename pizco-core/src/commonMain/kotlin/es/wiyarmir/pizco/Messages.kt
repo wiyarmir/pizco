@@ -30,7 +30,20 @@ public sealed interface ToolOutcome {
 
 @Serializable
 public sealed interface Message {
-  @Serializable @SerialName("user") public data class User(val text: String) : Message
+  /** A user turn: ordered [content] parts, never empty. */
+  @Serializable
+  @SerialName("user")
+  public data class User(val content: List<UserPart>) : Message {
+    public constructor(text: String) : this(listOf(UserPart.Text(text)))
+
+    init {
+      require(content.isNotEmpty()) { "a user message needs at least one part" }
+    }
+
+    /** The [UserPart.Text] parts joined with `"\n"`; images are skipped. Not serialized. */
+    public val text: String
+      get() = content.filterIsInstance<UserPart.Text>().joinToString("\n") { it.text }
+  }
 
   @Serializable
   @SerialName("assistant")

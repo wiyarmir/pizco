@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.session
 
+import arrow.core.raise.either
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.Message
@@ -13,6 +14,7 @@ import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.tool.ToolKind
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.JsonPrimitive
@@ -88,15 +90,15 @@ class SessionStateTest {
   }
 
   @Test
-  fun decodesFormatOneWithoutDroppedMessages() {
-    val formatOne =
+  fun decodesWithoutDroppedMessages() {
+    val state =
       """
       {"sessionId":"s1","modelId":"gpt-test",
-       "transcript":[{"type":"user","text":"hello"}]}
+       "transcript":[{"type":"user","content":[{"type":"text","text":"hello"}]}]}
       """
         .trimIndent()
 
-    val decoded = PizcoJson.decodeFromString<SessionState>(formatOne)
+    val decoded = PizcoJson.decodeFromString<SessionState>(state)
 
     assertEquals(0, decoded.droppedMessages)
     assertEquals(listOf(Message.User("hello")), decoded.transcript)
@@ -106,5 +108,22 @@ class SessionStateTest {
       true,
       PizcoJson.encodeToString(decoded.copy(droppedMessages = 3)).contains("droppedMessages"),
     )
+  }
+
+  @Test
+  fun decodesLegacyFormatOneWithoutDroppedMessages() {
+    val formatOne =
+      """
+      {"sessionId":"s1","modelId":"gpt-test",
+       "transcript":[{"type":"user","text":"hello"}]}
+      """
+        .trimIndent()
+
+    val decoded =
+      assertNotNull(either { SessionStateCodec.decodeFromString(formatOne) }.getOrNull())
+
+    assertEquals(0, decoded.droppedMessages)
+    assertEquals(SESSION_FORMAT_VERSION, decoded.formatVersion)
+    assertEquals(listOf(Message.User("hello")), decoded.transcript)
   }
 }

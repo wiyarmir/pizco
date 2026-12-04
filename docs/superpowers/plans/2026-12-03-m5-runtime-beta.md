@@ -715,3 +715,5 @@ No local commits, pushes or Gradle while a CI job is active. Never move, delete 
 ## Findings log
 
 (Append observations that contradict this plan or the spec, with date and task.)
+
+- **2026-12-04, Task 9.** P-7 calls the seven llama prepare fixtures "the only committed `Message` JSON". Three Swift sources also build or read user messages in the `text` form and moved to the content form in the same commit: `swift/PizcoSwift/Tests/PizcoLlamaTests/EngineContractTests.swift` (builds a host request), `swift/PizcoSwift/Tests/PizcoSwiftTests/ConsumerSubsetTests.swift` (reads stored user texts) and `examples/ios/PizcoExample/Tests/PizcoExampleTests/DeviceSubsetDiagnosticTests.swift` (reads the last user text of a host request). Format 2's explicit `formatVersion` also changed two assumptions: `ConsumerSubsetTests` expected a stored state without the key, `pizco-testing`'s `RecoveryTest` used `formatVersion = 2` as its incompatible value (now 3), and `StoreAdapterTest` had a host report `expected = 1` where it asserted `SESSION_FORMAT_VERSION`.

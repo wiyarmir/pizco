@@ -330,7 +330,8 @@ private final class DiagnosticAdapter: PizcoModelAdapter, @unchecked Sendable {
   }
 
   private static func lastUserText(_ request: HostModelRequest) -> String {
-    request.messages.last { $0["type"]?.stringValue == "user" }?["text"]?.stringValue ?? ""
+    let parts = request.messages.last { $0["type"]?.stringValue == "user" }?["content"]?.arrayValue
+    return (parts ?? []).compactMap { $0["text"]?.stringValue }.joined(separator: "\n")
   }
 
   private static func call(_ name: String, _ quantity: Int, _ requestId: String) -> ModelResponse {

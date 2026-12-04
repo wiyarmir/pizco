@@ -9,11 +9,18 @@ import es.wiyarmir.pizco.ToolOutcome
 import es.wiyarmir.pizco.budget.BudgetUsage
 import es.wiyarmir.pizco.budget.Budgets
 import es.wiyarmir.pizco.tool.ToolKind
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
 
-public const val SESSION_FORMAT_VERSION: Int = 1
+/**
+ * The session format this build writes. Format 2 carries ordered user parts
+ * ([es.wiyarmir.pizco.UserPart]); a record without a `formatVersion` key is format 1, permanently.
+ * Decode stored state only through [SessionStateCodec].
+ */
+public const val SESSION_FORMAT_VERSION: Int = 2
 
 @Serializable
 public enum class RunPhase {
@@ -120,9 +127,11 @@ public data class RunSummary(
   val finishedAtMillis: Long,
 )
 
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class SessionState(
-  val formatVersion: Int = SESSION_FORMAT_VERSION,
+  /** Always encoded, so every write names its format explicitly. */
+  @EncodeDefault(EncodeDefault.Mode.ALWAYS) val formatVersion: Int = SESSION_FORMAT_VERSION,
   val sessionId: SessionId,
   val modelId: String,
   val transcript: List<Message> = emptyList(),

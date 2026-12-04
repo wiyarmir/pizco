@@ -995,12 +995,13 @@ struct RecoveryAndStoreTests {
 
     let plantedStore = FileStore(directory: temporaryDirectory())
     let plantedId = "planted-\(UUID().uuidString)"
-    // `formatVersion` is a defaulted field and `PizcoJson` does not encode defaults, so a real
-    // state carries no such key; a state written by another version would. Inject one.
-    #expect(realState.contains("formatVersion") == false)
+    // Every state core writes names its `formatVersion`; a state written by another version
+    // would name a different one. Swap it.
+    #expect(realState.contains("\"formatVersion\":2"))
     try plantedStore.plant(
       plantedId, revision: 4,
-      state: "{\"formatVersion\":99," + realState.dropFirst())
+      state: realState.replacingOccurrences(
+        of: "\"formatVersion\":2", with: "\"formatVersion\":99"))
     let plantedRig = try makeRig(
       id: plantedId, steps: [.respond(text: "never")], store: plantedStore)
     let planted = await plantedRig.session.open()
@@ -1158,7 +1159,8 @@ struct RecoveryAndStoreTests {
     let state = try #require(file.storedState(id))
     let transcript = try #require(state["transcript"]?.arrayValue)
     #expect(transcript.count > transcriptAfterFirst, "the transcript grew rather than restarting")
-    let userMessages = transcript.compactMap { $0["text"]?.stringValue }
+    let userMessages = transcript.flatMap { $0["content"]?.arrayValue ?? [] }
+      .compactMap { $0["text"]?.stringValue }
     #expect(userMessages.contains("first question"), "the earlier turn is still there")
     #expect(userMessages.contains("second question"))
 

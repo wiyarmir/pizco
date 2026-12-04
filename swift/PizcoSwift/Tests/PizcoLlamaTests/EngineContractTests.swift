@@ -120,7 +120,12 @@ func hostRequest(
     json: JSONValue.object([
       "format": .integer(1),
       "instructions": .string(instructions),
-      "messages": .array([.object(["type": .string("user"), "text": .string(text)])]),
+      "messages": .array([
+        .object([
+          "type": .string("user"),
+          "content": .array([.object(["type": .string("text"), "text": .string(text)])]),
+        ])
+      ]),
       "tools": .array([]),
       "limits": .object(limits),
     ]).jsonString)

@@ -1,12 +1,14 @@
 package es.wiyarmir.pizco.session
 
 import arrow.core.raise.either
+import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.SessionId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.test.runTest
 
 private fun state(sessionId: SessionId = SessionId("s1"), modelId: String = "m1") =
@@ -94,5 +96,26 @@ class InMemorySessionStoreTest {
     val failure = assertIs<StoreFailure.IncompatibleFormat>(loaded.leftOrNull())
     assertEquals(99, failure.found)
     assertEquals(SESSION_FORMAT_VERSION, failure.expected)
+  }
+
+  @Test
+  fun loadingAV1RecordDoesNotRewriteIt() = runTest {
+    val store = InMemorySessionStore()
+    val id = SessionId("s1")
+    store.seedRaw(id, 7L, V1_STATE)
+
+    val loaded = assertNotNull(either { store.load(id) }.getOrNull())
+
+    assertEquals(7L, loaded.revision)
+    assertEquals(SESSION_FORMAT_VERSION, loaded.value.formatVersion)
+    assertEquals(Message.User("add apples"), loaded.value.transcript.first())
+    assertEquals(Versioned(7L, V1_STATE), store.rawEntry(id))
+
+    val next = either { store.compareAndSet(id, 7L, loaded.value) }
+
+    assertEquals(8L, next.getOrNull())
+    val written = assertNotNull(store.rawEntry(id))
+    assertEquals(8L, written.revision)
+    assertTrue(written.value.contains("\"formatVersion\":2"))
   }
 }
