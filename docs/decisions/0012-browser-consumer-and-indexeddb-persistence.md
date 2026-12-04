@@ -94,8 +94,8 @@ is newer than this build) surfaces from `PizcoDatabase.open` as
 the open precedes any store, so no store can map it (R-313). `Main.kt` renders any open failure as
 phase `failed` with code `store_error` and leaves the database untouched (R-320). It never becomes `IncompatibleFormat`: the error carries no stored `formatVersion`, and
 inventing one would lie. `IncompatibleFormat(found, expected)` is raised only from a decoded
-`sessions` record whose `formatVersion` differs from `SESSION_FORMAT_VERSION` (absent means the
-default). Storage is never silently reset.
+`sessions` record that `SessionStateCodec` cannot read as format 1 or 2 (a missing `formatVersion`
+means 1, permanently, and migrates). Storage is never silently reset.
 
 ### The replay contract and `IdempotencyKeyReused`
 

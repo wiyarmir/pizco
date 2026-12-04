@@ -223,8 +223,8 @@ which would fire core's own wall deadline on the parked store read and close the
 
 `FileSessionStore(dir)`: one instance per ViewModel; one coroutine `Mutex` around the whole
 load / compare / write transaction; all file I/O inside it, on the injected dispatcher; a write goes
-to a temp file and is renamed over `sessions/<id>.json`; a missing `formatVersion` falls back to
-`SESSION_FORMAT_VERSION`, as `PizcoJson`'s `encodeDefaults = false` requires (R-132).
+to a temp file and is renamed over `sessions/<id>.json`; the state inside the envelope is encoded
+and decoded by `SessionStateCodec`, so a missing `formatVersion` means 1, permanently, and migrates.
 
 There is no OS file lock and no same-JVM registry. That is a deliberate narrowing of
 `FilePlanRepository`'s three mechanisms (R-55): the example has a natural owner for its store, so

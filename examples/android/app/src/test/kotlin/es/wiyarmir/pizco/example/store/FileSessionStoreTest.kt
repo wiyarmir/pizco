@@ -158,6 +158,66 @@ class FileSessionStoreTest {
     )
   }
 
+  // A format-1 file as a v0.1.x build wrote it: no formatVersion key, the user message as `text`.
+  private fun v1File(formatVersionField: String = ""): String =
+    """{"revision":7,"state":{$formatVersionField"sessionId":"session-1","modelId":"scripted",""" +
+      """"transcript":[{"type":"user","text":"add apples"}]}}"""
+
+  private fun seed(text: String) {
+    sessionFile().parentFile.mkdirs()
+    sessionFile().writeText(text)
+  }
+
+  @Test
+  fun v1RecordWithoutVersionLoadsMigrated() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+    val stored = v1File()
+    seed(stored)
+
+    val loaded = assertIs<Either.Right<Versioned<SessionState>?>>(either { store.load(id) }).value
+
+    assertEquals(7L, loaded?.revision)
+    assertEquals(SESSION_FORMAT_VERSION, loaded?.value?.formatVersion)
+    assertEquals(listOf<Message>(Message.User("add apples")), loaded?.value?.transcript)
+    assertEquals(stored, sessionFile().readText())
+  }
+
+  @Test
+  fun v1RecordWithVersionOneLoadsMigrated() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+    val stored = v1File(formatVersionField = "\"formatVersion\":1,")
+    seed(stored)
+
+    val loaded = assertIs<Either.Right<Versioned<SessionState>?>>(either { store.load(id) }).value
+
+    assertEquals(7L, loaded?.revision)
+    assertEquals(SESSION_FORMAT_VERSION, loaded?.value?.formatVersion)
+    assertEquals(listOf<Message>(Message.User("add apples")), loaded?.value?.transcript)
+    assertEquals(stored, sessionFile().readText())
+  }
+
+  @Test
+  fun v2WriteIsExplicitAndLoadDoesNotRewrite() = runTest {
+    val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))
+    seed(v1File())
+
+    val outcome = either {
+      val loaded = checkNotNull(store.load(id))
+      val next = store.compareAndSet(id, loaded.revision, loaded.value)
+      val written = sessionFile().readText()
+      val reloaded = store.load(id)
+      Triple(next, written, reloaded)
+    }
+
+    val (next, written, reloaded) =
+      assertIs<Either.Right<Triple<Long, String, Versioned<SessionState>?>>>(outcome).value
+    assertEquals(8L, next)
+    assertTrue(written.contains("\"formatVersion\":2"), written)
+    assertEquals(written, sessionFile().readText())
+    assertEquals(8L, reloaded?.revision)
+    assertEquals(listOf<Message>(Message.User("add apples")), reloaded?.value?.transcript)
+  }
+
   @Test
   fun anUnreadableFileIsIo() = runTest {
     val store = FileSessionStore(dir, UnconfinedTestDispatcher(testScheduler))

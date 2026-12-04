@@ -11,8 +11,9 @@ pluginManagement {
 // Three modes, chosen here:
 // - evidence (-PpizcoRepo=<path or url>, build.sh): published artifacts from that repository
 //   alone. build.sh names the staging directory for the main run and, for the :remote provenance
-//   run, serves it on loopback HTTP, because Gradle uses file-repository artifacts in place and only
-//   a downloaded file lands in the cache the provenance check walks (R-473, pre-flight F-5; R-479).
+//   run, serves it on loopback HTTP, because Gradle uses file-repository artifacts in place and
+//   only a downloaded file lands in the cache the provenance check walks (R-473, pre-flight F-5;
+//   R-479).
 //   Plain HTTP is allowed for that loopback URL and no other;
 // - remote (-PpizcoRemote=true -PpizcoVersion=<v>, remote.sh): published artifacts from GitHub
 //   Packages alone, with credentials from PIZCO_PACKAGES_USER/PIZCO_PACKAGES_TOKEN, falling back to

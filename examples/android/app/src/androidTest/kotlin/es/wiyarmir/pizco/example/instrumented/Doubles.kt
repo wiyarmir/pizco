@@ -141,9 +141,8 @@ class UncertainOnceTools : (ShoppingList, ToolHooks) -> ToolRegistry {
  * Writes a store file whose state declares an unreadable `formatVersion`, so the owner's very first
  * `open()` fails with `StoreFailure.IncompatibleFormat`.
  *
- * `PizcoJson` has `encodeDefaults = false`, so a normally written state carries no `formatVersion`
- * field at all and the reader falls back to the current one; the field is therefore inserted
- * explicitly here, exactly as the JVM store test does.
+ * A missing `formatVersion` means 1, permanently, and migrates through `SessionStateCodec`, so the
+ * unreadable version is set explicitly here, exactly as the JVM store test does.
  */
 fun plantIncompatibleFormat(dir: File, formatVersion: Int = 99) {
   val state = SessionState(sessionId = SessionId(SESSION_ID), modelId = "scripted")

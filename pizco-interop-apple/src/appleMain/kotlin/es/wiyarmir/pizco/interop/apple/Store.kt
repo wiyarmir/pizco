@@ -1,19 +1,14 @@
 package es.wiyarmir.pizco.interop.apple
 
 import arrow.core.raise.Raise
-import arrow.core.raise.catch
 import arrow.core.raise.context.raise
 import arrow.core.raise.either
-import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.SessionId
-import es.wiyarmir.pizco.session.SESSION_FORMAT_VERSION
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.SessionStateCodec
 import es.wiyarmir.pizco.session.SessionStore as CoreSessionStore
 import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.Versioned
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
 /**
  * How a host finishes one [SessionStoreHandler.startLoad]. Exactly one method decides the call;
@@ -123,10 +118,11 @@ private sealed interface HostCasOutcome {
 /**
  * The core [CoreSessionStore] a Swift [SessionStoreHandler] is seen as.
  *
- * Encoding and decoding are the facade's, byte for byte what `InMemorySessionStore` does: the same
- * `PizcoJson`, the same format-version check before deserialisation, and the same `Io("corrupt
- * session state")` for text that will not parse. A host that stores what it is given and returns it
- * unchanged is therefore interchangeable with core's own store.
+ * Encoding and decoding are the facade's, through the same [SessionStateCodec]
+ * `InMemorySessionStore` uses: format-1 text migrates on load (never rewritten until the next
+ * compare-and-set), another format version is `IncompatibleFormat`, and text that will not parse is
+ * `Io("corrupt session state")`. A host that stores what it is given and returns it unchanged is
+ * therefore interchangeable with core's own store.
  */
 internal class HostStore(
   private val handler: SessionStoreHandler,
@@ -154,7 +150,7 @@ internal class HostStore(
     expectedRevision: Long?,
     state: SessionState,
   ): Long {
-    val stateJson = PizcoJson.encodeToString(SessionState.serializer(), state)
+    val stateJson = SessionStateCodec.encodeToString(state)
     val outcome =
       hostCall<HostCasOutcome>(lateCompletions) { resume ->
         handler.startCompareAndSet(
@@ -195,18 +191,7 @@ internal class HostStore(
   private fun decodeOrNull(json: String): SessionState? = either { decode(json) }.getOrNull()
 
   context(_: Raise<StoreFailure>)
-  private fun decode(json: String): SessionState =
-    catch({
-      val element = PizcoJson.parseToJsonElement(json).jsonObject
-      val formatVersion =
-        element["formatVersion"]?.jsonPrimitive?.intOrNull ?: SESSION_FORMAT_VERSION
-      if (formatVersion != SESSION_FORMAT_VERSION) {
-        raise(StoreFailure.IncompatibleFormat(formatVersion, SESSION_FORMAT_VERSION))
-      }
-      PizcoJson.decodeFromJsonElement(SessionState.serializer(), element)
-    }) { e ->
-      raise(StoreFailure.Io("corrupt session state", e))
-    }
+  private fun decode(json: String): SessionState = SessionStateCodec.decodeFromString(json)
 }
 
 private class HostLoadCompletion(private val resume: (HostResult<HostLoadOutcome>) -> Unit) :

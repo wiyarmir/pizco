@@ -2,6 +2,7 @@ package es.wiyarmir.pizco.interop.apple
 
 import arrow.core.Either
 import arrow.core.raise.either
+import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.SessionId
 import es.wiyarmir.pizco.runtime.RunResult
@@ -66,6 +67,11 @@ private class InMemoryStoreHandler(
     private set
 
   fun entry(sessionId: String): Versioned<String>? = entries[sessionId]
+
+  /** Puts [stateJson] in place as a host would have written it, bypassing the facade. */
+  fun seed(sessionId: String, revision: Long, stateJson: String) {
+    entries[sessionId] = Versioned(revision, stateJson)
+  }
 
   override fun startLoad(sessionId: String, completion: LoadCompletion): HostCancelToken? {
     scope.launch {
@@ -147,6 +153,11 @@ private fun stateOf(id: String = SESSION): SessionState =
 
 private fun encoded(state: SessionState): String =
   PizcoJson.encodeToString(SessionState.serializer(), state)
+
+/** A format-1 state as a v0.1.x facade wrote it: no formatVersion key, the user text as `text`. */
+private fun v1State(formatVersionField: String = ""): String =
+  """{$formatVersionField"sessionId":"$SESSION","modelId":"scripted",""" +
+    """"transcript":[{"type":"user","text":"add apples"}]}"""
 
 private suspend fun HostStore.loadEither(
   id: String = SESSION
@@ -334,6 +345,58 @@ class StoreAdapterTest {
       StoreFailure.IncompatibleFormat(99, SESSION_FORMAT_VERSION),
       failureOf(store.loadEither()),
     )
+  }
+
+  @Test
+  fun v1RecordWithoutVersionLoadsMigrated() = runTest {
+    val handler = InMemoryStoreHandler(backgroundScope)
+    handler.seed(SESSION, 7L, v1State())
+    val store = HostStore(handler, LateCompletionCounter())
+
+    val loaded = assertNotNull(valueOf(store.loadEither()))
+
+    assertEquals(7L, loaded.revision)
+    assertEquals(SESSION_FORMAT_VERSION, loaded.value.formatVersion)
+    assertEquals(listOf<Message>(Message.User("add apples")), loaded.value.transcript)
+    assertEquals(Versioned(7L, v1State()), handler.entry(SESSION))
+    assertEquals(0, handler.stores)
+  }
+
+  @Test
+  fun v1RecordWithVersionOneLoadsMigrated() = runTest {
+    val handler = InMemoryStoreHandler(backgroundScope)
+    val stored = v1State(formatVersionField = "\"formatVersion\":1,")
+    handler.seed(SESSION, 7L, stored)
+    val store = HostStore(handler, LateCompletionCounter())
+
+    val loaded = assertNotNull(valueOf(store.loadEither()))
+
+    assertEquals(7L, loaded.revision)
+    assertEquals(SESSION_FORMAT_VERSION, loaded.value.formatVersion)
+    assertEquals(listOf<Message>(Message.User("add apples")), loaded.value.transcript)
+    assertEquals(Versioned(7L, stored), handler.entry(SESSION))
+    assertEquals(0, handler.stores)
+  }
+
+  @Test
+  fun v2WriteIsExplicitAndLoadDoesNotRewrite() = runTest {
+    val handler = InMemoryStoreHandler(backgroundScope)
+    handler.seed(SESSION, 7L, v1State())
+    val store = HostStore(handler, LateCompletionCounter())
+
+    val loaded = assertNotNull(valueOf(store.loadEither()))
+    val next = store.casEither(loaded.revision, loaded.value)
+
+    assertEquals(8L, valueOf(next))
+    assertEquals(1, handler.stores)
+    val written = assertNotNull(handler.entry(SESSION))
+    assertEquals(8L, written.revision)
+    assertTrue(written.value.contains("\"formatVersion\":2"), written.value)
+    val reloaded = assertNotNull(valueOf(store.loadEither()))
+    assertEquals(written, handler.entry(SESSION))
+    assertEquals(1, handler.stores)
+    assertEquals(8L, reloaded.revision)
+    assertEquals(listOf<Message>(Message.User("add apples")), reloaded.value.transcript)
   }
 
   @Test

@@ -4,18 +4,16 @@ import arrow.core.Either
 import arrow.core.raise.Raise
 import arrow.core.raise.catch
 import arrow.core.raise.context.raise
-import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.SessionId
-import es.wiyarmir.pizco.session.SESSION_FORMAT_VERSION
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.SessionStateCodec
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.Versioned
-import kotlinx.serialization.json.intOrNull
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
 
-/** Sessions in the `sessions` store: `{ id, revision, state }`, state is PizcoJson text. */
+/**
+ * Sessions in the `sessions` store: `{ id, revision, state }`, state is [SessionStateCodec] text.
+ */
 class IndexedDbSessionStore(private val db: IDBDatabase) : SessionStore {
 
   private class Stale(val raw: dynamic)
@@ -39,7 +37,7 @@ class IndexedDbSessionStore(private val db: IDBDatabase) : SessionStore {
     expectedRevision: Long?,
     state: SessionState,
   ): Long {
-    val encoded = PizcoJson.encodeToString(SessionState.serializer(), state)
+    val encoded = SessionStateCodec.encodeToString(state)
     val result = io {
       transaction<Stale, Long>(db, arrayOf(PizcoDatabase.SESSIONS), "readwrite") { tx, out ->
         val store = tx.objectStore(PizcoDatabase.SESSIONS)
@@ -84,16 +82,5 @@ class IndexedDbSessionStore(private val db: IDBDatabase) : SessionStore {
     }
 
   context(_: Raise<StoreFailure>)
-  private fun decode(json: String): SessionState =
-    catch({
-      val element = PizcoJson.parseToJsonElement(json).jsonObject
-      val formatVersion =
-        element["formatVersion"]?.jsonPrimitive?.intOrNull ?: SESSION_FORMAT_VERSION
-      if (formatVersion != SESSION_FORMAT_VERSION) {
-        raise(StoreFailure.IncompatibleFormat(formatVersion, SESSION_FORMAT_VERSION))
-      }
-      PizcoJson.decodeFromJsonElement(SessionState.serializer(), element)
-    }) { e ->
-      raise(StoreFailure.Io("corrupt session state", e))
-    }
+  private fun decode(json: String): SessionState = SessionStateCodec.decodeFromString(json)
 }

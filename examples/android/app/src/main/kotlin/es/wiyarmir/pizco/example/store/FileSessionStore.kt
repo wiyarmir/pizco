@@ -5,8 +5,8 @@ import arrow.core.raise.catch
 import arrow.core.raise.context.raise
 import es.wiyarmir.pizco.PizcoJson
 import es.wiyarmir.pizco.SessionId
-import es.wiyarmir.pizco.session.SESSION_FORMAT_VERSION
 import es.wiyarmir.pizco.session.SessionState
+import es.wiyarmir.pizco.session.SessionStateCodec
 import es.wiyarmir.pizco.session.SessionStore
 import es.wiyarmir.pizco.session.StoreFailure
 import es.wiyarmir.pizco.session.Versioned
@@ -20,7 +20,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -78,22 +77,18 @@ class FileSessionStore(
     return decode(text)
   }
 
-  /** Mirrors `InMemorySessionStore.decode`: format version first, any parse failure is [Io]. */
+  /** The envelope is this store's; the state inside it decodes through [SessionStateCodec]. */
   context(_: Raise<StoreFailure>)
-  private fun decode(text: String): Versioned<SessionState> =
-    catch({
-      val envelope = PizcoJson.parseToJsonElement(text).jsonObject
-      val revision = envelope.getValue("revision").jsonPrimitive.long
-      val stateElement = envelope.getValue("state").jsonObject
-      val formatVersion =
-        stateElement["formatVersion"]?.jsonPrimitive?.intOrNull ?: SESSION_FORMAT_VERSION
-      if (formatVersion != SESSION_FORMAT_VERSION) {
-        raise(StoreFailure.IncompatibleFormat(formatVersion, SESSION_FORMAT_VERSION))
+  private fun decode(text: String): Versioned<SessionState> {
+    val (revision, stateElement) =
+      catch({
+        val envelope = PizcoJson.parseToJsonElement(text).jsonObject
+        envelope.getValue("revision").jsonPrimitive.long to envelope.getValue("state").jsonObject
+      }) { e ->
+        raise(StoreFailure.Io("corrupt session state", e))
       }
-      Versioned(revision, PizcoJson.decodeFromJsonElement(SessionState.serializer(), stateElement))
-    }) { e ->
-      raise(StoreFailure.Io("corrupt session state", e))
-    }
+    return Versioned(revision, SessionStateCodec.decode(stateElement))
+  }
 
   context(_: Raise<StoreFailure>)
   private suspend fun write(id: SessionId, revision: Long, state: SessionState) {
@@ -101,7 +96,7 @@ class FileSessionStore(
     val temporary = File(file.parentFile, "${file.name}.tmp")
     val envelope = buildJsonObject {
       put("revision", JsonPrimitive(revision))
-      put("state", PizcoJson.encodeToJsonElement(SessionState.serializer(), state))
+      put("state", SessionStateCodec.encode(state))
     }
     val text = PizcoJson.encodeToString(JsonObject.serializer(), envelope)
     catch({

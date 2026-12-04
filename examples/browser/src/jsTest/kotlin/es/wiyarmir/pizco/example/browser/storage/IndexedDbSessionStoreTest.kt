@@ -11,7 +11,9 @@ import es.wiyarmir.pizco.session.Versioned
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
@@ -107,6 +109,82 @@ class IndexedDbSessionStoreTest {
     }
     val r = either { IndexedDbSessionStore(db).load(id) }
     assertEquals(StoreFailure.IncompatibleFormat(99, SESSION_FORMAT_VERSION), r.leftOrNull())
+  }
+
+  // A format-1 state as a v0.1.x build wrote it: no formatVersion key, the user message as `text`.
+  private fun v1State(formatVersionField: String = ""): String =
+    """{$formatVersionField"sessionId":"s-1","modelId":"scripted",""" +
+      """"transcript":[{"type":"user","text":"add apples"}]}"""
+
+  private suspend fun seed(db: IDBDatabase, revision: Int, stateJson: String) {
+    transaction<Nothing, Unit>(db, arrayOf(PizcoDatabase.SESSIONS), "readwrite") { tx, out ->
+      tx
+        .objectStore(PizcoDatabase.SESSIONS)
+        .put(jsObject("id" to id.value, "revision" to revision, "state" to stateJson))
+        .onsuccess =
+        {
+          out.succeed(Unit)
+        }
+    }
+  }
+
+  /** The raw record as IndexedDB holds it: `revision` and the `state` text. */
+  private suspend fun raw(db: IDBDatabase): Pair<Long, String> =
+    transaction<Nothing, Pair<Long, String>>(db, arrayOf(PizcoDatabase.SESSIONS), "readonly") {
+        tx,
+        out ->
+        val get = tx.objectStore(PizcoDatabase.SESSIONS).get(id.value)
+        get.onsuccess = {
+          val record = get.result
+          out.succeed((record.revision as Number).toLong() to (record.state as String))
+        }
+      }
+      .getOrNull()!!
+
+  @Test
+  fun v1RecordWithoutVersionLoadsMigrated() = runTest {
+    val db = fresh()
+    seed(db, 7, v1State())
+
+    val loaded = either { IndexedDbSessionStore(db).load(id) }.getOrNull()
+
+    assertEquals(7L, loaded?.revision)
+    assertEquals(SESSION_FORMAT_VERSION, loaded?.value?.formatVersion)
+    assertEquals(listOf<Message>(Message.User("add apples")), loaded?.value?.transcript)
+    assertEquals(7L to v1State(), raw(db))
+  }
+
+  @Test
+  fun v1RecordWithVersionOneLoadsMigrated() = runTest {
+    val db = fresh()
+    val stored = v1State(formatVersionField = "\"formatVersion\":1,")
+    seed(db, 7, stored)
+
+    val loaded = either { IndexedDbSessionStore(db).load(id) }.getOrNull()
+
+    assertEquals(7L, loaded?.revision)
+    assertEquals(SESSION_FORMAT_VERSION, loaded?.value?.formatVersion)
+    assertEquals(listOf<Message>(Message.User("add apples")), loaded?.value?.transcript)
+    assertEquals(7L to stored, raw(db))
+  }
+
+  @Test
+  fun v2WriteIsExplicitAndLoadDoesNotRewrite() = runTest {
+    val db = fresh()
+    val store = IndexedDbSessionStore(db)
+    seed(db, 7, v1State())
+
+    val loaded = assertNotNull(either { store.load(id) }.getOrNull())
+    val next = either { store.compareAndSet(id, loaded.revision, loaded.value) }
+
+    assertEquals(8L, next.getOrNull())
+    val (revision, written) = raw(db)
+    assertEquals(8L, revision)
+    assertTrue(written.contains("\"formatVersion\":2"), written)
+    val reloaded = either { store.load(id) }.getOrNull()
+    assertEquals(8L to written, raw(db))
+    assertEquals(8L, reloaded?.revision)
+    assertEquals(listOf<Message>(Message.User("add apples")), reloaded?.value?.transcript)
   }
 
   @Test
