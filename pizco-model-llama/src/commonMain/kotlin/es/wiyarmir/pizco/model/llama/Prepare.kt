@@ -3,6 +3,7 @@ package es.wiyarmir.pizco.model.llama
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.ModelResponse
@@ -30,6 +31,10 @@ public data class PreparedRequest(
   val unenforced: List<Unenforced>,
 )
 
+/** A request carried image input, which no llama binding accepts. */
+internal class UnsupportedInputException(val code: String, message: String) :
+  RuntimeException(message)
+
 /**
  * The one action protocol the JVM/Android adapter, the Apple bridge and the evaluation harness all
  * speak. Stateless and model-independent: it renders a [ModelRequest] into role/content messages
@@ -42,7 +47,19 @@ public data class PreparedRequest(
  */
 public object LlamaProtocol {
 
+  /** @throws UnsupportedInputException when [request] holds an image part or image bytes. */
   public fun prepare(request: ModelRequest, constrained: Boolean): PreparedRequest {
+    if (
+      request.images.isNotEmpty() ||
+        request.messages.any { message ->
+          message is Message.User && message.content.any { it is UserPart.Image }
+        }
+    ) {
+      throw UnsupportedInputException(
+        LlamaCodes.UNSUPPORTED_INPUT,
+        "the llama engine does not accept image input",
+      )
+    }
     val grammar = GrammarBuilder.build(request.tools)
     return PreparedRequest(
       messages = listOf(systemMessage(request)) + request.messages.map(::render),

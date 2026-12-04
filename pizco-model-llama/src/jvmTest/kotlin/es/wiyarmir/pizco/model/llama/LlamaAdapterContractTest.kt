@@ -1,12 +1,26 @@
 package es.wiyarmir.pizco.model.llama
 
+import es.wiyarmir.pizco.ImageReader
+import es.wiyarmir.pizco.ImageRef
+import es.wiyarmir.pizco.ImageSource
 import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.SessionId
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.model.FinishReason
 import es.wiyarmir.pizco.model.GenerationLimits
+import es.wiyarmir.pizco.model.ImageInput
+import es.wiyarmir.pizco.model.ModelCapabilities
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.Usage
+import es.wiyarmir.pizco.runtime.FailureCodes
+import es.wiyarmir.pizco.runtime.RunResult
+import es.wiyarmir.pizco.runtime.Session
+import es.wiyarmir.pizco.runtime.SessionConfig
 import es.wiyarmir.pizco.schema.Schema
+import es.wiyarmir.pizco.session.InMemorySessionStore
+import es.wiyarmir.pizco.testing.ScriptedModelAdapter
+import es.wiyarmir.pizco.tool.ToolRegistry
 import es.wiyarmir.pizco.tool.ToolSpec
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
@@ -24,6 +38,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
@@ -708,6 +723,127 @@ class LlamaAdapterContractTest {
     val footprint = engine(fake).footprint()
     assertEquals(1_024, footprint.rssCurrentBytes)
     assertEquals(-1, footprint.rssHighWaterBytes)
+  }
+
+  // ---- image input is refused (Task 15) ---------------------------------------------------
+
+  private val imageRef =
+    ImageRef(
+      "img",
+      "image/png",
+      1,
+      "ca358758f6d27e6cf45272937977a748fd88391db679ceda7dc7bf1f005ee879",
+    )
+
+  /** Serves one 1-byte image and counts opens. */
+  private class OneImageSource : ImageSource {
+    var opens = 0
+
+    override suspend fun open(id: String): ImageReader? {
+      opens++
+      var done = false
+      return object : ImageReader {
+        override suspend fun read(buffer: ByteArray, offset: Int, maxBytes: Int): Int {
+          if (done) return -1
+          done = true
+          buffer[offset] = 7
+          return 1
+        }
+
+        override suspend fun close() = Unit
+      }
+    }
+  }
+
+  private fun llamaSession(
+    adapter: es.wiyarmir.pizco.model.ModelAdapter,
+    store: InMemorySessionStore,
+    source: ImageSource,
+  ) =
+    Session(
+      SessionId("session-image"),
+      SessionConfig(
+        adapter = adapter,
+        tools = ToolRegistry.build {},
+        instructions = "be nice",
+        store = store,
+        imageSource = source,
+      ),
+    )
+
+  private fun assertNoEngineWork(fake: FakeNative) {
+    assertTrue(fake.startedPrompts.isEmpty(), "genStart ran")
+    assertTrue(fake.rendered.isEmpty(), "the chat template rendered")
+  }
+
+  @Test
+  fun imageInputIsNeverDeclared() = runTest {
+    val engine = engine(FakeNative())
+    assertNull(engine.adapter(constrained = true).capabilities.imageInput)
+    assertNull(engine.adapter(constrained = false).capabilities.imageInput)
+  }
+
+  @Test
+  fun generateFailsWithTheLlamaCodeBeforeAnyEngineWork() = runTest {
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond","text":"x"}""")))
+    val adapter = engine(fake).adapter(constrained = true)
+    val withImage =
+      request().copy(messages = listOf(Message.User(listOf(UserPart.Image(imageRef)))))
+
+    val events = adapter.generate(withImage).toList()
+
+    val failed = assertIs<ModelEvent.Failed>(events.single())
+    assertEquals(LlamaCodes.UNSUPPORTED_INPUT, failed.failure.code)
+    assertNoEngineWork(fake)
+    assertTrue(adapter.diagnostics.generations().isEmpty())
+  }
+
+  @Test
+  fun aSessionOnLlamaRejectsImagesWithZeroEngineCalls() = runBlocking {
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond","text":"x"}""")))
+    val adapter = engine(fake).adapter(constrained = true)
+    val source = OneImageSource()
+    val store = InMemorySessionStore()
+
+    val result =
+      llamaSession(adapter, store, source)
+        .send(listOf(UserPart.Text("look"), UserPart.Image(imageRef)))
+
+    val failed = assertIs<RunResult.Failed>(result)
+    assertEquals(FailureCodes.UNSUPPORTED_INPUT, failed.failure.code)
+    assertNoEngineWork(fake)
+    assertEquals(0, source.opens)
+    assertTrue(adapter.diagnostics.generations().isEmpty())
+  }
+
+  @Test
+  fun aSessionOnLlamaWithRestoredImageHistoryFailsWithZeroEngineCalls() = runBlocking {
+    val store = InMemorySessionStore()
+    val source = OneImageSource()
+    // An image-capable session persists a message holding an image.
+    val seeding =
+      ScriptedModelAdapter(
+        listOf(ScriptedModelAdapter.text("seen")),
+        capabilities =
+          ModelCapabilities(
+            structuredActions = true,
+            streaming = true,
+            imageInput = ImageInput(setOf("image/png"), 8, 5_242_880, 20_971_520),
+          ),
+      )
+    val seeded =
+      llamaSession(seeding, store, source)
+        .send(listOf(UserPart.Text("earlier"), UserPart.Image(imageRef)))
+    assertIs<RunResult.Completed>(seeded)
+
+    val fake = FakeNative(listOf(scriptOf("""{"action":"respond","text":"x"}""")))
+    val adapter = engine(fake).adapter(constrained = true)
+    val result = llamaSession(adapter, store, source).send("next")
+
+    val failed = assertIs<RunResult.Failed>(result)
+    assertEquals(FailureCodes.UNSUPPORTED_INPUT, failed.failure.code)
+    assertNoEngineWork(fake)
+    assertTrue(adapter.diagnostics.generations().isEmpty())
   }
 
   private companion object {

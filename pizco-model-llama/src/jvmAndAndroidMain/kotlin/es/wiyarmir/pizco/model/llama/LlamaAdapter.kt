@@ -183,7 +183,7 @@ internal constructor(
     )
 
   override val capabilities: ModelCapabilities =
-    ModelCapabilities(structuredActions = true, streaming = true)
+    ModelCapabilities(structuredActions = true, streaming = true, imageInput = null)
 
   override fun generate(request: ModelRequest): Flow<ModelEvent> = flow {
     // Generate start, as design §6.4 defines it: the adapter's own entry, before the request is
@@ -197,7 +197,13 @@ internal constructor(
     // `withTimeoutOrNull`, so the shim's deadline could never fire first and PL_STOP_DEADLINE was
     // unreachable in an agentic run (R-225).
     val deadlineAnchorNanos = engine.native.nowNanos()
-    val prepared = LlamaProtocol.prepare(request, constrained)
+    val prepared =
+      try {
+        LlamaProtocol.prepare(request, constrained)
+      } catch (refused: UnsupportedInputException) {
+        emit(failed(refused.code, refused.message.orEmpty()))
+        return@flow
+      }
     val deadlineNanos =
       prepared.remaining?.let { deadlineAnchorNanos + it.inWholeNanoseconds } ?: 0L
     val generation = Generation(engine.native)

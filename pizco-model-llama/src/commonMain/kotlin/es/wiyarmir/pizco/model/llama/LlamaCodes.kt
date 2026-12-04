@@ -49,4 +49,11 @@ public object LlamaCodes {
 
   /** The engine reported a native error. */
   public const val NATIVE_ERROR: String = "llama_native_error"
+
+  /**
+   * The request carries image input, which this engine does not accept. The engine's own refusal; a
+   * core `Session` over it never reaches it, because core rejects the image at `send()` with
+   * `FailureCodes.UNSUPPORTED_INPUT` (a different constant with a different string).
+   */
+  public const val UNSUPPORTED_INPUT: String = "llama_unsupported_input"
 }
