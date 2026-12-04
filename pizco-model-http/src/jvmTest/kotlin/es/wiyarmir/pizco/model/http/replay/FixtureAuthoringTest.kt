@@ -32,7 +32,8 @@ class FixtureAuthoringTest {
                 path = "/v1/chat/completions",
                 headers =
                   mapOf("Content-Type" to "application/json", "Accept" to "text/event-stream"),
-                body = RequestEncoder.body(script.requests[i], script.config),
+                // Masked as the recorder masks: a committed fixture never holds image bytes.
+                body = maskImageData(RequestEncoder.body(script.requests[i], script.config)),
               ),
             response = script.responses[i],
             expected = script.expected[i],

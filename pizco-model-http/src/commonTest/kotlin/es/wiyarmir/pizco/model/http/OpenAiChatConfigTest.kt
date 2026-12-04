@@ -1,5 +1,9 @@
 package es.wiyarmir.pizco.model.http
 
+import es.wiyarmir.pizco.model.ImageInput
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -55,5 +59,23 @@ class OpenAiChatConfigTest {
     assertFailsWith<IllegalArgumentException> {
       OpenAiChatConfig(baseUrl = "http://x/v1", model = "m", maxToolArgumentBytes = -1)
     }
+  }
+
+  @Test
+  fun imageInputDefaultsToNullAndReachesCapabilities() {
+    val client = HttpClient(MockEngine { respond("") })
+    val plain = OpenAiChatConfig(baseUrl = "http://x/v1", model = "m")
+    assertEquals(null, plain.imageInput)
+    assertEquals(null, OpenAiChatAdapter(client, plain).capabilities.imageInput)
+
+    val declared =
+      ImageInput(
+        mediaTypes = setOf("image/png"),
+        maxImagesPerRequest = 2,
+        maxBytesPerImage = 1_000_000,
+        maxBytesPerRequest = 2_000_000,
+      )
+    val config = plain.copy(imageInput = declared)
+    assertEquals(declared, OpenAiChatAdapter(client, config).capabilities.imageInput)
   }
 }

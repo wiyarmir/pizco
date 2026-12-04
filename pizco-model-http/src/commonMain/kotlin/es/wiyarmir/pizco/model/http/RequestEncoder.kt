@@ -1,12 +1,15 @@
 package es.wiyarmir.pizco.model.http
 
+import es.wiyarmir.pizco.ImageRef
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.schema.toJsonSchema
 import es.wiyarmir.pizco.tool.ToolSpec
 import es.wiyarmir.pizco.tool.canonicalString
+import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -38,7 +41,7 @@ internal object RequestEncoder {
         put("role", "system")
         put("content", request.instructions)
       }
-      request.messages.forEach { add(message(it)) }
+      request.messages.forEach { add(message(it, request.images)) }
       request.repairHint?.let { hint ->
         addJsonObject {
           put("role", "system")
@@ -85,12 +88,17 @@ internal object RequestEncoder {
     }
   }
 
-  private fun message(message: Message): JsonObject =
+  private fun message(message: Message, images: Map<ImageRef, ByteArray>): JsonObject =
     when (message) {
       is Message.User ->
         buildJsonObject {
           put("role", "user")
-          put("content", message.text)
+          if (message.content.none { it is UserPart.Image }) {
+            // Text-only stays a plain string, so every text-only body is unchanged on the wire.
+            put("content", message.text)
+          } else {
+            putJsonArray("content") { message.content.forEach { add(userPart(it, images)) } }
+          }
         }
       is Message.Assistant ->
         buildJsonObject {
@@ -117,6 +125,26 @@ internal object RequestEncoder {
           put("tool_call_id", message.actionId.value)
           put("content", toolResultContent(message.outcome))
         }
+    }
+
+  /** One content part; an image travels inline as a base64 `data:` URL. */
+  private fun userPart(part: UserPart, images: Map<ImageRef, ByteArray>): JsonObject =
+    when (part) {
+      is UserPart.Text ->
+        buildJsonObject {
+          put("type", "text")
+          put("text", part.text)
+        }
+      is UserPart.Image -> {
+        // Core resolves every referenced image before it builds the request.
+        val bytes = checkNotNull(images[part.ref]) { "no bytes for image ${part.ref.id}" }
+        buildJsonObject {
+          put("type", "image_url")
+          putJsonObject("image_url") {
+            put("url", "data:${part.ref.mediaType};base64,${Base64.encode(bytes)}")
+          }
+        }
+      }
     }
 
   /** The tool payload the model sees: a compact JSON string, success flag first. */

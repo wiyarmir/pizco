@@ -1,0 +1,93 @@
+{
+    "name": "image-parts",
+    "recordedAt": "2026-09-10T00:00:00Z",
+    "adapter": "openai-chat",
+    "server": {
+        "kind": "other",
+        "model": "test-model"
+    },
+    "synthetic": true,
+    "interactions": [
+        {
+            "request": {
+                "method": "POST",
+                "path": "/v1/chat/completions",
+                "headers": {
+                    "Content-Type": "application/json",
+                    "Accept": "text/event-stream"
+                },
+                "body": {
+                    "model": "test-model",
+                    "messages": [
+                        {
+                            "role": "system",
+                            "content": "You help plan dinner. Be brief."
+                        },
+                        {
+                            "role": "user",
+                            "content": [
+                                {
+                                    "type": "text",
+                                    "text": "What colour is this pixel?"
+                                },
+                                {
+                                    "type": "image_url",
+                                    "image_url": {
+                                        "url": "data:image/png;sha256=497790947d4666760ce38f3c00e852c71fdb66cae849bae8e9ede352719e1581;bytes=70"
+                                    }
+                                }
+                            ]
+                        }
+                    ],
+                    "tools": [
+                        {
+                            "type": "function",
+                            "function": {
+                                "name": "ask_user",
+                                "description": "Ask the end user a question when information only they can provide is missing. Call it alone, never together with another tool.",
+                                "parameters": {
+                                    "type": "object",
+                                    "properties": {
+                                        "question": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "question"
+                                    ],
+                                    "additionalProperties": false
+                                }
+                            }
+                        }
+                    ],
+                    "tool_choice": "auto",
+                    "parallel_tool_calls": false,
+                    "stream": true,
+                    "stream_options": {
+                        "include_usage": true
+                    }
+                }
+            },
+            "response": {
+                "status": 200,
+                "headers": {
+                    "Content-Type": "text/event-stream",
+                    "Cache-Control": "no-cache"
+                },
+                "bodyBase64": "ZGF0YTogeyJjaG9pY2VzIjpbeyJpbmRleCI6MCwiZGVsdGEiOnsiY29udGVudCI6IkVzIHVuIHDDrXhlbCB0cmFuc3BhcmVudGUuIn19XX0KCmRhdGE6IHsiY2hvaWNlcyI6W3siaW5kZXgiOjAsImRlbHRhIjp7fSwiZmluaXNoX3JlYXNvbiI6InN0b3AifV19CgpkYXRhOiBbRE9ORV0KCg==",
+                "chunkBoundaries": [
+                    82,
+                    149,
+                    163
+                ],
+                "complete": true,
+                "truncatedCapture": false
+            },
+            "expected": {
+                "finishReason": "STOP",
+                "toolNames": [],
+                "failureCode": null
+            }
+        }
+    ]
+}

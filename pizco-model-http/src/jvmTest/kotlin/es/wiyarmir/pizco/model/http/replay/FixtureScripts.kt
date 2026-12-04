@@ -2,13 +2,16 @@ package es.wiyarmir.pizco.model.http.replay
 
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.ImageRef
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.model.GenerationLimits
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.model.http.OpenAiChatConfig
 import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.tool.ToolSpec
+import java.security.MessageDigest
 import java.util.Base64
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -44,8 +47,25 @@ internal object FixtureScripts {
       inputSchema = Schema.Obj(properties = mapOf("query" to Schema.Str())),
     )
 
+  /**
+   * A generated 1x1 PNG: the fixture records only its digest and size, never these bytes. Declared
+   * before [all], which reads it while the object initialises.
+   */
+  val TINY_PNG: ByteArray =
+    Base64.getDecoder()
+      .decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+      )
+
   val all: List<Script> =
-    listOf(textOnly(), toolCallAndFollowup(), askUser(), lengthTruncation(), http429())
+    listOf(
+      textOnly(),
+      toolCallAndFollowup(),
+      askUser(),
+      lengthTruncation(),
+      http429(),
+      imageParts(),
+    )
 
   // Live captures are replay-only: the authoring helper must never overwrite their wire bytes.
   val byName: Map<String, Script> = (all + ollamaAddRoundTrip()).associateBy { it.name }
@@ -226,6 +246,22 @@ internal object FixtureScripts {
         ),
       expected = listOf(ExpectedTerminal(failureCode = "http_429")),
     )
+
+  fun sha256Hex(bytes: ByteArray): String =
+    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+  private fun imageParts(): Script {
+    val ref = ImageRef("tiny-png", "image/png", TINY_PNG.size.toLong(), sha256Hex(TINY_PNG))
+    val user =
+      Message.User(listOf(UserPart.Text("What colour is this pixel?"), UserPart.Image(ref)))
+    return Script(
+      name = "image-parts",
+      config = config,
+      requests = listOf(request(listOf(user)).copy(images = mapOf(ref to TINY_PNG))),
+      responses = listOf(sseResponse(content("Es un píxel transparente."), stop(), DONE)),
+      expected = listOf(ExpectedTerminal(finishReason = "STOP")),
+    )
+  }
 
   private fun request(messages: List<Message>, tools: List<ToolSpec> = emptyList()) =
     ModelRequest(

@@ -61,7 +61,7 @@ public class OpenAiChatAdapter(
     ModelIdentity("openai-chat:${config.model}@${config.baseUrl}")
 
   override val capabilities: ModelCapabilities =
-    ModelCapabilities(structuredActions = true, streaming = true)
+    ModelCapabilities(structuredActions = true, streaming = true, imageInput = config.imageInput)
 
   private val url = config.baseUrl.trimEnd('/') + "/chat/completions"
 

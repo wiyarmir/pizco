@@ -67,6 +67,22 @@ class FixtureReplayTest {
   }
 
   @Test
+  fun imagePartsFixtureReplays() = runTest {
+    val file = File(fixturesDir, "image-parts.json")
+    assertTrue(file.isFile, "missing $file")
+    val fixture = load(file)
+    val script = FixtureScripts.byName.getValue(fixture.name)
+    val engine = FixtureReplayEngine(fixture)
+    val adapter = OpenAiChatAdapter(HttpClient(engine), script.config)
+
+    val events = adapter.generate(script.requests.single()).toList()
+
+    assertTerminal(fixture.interactions.single().expected!!, events.last(), file.name)
+    assertEquals(emptyList(), engine.violations)
+    assertEquals(1, engine.consumed)
+  }
+
+  @Test
   fun alteredOutboundContextFailsWithDiff() = runTest {
     val fixture = load(File(fixturesDir, "tool-call-and-followup.json"))
     val script = FixtureScripts.byName.getValue(fixture.name)

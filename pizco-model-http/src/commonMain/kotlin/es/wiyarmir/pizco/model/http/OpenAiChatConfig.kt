@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.model.http
 
+import es.wiyarmir.pizco.model.ImageInput
 import kotlin.time.Duration
 
 /**
@@ -16,6 +17,10 @@ import kotlin.time.Duration
  * @property requestTimeout adapter-level bound; `GenerationLimits.deadline` still applies.
  * @property maxEventBytes size bound for a single SSE event.
  * @property maxToolArgumentBytes size bound for the accumulated arguments of one tool call.
+ * @property imageInput the image input the host knows the configured model accepts, reported as the
+ *   adapter's [es.wiyarmir.pizco.model.ModelCapabilities.imageInput]. The adapter cannot discover
+ *   it from an OpenAI-compatible server, so it is declared here; null (the default) means a message
+ *   with an image is rejected at send.
  */
 public data class OpenAiChatConfig(
   val baseUrl: String,
@@ -28,6 +33,7 @@ public data class OpenAiChatConfig(
   val requestTimeout: Duration? = null,
   val maxEventBytes: Int = 1_048_576,
   val maxToolArgumentBytes: Int = 262_144,
+  val imageInput: ImageInput? = null,
 ) {
   init {
     require(baseUrl.isNotBlank()) { "baseUrl must not be blank" }

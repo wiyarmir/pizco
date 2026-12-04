@@ -1,6 +1,8 @@
 package es.wiyarmir.pizco.model.http.replay
 
+import es.wiyarmir.pizco.ImageRef
 import es.wiyarmir.pizco.Message
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.model.GenerationLimits
 import es.wiyarmir.pizco.model.ModelEvent
 import es.wiyarmir.pizco.model.ModelRequest
@@ -40,6 +42,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 class FixtureRecorderTest {
@@ -171,6 +175,44 @@ class FixtureRecorderTest {
       "a header the config sends is a credential the caller never has to name: $headers",
     )
     assertEquals("keep-me", headers["X-Trace"])
+  }
+
+  @Test
+  fun imagePayloadsAreMaskedToDigestAndSize() = runTest {
+    val bytes = ByteArray(300) { (it * 37 + 11).toByte() }
+    val ref = ImageRef("img-1", "image/png", bytes.size.toLong(), FixtureScripts.sha256Hex(bytes))
+    val recorder = recorder { respond(ByteReadChannel(SSE), HttpStatusCode.OK, RESPONSE_HEADERS) }
+    val request =
+      chatRequest()
+        .copy(
+          messages = listOf(Message.User(listOf(UserPart.Text("look"), UserPart.Image(ref)))),
+          images = mapOf(ref to bytes),
+        )
+    adapter(recorder).generate(request).toList()
+    recorder.awaitCaptures()
+
+    val content =
+      recorder.interactions
+        .single()
+        .request
+        .body
+        .getValue("messages")
+        .jsonArray[1]
+        .jsonObject
+        .getValue("content")
+        .jsonArray
+    assertEquals(
+      "data:image/png;sha256=${FixtureScripts.sha256Hex(bytes)};bytes=300",
+      content[1].jsonObject.getValue("image_url").jsonObject.getValue("url").jsonPrimitive.content,
+    )
+    val text =
+      FixtureJson.encodeToString(
+        Fixture.serializer(),
+        recorder.toFixture("image", serverKind = "other", model = "m-1"),
+      )
+    val payload = Base64.getEncoder().encodeToString(bytes)
+    val leaked = payload.windowed(17).firstOrNull { it in text }
+    assertNull(leaked, "the fixture holds a piece of the image payload: $leaked")
   }
 
   // ---- the tee: bytes reach the consumer as they arrive, not at EOF -----------------------------

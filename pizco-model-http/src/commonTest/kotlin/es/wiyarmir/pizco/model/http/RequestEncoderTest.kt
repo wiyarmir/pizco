@@ -2,16 +2,20 @@ package es.wiyarmir.pizco.model.http
 
 import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.ImageRef
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
 import es.wiyarmir.pizco.ToolOutcome
+import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.model.GenerationLimits
 import es.wiyarmir.pizco.model.ModelRequest
 import es.wiyarmir.pizco.schema.Schema
 import es.wiyarmir.pizco.schema.toJsonSchema
 import es.wiyarmir.pizco.tool.ToolSpec
+import kotlin.io.encoding.Base64
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonElement
@@ -239,6 +243,56 @@ class RequestEncoderTest {
     val secret = config.copy(apiKey = "sk-secret-value")
     val body = RequestEncoder.body(requestOf(Message.User("hi")), secret).toString()
     assertTrue("sk-secret-value" !in body, "the body must never carry the credential")
+  }
+
+  @Test
+  fun imagePartsEncodeInOrderAsDataUrls() {
+    val pngBytes = byteArrayOf(0x89.toByte(), 0x50, 0x4e, 0x47, 1, 2, 3)
+    val jpegBytes = byteArrayOf(0xff.toByte(), 0xd8.toByte(), 0xff.toByte(), 4, 5)
+    val png = ImageRef("img-png", "image/png", pngBytes.size.toLong(), "a".repeat(64))
+    val jpeg = ImageRef("img-jpeg", "image/jpeg", jpegBytes.size.toLong(), "b".repeat(64))
+    val user =
+      Message.User(
+        listOf(UserPart.Text("a"), UserPart.Image(png), UserPart.Text("b"), UserPart.Image(jpeg))
+      )
+    val request = requestOf(user).copy(images = mapOf(png to pngBytes, jpeg to jpegBytes))
+
+    val content =
+      RequestEncoder.body(request, config)["messages"]!!
+        .jsonArray[1]
+        .jsonObject["content"]!!
+        .jsonArray
+    assertEquals(
+      listOf("text", "image_url", "text", "image_url"),
+      content.map { it.jsonObject["type"]!!.jsonPrimitive.content },
+    )
+    assertEquals("a", content[0].jsonObject["text"]!!.jsonPrimitive.content)
+    assertEquals("b", content[2].jsonObject["text"]!!.jsonPrimitive.content)
+    assertEquals(
+      "data:image/png;base64," + Base64.encode(pngBytes),
+      content[1].jsonObject["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content,
+    )
+    assertEquals(
+      "data:image/jpeg;base64," + Base64.encode(jpegBytes),
+      content[3].jsonObject["image_url"]!!.jsonObject["url"]!!.jsonPrimitive.content,
+    )
+  }
+
+  @Test
+  fun textOnlyUserKeepsStringContent() {
+    val user = Message.User(listOf(UserPart.Text("a"), UserPart.Text("b")))
+    val content =
+      RequestEncoder.body(requestOf(user), config)["messages"]!!
+        .jsonArray[1]
+        .jsonObject["content"]!!
+    assertEquals(JsonPrimitive("a\nb"), content)
+  }
+
+  @Test
+  fun missingImageBytesIsAnIllegalState() {
+    val ref = ImageRef("gone", "image/png", 3, "c".repeat(64))
+    val request = requestOf(Message.User(listOf(UserPart.Image(ref))))
+    assertFailsWith<IllegalStateException> { RequestEncoder.body(request, config) }
   }
 
   private fun JsonElement.functionName() =
