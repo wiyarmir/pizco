@@ -209,6 +209,38 @@ class SessionStateCodecTest {
     assertEquals("corrupt session state", (badShape.leftOrNull() as? StoreFailure.Io)?.message)
   }
 
+  @Test
+  fun aNonIntegerOrNullFormatVersionIsIo() {
+    val text = either { SessionStateCodec.decodeFromString("""{"formatVersion":"x"}""") }
+    val nul = either { SessionStateCodec.decodeFromString("""{"formatVersion":null}""") }
+
+    assertEquals("corrupt session state", (text.leftOrNull() as? StoreFailure.Io)?.message)
+    assertEquals("corrupt session state", (nul.leftOrNull() as? StoreFailure.Io)?.message)
+  }
+
+  @Test
+  fun aV1RecordWithoutATranscriptMigratesToAnEmptyTranscript() {
+    val decoded = either {
+      SessionStateCodec.decodeFromString("""{"sessionId":"s1","modelId":"m1"}""")
+    }
+
+    assertEquals(
+      SessionState(formatVersion = 2, sessionId = SessionId("s1"), modelId = "m1"),
+      decoded.getOrNull(),
+    )
+  }
+
+  @Test
+  fun aV1RecordWhoseTranscriptIsNotAnArrayIsIo() {
+    val decoded = either {
+      SessionStateCodec.decodeFromString(
+        """{"sessionId":"s1","modelId":"m1","transcript":{"type":"user","text":"hi"}}"""
+      )
+    }
+
+    assertEquals("corrupt session state", (decoded.leftOrNull() as? StoreFailure.Io)?.message)
+  }
+
   /** The v0.1.x readers' rule, copied inline: anything but a missing or explicit 1 is refused. */
   context(_: Raise<StoreFailure>)
   private fun legacyRead(element: JsonObject) {

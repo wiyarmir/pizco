@@ -979,7 +979,7 @@ struct RecoveryAndStoreTests {
       steps: [.respond(text: "never")],
       store: FailingStore(
         FileStore(directory: temporaryDirectory()),
-        fault: .incompatibleFormatOnLoad(found: 99, expected: 1))
+        fault: .incompatibleFormatOnLoad(found: 99, expected: 2))
     )
     let declared = await declaredRig.session.open()
     guard case .storeIncompatibleFormat(let formatError?) = declared.result,
@@ -990,7 +990,7 @@ struct RecoveryAndStoreTests {
       return
     }
     #expect(formatMessage.contains("99"))
-    #expect(formatMessage.contains("expected 1"))
+    #expect(formatMessage.contains("expected 2"))
     await declaredRig.shutDown()
 
     let plantedStore = FileStore(directory: temporaryDirectory())
