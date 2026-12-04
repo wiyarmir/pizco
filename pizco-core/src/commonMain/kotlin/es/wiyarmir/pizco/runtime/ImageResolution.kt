@@ -116,7 +116,9 @@ internal suspend fun resolveContext(
       return Either.Left(it)
     }
   // Flattened first: on Kotlin/Native 2.4.10 a `filterIsInstance` nested in this `flatMap`, after
-  // the `validateMessage` scan above, let text parts through (macosArm64; JVM correct).
+  // the `validateMessage` scan above, let text parts through (macosArm64 and iosSimulatorArm64;
+  // JVM,
+  // JS and Android correct). See the Milestone 5 follow-ups in docs/roadmap.md.
   val refs = messages.flatMap { it.content }.filterIsInstance<UserPart.Image>().map { it.ref }
   if (refs.size > limits.maxImagesPerRequest) {
     return Either.Left(

@@ -852,6 +852,9 @@ internal class TurnEngine(
    * boundary, bounded by the wall deadline like generation (R-486).
    */
   private suspend fun resolveImages(context: List<Message>): Outcome<Map<ImageRef, ByteArray>> {
+    // A text-only context keeps the pre-image path: no deadline wrapper, no resolution.
+    val hasImage = context.any { m -> m is Message.User && m.content.any { it is UserPart.Image } }
+    if (!hasImage) return Outcome.Value(emptyMap())
     val resolved =
       withTimeoutOrNull(tracker.remainingWall()) {
         resolveContext(

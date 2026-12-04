@@ -12,18 +12,28 @@ import kotlinx.coroutines.awaitCancellation
 
 /**
  * Serves images by id from a mutable map, in chunks of at most the requested size. [opens] counts
- * every open per id; [reads] counts, per id, readers drained to their end. Every reader from the
- * [stallFromOpen]th open on (counted across ids) suspends until cancelled on its first read.
+ * every open per id; [reads] counts, per id, readers drained to their end; [openCount] and
+ * [readCount] are their totals across ids. Every reader from the [stallFromOpen]th open on (counted
+ * across ids) suspends until cancelled on its first read; with [stallAfterFirstChunk] every reader
+ * does so once it has served one chunk, setting [stalled].
  */
 internal class KeyedImageSource(
   images: Map<String, ByteArray> = emptyMap(),
   private val stallFromOpen: Int = Int.MAX_VALUE,
+  private val stallAfterFirstChunk: Boolean = false,
 ) : ImageSource {
   val images: MutableMap<String, ByteArray> = images.toMutableMap()
   val opens: MutableMap<String, Int> = mutableMapOf()
   val reads: MutableMap<String, Int> = mutableMapOf()
   var closes: Int = 0
+  var stalled: Boolean = false
   private var totalOpens = 0
+
+  val openCount: Int
+    get() = opens.values.sum()
+
+  val readCount: Int
+    get() = reads.values.sum()
 
   fun reads(id: String): Int = reads[id] ?: 0
 
@@ -39,6 +49,10 @@ internal class KeyedImageSource(
 
       override suspend fun read(buffer: ByteArray, offset: Int, maxBytes: Int): Int {
         if (stall) awaitCancellation()
+        if (stallAfterFirstChunk && position > 0) {
+          stalled = true
+          awaitCancellation()
+        }
         if (position == bytes.size) {
           reads[id] = reads(id) + 1
           return -1

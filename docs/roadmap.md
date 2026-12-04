@@ -495,6 +495,30 @@ Not merge-blocking; each is a small PR or folds into the next touch of the file.
   tolerate a file removed mid-walk, or serialise the process that removes it.
 - **The Swift probe build prints a Gradle deprecation warning** (M5 Task 2 review): pre-existing,
   making that build incompatible with Gradle 10; fix it before the Gradle 10 upgrade.
+- **Kotlin/Native 2.4.10 miscompiles a nested `filterIsInstance`** (M5 Task 12): on macosArm64
+  and iosSimulatorArm64, `filterIsInstance` nested in a `flatMap` lambda, after an early return out
+  of `firstNotNullOfOrNull { … }?.let { return … }`, lets elements of the wrong type through (in
+  `resolveContext` a `UserPart.Text` passed as an image and its `.ref` read returned a `String`).
+  JVM, JS and Android are correct. Reduced to stdlib only; on macosArm64 the call below returns a
+  garbage `Int` before the `1`, on JVM `[1]`:
+
+  ```kotlin
+  sealed interface P
+  data class T(val text: String) : P
+  data class I(val ref: Int) : P
+  fun f(l: List<P>): String? = if (l.isEmpty()) "x" else null
+  fun refs(lists: List<List<P>>): List<Int> {
+    lists.firstNotNullOfOrNull { f(it) }?.let { return emptyList() }
+    return lists.flatMap { l -> l.filterIsInstance<I>().map { it.ref } }
+  }
+  // refs(listOf(listOf(T("a"), I(1))))
+  ```
+
+  Report it upstream on YouTrack. `ImageResolution.kt` uses the flattened shape
+  `flatMap { it.content }.filterIsInstance<UserPart.Image>()`; on the next Kotlin upgrade re-run the
+  repro and the native image suites before restoring the nested form.
+- **Send-time image reads are bounded only by host cancellation** (M5 Task 12, R-486): bound them
+  (for example by a send-time read deadline), since a stalled `ImageSource` holds the session lock.
 
 ## Decisions taken for this roadmap
 

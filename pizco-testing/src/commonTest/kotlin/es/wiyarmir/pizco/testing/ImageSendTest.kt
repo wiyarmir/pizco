@@ -2,7 +2,6 @@ package es.wiyarmir.pizco.testing
 
 import arrow.core.raise.either
 import es.wiyarmir.pizco.ImageLimits
-import es.wiyarmir.pizco.ImageReader
 import es.wiyarmir.pizco.ImageRef
 import es.wiyarmir.pizco.ImageSource
 import es.wiyarmir.pizco.Message
@@ -30,7 +29,6 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
@@ -41,48 +39,6 @@ import kotlinx.coroutines.yield
  */
 class ImageSendTest {
   private val id = SessionId("images")
-
-  /**
-   * Serves [images] by id in chunks of at most the requested size. [opens], [closes] and [reads]
-   * (readers drained to their end) count what core did; with [stallAfterFirstChunk] every reader
-   * suspends until cancelled once it has served one chunk.
-   */
-  private class CountingSource(
-    private val images: Map<String, ByteArray>,
-    private val stallAfterFirstChunk: Boolean = false,
-  ) : ImageSource {
-    var opens = 0
-    var closes = 0
-    var reads = 0
-    var stalled = false
-
-    override suspend fun open(id: String): ImageReader? {
-      opens += 1
-      val bytes = images[id] ?: return null
-      return object : ImageReader {
-        private var position = 0
-
-        override suspend fun read(buffer: ByteArray, offset: Int, maxBytes: Int): Int {
-          if (stallAfterFirstChunk && position > 0) {
-            stalled = true
-            awaitCancellation()
-          }
-          if (position == bytes.size) {
-            reads += 1
-            return -1
-          }
-          val n = minOf(maxBytes, bytes.size - position)
-          bytes.copyInto(buffer, offset, position, position + n)
-          position += n
-          return n
-        }
-
-        override suspend fun close() {
-          closes += 1
-        }
-      }
-    }
-  }
 
   private fun adapter(
     vararg steps: ScriptedStep,
@@ -169,13 +125,13 @@ class ImageSendTest {
     assertNull(session.snapshots.value)
   }
 
-  private fun sourceOfSmall() = CountingSource(mapOf("small" to SMALL))
+  private fun sourceOfSmall() = KeyedImageSource(mapOf("small" to SMALL))
 
   @Test
   fun fiveImagesInOneMessageExceedTheLimit() = runTest {
     val source = sourceOfSmall()
     assertRejected(List(5) { image() }, FailureCodes.IMAGE_LIMIT_EXCEEDED, source)
-    assertEquals(0, source.opens)
+    assertEquals(0, source.openCount)
   }
 
   @Test
@@ -186,21 +142,21 @@ class ImageSendTest {
       FailureCodes.IMAGE_LIMIT_EXCEEDED,
       source,
     )
-    assertEquals(0, source.opens)
+    assertEquals(0, source.openCount)
   }
 
   @Test
   fun gifIsUnsupported() = runTest {
     val source = sourceOfSmall()
     assertRejected(listOf(image(mediaType = "image/gif")), FailureCodes.UNSUPPORTED_INPUT, source)
-    assertEquals(0, source.opens)
+    assertEquals(0, source.openCount)
   }
 
   @Test
   fun mediaTypesAreCaseSensitive() = runTest {
     val source = sourceOfSmall()
     assertRejected(listOf(image(mediaType = "image/PNG")), FailureCodes.UNSUPPORTED_INPUT, source)
-    assertEquals(0, source.opens)
+    assertEquals(0, source.openCount)
   }
 
   @Test
@@ -211,7 +167,7 @@ class ImageSendTest {
       FailureCodes.IMAGE_DIGEST_MISMATCH,
       source,
     )
-    assertEquals(1, source.opens)
+    assertEquals(1, source.openCount)
     assertEquals(1, source.closes)
   }
 
@@ -219,7 +175,7 @@ class ImageSendTest {
   fun aMissingImageIsUnavailable() = runTest {
     val source = sourceOfSmall()
     assertRejected(listOf(image(imageId = "gone")), FailureCodes.IMAGE_UNAVAILABLE, source)
-    assertEquals(1, source.opens)
+    assertEquals(1, source.openCount)
   }
 
   @Test
@@ -272,7 +228,7 @@ class ImageSendTest {
   @Test
   fun boundariesAreInclusive() = runTest {
     val big = ByteArray(5_242_880) { (it % 251).toByte() }
-    val source = CountingSource((0 until 4).associate { "b$it" to big })
+    val source = KeyedImageSource((0 until 4).associate { "b$it" to big })
     val adapter = adapter(ScriptedModelAdapter.text("four images"))
     val store = seeded()
     val session = Session(id, config(adapter, store, source))
@@ -292,7 +248,7 @@ class ImageSendTest {
     assertIs<RunResult.Completed>(result)
     assertEquals(1, adapter.requests.size)
     // Four at send, four at request build.
-    assertEquals(8, source.reads)
+    assertEquals(8, source.readCount)
     assertEquals(8, source.closes)
     val transcript = assertNotNull(store.durable(id)).value.transcript
     assertEquals(parts, transcript.filterIsInstance<Message.User>().last().content)
@@ -310,7 +266,7 @@ class ImageSendTest {
       source,
       limits = ImageLimits(maxImagesPerMessage = 1),
     )
-    assertEquals(0, source.opens)
+    assertEquals(0, source.openCount)
   }
 
   @Test
@@ -322,7 +278,7 @@ class ImageSendTest {
       source,
       adapter = adapter(ScriptedModelAdapter.text("unused"), imageInput = null),
     )
-    assertEquals(0, source.opens)
+    assertEquals(0, source.openCount)
   }
 
   @Test
@@ -338,8 +294,8 @@ class ImageSendTest {
           imageInput = CORE_DEFAULT_INPUT.copy(maxImagesPerRequest = 1),
         ),
     )
-    assertEquals(0, source.opens)
-    assertEquals(0, source.reads)
+    assertEquals(0, source.openCount)
+    assertEquals(0, source.readCount)
   }
 
   @Test
@@ -356,8 +312,8 @@ class ImageSendTest {
           imageInput = CORE_DEFAULT_INPUT.copy(maxBytesPerImage = 16, maxBytesPerRequest = 31),
         ),
     )
-    assertEquals(0, source.opens)
-    assertEquals(0, source.reads)
+    assertEquals(0, source.openCount)
+    assertEquals(0, source.readCount)
   }
 
   @Test
@@ -368,7 +324,7 @@ class ImageSendTest {
       FailureCodes.UNSUPPORTED_INPUT,
       source,
     )
-    assertEquals(0, source.opens)
+    assertEquals(0, source.openCount)
   }
 
   @Test
@@ -379,19 +335,19 @@ class ImageSendTest {
       FailureCodes.IMAGE_DIGEST_MISMATCH,
       source,
     )
-    assertEquals(1, source.opens)
+    assertEquals(1, source.openCount)
     val reversed = sourceOfSmall()
     assertRejected(
       listOf(image(imageId = "gone"), image(sha256 = "0".repeat(64))),
       FailureCodes.IMAGE_UNAVAILABLE,
       reversed,
     )
-    assertEquals(1, reversed.opens)
+    assertEquals(1, reversed.openCount)
   }
 
   @Test
   fun cancellingWhileReadingLeavesNoTrace() = runTest {
-    val source = CountingSource(mapOf("small" to SMALL), stallAfterFirstChunk = true)
+    val source = KeyedImageSource(mapOf("small" to SMALL), stallAfterFirstChunk = true)
     val adapter = adapter(ScriptedModelAdapter.text("hello"))
     val store = seeded()
     val before = store.durable(id)
@@ -441,7 +397,7 @@ class ImageSendTest {
     val transcript = assertNotNull(withImages.durable(id)).value.transcript
     assertEquals(assertNotNull(without.durable(id)).value.transcript, transcript)
     assertEquals(Message.User("hi"), transcript.filterIsInstance<Message.User>().last())
-    assertEquals(0, source.opens)
+    assertEquals(0, source.openCount)
   }
 
   private companion object {
