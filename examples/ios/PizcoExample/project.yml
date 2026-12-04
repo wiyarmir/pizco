@@ -31,6 +31,13 @@ options:
   createIntermediateGroups: true
   generateEmptyDirectories: false
 
+# `Perf` is Release with one more compilation condition on the device app (below): what
+# `examples/ios/perf.sh` builds, through the `PizcoExamplePerf` scheme (P-14).
+configs:
+  Debug: debug
+  Release: release
+  Perf: release
+
 settings:
   base:
     CODE_SIGN_STYLE: Automatic
@@ -92,6 +99,10 @@ targets:
         PRODUCT_MODULE_NAME: PizcoExample
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) PIZCO_EMBEDDED
+      configs:
+        # The performance launches in `App/Perf` exist only here: Release, plus this condition.
+        Perf:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: $(inherited) PIZCO_EMBEDDED PERF
     dependencies:
       - package: PizcoSwift
         product: PizcoSwift
@@ -204,3 +215,14 @@ schemes:
       targets:
         - PizcoExampleDeviceUITests
         - PizcoExampleDeviceTests
+
+  # What `perf.sh` builds and installs: the device app in the `Perf` configuration, one fresh
+  # process per performance record.
+  PizcoExamplePerf:
+    build:
+      targets:
+        PizcoExampleDevice: all
+    run:
+      config: Perf
+    profile:
+      config: Perf

@@ -50,16 +50,18 @@ configuration: release on device for any performance figure (none is claimed in 
 ### Timing
 
 The Android key is the name the `benchmark` performance records (`examples/android/perf`) carry
-the figure under; it names this term and no other.
+the figure under, and the iOS key the name the `Perf` build's records
+(`examples/ios/PizcoExample/App/Perf`) carry it under; each names this term and no other. The two
+platforms' figures under one key are still never combined.
 
-| Term | Definition | Android key |
-|---|---|---|
-| Fresh-process model load | Process start — the first call into the engine — to engine ready, in a process that had not previously loaded the model. Filesystem cache state is recorded as unknown | `freshProcessModelLoadMs` |
-| Native first token | Generate start — the adapter's own entry, before the request is prepared or the prompt rendered — to the first sampled token | `nativeFirstTokenMs` |
-| First visible output | Generate start to the first `TextDelta` delivered to the host. Only meaningful with streaming on, and it is not the same number as native first token | `firstVisibleOutputMs` |
-| End to end | Generate start to the terminal event | `endToEndMs` |
-| Decode rate | Generated tokens divided by decode wall time, **excluding** prompt processing | `decodeTokensPerSecond` |
-| Cancellation latency | The cancel call to the native loop's exit. On iOS the figure is an upper bound that includes the adapter's return and the 25 ms polling interval (R-236), so values of 26–27 ms show the observation resolution, not the native exit time | — |
+| Term | Definition | Android key | iOS key |
+|---|---|---|---|
+| Fresh-process model load | Process start — the first call into the engine — to engine ready, in a process that had not previously loaded the model. Filesystem cache state is recorded as unknown. On iOS, `LlamaEngine.load` digests the model file (SHA-256) before the native open, so the figure includes reading the whole file once; the record's `load` label says so | `freshProcessModelLoadMs` | `freshProcessModelLoadMs` |
+| Native first token | Generate start — the adapter's own entry, before the request is prepared or the prompt rendered — to the first sampled token | `nativeFirstTokenMs` | `nativeFirstTokenMs` |
+| First visible output | Generate start to the first `TextDelta` delivered to the host. Only meaningful with streaming on, and it is not the same number as native first token | `firstVisibleOutputMs` | `firstVisibleOutputMs` |
+| End to end | Generate start to the terminal event | `endToEndMs` | `endToEndMs` |
+| Decode rate | Generated tokens divided by decode wall time, **excluding** prompt processing | `decodeTokensPerSecond` | `decodeTokensPerSecond` |
+| Cancellation latency | The cancel call to the native loop's exit. On iOS the figure is an upper bound that includes the adapter's return and the 25 ms polling interval (R-236), so values of 26–27 ms show the observation resolution, not the native exit time | — | — |
 
 ### Memory — Android
 
@@ -75,11 +77,14 @@ records state the same terms in bytes.
 
 ### Memory — iOS
 
-| Term | Definition |
-|---|---|
-| Pre-load baseline | Current `phys_footprint`, sampled once before the engine loads |
-| Physical footprint (sampled) | `task_info` `phys_footprint`, sampled every 500 ms over the stated window; the maximum is reported |
-| After close | **Current** `phys_footprint` after `close()`, and after each of three load-close cycles |
+| Term | Definition | iOS key |
+|---|---|---|
+| Pre-load baseline | Current `phys_footprint`, sampled once before the engine loads | `physFootprintPreloadKb` |
+| Physical footprint (sampled) | `task_info` `phys_footprint`, sampled every 500 ms over the stated window; the maximum is reported | `physFootprintSampledMaxKb` |
+| After close | **Current** `phys_footprint` after `close()`, and after each of three load-close cycles | `physFootprintAfterCloseKb` (after the record's one load and close) |
+
+The `Kb` keys are kibibytes, `phys_footprint` bytes divided by 1024; the `DeviceAttempt` records
+state the same terms in bytes.
 
 `phys_footprint` does not count clean file-backed pages, and llama.cpp memory-maps the weights. A
 footprint figure from an Apple host is therefore not a statement about total resident cost; where
@@ -100,6 +105,23 @@ these.
 | Harness overhead per tool call | (t(k) − t(0)) / k with k = 10, in microseconds, where t(n) is the harness time of one send whose script makes n READ no-op calls, one per model turn, before answering. Each shape is sent once untimed in the same process first. t(0) and t(k) are recorded as `harnessSendK0Micros` and `harnessSendKMicros` | `harnessOverheadPerToolCallMicros` |
 | Persistence checkpoint | The mean duration of `FileSessionStore.compareAndSet` over the checkpoints of 50 text-only sends, in microseconds, timed by a decorator around the store; the number of checkpoints is recorded beside it | `persistenceCheckpointMicros`, `checkpointCount` |
 
+### Runtime overhead — bridged (iOS)
+
+What the runtime costs a **Swift host** on the device with the model taken out. A Swift host
+reaches core only through the Apple facade, so these figures include core, the Apple facade and the
+Swift bridge: a Swift `ScriptedHostAdapter` answers at once through `ModelAdapter.host`, the session
+persists through the app's own Swift `FileSessionStore` through the facade's store bridge, and each
+send is the app's shape (start the run, drain its event stream, await its outcome). The adapter
+time subtracted is the scripted adapter's own time up to its `complete` call; awaiting the emitter
+is the bridge into core and stays on the harness side. These are distinct terms from the core-only
+ones above, never placed beside or compared with them.
+
+| Term | Definition | iOS key |
+|---|---|---|
+| Bridged harness overhead per turn | Over 50 text-only sends on one session, the sum of (send wall time − adapter time) divided by 50, in microseconds. The fresh process's first send is included | `bridgedHarnessOverheadPerTurnMicros` |
+| Bridged harness overhead per tool call | (t(k) − t(0)) / k with k = 10, in microseconds, where t(n) is the bridged harness time of one send whose script makes n calls of a READ no-op Swift tool, one per model turn, before answering. Each shape is sent once untimed in the same process first. t(0) and t(k) are recorded as `bridgedHarnessSendK0Micros` and `bridgedHarnessSendKMicros` | `bridgedHarnessOverheadPerToolCallMicros` |
+| Bridged persistence checkpoint | The mean duration of the app's `FileSessionStore.compareAndSet`, as core calls it through the facade's store bridge, over the checkpoints of 50 text-only sends, in microseconds, timed by a Swift decorator around the store; the number of checkpoints is recorded beside it | `bridgedPersistenceCheckpointMicros`, `bridgedCheckpointCount` |
+
 ### Cooldown and thermal gate
 
 Every performance record comes from its own fresh process, and every invocation, warm-up or
@@ -111,7 +133,10 @@ measured, waits at the gate first (`examples/perf/perf_gate.sh`, shared by the p
   afresh every `PIZCO_PERF_POLL_SECONDS` (30 s) until its answer is at or below the platform's
   threshold. An earlier answer is never reused.
 - **Threshold.** Android: `adb shell dumpsys thermalservice` reads `Thermal Status: 0` or `1`
-  (none or light).
+  (none or light). iOS: a fresh launch of the `Perf` build with `-pizco.thermalProbe` writes
+  `ProcessInfo.thermalState` to `Documents/thermal.json` with that launch's nonce, and the state
+  is `nominal` or `fair`. A `thermal.json` that does not carry the launch's nonce is an earlier
+  launch's and is never an answer.
 - **Timeout.** If the threshold is not reached within `PIZCO_PERF_TIMEOUT_SECONDS` (1200 s) of
   the first probe, the gate fails and the whole run stops. Records already taken are kept, the case
   is incomplete, and the run produces no summary.
@@ -119,7 +144,9 @@ measured, waits at the gate first (`examples/perf/perf_gate.sh`, shared by the p
   out), `cooldownSeconds`, `gateWaitSeconds` (first probe to the passing one), `probes` (each
   probe's `atSeconds`, `ok` and `status` line) and `thermalAtGate` (null after a timeout). Android's
   two setup invocations, which measure nothing (the app creating its model directory and checking
-  the model from its own process), are probed the same way with no cooldown. Each record also states the platform's own thermal status at its start and end
+  the model from its own process), are probed the same way with no cooldown. iOS's one setup
+  launch, the app opening the model and checking its size and SHA-256, measures nothing and runs
+  ungated, after the container checksum and before the first gated case. Each record also states the platform's own thermal status at its start and end
   (`thermalAtStart`, `thermalAtEnd`).
 
 A case is summarised only from one warm-up and ten measured records from eleven distinct pids. The

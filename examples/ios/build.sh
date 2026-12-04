@@ -21,7 +21,11 @@
 #      is what proves a wrong model answer still produces a complete, honestly graded record set
 #      while the suite passes;
 #   5. prints the executed, failed and skipped counts, and the skip reasons, so a suite that
-#      silently did not run cannot pass for one that did.
+#      silently did not run cannot pass for one that did;
+#   6. builds the `PizcoExamplePerf` scheme (the device app in the `Perf` configuration, which
+#      perf.sh installs) for `generic/platform=iOS`, unsigned, and proves the performance launches
+#      are in that binary and in no simulator Debug binary. perf.sh itself needs a phone; its order
+#      is checked first, by tests/perf-ordering-test.sh, against a fake devicectl.
 #
 # The embedded device subset is **not** in this scheme. It lives in `PizcoExampleDeviceTests`,
 # hosted by the app target that links `PizcoLlama`, which has no iOS Simulator slice. That is what
@@ -34,6 +38,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
 project="$here/PizcoExample"
 scheme="PizcoExample"
+perf_scheme="PizcoExamplePerf"
 derived="$project/.build/xcodebuild"
 xcframework="$root/pizco-interop-apple/build/XCFrameworks/release/Pizco.xcframework"
 llama_xcframework="$root/pizco-model-llama/build/llama-b10978.xcframework"
@@ -43,6 +48,10 @@ echo "== toolchain"
 xcodebuild -version
 xcodegen --version
 sw_vers
+
+echo
+echo "== perf.sh ordering self-test (no device)"
+"$here/tests/perf-ordering-test.sh"
 
 echo
 echo "== gradle: the XCFrameworks the local package points at"
@@ -148,6 +157,25 @@ if nm -u "$app" 2>/dev/null | grep -q '_llama_decode'; then
   exit 1
 fi
 echo "the simulator app links no engine: no llama.cpp symbols in $app"
+# The performance launches are `#if PERF`, which only the device app's `Perf` configuration
+# defines; the Perf binary below shows the same check finds them where they are.
+# A Debug build keeps the app's code in PizcoExample.debug.dylib beside a stub executable, so both
+# are read, and the app's own SessionModel must be found in them or the check proved nothing.
+debug_symbols="$(for binary in "$app" "$app.debug.dylib"; do
+  [ -f "$binary" ] && nm "$binary" 2>/dev/null
+done || true)"
+app_in_debug="$(grep -c SessionModel <<<"$debug_symbols" || true)"
+perf_in_debug="$(grep -c PerfRunner <<<"$debug_symbols" || true)"
+if [ "$app_in_debug" -eq 0 ]; then
+  echo "found no SessionModel symbol in $app or its debug dylib; the PerfRunner check would be" \
+    "vacuous" >&2
+  exit 1
+fi
+if [ "$perf_in_debug" -ne 0 ]; then
+  echo "the simulator Debug app carries $perf_in_debug PerfRunner symbols; #if PERF leaked" >&2
+  exit 1
+fi
+echo "the simulator Debug app carries no PerfRunner symbol ($app_in_debug SessionModel symbols read)"
 
 # The release configuration must carry no gate at all: `TestLaunch`, `DeathGates` and the checksum
 # launch are inside `#if DEBUG`, and this is what proves it rather than asserting it. (The app
@@ -173,6 +201,38 @@ if [ "$gate_strings" -ne 0 ]; then
   exit 1
 fi
 echo "the release binary carries no launch argument, script name or gate identifier"
+
+# What perf.sh installs, built here so it compiles on every run and not only in front of a phone.
+# Unsigned, for any iOS device: signing needs the maintainer's team, which perf.sh passes.
+echo
+echo "== Perf configuration: $perf_scheme for generic/platform=iOS"
+perf_log="$project/.build/build-perf.log"
+(cd "$project" && xcodebuild build \
+  -scheme "$perf_scheme" \
+  -configuration Perf \
+  -destination 'generic/platform=iOS' \
+  -derivedDataPath "$derived-perf" \
+  CODE_SIGNING_ALLOWED=NO \
+  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+  GCC_TREAT_WARNINGS_AS_ERRORS=YES) >"$perf_log" 2>&1 || {
+  tail -30 "$perf_log"
+  exit 1
+}
+perf_app="$derived-perf/Build/Products/Perf-iphoneos/PizcoExampleDevice.app/PizcoExampleDevice"
+python3 "$here/tests/kotlin-linkage-check.py" "$(dirname "$perf_app")"
+perf_symbols="$(nm "$perf_app" 2>/dev/null | grep -c PerfRunner || true)"
+if [ "$perf_symbols" -eq 0 ] || ! grep -aqF -- '-pizco.thermalProbe' "$perf_app"; then
+  echo "the Perf binary carries no PerfRunner symbol or no -pizco.thermalProbe: PERF is not set" >&2
+  exit 1
+fi
+perf_gates="$(strings "$perf_app" | grep -c -e 'pizco\.script' -e 'pizco\.gate' \
+  -e 'pizco\.checksum' -e 'gate\.ready' || true)"
+if [ "$perf_gates" -ne 0 ]; then
+  echo "the Perf binary carries $perf_gates debug gate strings; it must be Release" >&2
+  exit 1
+fi
+echo "the Perf binary carries the performance launches ($perf_symbols PerfRunner symbols) and no" \
+  "debug gate"
 
 echo
 echo "=========================== simulator evidence record ========================="

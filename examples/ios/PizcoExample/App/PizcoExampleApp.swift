@@ -1,5 +1,22 @@
 import SwiftUI
 
+/// The entry point. Every build runs `PizcoExampleApp`, except that the `Perf` configuration runs
+/// `PerfApp` for a launch carrying a performance argument (`App/Perf`, `#if PERF`), so a
+/// measurement never shares its process with the example's own session, store and screen.
+@main
+enum PizcoExampleMain {
+  @MainActor
+  static func main() {
+    #if PERF
+      if PerfLaunch.isRequested(ProcessInfo.processInfo.arguments) {
+        PerfApp.main()
+        return
+      }
+    #endif
+    PizcoExampleApp.main()
+  }
+}
+
 /// The minimal SwiftUI example (design §4.3): a shopping list, an `add_item` tool keyed by
 /// `request_id`, a confirmation policy, an app-owned file session store, the durable list and
 /// ledger, settings for the adapter, and a recovery control that resolves from the ledger.
@@ -7,7 +24,6 @@ import SwiftUI
 /// The debug build additionally honours the four launch arguments the XCUITest death cases drive
 /// it with. The release build compiles none of that: `TestLaunch`, `DeathGates` and the scripted
 /// adapter are all inside `#if DEBUG`.
-@main
 struct PizcoExampleApp: App {
   @StateObject private var model: SessionModel
 
