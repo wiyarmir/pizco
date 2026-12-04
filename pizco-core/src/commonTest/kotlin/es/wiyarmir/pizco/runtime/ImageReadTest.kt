@@ -9,6 +9,7 @@ import es.wiyarmir.pizco.model.ImageInput
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineStart
@@ -174,6 +175,25 @@ class ImageReadTest {
   }
 
   @Test
+  fun throwingCloseAfterAFailedReadKeepsTheReadFailure() = runTest {
+    val inner = serving(pattern(20))
+    var closes = 0
+    val reader =
+      object : ImageReader {
+        override suspend fun read(buffer: ByteArray, offset: Int, maxBytes: Int): Int =
+          inner.read(buffer, offset, maxBytes)
+
+        override suspend fun close() {
+          closes += 1
+          throw IllegalStateException("close failed")
+        }
+      }
+    val result = readImage(FakeSource(reader), ref(20), defaults)
+    assertEquals(FailureCodes.IMAGE_DIGEST_MISMATCH, codeOf(result))
+    assertEquals(1, closes)
+  }
+
+  @Test
   fun throwingOpenIsUnavailable() = runTest {
     val source = ImageSource { throw IllegalStateException("no such volume") }
     val result = readImage(source, ref(20), defaults)
@@ -231,6 +251,15 @@ class ImageReadTest {
     assertEquals(2, effective.maxImagesPerRequest)
     assertEquals(20_971_520, effective.maxBytesPerRequest)
     assertEquals(null, ImageLimits().effective(null))
+  }
+
+  @Test
+  fun imageInputRejectsNegativeLimits() {
+    val types = ImageLimits.DEFAULT_MEDIA_TYPES
+    assertFailsWith<IllegalArgumentException> { ImageInput(types, -1, 1, 1) }
+    assertFailsWith<IllegalArgumentException> { ImageInput(types, 1, -1, 1) }
+    assertFailsWith<IllegalArgumentException> { ImageInput(types, 1, 1, -1) }
+    ImageInput(types, 0, 0, 0)
   }
 
   private companion object {

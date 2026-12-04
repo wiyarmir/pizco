@@ -36,9 +36,12 @@ internal fun ImageLimits.effective(input: ImageInput?): EffectiveImageLimits? = 
 }
 
 /**
- * Checks one new user message without I/O: image capability and media types
- * ([FailureCodes.UNSUPPORTED_INPUT]), then the per-message count and every declared per-image size
- * ([FailureCodes.IMAGE_LIMIT_EXCEEDED]). Null when the message passes or holds no image.
+ * Checks one new user message without I/O (R-485): image capability and media types
+ * ([FailureCodes.UNSUPPORTED_INPUT]); then, with [FailureCodes.IMAGE_LIMIT_EXCEEDED], the
+ * per-message count, the per-request count, every declared per-image size and the summed declared
+ * size against the per-request bytes. The message alone is a lower bound on any request that
+ * carries it, so a message failing a per-request limit can never be sent. Null when the message
+ * passes or holds no image.
  */
 internal fun validateMessage(parts: List<UserPart>, limits: EffectiveImageLimits?): RunFailure? {
   val refs = parts.filterIsInstance<UserPart.Image>().map { it.ref }
@@ -60,11 +63,25 @@ internal fun validateMessage(parts: List<UserPart>, limits: EffectiveImageLimits
       "${refs.size} images in one message, at most ${limits.maxImagesPerMessage}",
     )
   }
+  if (refs.size > limits.maxImagesPerRequest) {
+    return RunFailure(
+      FailureCodes.IMAGE_LIMIT_EXCEEDED,
+      "${refs.size} images in one message, at most ${limits.maxImagesPerRequest} per request",
+    )
+  }
   refs
     .firstOrNull { it.byteCount > limits.maxBytesPerImage }
     ?.let {
       return oversize(it)
     }
+  val declaredBytes = refs.sumOf { it.byteCount }
+  if (declaredBytes > limits.maxBytesPerRequest) {
+    return RunFailure(
+      FailureCodes.IMAGE_LIMIT_EXCEEDED,
+      "images in one message declare $declaredBytes bytes, at most ${limits.maxBytesPerRequest} " +
+        "per request",
+    )
+  }
   return null
 }
 

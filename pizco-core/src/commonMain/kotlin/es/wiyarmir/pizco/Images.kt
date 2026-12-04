@@ -57,30 +57,36 @@ public interface ImageReader {
  */
 public data class ImageLimits(
   val mediaTypes: Set<String> = DEFAULT_MEDIA_TYPES,
-  val maxImagesPerMessage: Int = 4,
-  val maxBytesPerImage: Long = 5_242_880,
-  val maxImagesPerRequest: Int = 8,
-  val maxBytesPerRequest: Long = 20_971_520,
+  val maxImagesPerMessage: Int = MAX_IMAGES_PER_MESSAGE,
+  val maxBytesPerImage: Long = MAX_BYTES_PER_IMAGE,
+  val maxImagesPerRequest: Int = MAX_IMAGES_PER_REQUEST,
+  val maxBytesPerRequest: Long = MAX_BYTES_PER_REQUEST,
 ) {
   init {
     require(DEFAULT_MEDIA_TYPES.containsAll(mediaTypes)) {
       "mediaTypes must be a subset of $DEFAULT_MEDIA_TYPES, was $mediaTypes"
     }
-    require(maxImagesPerMessage in 0..4) {
-      "maxImagesPerMessage must be in 0..4, was $maxImagesPerMessage"
+    require(maxImagesPerMessage in 0..MAX_IMAGES_PER_MESSAGE) {
+      "maxImagesPerMessage must be in 0..$MAX_IMAGES_PER_MESSAGE, was $maxImagesPerMessage"
     }
-    require(maxBytesPerImage in 0..5_242_880L) {
-      "maxBytesPerImage must be in 0..5242880, was $maxBytesPerImage"
+    require(maxBytesPerImage in 0..MAX_BYTES_PER_IMAGE) {
+      "maxBytesPerImage must be in 0..$MAX_BYTES_PER_IMAGE, was $maxBytesPerImage"
     }
-    require(maxImagesPerRequest in 0..8) {
-      "maxImagesPerRequest must be in 0..8, was $maxImagesPerRequest"
+    require(maxImagesPerRequest in 0..MAX_IMAGES_PER_REQUEST) {
+      "maxImagesPerRequest must be in 0..$MAX_IMAGES_PER_REQUEST, was $maxImagesPerRequest"
     }
-    require(maxBytesPerRequest in 0..20_971_520L) {
-      "maxBytesPerRequest must be in 0..20971520, was $maxBytesPerRequest"
+    require(maxBytesPerRequest in 0..MAX_BYTES_PER_REQUEST) {
+      "maxBytesPerRequest must be in 0..$MAX_BYTES_PER_REQUEST, was $maxBytesPerRequest"
     }
   }
 
   public companion object {
     public val DEFAULT_MEDIA_TYPES: Set<String> = setOf("image/jpeg", "image/png", "image/webp")
+
+    // The defaults are the ceilings: one source for both.
+    private const val MAX_IMAGES_PER_MESSAGE = 4
+    private const val MAX_BYTES_PER_IMAGE = 5_242_880L
+    private const val MAX_IMAGES_PER_REQUEST = 8
+    private const val MAX_BYTES_PER_REQUEST = 20_971_520L
   }
 }

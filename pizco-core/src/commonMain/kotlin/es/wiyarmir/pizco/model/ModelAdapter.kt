@@ -19,7 +19,19 @@ public data class ImageInput(
   val maxImagesPerRequest: Int,
   val maxBytesPerImage: Long,
   val maxBytesPerRequest: Long,
-)
+) {
+  init {
+    require(maxImagesPerRequest >= 0) {
+      "maxImagesPerRequest must not be negative, was $maxImagesPerRequest"
+    }
+    require(maxBytesPerImage >= 0) {
+      "maxBytesPerImage must not be negative, was $maxBytesPerImage"
+    }
+    require(maxBytesPerRequest >= 0) {
+      "maxBytesPerRequest must not be negative, was $maxBytesPerRequest"
+    }
+  }
+}
 
 public data class ModelCapabilities(
   val structuredActions: Boolean,

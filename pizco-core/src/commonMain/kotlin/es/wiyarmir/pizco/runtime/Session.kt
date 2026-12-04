@@ -64,7 +64,10 @@ public data class SessionConfig(
    * tool call are never dropped, so the transcript may exceed this bound by protected content.
    */
   val maxTranscriptMessages: Int = 200,
-  /** Where image bytes are read from; null rejects every image with `IMAGE_UNAVAILABLE`. */
+  /**
+   * Where image bytes are read from; null makes every image that passes validation fail with
+   * `IMAGE_UNAVAILABLE`.
+   */
   val imageSource: ImageSource? = null,
   /** Core's image limits, intersected with the adapter's `ModelCapabilities.imageInput`. */
   val imageLimits: ImageLimits = ImageLimits(),

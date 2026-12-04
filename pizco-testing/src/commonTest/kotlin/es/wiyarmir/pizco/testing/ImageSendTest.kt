@@ -325,6 +325,70 @@ class ImageSendTest {
   }
 
   @Test
+  fun aMessageOverTheAdapterPerRequestCountNeverReads() = runTest {
+    val source = sourceOfSmall()
+    assertRejected(
+      listOf(image(), image()),
+      FailureCodes.IMAGE_LIMIT_EXCEEDED,
+      source,
+      adapter =
+        adapter(
+          ScriptedModelAdapter.text("unused"),
+          imageInput = CORE_DEFAULT_INPUT.copy(maxImagesPerRequest = 1),
+        ),
+    )
+    assertEquals(0, source.opens)
+    assertEquals(0, source.reads)
+  }
+
+  @Test
+  fun aMessageOverTheAdapterPerRequestBytesNeverReads() = runTest {
+    val source = sourceOfSmall()
+    // Two 16-byte images, each within the per-image limit, together 32 > 31 bytes.
+    assertRejected(
+      listOf(image(), image()),
+      FailureCodes.IMAGE_LIMIT_EXCEEDED,
+      source,
+      adapter =
+        adapter(
+          ScriptedModelAdapter.text("unused"),
+          imageInput = CORE_DEFAULT_INPUT.copy(maxBytesPerImage = 16, maxBytesPerRequest = 31),
+        ),
+    )
+    assertEquals(0, source.opens)
+    assertEquals(0, source.reads)
+  }
+
+  @Test
+  fun anUnsupportedMediaTypeIsReportedBeforeTheCount() = runTest {
+    val source = sourceOfSmall()
+    assertRejected(
+      List(4) { image() } + image(mediaType = "image/gif"),
+      FailureCodes.UNSUPPORTED_INPUT,
+      source,
+    )
+    assertEquals(0, source.opens)
+  }
+
+  @Test
+  fun theFirstImageThatFailsToReadWins() = runTest {
+    val source = sourceOfSmall()
+    assertRejected(
+      listOf(image(sha256 = "0".repeat(64)), image(imageId = "gone")),
+      FailureCodes.IMAGE_DIGEST_MISMATCH,
+      source,
+    )
+    assertEquals(1, source.opens)
+    val reversed = sourceOfSmall()
+    assertRejected(
+      listOf(image(imageId = "gone"), image(sha256 = "0".repeat(64))),
+      FailureCodes.IMAGE_UNAVAILABLE,
+      reversed,
+    )
+    assertEquals(1, reversed.opens)
+  }
+
+  @Test
   fun cancellingWhileReadingLeavesNoTrace() = runTest {
     val source = CountingSource(mapOf("small" to SMALL), stallAfterFirstChunk = true)
     val adapter = adapter(ScriptedModelAdapter.text("hello"))
