@@ -1,0 +1,260 @@
+{
+  "label": "m5",
+  "revision": "827f87e7c1240b72a171125f5615b437421d84ba",
+  "workingTree": "clean",
+  "pizcoVersion": "0.2.0",
+  "weightsBundled": false,
+  "android": {
+    "probe": "examples/android :sizeprobe, build type benchmark, unsigned",
+    "toolchain": {
+      "agp": "9.4.0",
+      "r8": "9.4.14",
+      "gradle": "9.7.1",
+      "kotlin": "2.4.10"
+    },
+    "bare": {
+      "apkBytes": 15846,
+      "apkDownloadBytes": 14626,
+      "dexBytes": 1044,
+      "nativeLibBytes": {}
+    },
+    "pizco": {
+      "apkBytes": 6370051,
+      "apkDownloadBytes": 2691054,
+      "dexBytes": 912516,
+      "nativeLibBytes": {
+        "arm64-v8a": 5846392
+      }
+    },
+    "delta": {
+      "apkBytes": 6354205,
+      "apkDownloadBytes": 2676428,
+      "dexBytes": 911472,
+      "nativeLibBytes": {
+        "arm64-v8a": 5846392
+      }
+    },
+    "contributingModules": [
+      "androidx.annotation:annotation-jvm:1.9.1",
+      "androidx.annotation:annotation:1.9.1",
+      "androidx.startup:startup-runtime:1.2.0",
+      "androidx.tracing:tracing:1.0.0",
+      "com.squareup.okhttp3:okhttp-android:5.3.2",
+      "com.squareup.okhttp3:okhttp:5.3.2",
+      "com.squareup.okio:okio-jvm:3.17.0",
+      "com.squareup.okio:okio:3.17.0",
+      "es.wiyarmir.pizco:pizco-core-android:0.2.0",
+      "es.wiyarmir.pizco:pizco-core:0.2.0",
+      "es.wiyarmir.pizco:pizco-model-http-android:0.2.0",
+      "es.wiyarmir.pizco:pizco-model-http:0.2.0",
+      "es.wiyarmir.pizco:pizco-model-llama-android:0.2.0",
+      "es.wiyarmir.pizco:pizco-model-llama:0.2.0",
+      "io.arrow-kt:arrow-annotations-android:2.2.3",
+      "io.arrow-kt:arrow-annotations:2.2.3",
+      "io.arrow-kt:arrow-atomic-android:2.2.3",
+      "io.arrow-kt:arrow-atomic:2.2.3",
+      "io.arrow-kt:arrow-core-android:2.2.3",
+      "io.arrow-kt:arrow-core:2.2.3",
+      "io.arrow-kt:arrow-exception-utils-android:2.2.3",
+      "io.arrow-kt:arrow-exception-utils:2.2.3",
+      "io.arrow-kt:arrow-stack:2.2.3",
+      "io.ktor:ktor-client-core-jvm:3.5.2",
+      "io.ktor:ktor-client-core:3.5.2",
+      "io.ktor:ktor-client-okhttp-jvm:3.5.2",
+      "io.ktor:ktor-client-okhttp:3.5.2",
+      "io.ktor:ktor-events-jvm:3.5.2",
+      "io.ktor:ktor-events:3.5.2",
+      "io.ktor:ktor-http-cio-jvm:3.5.2",
+      "io.ktor:ktor-http-cio:3.5.2",
+      "io.ktor:ktor-http-jvm:3.5.2",
+      "io.ktor:ktor-http:3.5.2",
+      "io.ktor:ktor-io-jvm:3.5.2",
+      "io.ktor:ktor-io:3.5.2",
+      "io.ktor:ktor-network-jvm:3.5.2",
+      "io.ktor:ktor-network:3.5.2",
+      "io.ktor:ktor-serialization-jvm:3.5.2",
+      "io.ktor:ktor-serialization:3.5.2",
+      "io.ktor:ktor-sse-jvm:3.5.2",
+      "io.ktor:ktor-sse:3.5.2",
+      "io.ktor:ktor-utils-jvm:3.5.2",
+      "io.ktor:ktor-utils:3.5.2",
+      "io.ktor:ktor-websocket-serialization-jvm:3.5.2",
+      "io.ktor:ktor-websocket-serialization:3.5.2",
+      "io.ktor:ktor-websockets-jvm:3.5.2",
+      "io.ktor:ktor-websockets:3.5.2",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.11.0",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0",
+      "org.jetbrains.kotlinx:kotlinx-coroutines-slf4j:1.11.0",
+      "org.jetbrains.kotlinx:kotlinx-io-bytestring-jvm:0.9.1",
+      "org.jetbrains.kotlinx:kotlinx-io-bytestring:0.9.1",
+      "org.jetbrains.kotlinx:kotlinx-io-core-jvm:0.9.1",
+      "org.jetbrains.kotlinx:kotlinx-io-core:0.9.1",
+      "org.jetbrains.kotlinx:kotlinx-serialization-bom:1.11.0",
+      "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0",
+      "org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0",
+      "org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.11.0",
+      "org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0",
+      "org.jetbrains:annotations:23.0.0",
+      "org.slf4j:slf4j-api:2.0.18"
+    ],
+    "replacedModules": [
+      "org.jetbrains:annotations:13.0"
+    ],
+    "contributingKeepRules": {
+      "androidx.annotation:annotation-jvm:1.9.1": [
+        "-keep,allowobfuscation @interface androidx.annotation.Keep",
+        "-keep @androidx.annotation.Keep class * {*;}",
+        "-keepclasseswithmembers class * {",
+        "    @androidx.annotation.Keep <methods>;",
+        "}",
+        "-keepclasseswithmembers class * {",
+        "    @androidx.annotation.Keep <fields>;",
+        "}",
+        "-keepclasseswithmembers class * {",
+        "    @androidx.annotation.Keep <init>(...);",
+        "}",
+        "-keepclassmembers,allowobfuscation class * {",
+        "  @androidx.annotation.DoNotInline <methods>;",
+        "}"
+      ],
+      "androidx.startup:startup-runtime:1.2.0": [
+        "-keepnames class * extends androidx.startup.Initializer",
+        "-keep class * extends androidx.startup.Initializer {",
+        "    <init>();",
+        "}",
+        "-assumenosideeffects class androidx.startup.StartupLogger { public static <methods>; }"
+      ],
+      "com.squareup.okhttp3:okhttp-android:5.3.2": [
+        "-dontwarn javax.annotation.**",
+        "-dontwarn org.codehaus.mojo.animal_sniffer.*",
+        "-dontwarn okhttp3.internal.platform.**",
+        "-dontwarn org.conscrypt.**",
+        "-dontwarn org.bouncycastle.**"
+      ],
+      "io.ktor:ktor-utils-jvm:3.5.2": [
+        "-keepclassmembers class io.ktor.** {",
+        "    volatile <fields>;",
+        "}",
+        "-keepclassmembernames class io.ktor.** {",
+        "    volatile <fields>;",
+        "}",
+        "-keep class io.ktor.client.engine.** implements io.ktor.client.HttpClientEngineContainer"
+      ],
+      "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0": [
+        "-keepclassmembers class kotlinx.coroutines.** {",
+        "    volatile <fields>;",
+        "}",
+        "-keepclassmembers class kotlin.coroutines.SafeContinuation {",
+        "    volatile <fields>;",
+        "}",
+        "-dontwarn java.lang.instrument.ClassFileTransformer",
+        "-dontwarn sun.misc.SignalHandler",
+        "-dontwarn java.lang.instrument.Instrumentation",
+        "-dontwarn sun.misc.Signal",
+        "-dontwarn java.lang.ClassValue",
+        "-dontwarn org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement",
+        "-keepclassmembers class kotlinx.coroutines.flow.ReadonlySharedFlow {",
+        "    kotlinx.coroutines.Job job;",
+        "}",
+        "-keepclassmembers class kotlinx.coroutines.flow.ReadonlyStateFlow {",
+        "    kotlinx.coroutines.Job job;",
+        "}"
+      ],
+      "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0": [
+        " -keepclassmembers @kotlinx.serialization.Serializable class ** {",
+        "    static ** Companion;",
+        " }",
+        "-if @kotlinx.serialization.internal.NamedCompanion class *",
+        "-keepclassmembers class * {",
+        "    static <1> *;",
+        "}",
+        "-if @kotlinx.serialization.Serializable class ** {",
+        "    static **$* *;",
+        "}",
+        "-keepclassmembers class <2>$<3> {",
+        "    kotlinx.serialization.KSerializer serializer(...);",
+        "}",
+        "-if @kotlinx.serialization.Serializable class ** {",
+        "    public static ** INSTANCE;",
+        "}",
+        "-keepclassmembers class <1> {",
+        "    public static <1> INSTANCE;",
+        "    kotlinx.serialization.KSerializer serializer(...);",
+        "}",
+        "-keepattributes RuntimeVisibleAnnotations,AnnotationDefault",
+        "-dontnote kotlinx.serialization.**",
+        "-dontwarn kotlinx.serialization.internal.ClassValueReferences",
+        "-keepclassmembers public class **$$serializer {",
+        "    private ** descriptor;",
+        "}",
+        " -if @kotlinx.serialization.Serializable class **",
+        " -keep, allowshrinking, allowoptimization, allowobfuscation, allowaccessmodification class <1>",
+        "-if @kotlinx.serialization.internal.NamedCompanion class *",
+        "-keep, allowshrinking, allowoptimization, allowobfuscation, allowaccessmodification class <1>",
+        "-keepclassmembers @kotlinx.serialization.Serializable class ** {",
+        "    public static ** INSTANCE;",
+        "    kotlinx.serialization.KSerializer serializer(...);",
+        "}"
+      ],
+      "AAPT2 generated keep rules (from dependency manifests)": [
+        "-keep class androidx.startup.InitializationProvider { <init>(); }"
+      ]
+    },
+    "settings": [
+      "settings-android-bare.txt",
+      "settings-android-pizco.txt",
+      "settings-android-bare-r8.txt",
+      "settings-android-pizco-r8.txt"
+    ]
+  },
+  "ios": {
+    "probe": "examples/ios SizeProbeBare/SizeProbePizco, Perf, generic/platform=iOS, unsigned, DEPLOYMENT_POSTPROCESSING=YES",
+    "toolchain": {
+      "xcode": "Xcode 27.2 Build version 27B52"
+    },
+    "bare": {
+      "appBundleBytes": 81920,
+      "executableTextBytes": 32768,
+      "frameworks": {}
+    },
+    "pizco": {
+      "appBundleBytes": 13647872,
+      "executableTextBytes": 4374528,
+      "frameworks": {
+        "Pizco": {
+          "bytes": 33128,
+          "textBytes": 16384
+        },
+        "llama": {
+          "bytes": 8070736,
+          "textBytes": 4931584
+        }
+      }
+    },
+    "delta": {
+      "appBundleBytes": 13565952,
+      "executableTextBytes": 4341760,
+      "frameworks": {
+        "Pizco": {
+          "bytes": 33128,
+          "textBytes": 16384
+        },
+        "llama": {
+          "bytes": 8070736,
+          "textBytes": 4931584
+        }
+      }
+    },
+    "contributingModules": [
+      "PizcoSwift/PizcoKotlin",
+      "PizcoSwift/PizcoLlama",
+      "PizcoSwift/PizcoSwift"
+    ],
+    "contributingKeepRules": "none: the linker strips dead code; there are no keep rules",
+    "settings": [
+      "settings-ios-bare.txt",
+      "settings-ios-pizco.txt"
+    ]
+  }
+}
