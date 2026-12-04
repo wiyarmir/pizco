@@ -32,6 +32,13 @@ echo "== device.sh ordering self-test"
 "$here/tests/device-ordering-test.sh"
 "$here/tests/pull-attempts-test.sh"
 
+# perf.sh, like device.sh, needs a phone; its gate, its summary and its order are checked here
+# without one (P-14). See each test for what it does and does not prove.
+echo "== perf gate, perf summary and perf.sh ordering self-tests"
+"$root/examples/perf/tests/perf-gate-test.sh"
+"$root/examples/perf/tests/perf-summary-test.sh"
+"$here/tests/perf-ordering-test.sh"
+
 # ---------------------------------------------------------------------------------------------
 # Live subset (spec §4 item 14, §5 step 3).
 #
@@ -198,7 +205,8 @@ trap 'rm -rf "$repo" "$log"' EXIT
   :app:api34DebugAndroidTest --rerun \
   :deathtest:api34DebugAndroidTest --rerun \
   :remote:testDebugUnitTest --rerun \
-  :remote:api34DebugAndroidTest --rerun) | tee "$log"
+  :remote:api34DebugAndroidTest --rerun \
+  :app:assembleBenchmark :perf:assembleBenchmark) | tee "$log"
 
 # The death test runs on the *same* api34 managed device as the consumer subset (one AVD for the
 # whole build, declared in build.gradle.kts), so Gradle runs the two suites in turn rather than
@@ -216,6 +224,35 @@ for task in :app:testDebugUnitTest :app:api34DebugAndroidTest :deathtest:api34De
     exit 1
   fi
 done
+
+# The benchmark build perf.sh installs (P-14, P-20): not debuggable, and its keep rules name each
+# kept class rather than a package.
+benchmark_apk="$here/app/build/outputs/apk/benchmark/app-benchmark.apk"
+sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Library/Android/sdk}}"
+aapt2="$(find "$sdk/build-tools" -name aapt2 -type f 2>/dev/null | sort -V | tail -1)"
+if [[ -z "$aapt2" ]]; then
+  echo "no aapt2 under $sdk/build-tools: the benchmark APK's debuggable flag cannot be checked" >&2
+  exit 1
+fi
+if [[ "$("$aapt2" dump badging "$benchmark_apk" | grep -c "application-debuggable" || true)" != 0 ]]; then
+  echo "$benchmark_apk is debuggable; the benchmark build must not be" >&2
+  exit 1
+fi
+if grep -q 'es.wiyarmir.pizco.\*\*' "$here/app/proguard-benchmark.pro"; then
+  echo "app/proguard-benchmark.pro keeps a whole package; P-20 keeps named classes only" >&2
+  exit 1
+fi
+[[ -f "$here/perf/build/outputs/apk/benchmark/perf-benchmark.apk" ]] ||
+  { echo "no perf-benchmark.apk after :perf:assembleBenchmark" >&2; exit 1; }
+for r8 in seeds.txt configuration.txt; do
+  [[ -s "$here/app/build/outputs/r8-benchmark/$r8" ]] ||
+    { echo "R8 wrote no $r8 for the benchmark build; perf.sh copies it into the record" >&2; exit 1; }
+done
+# Every class and member the instrumentation reaches in the app survives R8, and R8 left no class
+# extending a package-private one from another package (both fail only on a device).
+python3 "$here/perf/boundary.py" check "$here/perf/build/outputs/apk/benchmark/perf-benchmark.apk" \
+  "$benchmark_apk"
+echo "== benchmark build: not debuggable, named keep rules, R8 seeds and configuration written"
 
 # The record-honesty regression is not optional and is not gated on anything: it runs on this
 # emulator on every build.

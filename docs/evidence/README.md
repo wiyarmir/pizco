@@ -49,23 +49,29 @@ configuration: release on device for any performance figure (none is claimed in 
 
 ### Timing
 
-| Term | Definition |
-|---|---|
-| Fresh-process model load | Process start — the first call into the engine — to engine ready, in a process that had not previously loaded the model. Filesystem cache state is recorded as unknown |
-| Native first token | Generate start — the adapter's own entry, before the request is prepared or the prompt rendered — to the first sampled token |
-| First visible output | Generate start to the first `TextDelta` delivered to the host. Only meaningful with streaming on, and it is not the same number as native first token |
-| End to end | Generate start to the terminal event |
-| Decode rate | Generated tokens divided by decode wall time, **excluding** prompt processing |
-| Cancellation latency | The cancel call to the native loop's exit. On iOS the figure is an upper bound that includes the adapter's return and the 25 ms polling interval (R-236), so values of 26–27 ms show the observation resolution, not the native exit time |
+The Android key is the name the `benchmark` performance records (`examples/android/perf`) carry
+the figure under; it names this term and no other.
+
+| Term | Definition | Android key |
+|---|---|---|
+| Fresh-process model load | Process start — the first call into the engine — to engine ready, in a process that had not previously loaded the model. Filesystem cache state is recorded as unknown | `freshProcessModelLoadMs` |
+| Native first token | Generate start — the adapter's own entry, before the request is prepared or the prompt rendered — to the first sampled token | `nativeFirstTokenMs` |
+| First visible output | Generate start to the first `TextDelta` delivered to the host. Only meaningful with streaming on, and it is not the same number as native first token | `firstVisibleOutputMs` |
+| End to end | Generate start to the terminal event | `endToEndMs` |
+| Decode rate | Generated tokens divided by decode wall time, **excluding** prompt processing | `decodeTokensPerSecond` |
+| Cancellation latency | The cancel call to the native loop's exit. On iOS the figure is an upper bound that includes the adapter's return and the 25 ms polling interval (R-236), so values of 26–27 ms show the observation resolution, not the native exit time | — |
 
 ### Memory — Android
 
-| Term | Definition |
-|---|---|
-| Pre-load baseline | Current RSS (`VmRSS`) and PSS, sampled once before the engine loads |
-| RSS lifetime high-water | `VmHWM` from `/proc/self/status` at attempt end. A process-lifetime maximum that never decreases, so it is attributable to one load only when that process loaded exactly once |
-| PSS (sampled) | `ActivityManager.getProcessMemoryInfo` total PSS, sampled every 500 ms over the stated window; the maximum is reported |
-| After close | **Current** RSS and PSS after `close()`, and after each of three load-close cycles. Never `VmHWM` |
+| Term | Definition | Android key |
+|---|---|---|
+| Pre-load baseline | Current RSS (`VmRSS`) and PSS, sampled once before the engine loads | `rssPreloadKb` (the RSS half) |
+| RSS lifetime high-water | `VmHWM` from `/proc/self/status` at attempt end. A process-lifetime maximum that never decreases, so it is attributable to one load only when that process loaded exactly once | `vmHwmKb` |
+| PSS (sampled) | `ActivityManager.getProcessMemoryInfo` total PSS, sampled every 500 ms over the stated window; the maximum is reported | `pssSampledMaxKb` |
+| After close | **Current** RSS and PSS after `close()`, and after each of three load-close cycles. Never `VmHWM` | `rssAfterCloseKb`, `pssAfterCloseKb` (after the record's one load and close) |
+
+The `Kb` keys are in kilobytes as the kernel and `ActivityManager` report them; the `DeviceAttempt`
+records state the same terms in bytes.
 
 ### Memory — iOS
 
@@ -78,6 +84,44 @@ configuration: release on device for any performance figure (none is claimed in 
 `phys_footprint` does not count clean file-backed pages, and llama.cpp memory-maps the weights. A
 footprint figure from an Apple host is therefore not a statement about total resident cost; where
 the two must be added, the record says so and names `llama_model_size` alongside.
+
+### Runtime overhead
+
+What the runtime itself costs on the device with the model taken out: a scripted adapter answers at
+once, each adapter call is timed, and the overhead is the send's wall time minus the adapter's,
+through the app's own `FileSessionStore`. These are **core-only** figures, measured by calling core
+from Kotlin in the app's process. A figure measured through the Apple facade and the Swift bridge
+is a different term, named with a `bridged` prefix, and is never placed beside or compared with
+these.
+
+| Term | Definition | Android key |
+|---|---|---|
+| Harness overhead per turn | Over 50 text-only sends on one session, the sum of (send wall time − adapter time) divided by 50, in microseconds. The fresh process's first send is included | `harnessOverheadPerTurnMicros` |
+| Harness overhead per tool call | (t(k) − t(0)) / k with k = 10, in microseconds, where t(n) is the harness time of one send whose script makes n READ no-op calls, one per model turn, before answering. Each shape is sent once untimed in the same process first. t(0) and t(k) are recorded as `harnessSendK0Micros` and `harnessSendKMicros` | `harnessOverheadPerToolCallMicros` |
+| Persistence checkpoint | The mean duration of `FileSessionStore.compareAndSet` over the checkpoints of 50 text-only sends, in microseconds, timed by a decorator around the store; the number of checkpoints is recorded beside it | `persistenceCheckpointMicros`, `checkpointCount` |
+
+### Cooldown and thermal gate
+
+Every performance record comes from its own fresh process, and every invocation, warm-up or
+measured, waits at the gate first (`examples/perf/perf_gate.sh`, shared by the platforms' `perf.sh`):
+
+- **Fixed cooldown.** A fixed sleep after the previous invocation, the same before every one:
+  `PIZCO_PERF_COOLDOWN_SECONDS`, 60 s unless stated otherwise in the record.
+- **Fresh probe.** Then a thermal probe, a separate command that is never a measured run, is run
+  afresh every `PIZCO_PERF_POLL_SECONDS` (30 s) until its answer is at or below the platform's
+  threshold. An earlier answer is never reused.
+- **Threshold.** Android: `adb shell dumpsys thermalservice` reads `Thermal Status: 0` or `1`
+  (none or light).
+- **Timeout.** If the threshold is not reached within `PIZCO_PERF_TIMEOUT_SECONDS` (1200 s) of
+  the first probe, the gate fails and the whole run stops. Records already taken are kept, the case
+  is incomplete, and the run produces no summary.
+- **Recorded fields.** One line per invocation: `cooldownSeconds`, `gateWaitSeconds` (first probe to
+  the passing one), `probes` (each probe's `atSeconds`, `ok` and `status` line) and
+  `thermalAtGate`. Each record also states the platform's own thermal status at its start and end
+  (`thermalAtStart`, `thermalAtEnd`).
+
+A case is summarised only from one warm-up and ten measured records from eleven distinct pids. The
+warm-up is reported apart, and a cancelled generation is excluded from the decode aggregates.
 
 ### Attribution and windows
 

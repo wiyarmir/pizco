@@ -121,3 +121,6 @@ include(":deathtest")
 // The remote consumer (P-5): the published core, HTTP adapter and dinner domain, without the
 // embedded engine.
 include(":remote")
+
+// The performance instrumentation (P-14): a com.android.test module over :app's benchmark build.
+include(":perf")

@@ -91,6 +91,23 @@ android {
       buildConfigField("String", "PIZCO_HTTP_BASE_URL", javaString(""))
       buildConfigField("String", "PIZCO_HTTP_MODEL", javaString(""))
     }
+    // The release configuration the performance figures are taken on (P-14, R-238): release's
+    // constants (no endpoint), R8 on, not debuggable, profileable from the shell
+    // (src/benchmark/AndroidManifest.xml), signed with the debug key so `adb install` takes it.
+    // proguard-benchmark.pro keeps only what the :perf instrumentation calls across the APK
+    // boundary (P-20); everything else is shrunk, optimised and obfuscated as R8 would for release.
+    create("benchmark") {
+      initWith(getByName("release"))
+      isMinifyEnabled = true
+      isDebuggable = false
+      isProfileable = true
+      signingConfig = signingConfigs.getByName("debug")
+      matchingFallbacks += "release"
+      proguardFiles(
+        getDefaultProguardFile("proguard-android-optimize.txt"),
+        "proguard-benchmark.pro",
+      )
+    }
   }
 
   compileOptions {
@@ -196,6 +213,16 @@ androidComponents {
     androidTest.sources.assets?.addGeneratedSourceDirectory(copy, CopyDeviceScenarios::destination)
   }
 }
+
+// proguard-benchmark.pro has R8 write its seeds and configuration under build/outputs/r8-benchmark,
+// and perf.sh copies both into the device record (P-20). Declared as the R8 task's outputs so a
+// build-cache hit restores them with the APK instead of leaving them missing.
+tasks
+  .matching { it.name == "minifyBenchmarkWithR8" }
+  .configureEach {
+    outputs.file(layout.buildDirectory.file("outputs/r8-benchmark/seeds.txt"))
+    outputs.file(layout.buildDirectory.file("outputs/r8-benchmark/configuration.txt"))
+  }
 
 // The JVM unit tests read the same directory from the source tree; handing them the path keeps the
 // schema-parity test independent of whatever working directory Gradle chooses.
