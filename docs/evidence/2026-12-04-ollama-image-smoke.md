@@ -41,7 +41,10 @@ SCRATCH=/private/tmp/claude-501/-Volumes-sourcecode-pizca/b201f1f6-7c6a-4175-901
 - The streamed answer was `Red` with `finish_reason` `stop`. This is reported, not asserted.
 - The recording `live-20261204-182428.json` is committed as
   `pizco-model-http/fixtures/ollama-image-round-trip.json`. Its wire capture is unchanged; R-490
-  lists the three edits made to it. The capture is complete and not truncated. Its `image_url` is
+  lists the three edits made to it. The recorder's original output had SHA-256
+  `6e17b51d0c273b45bafeda583ec586f3d56da09fe9258db92fa648290eeeea72`. A structural diff against it
+  differs only in `name`, `server.kind` (`other` → `ollama`) and the added
+  `interactions[0].expected`. The capture is complete and not truncated. Its `image_url` is
   `data:image/png;sha256=afbd7916…cb87;bytes=186`. `grep -c ';base64,'` on the fixture prints `0`.
 - `FixtureScripts.ollamaImageRoundTrip()` is registered in `byName` and expects `STOP`.
   `./gradlew :pizco-model-http:jvmTest --tests '*FixtureReplayTest*'` passes.
