@@ -6,6 +6,7 @@ import es.wiyarmir.pizco.ImageLimits
 import es.wiyarmir.pizco.ImageReader
 import es.wiyarmir.pizco.ImageRef
 import es.wiyarmir.pizco.ImageSource
+import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.UserPart
 import es.wiyarmir.pizco.internal.Sha256
 import es.wiyarmir.pizco.model.ImageInput
@@ -83,6 +84,65 @@ internal fun validateMessage(parts: List<UserPart>, limits: EffectiveImageLimits
     )
   }
   return null
+}
+
+/**
+ * Resolves the images of a selected [context] for one request (P-9, P-18). A context without images
+ * is an empty map and never touches [source]. Otherwise, in order: no image capability ([limits]
+ * null) is [FailureCodes.UNSUPPORTED_INPUT]; every user message holding an image passes
+ * [validateMessage] under the current limits, so restored messages are revalidated individually;
+ * every occurrence counts against the per-request count, and every occurrence's declared size
+ * against the per-request bytes ([FailureCodes.IMAGE_LIMIT_EXCEEDED], before any read); then each
+ * distinct ref is read once with [readImage]. The map follows the refs' first occurrence.
+ */
+internal suspend fun resolveContext(
+  context: List<Message>,
+  source: ImageSource?,
+  limits: EffectiveImageLimits?,
+): Either<RunFailure, Map<ImageRef, ByteArray>> {
+  val messages =
+    context.filterIsInstance<Message.User>().filter { user ->
+      user.content.any { it is UserPart.Image }
+    }
+  if (messages.isEmpty()) return Either.Right(emptyMap())
+  if (limits == null) {
+    return Either.Left(
+      RunFailure(FailureCodes.UNSUPPORTED_INPUT, "the model adapter does not accept images")
+    )
+  }
+  messages
+    .firstNotNullOfOrNull { validateMessage(it.content, limits) }
+    ?.let {
+      return Either.Left(it)
+    }
+  // Flattened first: on Kotlin/Native 2.4.10 a `filterIsInstance` nested in this `flatMap`, after
+  // the `validateMessage` scan above, let text parts through (macosArm64; JVM correct).
+  val refs = messages.flatMap { it.content }.filterIsInstance<UserPart.Image>().map { it.ref }
+  if (refs.size > limits.maxImagesPerRequest) {
+    return Either.Left(
+      RunFailure(
+        FailureCodes.IMAGE_LIMIT_EXCEEDED,
+        "${refs.size} images in the request, at most ${limits.maxImagesPerRequest}",
+      )
+    )
+  }
+  val declaredBytes = refs.sumOf { it.byteCount }
+  if (declaredBytes > limits.maxBytesPerRequest) {
+    return Either.Left(
+      RunFailure(
+        FailureCodes.IMAGE_LIMIT_EXCEEDED,
+        "images in the request declare $declaredBytes bytes, at most ${limits.maxBytesPerRequest}",
+      )
+    )
+  }
+  val images = LinkedHashMap<ImageRef, ByteArray>()
+  for (ref in refs.distinct()) {
+    when (val read = readImage(source, ref, limits)) {
+      is Either.Left -> return read
+      is Either.Right -> images[ref] = read.value
+    }
+  }
+  return Either.Right(images)
 }
 
 /** Largest single `read` request core makes (P-11). */

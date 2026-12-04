@@ -1,5 +1,6 @@
 package es.wiyarmir.pizco.runtime
 
+import arrow.core.Either
 import arrow.core.raise.Raise
 import arrow.core.raise.catch
 import arrow.core.raise.context.raise
@@ -8,6 +9,7 @@ import es.wiyarmir.pizco.ActionId
 import es.wiyarmir.pizco.ActionKey
 import es.wiyarmir.pizco.ActionRequest
 import es.wiyarmir.pizco.ErrorCodes
+import es.wiyarmir.pizco.ImageRef
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.RetryHint
 import es.wiyarmir.pizco.RunId
@@ -806,6 +808,11 @@ internal class TurnEngine(
   ): Outcome<ModelResponse> {
     var repairHint: String? = null
     while (true) {
+      val images =
+        when (val resolved = resolveImages(context)) {
+          is Outcome.Stopped -> return resolved
+          is Outcome.Value -> resolved.value
+        }
       val request =
         ModelRequest(
           config.instructions,
@@ -813,6 +820,7 @@ internal class TurnEngine(
           config.tools.specs(allowed),
           GenerationLimits(config.budgets.maxOutputTokens, deadline = tracker.remainingWall()),
           repairHint,
+          images,
         )
       val outcome =
         when (val o = collect(request)) {
@@ -834,6 +842,31 @@ internal class TurnEngine(
       }
       tracker.recordRepair()
       repairHint = reason
+    }
+  }
+
+  /**
+   * Resolves [context]'s images for the request about to be built (P-9, P-18): revalidated under
+   * the current effective limits and read again every time, first attempt and every repair, with
+   * nothing cached. A failure ends the run before that inference. The reads are one suspending host
+   * boundary, bounded by the wall deadline like generation (R-486).
+   */
+  private suspend fun resolveImages(context: List<Message>): Outcome<Map<ImageRef, ByteArray>> {
+    val resolved =
+      withTimeoutOrNull(tracker.remainingWall()) {
+        resolveContext(
+          context,
+          config.imageSource,
+          config.imageLimits.effective(config.adapter.capabilities.imageInput),
+        )
+      }
+        ?: return Outcome.Stopped(
+          finish(RunResult.Exhausted(runId, BudgetLimit.WALL_DEADLINE, tracker.usage))
+        )
+    return when (resolved) {
+      is Either.Left ->
+        Outcome.Stopped(finish(RunResult.Failed(runId, resolved.value, tracker.usage)))
+      is Either.Right -> Outcome.Value(resolved.value)
     }
   }
 

@@ -291,8 +291,9 @@ class ImageSendTest {
 
     assertIs<RunResult.Completed>(result)
     assertEquals(1, adapter.requests.size)
-    assertEquals(4, source.reads)
-    assertEquals(4, source.closes)
+    // Four at send, four at request build.
+    assertEquals(8, source.reads)
+    assertEquals(8, source.closes)
     val transcript = assertNotNull(store.durable(id)).value.transcript
     assertEquals(parts, transcript.filterIsInstance<Message.User>().last().content)
   }

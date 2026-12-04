@@ -45,6 +45,9 @@ public sealed interface ScriptedStep {
  * Not thread-safe beyond the internal Mutex guarding the step index: concurrent calls to [generate]
  * are serialized one at a time as each collector consumes the next step, but nothing beyond that
  * mutex protects [requests]/[exhausted] from concurrent mutation by unrelated code.
+ *
+ * [capabilities] may carry an `imageInput` to accept images; each recorded request then holds the
+ * resolved bytes in `ModelRequest.images`.
  */
 public class ScriptedModelAdapter(
   private val steps: List<ScriptedStep>,

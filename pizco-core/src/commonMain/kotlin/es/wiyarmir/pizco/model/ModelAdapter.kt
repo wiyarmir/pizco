@@ -1,6 +1,7 @@
 package es.wiyarmir.pizco.model
 
 import es.wiyarmir.pizco.ActionRequest
+import es.wiyarmir.pizco.ImageRef
 import es.wiyarmir.pizco.Message
 import es.wiyarmir.pizco.tool.ToolSpec
 import kotlin.time.Duration
@@ -53,6 +54,8 @@ public data class ModelRequest(
   val limits: GenerationLimits,
   /** set on a repair turn; not persisted */
   val repairHint: String? = null,
+  /** Resolved bytes of every image in [messages]; transient, never persisted or logged. */
+  val images: Map<ImageRef, ByteArray> = emptyMap(),
 )
 
 @Serializable

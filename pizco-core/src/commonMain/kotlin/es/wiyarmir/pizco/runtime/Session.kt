@@ -160,6 +160,12 @@ public class Session(public val id: SessionId, private val config: SessionConfig
    * [FailureCodes.IMAGE_DIGEST_MISMATCH] or [FailureCodes.IMAGE_UNAVAILABLE] under a fresh run id
    * that is never persisted: no store load or write, no event, no model call. [parts] must not be
    * empty.
+   *
+   * Before every model request (the first and every repair, in every turn) the images in the
+   * selected context are revalidated under the current limits, counted per occurrence against the
+   * per-request limits and read again into the transient `ModelRequest.images`; a failure there
+   * ends the run as [RunResult.Failed] with one of the same codes before that request, and keeps
+   * the transcript as it is.
    */
   public suspend fun send(parts: List<UserPart>, events: EventSink? = null): RunResult =
     withRunLock { onAssigned ->
