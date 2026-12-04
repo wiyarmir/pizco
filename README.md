@@ -32,9 +32,9 @@ Pizco provides:
   200, minimum 4): unresolved tool calls are always kept, trimmed messages are counted in
   `droppedMessages`, and context selectors that build model requests see this retained history.
 - **Image input** in user messages, by reference: the host keeps the images, and the session
-  reads them through a bounded `ImageSource` at send and before each model request, within fixed
-  limits (4 per message, 5 MiB each, 8 and 20 MiB per request) and only for adapters that declare
-  image input.
+  reads them through a bounded `ImageSource` at send and before each model request, within
+  ceilings a host may lower (4 per message, 5 MiB each, 8 and 20 MiB per request) and only for
+  adapters that declare image input.
 - **Deterministic testing tools** to script model responses and exercise failures and cancellation.
 
 The aim is to make small, focused AI features practical, including those powered by local models.
@@ -263,37 +263,73 @@ refused at send with `unsupported_input`. The session reads the bytes from your 
 which uses a pull shape:
 
 - `open(id:) async throws -> (any ImageReader)?` returns nil when you no longer have the image;
-- `read(maxBytes:) async throws -> Data?` returns at most `maxBytes` bytes, or nil at the end;
+- `read(maxBytes:) async throws -> Data?` returns at least one and at most `maxBytes` bytes, or nil
+  at the end;
 - `close() async` is called exactly once per opened reader.
 
-The runtime asks for at most 65 536 bytes per read. Returning more than `maxBytes` fails the run
-with `image_unavailable`. A cancelled run cancels the read's task, and `close()` follows once that
-read has returned. These lines are from
-[`ImageInputTests`](swift/PizcoSwift/Tests/PizcoSwiftTests/ImageInputTests.swift), which runs a
-scripted host adapter:
+The runtime asks for at most 65 536 bytes per read. Returning more than `maxBytes`, or an empty
+`Data`, fails the run with `image_unavailable`. A cancelled run cancels the read's task, and
+`close()` follows once that read has returned. A negative `ImageInput` limit is refused by
+`ModelAdapter.http`, which throws `CreateFailure.adapter`; `ModelAdapter.host` cannot report it,
+reads it as 0, and every image of an accepted media type sent through it then fails
+`image_limit_exceeded` (R-492).
+
+The example below is
+[`ImageDocExampleTests`](swift/PizcoSwift/Tests/PizcoSwiftTests/ImageDocExampleTests.swift), which
+`swift/PizcoSwift/build.sh` compiles and runs; it uses the scripted adapter from `PizcoScripted`:
 
 ```swift
-// The test passes `png` to its fixture as `imageInput`.
-let png = ImageInput(
-  mediaTypes: ["image/png"], maxImagesPerRequest: 8, maxBytesPerImage: 5_242_880,
-  maxBytesPerRequest: 20_971_520)
-let adapter = ModelAdapter.host(scripted, identity: "scripted-images", imageInput: imageInput)
+/// Serves images from memory, in reads of at most `maxBytes`.
+struct MemoryImageSource: ImageSource {
+  let images: [String: Data]
+
+  func open(id: String) async throws -> (any ImageReader)? {
+    guard let data = images[id] else { return nil }
+    return MemoryImageReader(data: data)
+  }
+}
+
+actor MemoryImageReader: ImageReader {
+  private let data: Data
+  private var position = 0
+
+  init(data: Data) { self.data = data }
+
+  func read(maxBytes: Int) async throws -> Data? {
+    guard position < data.count else { return nil }
+    let end = min(data.count, position + maxBytes)
+    defer { position = end }
+    return data.subdata(in: position..<end)
+  }
+
+  func close() async {}
+}
+
+// The image your app holds, and its reference: the compressed file's size and SHA-256.
+let photo = Data((0..<16).map { UInt8($0) })
+let ref = ImageRef(
+  id: "photo-1", mediaType: "image/png", byteCount: Int64(photo.count),
+  sha256: SHA256.hash(data: photo).map { String(format: "%02x", $0) }.joined())
+
+// The adapter declares the image input its model accepts.
+let scripted = ScriptedAdapter([.respond(text: "A photo.")])
+let adapter = ModelAdapter.host(
+  scripted, identity: "scripted",
+  imageInput: ImageInput(
+    mediaTypes: ["image/png"], maxImagesPerRequest: 1, maxBytesPerImage: 5_242_880,
+    maxBytesPerRequest: 5_242_880))
+
 let session = try Session(
-  id: "s-\(UUID().uuidString)",
-  config: SessionConfig(
-    instructions: "be brief",
-    budgets: Budgets(maxTurns: 4, maxToolCalls: 4, maxRepairs: 1, wallDeadlineMillis: 20_000)),
+  config: SessionConfig(instructions: "Describe images."),
   adapter: adapter,
-  store: store,
-  imageSource: source
-)
-// `ref`: the image's reference, as below; `fixture.session` is the session above.
-ImageRef(
-  id: "img-1", mediaType: "image/png", byteCount: Int64(bytes.count),
-  sha256: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined())
-let outcome = await fixture.session.run(
-  parts: [.text("what is this?"), .image(ref)], sink: { _ in })
+  imageSource: MemoryImageSource(images: ["photo-1": photo]))
+
+let outcome = await session.run(
+  parts: [.text("What is in this photo?"), .image(ref)], sink: { _ in })
 ```
+
+The test then checks that the run completed with `A photo.`, that the model was called once, and
+that the request carried the photo's bytes.
 
 A Swift-authored adapter receives `HostModelRequest` format 2. Its `images` carry the bytes of
 every image the messages reference. The facade's limits, failure codes and contract are those of

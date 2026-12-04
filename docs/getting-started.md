@@ -76,55 +76,15 @@ A user message can hold images. To send one, you need three things:
 - **an `ImageRef`** for each image: your id for it, its media type, the size of the compressed file
   and its lowercase hex SHA-256.
 
-The lines below come from
-[`ImageSendTest`](../pizco-testing/src/commonTest/kotlin/es/wiyarmir/pizco/testing/ImageSendTest.kt):
-its `boundariesAreInclusive` case and the helpers it uses. That case sends four 5 MiB images, the
-most one message may hold.
+The example below is
+[`ImageDocExampleTest`](../pizco-testing/src/commonTest/kotlin/es/wiyarmir/pizco/testing/ImageDocExampleTest.kt),
+which compiles and runs it on every platform. `MemoryImageSource` serves the bytes from memory, in
+reads whose size the session chooses; a real host would read a file or a photo library instead.
 
 ```kotlin
-// The adapter's image input: here, core's own ceilings.
-ImageInput(
-  mediaTypes = ImageLimits.DEFAULT_MEDIA_TYPES,
-  maxImagesPerRequest = 8,
-  maxBytesPerImage = 5_242_880,
-  maxBytesPerRequest = 20_971_520,
-)
-ModelCapabilities(structuredActions = true, streaming = true, imageInput = imageInput)
-
-// The session reads image bytes from `source`; `limits` may only lower core's.
-SessionConfig(
-  adapter = adapter,
-  tools = ToolRegistry.build {},
-  instructions = "describe images",
-  store = store,
-  imageSource = source,
-  imageLimits = limits,
-)
-
-// One user message: text and image parts, in order.
-UserPart.Image(ImageRef(imageId, mediaType, byteCount, sha256))
-fun bigImage(n: Int) = image(imageId = "b$n", byteCount = 5_242_880, sha256 = BIG_SHA256)
-val parts =
-  listOf(
-    UserPart.Text("first two"),
-    bigImage(0),
-    bigImage(1),
-    UserPart.Text("then two more"),
-    bigImage(2),
-    bigImage(3),
-  )
-
-val result = session.send(parts)
-```
-
-An `ImageSource` serves the bytes in reads whose size the session chooses. This one, from
-[`LiveSmokeTest`](../pizco-model-http/src/jvmTest/kotlin/es/wiyarmir/pizco/model/http/LiveSmokeTest.kt),
-serves them from memory:
-
-```kotlin
-class MemoryImageSource(private val images: Map<ImageRef, ByteArray>) : ImageSource {
+class MemoryImageSource(private val images: Map<String, ByteArray>) : ImageSource {
   override suspend fun open(id: String): ImageReader? {
-    val bytes = images.entries.firstOrNull { it.key.id == id }?.value ?: return null
+    val bytes = images[id] ?: return null
     var position = 0
     return object : ImageReader {
       override suspend fun read(buffer: ByteArray, offset: Int, maxBytes: Int): Int {
@@ -139,10 +99,53 @@ class MemoryImageSource(private val images: Map<ImageRef, ByteArray>) : ImageSou
     }
   }
 }
+
+// The image your host holds, and its reference: the compressed file's size and SHA-256.
+val photo = ByteArray(16) { it.toByte() }
+val ref =
+  ImageRef(
+    id = "photo-1",
+    mediaType = "image/png",
+    byteCount = photo.size.toLong(),
+    sha256 = "be45cb2605bf36bebde684841a28f0fd43c69850a3dce5fedba69928ee3a8991",
+  )
+
+// The adapter declares the image input its model accepts.
+val adapter =
+  ScriptedModelAdapter(
+    listOf(ScriptedModelAdapter.text("A photo.")),
+    capabilities =
+      ModelCapabilities(
+        structuredActions = true,
+        streaming = true,
+        imageInput =
+          ImageInput(
+            mediaTypes = setOf("image/png"),
+            maxImagesPerRequest = 1,
+            maxBytesPerImage = 5_242_880,
+            maxBytesPerRequest = 5_242_880,
+          ),
+      ),
+  )
+
+val config =
+  SessionConfig(
+    adapter = adapter,
+    tools = ToolRegistry.build {},
+    instructions = "Describe images.",
+    imageSource = MemoryImageSource(mapOf("photo-1" to photo)),
+  )
+val session = Session(SessionId("images"), config)
+
+val result = session.send(listOf(UserPart.Text("What is in this photo?"), UserPart.Image(ref)))
 ```
 
-Before the run starts, `send` checks each image against the limits and reads it once to verify its
-size and digest. A rejection returns `RunResult.Failed` with an image code and touches neither the
+The test then checks that the run completed with `A photo.`, that the model was called once, and
+that the request carried the photo's bytes.
+
+Core never decodes an image, so the 16 bytes here stand in for a real PNG file. Before the run
+starts, `send` checks each image part against the limits and reads it once to verify its size and
+digest. A rejection returns `RunResult.Failed` with an image code and touches neither the
 store nor the model. The session reads the images again before every model request. You own
 retention: restoring a transcript does not restore its images. See
 [Images](runtime-reference.md#images) in the runtime reference.

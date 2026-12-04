@@ -396,7 +396,8 @@ the next revision.
   (R-493).
 - `HostImageInput` goes on `Adapters.http` and `Adapters.host`. `Adapters.http` reports a negative
   limit as an `AdapterOutcome` error. `Adapters.host` has no error channel, so it reads a negative
-  limit as 0, and every image sent through it then fails `image_limit_exceeded` (R-492).
+  limit as 0, and every image of an accepted media type sent through it then fails
+  `image_limit_exceeded` (R-492).
 - `ImageSourceHandler` and `ImageReaderHandler` follow the facade's start / completion / cancel
   token shape. Each read asks the host for core's `maxBytes`, which is at most 65 536. A chunk
   longer than requested breaks the contract: nothing is copied and the run fails

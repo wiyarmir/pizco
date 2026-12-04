@@ -90,12 +90,12 @@ in ADR 0004.
 ## Deadlines
 
 `Budgets.wallDeadline` bounds the whole run, not just the gaps between engine steps: every
-suspending host boundary (model generation, `ExecutionPolicy`, `EventSink.emit`, tool execution,
-and the image reads before each model request) is individually wrapped so a single hanging call
-cannot hold the run lock past the deadline. A timeout during generation, policy, a sink, an image
-read, or a READ tool ends the run as `RunResult.Exhausted(BudgetLimit.WALL_DEADLINE)`. A timeout
-**during a WRITE tool's execution** does not: because the mutation may or may not have committed, it is treated exactly like an
-uncertain tool failure — the action is recorded `Uncertain`, and the run becomes
+suspending host boundary (model generation, `ExecutionPolicy`, `EventSink.emit`, tool execution, and
+the image reads before each model request) is individually wrapped so a single hanging call cannot
+hold the run lock past the deadline. A timeout during generation, policy, a sink, an image read, or
+a READ tool ends the run as `RunResult.Exhausted(BudgetLimit.WALL_DEADLINE)`. A timeout **during a
+WRITE tool's execution** does not: because the mutation may or may not have committed, it is treated
+exactly like an uncertain tool failure — the action is recorded `Uncertain`, and the run becomes
 `RunResult.RecoveryRequired`, requiring an explicit `recover()`/`reconcile()` before the barrier
 lifts. `Budgets.cleanupDeadline` separately bounds every terminal or best-effort boundary that runs
 after the run has already decided its outcome, so a hung store or sink cannot block your own
@@ -132,7 +132,6 @@ without subscribing to events.
 Both `recover()` and `reconcile()` durably record a resolution even when the run's wall budget is
 already exhausted (R-46): a WRITE that timed out has, by definition, no remaining wall time left, so
 resolving it must not depend on any being left.
-
 
 ## Images
 
@@ -194,7 +193,7 @@ endpoint cannot be asked whether the model has vision: declare what you know the
 1. the image capability and the media types (`UNSUPPORTED_INPUT`);
 2. the per-message count, the per-request count, each declared size and the message's summed
    declared size (`IMAGE_LIMIT_EXCEEDED`);
-3. the bytes of each image, read once with their length and SHA-256 checked.
+3. the bytes of each image part, read once per occurrence with their length and SHA-256 checked.
 
 A rejection returns `RunResult.Failed` under a fresh run id that is never persisted. It loads
 nothing, writes nothing, emits no event and makes no model call. Only your cancellation of `send`
