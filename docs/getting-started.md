@@ -63,6 +63,90 @@ for the execution contract (one action per turn, the three validation checks, RE
 kinds, idempotency and dedupe, confirmation, cancellation, and reopen normalisation) and
 [`docs/schema-subset.md`](schema-subset.md) for the argument schema subset.
 
+## Sending an image
+
+A user message can hold images. To send one, you need three things:
+
+- **an adapter that declares image input.** Its `ModelCapabilities.imageInput` says which media
+  types and sizes it accepts. For `OpenAiChatAdapter` you declare it in
+  `OpenAiChatConfig.imageInput`, because the endpoint cannot be asked. An adapter that declares
+  none refuses images at `send`.
+- **an `ImageSource`** in `SessionConfig.imageSource`, from which the session reads the bytes. You
+  keep the images; the transcript stores only a reference.
+- **an `ImageRef`** for each image: your id for it, its media type, the size of the compressed file
+  and its lowercase hex SHA-256.
+
+The lines below come from
+[`ImageSendTest`](../pizco-testing/src/commonTest/kotlin/es/wiyarmir/pizco/testing/ImageSendTest.kt):
+its `boundariesAreInclusive` case and the helpers it uses. That case sends four 5 MiB images, the
+most one message may hold.
+
+```kotlin
+// The adapter's image input: here, core's own ceilings.
+ImageInput(
+  mediaTypes = ImageLimits.DEFAULT_MEDIA_TYPES,
+  maxImagesPerRequest = 8,
+  maxBytesPerImage = 5_242_880,
+  maxBytesPerRequest = 20_971_520,
+)
+ModelCapabilities(structuredActions = true, streaming = true, imageInput = imageInput)
+
+// The session reads image bytes from `source`; `limits` may only lower core's.
+SessionConfig(
+  adapter = adapter,
+  tools = ToolRegistry.build {},
+  instructions = "describe images",
+  store = store,
+  imageSource = source,
+  imageLimits = limits,
+)
+
+// One user message: text and image parts, in order.
+UserPart.Image(ImageRef(imageId, mediaType, byteCount, sha256))
+fun bigImage(n: Int) = image(imageId = "b$n", byteCount = 5_242_880, sha256 = BIG_SHA256)
+val parts =
+  listOf(
+    UserPart.Text("first two"),
+    bigImage(0),
+    bigImage(1),
+    UserPart.Text("then two more"),
+    bigImage(2),
+    bigImage(3),
+  )
+
+val result = session.send(parts)
+```
+
+An `ImageSource` serves the bytes in reads whose size the session chooses. This one, from
+[`LiveSmokeTest`](../pizco-model-http/src/jvmTest/kotlin/es/wiyarmir/pizco/model/http/LiveSmokeTest.kt),
+serves them from memory:
+
+```kotlin
+class MemoryImageSource(private val images: Map<ImageRef, ByteArray>) : ImageSource {
+  override suspend fun open(id: String): ImageReader? {
+    val bytes = images.entries.firstOrNull { it.key.id == id }?.value ?: return null
+    var position = 0
+    return object : ImageReader {
+      override suspend fun read(buffer: ByteArray, offset: Int, maxBytes: Int): Int {
+        if (position == bytes.size) return -1
+        val count = minOf(maxBytes, bytes.size - position)
+        bytes.copyInto(buffer, offset, position, position + count)
+        position += count
+        return count
+      }
+
+      override suspend fun close() = Unit
+    }
+  }
+}
+```
+
+Before the run starts, `send` checks each image against the limits and reads it once to verify its
+size and digest. A rejection returns `RunResult.Failed` with an image code and touches neither the
+store nor the model. The session reads the images again before every model request. You own
+retention: restoring a transcript does not restore its images. See
+[Images](runtime-reference.md#images) in the runtime reference.
+
 ## From published artifacts
 
 Pizco's runtime modules are published to GitHub Packages for JVM and Android hosts. This path uses

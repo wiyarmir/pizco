@@ -180,7 +180,9 @@ process memory is bounded.
   tool rounds. Unsupported images end the run with the new run-level failure `UNSUPPORTED_INPUT`
   before inference and before any further model-driven tool call. It never bypasses recovery
   obligations for previously started writes. Missing bytes, digest mismatch and oversized input are
-  distinct typed failures. History is never discarded.
+  distinct typed failures. History is never discarded *by image handling*; the configured
+  retention (`SessionConfig.maxTranscriptMessages`, the context selector's tail) is unchanged
+  (P-18).
 
 ### 2.5 Wire encoding (HTTP)
 

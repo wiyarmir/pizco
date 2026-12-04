@@ -19,8 +19,11 @@ hand-maintained constant checked against `pizcoVersion`.
 The binding design is `docs/superpowers/specs/2026-12-03-m5-runtime-beta-design.md` (§1 for this
 section). Codex decided its open points in the maintainer's stead (R-445…R-447) and approved the
 plan `docs/superpowers/plans/2026-12-03-m5-runtime-beta.md` (R-448), whose proposed rulings P-1…P-22
-are R-449…R-470; the details taken while building publication are R-473…R-477 in
-[rulings.md](rulings.md).
+are R-449…R-470; the details taken while building publication are R-473…R-477, and those taken
+while building image input R-484…R-495, in [rulings.md](rulings.md).
+
+Before image input, a user message was one string, and nothing in a session could refer to bytes
+the host holds. A host with a camera or a photo library had no way to show the model an image.
 
 ## Decision
 
@@ -192,3 +195,282 @@ Kotlin/iOS consumption (the native variants are published and inventory-checked,
 the registry); browser publication acceptance (the browser consumer still reads the JS variants
 from a local evidence repository, ADR 0012); publishing `pizco-model-llama`. JVM and Android
 publication is not completion of the product brief's whole distribution promise.
+
+### Image input
+
+Spec §2 is the binding design. A user message can hold images. The transcript stores a
+reference to each image, and the host keeps the bytes. Core reads the bytes from the host, within
+fixed limits, when the message is sent and again each time it builds a model request.
+
+#### Parts
+
+`Message.User(content: List<UserPart>)` holds ordered parts: `UserPart.Text(text)` and
+`UserPart.Image(ref)`. The list is never empty. `Message.User(text)` stays: it builds one text
+part. `User.text` joins the text parts with `"\n"` and skips images. It is a convenience and is
+never serialized. The serialized form is
+`{"type":"user","content":[{"type":"text","text":…},{"type":"image","ref":{…}}]}`.
+
+`Session.send(parts)` sits beside `send(text)`, which sends one text part. An empty `parts` list is
+a caller error: it throws `IllegalArgumentException` before any check (R-485).
+
+#### References and the bounded reader
+
+`ImageRef(id, mediaType, byteCount, sha256)` is what the transcript stores. `byteCount` is the size
+of the compressed file. `sha256` is its lowercase hex SHA-256. The constructor refuses a blank id,
+a size that is not positive and a digest that is not 64 lowercase hex characters. Bytes never enter
+`SessionState`.
+
+The host gives the session an `ImageSource` (`SessionConfig.imageSource`). Its
+`open(id): ImageReader?` returns null when the host no longer has the image. The reader is a pull
+interface, and core decides every size (P-11):
+
+- core allocates one buffer of `byteCount + 1` bytes. It does so only after the declared size has
+  passed the per-image limit;
+- each `read(buffer, offset, maxBytes)` asks for at most 65 536 bytes and never past the buffer.
+  The reader returns 1 to `maxBytes` bytes, or -1 at the end. Any other count breaks the
+  contract;
+- core stops after `byteCount + 1` bytes. An image longer than declared is detected without reading
+  the rest of it;
+- core calls `close()` exactly once, in `finally` under `NonCancellable`. This also happens after a
+  failure or a cancellation. If `close()` throws after a good read, the result is
+  `IMAGE_UNAVAILABLE`. If the read had already failed, that failure stands (R-484).
+
+Core then checks the length and the SHA-256. The SHA-256 is an incremental pure-Kotlin
+implementation in `pizco-core`, so it needs no new dependency (P-10). On success the bytes are
+copied to their exact length (R-487). They travel only in the transient
+`ModelRequest.images: Map<ImageRef, ByteArray>`, which is never persisted or logged.
+
+Cancellation is never turned into a failure: it propagates from `open`, `read` and `close`. So do
+fatal throwables under Arrow's non-fatal semantics (R-25).
+
+**The host owns retention and deletion.** Core never copies an image into its own storage.
+Restoring a transcript does not restore its images. If an image the transcript refers to is gone,
+every request whose context holds it fails `IMAGE_UNAVAILABLE` ([History and
+retention](#history-and-retention)).
+
+#### Limits
+
+`SessionConfig.imageLimits` is an `ImageLimits`. Its defaults are also its ceilings, so a host can
+lower any value and narrow the media types, but never raise them. The constructor refuses anything
+above a ceiling.
+
+| Limit | Ceiling |
+|---|---|
+| media types | `image/jpeg`, `image/png`, `image/webp` (exact, case-sensitive) |
+| images per user message | 4 |
+| bytes per image | 5 242 880 (5 MiB) |
+| images per request | 8 |
+| bytes per request | 20 971 520 (20 MiB) |
+
+Sizes are compressed file bytes before base64. Every occurrence of an image counts toward the
+per-request limits, even when the same reference appears twice. These limits bound images only.
+They do not bound text input or the process's total memory.
+
+#### Capability
+
+`ModelCapabilities.imageInput: ImageInput?` says what an adapter accepts: media types,
+`maxImagesPerRequest`, `maxBytesPerImage` and `maxBytesPerRequest`, each non-negative. Null means
+the adapter takes no images, and that is the default. Core works with the **effective** limits:
+
+- the media types of core and the adapter, intersected;
+- for each per-request and per-image limit, the smaller of core's and the adapter's value;
+- the per-message count from core alone.
+
+`OpenAiChatAdapter` reports `OpenAiChatConfig.imageInput`, which defaults to null. The host
+declares it, because the protocol cannot tell whether the configured model has vision.
+`LlamaAdapter` always reports null.
+
+#### When images are checked
+
+**At `send(parts)`** (P-8, R-485). The check runs before any store access, so it happens before the
+session is loaded, created or normalised. In order:
+
+1. `UNSUPPORTED_INPUT` if the adapter takes no image.
+2. `UNSUPPORTED_INPUT` if a media type is outside the effective set.
+3. `IMAGE_LIMIT_EXCEEDED` if any of these fails:
+   - the per-message count;
+   - the message's image count against the effective per-request count;
+   - each declared size against the per-image limit;
+   - the sum of the message's declared sizes, every occurrence counted, against the per-request
+     bytes.
+4. Each image part is read once, in message order, and its length and digest are checked. The first
+   failure wins.
+
+The message alone is a lower bound on any request that carries it. So a message over a per-request
+limit could never be sent, and it is refused here, before any read.
+
+A rejection returns `RunResult.Failed` under a fresh run id that is never persisted, with zero
+usage. It loads nothing, writes nothing, emits no event and makes no model call, even on a session
+that was never opened. The bytes read at send are discarded.
+
+Send-time reads have no wall-deadline bound, because no run exists yet. Only the host's
+cancellation of `send` bounds them (R-486). This is a recorded follow-up in the
+[roadmap](../roadmap.md#milestone-5-follow-ups-recorded-2026-12-03-from-the-m5-build).
+
+**Before every model request** (P-9, R-486). This means the first request and every repair, in
+every turn, so it also covers requests between tool rounds and after a restore. Core resolves the
+images of the selected context again, and caches nothing. A context without images skips this
+step entirely. Otherwise, in order:
+
+1. `UNSUPPORTED_INPUT` if the adapter takes no image. This covers restored history.
+2. Every user message that holds an image passes the send-time checks 1 to 3 again, under the
+   current limits.
+3. Every occurrence in the context counts against the per-request count, and its declared size
+   against the per-request bytes (`IMAGE_LIMIT_EXCEEDED`). Nothing has been read yet.
+4. Each distinct reference is read once.
+
+Images outside the selected context are neither read nor required.
+
+The whole resolution runs under the run's remaining wall time, like every other suspending host
+boundary. An `ImageSource` that has not answered by the deadline ends the run as
+`Exhausted(WALL_DEADLINE)` before that inference, and the reader is still closed. Any other failure
+ends the run as `RunResult.Failed` before that inference, and the transcript stays as it is.
+
+An image failure never bypasses a recovery obligation. Consider a WRITE left uncertain by a run that
+is now `RecoveryRequired`: `recover()` records its resolution first, and only then can the next
+request build fail.
+
+#### Failure codes
+
+Four run-level `FailureCodes` (P-9):
+
+- `UNSUPPORTED_INPUT` (`unsupported_input`): the adapter takes no images, or a media type is
+  outside the effective set.
+- `IMAGE_LIMIT_EXCEEDED` (`image_limit_exceeded`): a declared size or count is beyond an effective
+  limit, which is checked before any read. Observed bytes beyond the per-image limit give the same
+  code.
+- `IMAGE_DIGEST_MISMATCH` (`image_digest_mismatch`): the length or the SHA-256 differs from the
+  reference, within the limit.
+- `IMAGE_UNAVAILABLE` (`image_unavailable`): any of these:
+  - no source is configured;
+  - the source no longer has the image;
+  - `open`, `read` or `close` fails with a non-cancellation throwable;
+  - the reader breaks its contract.
+
+#### Wire encoding
+
+`RequestEncoder` keeps a text-only user message as string `content`, so every text-only body is
+unchanged on the wire. A user message with an image becomes an array of OpenAI content parts, in
+part order: `{"type":"text","text":…}` and
+`{"type":"image_url","image_url":{"url":"data:<mediaType>;base64,<…>"}}`. The base64 is standard,
+from `kotlin.io.encoding.Base64`, and each occurrence is encoded where it appears.
+
+Recordings must not commit image bytes. `maskImageData` rewrites every `image_url` object's `data:`
+URL to `data:<mediaType>;sha256=<hex>;bytes=<n>`, wherever it sits in the body, and copies every
+other value unchanged. It refuses a `data:` URL that is not base64 (R-488). The recorder and
+`FixtureAuthoringTest` mask before writing. Replay masks the outgoing request the same way, so the
+recorded and replayed bodies compare equal exactly when their images are equal.
+
+One live smoke against Ollama `qwen3.8:27b-mlx` showed that an image reaches a real
+OpenAI-compatible server as an `image_url` part and is answered. This is transport compatibility
+only, not model quality; see the
+[record](../evidence/2026-12-04-ollama-image-smoke.md) (P-17, R-489, R-490). Its masked recording
+replays in `FixtureReplayTest`.
+
+#### Session format 2
+
+`SESSION_FORMAT_VERSION` is 2. Every write carries `"formatVersion":2` explicitly, so a build that
+reads only format 1 refuses it as `IncompatibleFormat`. A record with no `formatVersion` is format
+1, **permanently**: that meaning never changes in a later format.
+
+`SessionStateCodec` is the one decoder and encoder for stored sessions. `InMemorySessionStore`, the
+Apple facade's store, the Android example's `FileSessionStore` and the browser's
+`IndexedDbSessionStore` all decode through it. It reads each format as follows:
+
+- **Format 1** is migrated structurally (P-7). Each `{"type":"user","text":t}` becomes
+  `{"type":"user","content":[{"type":"text","text":t}]}`, with `t` carried over byte for byte and
+  every other value untouched. The result then decodes as format 2.
+- **Format 2** decodes as is.
+- **Any other version** raises `StoreFailure.IncompatibleFormat`. A record that cannot be read at
+  all raises `StoreFailure.Io`.
+
+Decoding never writes. A migrated record is rewritten only by the store's next compare-and-set, at
+the next revision.
+
+#### Bridges
+
+**Apple facade.** The facade has its own image types:
+
+- `HostUserPart.text`/`.image` build the parts. `SessionHandle.startRun(parts, sink)` refuses empty
+  parts, and an image part that `ImageRef` would refuse, as `FAILED(invalid_argument)` before core
+  (R-493).
+- `HostImageInput` goes on `Adapters.http` and `Adapters.host`. `Adapters.http` reports a negative
+  limit as an `AdapterOutcome` error. `Adapters.host` has no error channel, so it reads a negative
+  limit as 0, and every image sent through it then fails `image_limit_exceeded` (R-492).
+- `ImageSourceHandler` and `ImageReaderHandler` follow the facade's start / completion / cancel
+  token shape. Each read asks the host for core's `maxBytes`, which is at most 65 536. A chunk
+  longer than requested breaks the contract: nothing is copied and the run fails
+  `image_unavailable` (P-13).
+- Kotlin-side cancellation cancels the host call through `HostCancelToken`. An opened reader is
+  always closed exactly once, even when the open is answered after the run gave up on it (R-494).
+
+`HostModelRequest`, the JSON a Swift-authored adapter receives, always writes `"format":2`. Kotlin
+and Swift both accept only an explicit 2 (P-12). Its `images` list carries `id`, `mediaType`,
+`byteCount`, `sha256` and base64 `data` for every image the messages reference, in first-occurrence
+order. The list is omitted when empty, and Swift reads a missing `images` as empty (R-493).
+`LlamaBridge.prepare` answers `{"invalid": …}` for any request with image bytes or an image part.
+
+**Swift.** `PizcoSwift` mirrors the facade:
+
+- the types `UserPart`, `ImageRef` and `ImageInput`;
+- `Session.run(parts:)` and `run(parts:sink:)`;
+- a trailing `imageInput:` on `ModelAdapter.host` and `ModelAdapter.http`, and
+  `Session(…, imageSource:)`.
+
+The reader is the same pull shape: `ImageSource.open(id:) async throws -> (any ImageReader)?`,
+`ImageReader.read(maxBytes:) async throws -> Data?` (nil at the end) and `close() async`. A
+cancelled run cancels the read's task. `close()` runs only after that read has returned or thrown,
+so a reader never sees `close()` overlap its own read (R-494). A read that ignores cancellation
+therefore delays `close()`, which is a recorded follow-up.
+
+**Llama.** A `Session` over `LlamaAdapter` returns core's `unsupported_input`, at send or, for
+restored history, at request build, before the adapter is reached. The engine refuses image input
+on its own as `llama_unsupported_input`, and only a direct `prepare`/`generate` call reaches that
+refusal. No generation, prompt render or diagnostics record exists for it (R-491).
+
+The examples gained no image feature. The Android and browser stores now decode through the shared
+codec, and the iOS example's diagnostic adapter reads the user message's `content` parts.
+
+#### Deferred
+
+The following are not in this milestone:
+
+- remote images by URL;
+- image output;
+- audio and video;
+- embedded vision.
+
+The build recorded three follow-ups in the
+[roadmap](../roadmap.md#milestone-5-follow-ups-recorded-2026-12-03-from-the-m5-build): a bound on
+send-time reads, Swift reads that ignore cancellation, and the Kotlin/Native 2.4.10 miscompile
+that shapes `resolveContext`.
+
+### History and retention
+
+Image validation and image failures never discard history. They never strip, rewrite or drop an
+image part (P-18). The explicit retention that existed before images is unchanged:
+
+- `SessionConfig.maxTranscriptMessages` (default 200) trims the oldest unprotected groups when the
+  session is opened and before every persist;
+- `TailContextSelector` (default 40 messages) bounds the context selected for each request.
+
+The runtime does not keep all history forever, and no document should say it does.
+
+**Over-limit context** (P-19). A context can hold more image bytes or images than one request
+allows, even though every message passed alone at send. Then every request built from that context
+fails `IMAGE_LIMIT_EXCEEDED`. A context holding an image the adapter does not take fails
+`UNSUPPORTED_INPUT` the same way. The default selector does not silently skip images.
+
+Recovery is the host's choice of context. A `ContextSelector` that keeps message and tool groups
+intact, for example a smaller `TailContextSelector`, removes the failure. With the default finite
+tail, the failure ends by itself once the offending messages leave the window. The same holds for
+an image the host has deleted: it fails `IMAGE_UNAVAILABLE` until it leaves the window.
+
+`ImageHistoryTest` covers both rules:
+
+- `anImageFailureKeepsHistoryUnderTheConfiguredRetention`: under a cap of 6, a run that fails
+  `IMAGE_UNAVAILABLE` leaves the same trimming as a run that fails on a text-only message. Every
+  image part still in the window is present and unmodified;
+- `hostContextSelectionRecoversFromAnOverLimitContext`: a reopened session with
+  `TailContextSelector(maxMessages = 2)` completes. The stored transcript still holds every image
+  part.

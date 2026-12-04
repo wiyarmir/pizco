@@ -31,6 +31,10 @@ Pizco provides:
   is uncertain. The transcript is soft-bounded by `SessionConfig.maxTranscriptMessages` (default
   200, minimum 4): unresolved tool calls are always kept, trimmed messages are counted in
   `droppedMessages`, and context selectors that build model requests see this retained history.
+- **Image input** in user messages, by reference: the host keeps the images, and the session
+  reads them through a bounded `ImageSource` at send and before each model request, within fixed
+  limits (4 per message, 5 MiB each, 8 and 20 MiB per request) and only for adapters that declare
+  image input.
 - **Deterministic testing tools** to script model responses and exercise failures and cancellation.
 
 The aim is to make small, focused AI features practical, including those powered by local models.
@@ -251,6 +255,49 @@ deployment targets iOS 17.0 and macOS 14.0). `swift/PizcoSwift` is a SwiftPM pac
 an `actor Session`, a pull `AsyncSequence` of run events, and Swift protocols for a host-authored
 tool, store, policy and model adapter. See
 [ADR 0008](docs/decisions/0008-swift-facade-and-apple-packaging.md).
+
+**Images from Swift.** A run's user message can hold ordered `UserPart`s: `.text(String)` and
+`.image(ImageRef)`. The adapter declares what it accepts with an `ImageInput`, passed as the
+trailing `imageInput:` of `ModelAdapter.host` or `ModelAdapter.http`. With none, an image is
+refused at send with `unsupported_input`. The session reads the bytes from your `ImageSource`,
+which uses a pull shape:
+
+- `open(id:) async throws -> (any ImageReader)?` returns nil when you no longer have the image;
+- `read(maxBytes:) async throws -> Data?` returns at most `maxBytes` bytes, or nil at the end;
+- `close() async` is called exactly once per opened reader.
+
+The runtime asks for at most 65 536 bytes per read. Returning more than `maxBytes` fails the run
+with `image_unavailable`. A cancelled run cancels the read's task, and `close()` follows once that
+read has returned. These lines are from
+[`ImageInputTests`](swift/PizcoSwift/Tests/PizcoSwiftTests/ImageInputTests.swift), which runs a
+scripted host adapter:
+
+```swift
+// The test passes `png` to its fixture as `imageInput`.
+let png = ImageInput(
+  mediaTypes: ["image/png"], maxImagesPerRequest: 8, maxBytesPerImage: 5_242_880,
+  maxBytesPerRequest: 20_971_520)
+let adapter = ModelAdapter.host(scripted, identity: "scripted-images", imageInput: imageInput)
+let session = try Session(
+  id: "s-\(UUID().uuidString)",
+  config: SessionConfig(
+    instructions: "be brief",
+    budgets: Budgets(maxTurns: 4, maxToolCalls: 4, maxRepairs: 1, wallDeadlineMillis: 20_000)),
+  adapter: adapter,
+  store: store,
+  imageSource: source
+)
+// `ref`: the image's reference, as below; `fixture.session` is the session above.
+ImageRef(
+  id: "img-1", mediaType: "image/png", byteCount: Int64(bytes.count),
+  sha256: SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined())
+let outcome = await fixture.session.run(
+  parts: [.text("what is this?"), .image(ref)], sink: { _ in })
+```
+
+A Swift-authored adapter receives `HostModelRequest` format 2. Its `images` carry the bytes of
+every image the messages reference. The facade's limits, failure codes and contract are those of
+[ADR 0014](docs/decisions/0014-publication-and-image-input.md#bridges).
 
 A fourth product, `PizcoLlama`, adds embedded llama.cpp inference: an `actor LlamaEngine` over the
 `pizco-model-llama` C shim and an adapter that speaks the shared action protocol through the
@@ -514,9 +561,10 @@ evidence, not device evidence.
 
 ## Documentation
 
-- [Getting started](docs/getting-started.md) — tool definition and a complete session example.
+- [Getting started](docs/getting-started.md) — tool definition, a complete session example, and
+  sending an image.
 - [Runtime reference](docs/runtime-reference.md) — error codes, deadlines, write deduplication,
-  and recovery.
+  recovery, and images.
 - [Tool schemas](docs/schema-subset.md) — supported argument-schema features.
 - [Development](docs/development.md) — build, formatting, and CI commands.
 - [Testing strategy](docs/testing-strategy.md) — what the tests establish and what remains to measure.
@@ -542,6 +590,9 @@ evidence, not device evidence.
   browser consumer and IndexedDB persistence.
 - [ADR 0013](docs/decisions/0013-corpus-evaluation.md) — the held-out corpora, the campaign runner
   and the viability gate; the search contract itself is in ADR 0005.
+- [ADR 0014](docs/decisions/0014-publication-and-image-input.md) — publication to GitHub Packages,
+  the release job and its verified consumers, and image input: references, the bounded reader,
+  limits, session format 2 and history.
 - [Evidence records](docs/evidence/README.md) — the measurement terms, the grading vocabulary and
   the labels every record uses.
 
