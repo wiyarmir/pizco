@@ -56,12 +56,15 @@ platforms' figures under one key are still never combined.
 
 | Term | Definition | Android key | iOS key |
 |---|---|---|---|
-| Fresh-process model load | Process start — the first call into the engine — to engine ready, in a process that had not previously loaded the model. Filesystem cache state is recorded as unknown. On iOS, `LlamaEngine.load` digests the model file (SHA-256) before the native open, so the figure includes reading the whole file once; the record's `load` label says so | `freshProcessModelLoadMs` | `freshProcessModelLoadMs` |
+| Fresh-process model load | Process start — the first call into the engine — to engine ready, in a process that had not previously loaded the model. Filesystem cache state is recorded as unknown | `freshProcessModelLoadMs` | `freshProcessModelLoadMs` |
 | Native first token | Generate start — the adapter's own entry, before the request is prepared or the prompt rendered — to the first sampled token | `nativeFirstTokenMs` | `nativeFirstTokenMs` |
 | First visible output | Generate start to the first `TextDelta` delivered to the host. Only meaningful with streaming on, and it is not the same number as native first token | `firstVisibleOutputMs` | `firstVisibleOutputMs` |
 | End to end | Generate start to the terminal event | `endToEndMs` | `endToEndMs` |
 | Decode rate | Generated tokens divided by decode wall time, **excluding** prompt processing | `decodeTokensPerSecond` | `decodeTokensPerSecond` |
 | Cancellation latency | The cancel call to the native loop's exit. On iOS the figure is an upper bound that includes the adapter's return and the 25 ms polling interval (R-236), so values of 26–27 ms show the observation resolution, not the native exit time | — | — |
+
+On both platforms the shipped `LlamaEngine.load` digests the model file (SHA-256) before the native
+open, so `freshProcessModelLoadMs` includes one full read of the file.
 
 ### Memory — Android
 
@@ -145,8 +148,11 @@ measured, waits at the gate first (`examples/perf/perf_gate.sh`, shared by the p
   probe's `atSeconds`, `ok` and `status` line) and `thermalAtGate` (null after a timeout). Android's
   two setup invocations, which measure nothing (the app creating its model directory and checking
   the model from its own process), are probed the same way with no cooldown. iOS's one setup
-  launch, the app opening the model and checking its size and SHA-256, measures nothing and runs
-  ungated, after the container checksum and before the first gated case. Each record also states the platform's own thermal status at its start and end
+  launch, the app opening the container's copy of the model and checking its size and SHA-256 (the
+  container checksum), measures nothing and runs ungated, before the first gated case. A gate whose
+  probe cannot answer (on iOS, a probe launch devicectl refuses or that does not end) is aborted at
+  once rather than polled until the timeout: its line carries `"aborted": true` and `abortReason`,
+  and the whole run stops. Each record also states the platform's own thermal status at its start and end
   (`thermalAtStart`, `thermalAtEnd`).
 
 A case is summarised only from one warm-up and ten measured records from eleven distinct pids. The

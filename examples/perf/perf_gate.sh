@@ -24,6 +24,12 @@
 #    On timeout prints the same JSON line with "timeout":true and "thermalAtGate":null on stdout,
 #    `thermal gate timeout after <n> s` on stderr, and returns 1; stdout is valid JSON either way.
 #    The caller stops the whole run there: the records so far are kept, and the case is incomplete.
+# 4. If a line of the probe's output starts `PERF_GATE_ABORT: <reason>`, the probe is saying no
+#    answer can come (for example the device refused the probe launch), so the gate stops at once
+#    rather than polling until the timeout: it prints the same JSON line with "timeout":false,
+#    "aborted":true, "abortReason":<reason> and "thermalAtGate":null on stdout,
+#    `thermal gate aborted: <reason>` on stderr, and returns 2. Only an aborted line carries
+#    `aborted`; a probe that never prints the marker (Android's) never sees this path.
 
 # A JSON string literal for $1: backslash, quote and control characters escaped.
 perf_gate_json_string() {
@@ -41,7 +47,7 @@ perf_gate() {
   local cooldown="${PIZCO_PERF_COOLDOWN_SECONDS:-60}"
   local poll="${PIZCO_PERF_POLL_SECONDS:-30}"
   local timeout="${PIZCO_PERF_TIMEOUT_SECONDS:-1200}"
-  local probes="" output status passed elapsed started
+  local probes="" output status passed elapsed started abort
 
   sleep "$cooldown"
   started=$SECONDS
@@ -49,6 +55,16 @@ perf_gate() {
     elapsed=$((SECONDS - started))
     output="$(eval "$probe" 2>&1 | tr -d '\r' || true)"
     status="$(grep -E -m 1 -- "$status_regex" <<<"$output" || true)"
+    abort="$(grep -m 1 '^PERF_GATE_ABORT: ' <<<"$output" || true)"
+    if [[ -n "$abort" ]]; then
+      abort="${abort#PERF_GATE_ABORT: }"
+      [[ -z "$probes" ]] || probes+=","
+      probes+="{\"atSeconds\":$elapsed,\"ok\":false,\"status\":$(perf_gate_json_string "PERF_GATE_ABORT: $abort")}"
+      echo "thermal gate aborted: $abort" >&2
+      printf '{"timeout":false,"aborted":true,"abortReason":%s,"cooldownSeconds":%s,"gateWaitSeconds":%s,"probes":[%s],"thermalAtGate":null}\n' \
+        "$(perf_gate_json_string "$abort")" "$cooldown" "$elapsed" "$probes"
+      return 2
+    fi
     passed=false
     if grep -Eq -- "$ok_regex" <<<"$output"; then
       passed=true

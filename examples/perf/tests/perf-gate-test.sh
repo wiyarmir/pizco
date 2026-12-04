@@ -95,6 +95,26 @@ fi
   fail "always hot: the probe must be re-run until the timeout; ran $(cat "$work/hot.count")"
 export PIZCO_PERF_TIMEOUT_SECONDS=30
 
+# 2b. a probe that answers `PERF_GATE_ABORT: <reason>` stops the gate at once, without waiting
+#     for the timeout: 2, the reason on stderr, and one line of valid JSON with "aborted": true.
+probe="$(scripted_probe aborts 'Thermal Status: 4' 'PERF_GATE_ABORT: the device refused the launch')"
+status=0
+out="$(perf_gate "$probe" "$ok" 'Thermal Status:' 2>"$work/aborts.err")" || status=$?
+(( status == 2 )) || fail "abort: expected 2, got $status"
+grep -q 'the device refused the launch' "$work/aborts.err" ||
+  fail "abort: the reason is not on stderr: $(cat "$work/aborts.err")"
+if python3 -c 'import json, sys; json.loads(sys.argv[1])' "$out" 2>/dev/null; then
+  [[ "$(json_field "$out" aborted)" == true ]] || fail "abort: aborted is not true: $out"
+  [[ "$(json_field "$out" timeout)" == false ]] || fail "abort: timeout is not false: $out"
+  [[ "$(json_field "$out" thermalAtGate)" == null ]] || fail "abort: thermalAtGate: $out"
+  [[ "$(json_field "$out" abortReason)" == '"the device refused the launch"' ]] ||
+    fail "abort: abortReason: $out"
+else
+  fail "abort: stdout is not one JSON value: $out"
+fi
+[[ "$(cat "$work/aborts.count")" == 2 ]] ||
+  fail "abort: the gate went on probing after the abort: $(cat "$work/aborts.count") probes"
+
 # 3. cool at once: exactly one probe.
 probe="$(scripted_probe cool 'Thermal Status: 0')"
 out="$(perf_gate "$probe" "$ok" 'Thermal Status:')" || fail "cool at once: non-zero exit ($out)"

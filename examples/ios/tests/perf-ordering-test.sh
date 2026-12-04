@@ -83,6 +83,12 @@ case "$1 ${2:-}" in
         echo '{"result":{"hardwareProperties":{"marketingName":"iPhone 13 mini","productType":"iPhone14,4"},"deviceProperties":{"osVersionNumber":"26.7"}}}'
         ;;
       apps) [[ -f "$FAKE_WORK/installed" ]] && echo "Pizco Example   $app_id   1.0" ;;
+      lockState)
+        locked=false
+        [[ -n "${FAKE_LOCKED:-}" ]] && locked=true
+        printf '{"result":{"isLocked":%s,"passcodeRequired":true}}\n' "$locked" \
+          >"$(opt --json-output "$@")"
+        ;;
     esac
     ;;
   "device install")
@@ -98,7 +104,13 @@ case "$1 ${2:-}" in
       if [[ -n "${FAKE_CORRUPT_COPY:-}" ]]; then echo corrupted >>"$container/$destination"; fi
     else
       [[ -f "$container/$source" ]] || { echo "ERROR: no item at $source" >&2; exit 1; }
-      cp "$container/$source" "$destination"
+      if [[ -n "${FAKE_COPY_DEST_IS_DIR:-}" ]]; then
+        # devicectl reading --destination as a directory to put the item in
+        mkdir -p "$destination"
+        cp "$container/$source" "$destination/${source##*/}"
+      else
+        cp "$container/$source" "$destination"
+      fi
     fi
     ;;
   "device process")
@@ -109,11 +121,17 @@ case "$1 ${2:-}" in
       if [[ "${args[$i]}" == "$app_id" ]]; then app_args=("${args[@]:$((i + 1))}"); break; fi
     done
     launch="$(count launch)"
+    refuse() {
+      echo "ERROR: Unable to launch $app_id because the device was not, or could not be, unlocked." >&2
+      exit 1
+    }
     pid=$((5000 + launch))
     nonce="$(opt -pizco.perfNonce "${app_args[@]}")"
     mkdir -p "$container/Documents/perf"
     if [[ " ${app_args[*]} " == *" -pizco.thermalProbe "* ]]; then
       probe="$(count probe)"
+      if [[ -n "${FAKE_REFUSE_PROBE_FROM:-}" ]] && ((probe >= FAKE_REFUSE_PROBE_FROM)); then refuse; fi
+      if [[ "$probe" == "${FAKE_HANG_PROBE_AT:-}" ]]; then exec sleep 30; fi
       if [[ -n "${FAKE_PROBE_SILENT_FROM:-}" ]] && ((probe >= FAKE_PROBE_SILENT_FROM)); then
         exit 0 # the app died before writing: whatever thermal.json holds is an older launch's
       fi
@@ -121,6 +139,7 @@ case "$1 ${2:-}" in
       printf '{"at":%s000,"nonce":"%s","state":"%s"}' "$(date +%s)" "$nonce" "$state" \
         >"$container/Documents/thermal.json"
     elif [[ " ${app_args[*]} " == *" -pizco.perfVerifyModel "* ]]; then
+      if [[ -n "${FAKE_REFUSE_VERIFY:-}" ]]; then refuse; fi
       file="$(opt -pizco.perfVerifyModel "${app_args[@]}")"
       bytes="$(opt -pizco.perfModelBytes "${app_args[@]}")"
       sha="$(opt -pizco.perfModelSha256 "${app_args[@]}")"
@@ -137,6 +156,7 @@ case "$1 ${2:-}" in
       repeat="$(opt -pizco.perfRepeat "${app_args[@]}")"
       warm="$(opt -pizco.perfWarmUp "${app_args[@]}")"
       measured="$(count measured)"
+      if [[ "$measured" == "${FAKE_HANG_AT_MEASURED:-}" ]]; then exec sleep 30; fi
       warm_json=false
       [[ "$warm" == 1 ]] && warm_json=true
       if [[ "$case_name" == embedded && -n "${FAKE_EMBEDDED_FAILS:-}" ]]; then
@@ -242,14 +262,20 @@ require_before 'xcodebuild .*-scheme PizcoExamplePerf' 'device install app'
 require_before 'device install app .*PizcoExampleDevice\.app' 'process launch'
 require_before 'device info apps' 'process launch'
 
-# The model: copied into the container, read back out of it and checked (the container checksum),
-# then opened and checked by the app itself in one ungated launch, then the first gated case.
+# Auto-Lock: Never is printed at the start, and the lock state is read before anything is built.
+grep -q 'Auto-Lock: Never' "$work/ordering.out" || fail "perf.sh did not print the Auto-Lock requirement"
+require_before 'device info lockState --device TESTUDID' 'xcodebuild .*-scheme PizcoExamplePerf'
+
+# The model: copied into the container, then opened and checked by the app itself in one ungated
+# launch (the container checksum, R-505), then the first gated case. It is never copied back out.
 require_before 'device install app' "device copy to .*Documents/$model_file"
-require_before "device copy to .*Documents/$model_file" "device copy from .*--source Documents/$model_file"
-require_before "device copy from .*--source Documents/$model_file" 'process launch .* -pizco\.perfVerifyModel'
+require_before "device copy to .*Documents/$model_file" 'process launch .* -pizco\.perfVerifyModel'
 require_before 'process launch .* -pizco\.perfVerifyModel' "$probe"
 require_before 'process launch .* -pizco\.perfVerifyModel' "$measured"
-require_before "device copy from .*--source Documents/$model_file" 'process launch .* -pizco\.perf embedded'
+require_before 'process launch .* -pizco\.perfVerifyModel' 'process launch .* -pizco\.perf embedded'
+if grep -q -- "device copy from .*--source Documents/$model_file" "$log"; then
+  fail "perf.sh copied the model back out of the container"
+fi
 if ! grep -E 'process launch .* -pizco\.perfVerifyModel' "$log" |
   grep -F -- "-pizco.perfVerifyModel $model_file" | grep -F -- "-pizco.perfModelSha256 $fake_sha" |
   grep -qF -- "-pizco.perfModelBytes $fake_bytes"; then
@@ -322,14 +348,14 @@ PY
   records="$(find "$evidence/records" -name '*.json' 2>/dev/null | wc -l | tr -d ' ')"
   [[ "$records" == 44 ]] || fail "expected 44 copied records, got $records"
   [[ -f "$evidence/summary.json" ]] || fail "no summary.json in the evidence directory"
-  python3 - "$evidence/run.json" "$model_file" "$fake_sha" <<'PY' || fail "run.json does not record the model checks and the gate"
+  python3 - "$evidence/run.json" "$model_file" "$fake_sha" <<'PY' || fail "run.json does not record the model check and the gate"
 import json, sys
 run = json.load(open(sys.argv[1]))
 assert run["platform"] == "ios" and run["build"] == "Perf (Release)", run
 assert run["device"]["udid"] == "TESTUDID" and run["device"]["name"] == "iPhone 13 mini", run
 model = run["model"]
 assert model["file"] == sys.argv[2] and model["sha256"] == sys.argv[3], model
-assert model["verifiedInContainer"] is True and model["verifiedByApp"] is True, model
+assert model["verifiedByApp"] is True, model
 assert run["gate"]["ok"] == '"state":"(nominal|fair)"', run["gate"]
 PY
   [[ -f "$evidence/verify-model.json" ]] || fail "the app's model check was not kept in the record"
@@ -411,9 +437,75 @@ grep -q 'the app could not verify' "$work/unreadable.out" ||
 
 status="$(run_perf corrupt FAKE_CORRUPT_COPY=1)"
 [[ "$status" == 1 ]] || fail "perf.sh exited $status although the container copy does not match"
-grep -q 'in the container' "$work/corrupt.out" ||
-  fail "the failure does not name the container checksum: $(tail -3 "$work/corrupt.out")"
-grep -q -- '-pizco\.' "$log" && fail "the app was launched although the container copy does not match"
+grep -q 'the app could not verify' "$work/corrupt.out" ||
+  fail "the failure does not name the app's check: $(tail -3 "$work/corrupt.out")"
+[[ "$(probe_launches)" == 0 && "$(measured_launches)" == 0 ]] ||
+  fail "a probe or measured launch ran although the container copy does not match"
+
+status="$(run_perf verifyrefused FAKE_REFUSE_VERIFY=1)"
+[[ "$status" == 1 ]] || fail "perf.sh exited $status although devicectl refused the model check launch"
+grep -q 'locked' "$work/verifyrefused.out" ||
+  fail "the model-check failure does not mention the lock state: $(tail -3 "$work/verifyrefused.out")"
+grep -q 'could not be, unlocked' "$work/verifyrefused.out" ||
+  fail "devicectl's own error is not shown: $(tail -3 "$work/verifyrefused.out")"
+
+# ---------------------------------------------------------------------------------------------
+# 6b. A locked phone, a refused or hung probe launch, and a hung measured launch each stop the run
+#     at once, naming the cause, rather than waiting out the thermal timeout or for ever.
+# ---------------------------------------------------------------------------------------------
+status="$(run_perf locked FAKE_LOCKED=1)"
+[[ "$status" == 1 ]] || fail "perf.sh exited $status on a locked phone"
+grep -q 'locked' "$work/locked.out" || fail "the refusal does not say the phone is locked"
+grep -q '^xcodebuild .*-scheme' "$log" && fail "perf.sh built although the phone is locked"
+
+started=$SECONDS
+status="$(run_perf proberefused FAKE_REFUSE_PROBE_FROM=2 PIZCO_PERF_TIMEOUT_SECONDS=600)"
+[[ "$status" == 1 ]] || fail "perf.sh exited $status although devicectl refused a probe launch"
+((SECONDS - started < 60)) || fail "a refused probe waited $((SECONDS - started)) s, as if for the gate timeout"
+n="$(measured_launches)"
+[[ "$n" == 1 ]] || fail "perf.sh made $n measured launches; the second gate's probe was refused"
+grep -q 'locked' "$work/proberefused.out" ||
+  fail "the refused probe is not attributed to a locked phone: $(tail -3 "$work/proberefused.out")"
+refused="$(find "$work/evidence" -maxdepth 1 -type d -name '*-perf-proberefused' | head -1)"
+if [[ -n "$refused" ]]; then
+  python3 - "$refused/gate-bridgedTurn-1.json" <<'PY' || fail "gate-bridgedTurn-1.json does not record the abort with devicectl's error"
+import json, sys
+gate = json.load(open(sys.argv[1]))
+assert gate["aborted"] is True and gate["timeout"] is False, gate
+assert "could not be, unlocked" in gate["abortReason"], gate
+PY
+else
+  fail "the refused-probe run left no evidence directory"
+fi
+
+started=$SECONDS
+status="$(run_perf probehang FAKE_HANG_PROBE_AT=2 PIZCO_PERF_HOST_LIMIT_SECONDS=2 \
+  PIZCO_PERF_TIMEOUT_SECONDS=600)"
+[[ "$status" == 1 ]] || fail "perf.sh exited $status although a probe launch hung"
+((SECONDS - started < 30)) || fail "a hung probe held perf.sh for $((SECONDS - started)) s"
+n="$(measured_launches)"
+[[ "$n" == 1 ]] || fail "perf.sh made $n measured launches after the second probe hung"
+grep -q 'did not end within' "$work/probehang.out" ||
+  fail "the hung probe is not reported: $(tail -3 "$work/probehang.out")"
+
+started=$SECONDS
+status="$(run_perf hang FAKE_HANG_AT_MEASURED=3 PIZCO_PERF_HOST_LIMIT_SECONDS=2)"
+[[ "$status" == 1 ]] || fail "perf.sh exited $status although measured launch 3 hung"
+((SECONDS - started < 30)) || fail "a hung launch held perf.sh for $((SECONDS - started)) s"
+n="$(measured_launches)"
+[[ "$n" == 3 ]] || fail "perf.sh went on to $n measured launches after launch 3 hung"
+grep -q 'did not end within' "$work/hang.out" ||
+  fail "the hung launch is not reported: $(tail -3 "$work/hang.out")"
+
+# ---------------------------------------------------------------------------------------------
+# 6c. devicectl reading --destination as a directory: every copy still lands where perf.sh reads.
+# ---------------------------------------------------------------------------------------------
+status="$(run_perf destdir FAKE_COPY_DEST_IS_DIR=1)"
+[[ "$status" == 0 ]] || fail "perf.sh exited $status when devicectl copies into a directory:
+$(tail -5 "$work/destdir.out")"
+destdir="$(find "$work/evidence" -maxdepth 1 -type d -name '*-perf-destdir' | head -1)"
+records="$(find "${destdir:-/nonexistent}/records" -name '*.json' 2>/dev/null | wc -l | tr -d ' ')"
+[[ "$records" == 44 ]] || fail "with a directory destination: $records records, expected 44"
 
 # ---------------------------------------------------------------------------------------------
 # 7. Refusals before anything is built or installed: an occupied evidence directory; and before
@@ -436,6 +528,6 @@ if ((failures > 0)); then
   echo "perf.sh ordering: $failures check(s) failed" >&2
   exit 1
 fi
-echo "== perf.sh ordering: build and install, container checksum, app check, then a fresh probe" \
-  "launch before every measured launch; 11 launches per case; a timeout, a stale probe, a missing" \
-  "or stale record and a failed generation each stop the run"
+echo "== perf.sh ordering: lock check, build and install, app-side model check, then a fresh probe" \
+  "launch before every measured launch; 11 launches per case; a timeout, a stale, refused or hung" \
+  "probe, a hung launch, a missing or stale record and a failed generation each stop the run"

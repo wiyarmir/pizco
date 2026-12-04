@@ -22,13 +22,15 @@
   //        [-pizco.perfModel <file> -pizco.perfScenario <id> -pizco.perfPrompt <text>]  (embedded)
   //      -pizco.perfNonce <nonce>                    on every launch; echoed into what it writes
   //
-  //  Each launch does its one thing and exits: 0 when it wrote what it was asked for, 1 otherwise.
+  //  Each launch does its one thing and exits: 0 when it wrote what it was asked for, 1 otherwise,
+  //  and 2 when `PerfWatchdog` ended it first.
   //
 
   /// The app a perf launch runs. It shows one line of text and exits when the launch's work is done.
   struct PerfApp: App {
     init() {
       let arguments = ProcessInfo.processInfo.arguments
+      if let launch = try? PerfLaunch.parse(arguments) { PerfWatchdog.arm(launch) }
       Task.detached(priority: .userInitiated) {
         let status = await PerfRunner.run(arguments)
         exit(status)
@@ -37,6 +39,62 @@
 
     var body: some Scene {
       WindowGroup { Text("Pizco performance run") }
+    }
+  }
+
+  /// Bounds every perf launch (R-507). A launch still running at its mode's deadline writes what its
+  /// mode writes on failure, carrying the launch's nonce, and exits 2, so `perf.sh` never waits on a
+  /// hung send, a stuck generation or a probe that does not return. It runs on a Dispatch queue, not
+  /// in the Swift concurrency pool a hang might be holding. `examples/ios/perf.sh` mirrors these
+  /// bounds and kills a launch that outlives one by 60 s.
+  enum PerfWatchdog {
+    static let probeSeconds = 30
+    static let modelCheckSeconds = 300
+    static let bridgedSeconds = 300
+    static let embeddedSeconds = 900
+
+    static func seconds(for mode: PerfLaunch.Mode) -> Int {
+      switch mode {
+      case .thermalProbe: return probeSeconds
+      case .verifyModel: return modelCheckSeconds
+      case .measure(let perfCase, _, _):
+        return perfCase == .embedded ? embeddedSeconds : bridgedSeconds
+      }
+    }
+
+    static func arm(_ launch: PerfLaunch) {
+      let bound = seconds(for: launch.mode)
+      DispatchQueue.global(qos: .userInitiated).asyncAfter(deadline: .now() + .seconds(bound)) {
+        expire(launch, after: bound)
+        print("pizco.perf: the watchdog ended this launch after \(bound) s")
+        exit(2)
+      }
+    }
+
+    private static func expire(_ launch: PerfLaunch, after bound: Int) {
+      let message = "watchdog: the launch did not finish within \(bound) s"
+      switch launch.mode {
+      case .thermalProbe:
+        // Not an answer the gate accepts: it polls again, with a fresh launch.
+        try? PerfFiles.write(
+          ThermalProbe.Reading(
+            state: "timeout", at: Int64(Date().timeIntervalSince1970 * 1_000),
+            nonce: launch.nonce),
+          to: PerfFiles.thermal)
+      case .verifyModel(let file, let bytes, let sha256):
+        try? PerfFiles.write(
+          ModelCheck.Report(
+            nonce: launch.nonce, path: resolveContainerPath(file), expectedBytes: bytes,
+            expectedSha256: sha256, bytes: nil, sha256: nil, ok: false, error: message),
+          to: PerfFiles.verifyModel)
+      case .measure(let perfCase, let index, _):
+        try? FileManager.default.removeItem(at: PerfFiles.record(perfCase.rawValue, index))
+        try? PerfFiles.write(
+          PerfErrorReport(
+            case: perfCase.rawValue, repeat: index, nonce: launch.nonce, error: message,
+            metrics: [:], labels: [:]),
+          to: PerfFiles.error(perfCase.rawValue, index))
+      }
     }
   }
 
