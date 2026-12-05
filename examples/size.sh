@@ -18,7 +18,8 @@
 #   * settings-android-{bare,pizco}-r8.txt: each flavor's R8 configuration (`-printconfiguration`,
 #     which AGP writes as mapping/<variant>/configuration.txt), home and repository paths elided;
 #   * settings-ios-{bare,pizco}.txt: `xcodebuild -showBuildSettings` for each target, filtered to the
-#     settings that decide code size;
+#     settings that decide code size (the whole block is compared, not only these);
+#   * dependencies-android-pizco.txt: `:sizeprobe:dependencies` for pizcoBenchmarkRuntimeClasspath;
 #   * size.json: per platform, the figures for bare and pizco and the delta (pizco − bare), the
 #     modules and keep rules that contribute to the delta, and the toolchains. There is no figure
 #     that combines the two platforms.
@@ -85,6 +86,11 @@ for flavor in bare pizco; do
     >"$work/r8-version-$flavor.txt"
 done
 "$android/gradlew" -p "$android" --version >"$work/gradle-version.txt"
+# The pizco flavor's dependency tree, so which module arrives through Pizco and which through the
+# host-chosen HTTP engine is Gradle's answer, not a hand grouping.
+"$android/gradlew" -p "$android" -PpizcoRepo="$repo" -q \
+  :sizeprobe:dependencies --configuration pizcoBenchmarkRuntimeClasspath \
+  >"$out/dependencies-android-pizco.txt"
 
 # ---------------------------------------------------------------------------------------------
 # iOS
@@ -272,6 +278,17 @@ for key in IOS_KEYS:
     if bare_ios.get(key) != pizco_ios.get(key):
         failures.append(f"ios setting {key}: bare {bare_ios.get(key)!r}, pizco {pizco_ios.get(key)!r}")
 
+def ios_block(target):
+    """The target's whole -showBuildSettings output, target names and bundle ids normalised."""
+    text = read(f"{work}/ios-{target}-settings.txt")
+    text = re.sub(r"SizeProbe(Bare|Pizco)", "SizeProbe<target>", text)
+    return re.sub(r"sizeprobe\.(bare|pizco)", "sizeprobe.<target>", text).splitlines()
+
+block_diff = list(difflib.unified_diff(
+    ios_block("SizeProbeBare"), ios_block("SizeProbePizco"), "bare", "pizco", lineterm=""))
+if block_diff:
+    failures.append("ios: the targets' build settings differ:\n" + "\n".join(block_diff))
+
 def text_bytes(binary):
     report = subprocess.run(["size", "-m", binary], capture_output=True, text=True, check=True)
     m = re.search(r"^Segment __TEXT: (\d+)", report.stdout, re.M)
@@ -336,6 +353,7 @@ record = {
         "contributingKeepRules": android_keep,
         "settings": ["settings-android-bare.txt", "settings-android-pizco.txt",
                      "settings-android-bare-r8.txt", "settings-android-pizco-r8.txt"],
+        "dependencyTree": "dependencies-android-pizco.txt",
     },
     "ios": {
         "probe": "examples/ios SizeProbeBare/SizeProbePizco, Perf, generic/platform=iOS, unsigned, "
@@ -348,8 +366,9 @@ record = {
             "executableTextBytes":
                 ios_pizco["executableTextBytes"] - ios_bare["executableTextBytes"],
             "frameworks": {
-                name: delta(ios_bare["frameworks"].get(name, {"bytes": 0, "textBytes": 0}), figures)
-                for name, figures in ios_pizco["frameworks"].items()
+                name: delta(ios_bare["frameworks"].get(name, {"bytes": 0, "textBytes": 0}),
+                            ios_pizco["frameworks"].get(name, {"bytes": 0, "textBytes": 0}))
+                for name in sorted(set(ios_bare["frameworks"]) | set(ios_pizco["frameworks"]))
             },
         },
         "contributingModules": ios_modules,

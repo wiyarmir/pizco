@@ -67,6 +67,10 @@ Both pairs passed.
   `DEAD_CODE_STRIPPING=YES`, `STRIP_INSTALLED_PRODUCT=YES`, `STRIP_STYLE=all` and
   `DEPLOYMENT_POSTPROCESSING=YES`. `GCC_OPTIMIZATION_LEVEL` and `LLVM_LTO` do not appear in Xcode
   27.2's output for these targets, so both files record them as `<unset>`.
+  The measured run compared only these keys. Fix round 1 added a comparison of each target's
+  whole `-showBuildSettings` block to `size.sh`, with target names and bundle ids normalised. A
+  `size.sh` run with that comparison, and the same `-showBuildSettings` invocation run by hand at
+  `0a75a36`, both found the two blocks identical.
 
 ## Figures
 
@@ -105,8 +109,11 @@ beside it. `llama.framework` is llama.cpp's dynamic framework at the pinned buil
 ### Android modules
 
 `size.sh` reports these runtime-classpath coordinates, which only the `pizco` flavor resolves
-(`contributingModules` in `size.json`):
-
+(`contributingModules` in `size.json`). The grouping below is Gradle's dependency tree for the
+`pizco` flavor,
+[`dependencies-android-pizco.txt`](2026-12-05-runtime-size/dependencies-android-pizco.txt), and not
+a hand grouping. A module is "through Pizco" if a path from `pizco-core`, `pizco-model-http` or
+`pizco-model-llama` reaches it. It belongs to the engine if only `ktor-client-okhttp` reaches it.
 
 - Pizco: `pizco-core`, `pizco-model-http`, `pizco-model-llama`, each with its `-android` variant,
   at `0.2.0`.
@@ -114,31 +121,61 @@ beside it. `llama.framework` is llama.cpp's dynamic framework at the pinned buil
   `arrow-exception-utils`, `arrow-stack`), kotlinx-coroutines 1.11.0 (`-core`, `-slf4j`, BOM),
   kotlinx-serialization 1.11.0 (`-core`, `-json`, BOM), kotlinx-io 0.9.1 (`-core`, `-bytestring`),
   Ktor 3.5.2 (`client-core`, `http`, `http-cio`, `io`, `network`, `events`, `serialization`, `sse`,
-  `utils`, `websockets`, `websocket-serialization`), `org.slf4j:slf4j-api:2.0.18`,
-  `androidx.tracing:tracing:1.0.0`, and `androidx.annotation:annotation(-jvm):1.9.1`.
-- The HTTP engine the host chooses (R-510): `io.ktor:ktor-client-okhttp:3.5.2`, OkHttp 5.3.2
-  (`okhttp`, `okhttp-android`), Okio 3.17.0, and `androidx.startup:startup-runtime:1.2.0`. This
-  share is not Pizco's own. A host with a different engine adds a different amount.
+  `utils`, `websockets`, `websocket-serialization`), `org.slf4j:slf4j-api:2.0.18` and
+  `org.jetbrains:annotations:23.0.0`. The engine also requests the Ktor modules, but Pizco needs
+  them without it.
+- The HTTP engine the host chooses (R-510), reached only through `io.ktor:ktor-client-okhttp:3.5.2`:
+  - `ktor-client-okhttp` itself, with its `-jvm` variant;
+  - OkHttp 5.3.2 (`okhttp`, `okhttp-android`);
+  - Okio 3.17.0 (`okio`, `okio-jvm`);
+  - `androidx.startup:startup-runtime:1.2.0`, which `okhttp-android` requests;
+  - `androidx.tracing:tracing:1.0.0`, which `startup-runtime` requests;
+  - `androidx.annotation:annotation(-jvm):1.9.1`, which `okhttp`, `okhttp-android`,
+    `startup-runtime` and `tracing` all request.
+
+  No Pizco module depends on any `androidx` artifact. This share is not Pizco's own, and a host
+  with a different engine adds a different amount.
 - `org.jetbrains:annotations` resolves at 23.0.0 instead of the baseline's 13.0
   (`replacedModules`).
 
 `size.json` lists every coordinate exactly.
 
+The measured run did not write the tree file. It was added in fix round 1, after the record
+commit, and produced at `0a75a36` with this command:
+
+```
+zsh docs/evidence/2026-11-25-corpus-reference-preflight/waitidle.sh && repo="$(mktemp -d)" && ./gradlew publishAllPublicationsToEvidenceRepository -PpizcoEvidenceRepo="$repo" -q && examples/android/gradlew -p examples/android -PpizcoRepo="$repo" -q :sizeprobe:dependencies --configuration pizcoBenchmarkRuntimeClasspath > docs/evidence/2026-12-05-runtime-size/dependencies-android-pizco.txt
+```
+
+`0a75a36` adds only this record, so the dependency declarations and the Pizco build are those of
+`827f87e`, where the figures were measured. `examples/android/gradlew -p examples/android -q
+:sizeprobe:dependencyInsight --configuration pizcoBenchmarkRuntimeClasspath --dependency <module>`,
+run in composite mode for `androidx.tracing`, `androidx.annotation` and `androidx.startup`, gives
+the same paths for all three: each one starts at `ktor-client-okhttp`, and none at a Pizco module.
+`size.sh` now writes this file itself (fix round 1). A later run of that
+`size.sh` into a scratch directory, with this fix applied, reproduced the same tree byte for byte
+and the same figures.
+
 ### Android keep rules
 
-The probes add no keep rule of their own. The `pizco` flavor's R8 configuration adds these
-dependency rule sets, quoted in full under `contributingKeepRules` in `size.json` and in
-`settings-android-pizco-r8.txt`:
+The probes add no keep rule of their own. The `pizco` flavor's R8 configuration adds the rule sets
+below. They are quoted in full under `contributingKeepRules` in `size.json` and in
+`settings-android-pizco-r8.txt`.
 
-- `androidx.annotation:annotation-jvm:1.9.1`: `@Keep` and `@DoNotInline`;
-- `androidx.startup:startup-runtime:1.2.0`: `Initializer` subclasses;
-- `com.squareup.okhttp3:okhttp-android:5.3.2`: `-dontwarn` only;
+Through Pizco:
+
 - `io.ktor:ktor-utils-jvm:3.5.2`: volatile fields under `io.ktor.**` and engine containers;
 - `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.11.0`: volatile fields and the shared-flow
   `job` fields;
 - `org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.11.0`: serializers and companions of
-  `@Serializable` classes;
-- AAPT2, from okhttp's `androidx.startup` manifest provider:
+  `@Serializable` classes.
+
+Through the host-chosen engine (R-510):
+
+- `androidx.annotation:annotation-jvm:1.9.1`: `@Keep` and `@DoNotInline`;
+- `androidx.startup:startup-runtime:1.2.0`: `Initializer` subclasses;
+- `com.squareup.okhttp3:okhttp-android:5.3.2`: `-dontwarn` only;
+- AAPT2, from the manifest provider of `androidx.startup`:
   `-keep class androidx.startup.InitializationProvider { <init>(); }`.
 
 No Pizco module ships consumer keep rules.
